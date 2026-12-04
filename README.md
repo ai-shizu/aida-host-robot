@@ -84,9 +84,9 @@ pip install -e '.[dev]'
 起動とベンチマーク:
 
 ```bash
-aida-server --host 0.0.0.0 --port 8000
+aida-server --host 127.0.0.1 --port 8000
 # または
-python3 -m aida_server --port 8000
+python3 -m aida_server --host 127.0.0.1 --port 8000
 
 aida-jev-benchmark --iterations 30
 ```
