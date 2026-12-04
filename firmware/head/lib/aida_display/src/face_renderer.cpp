@@ -1,4 +1,4 @@
-#include "aida_embedded/face_renderer.h"
+#include "aida_display/face_renderer.h"
 
 namespace aida::embedded {
 

@@ -50,6 +50,7 @@ enum class FragmentStatus : std::uint8_t {
 
 struct FragmentedFrame {
     std::uint32_t crc32 = 0;
+    std::uint32_t frame_size_bytes = 0;
     std::uint16_t total_chunks = 0;
     std::vector<std::vector<std::uint8_t>> chunks;
 };

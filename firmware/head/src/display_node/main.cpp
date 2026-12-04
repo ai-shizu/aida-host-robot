@@ -9,9 +9,9 @@
 #include "aida/protocol.h"
 #include "aida_embedded/board_waveshare.h"
 #include "aida_embedded/espnow_link.h"
-#include "aida_embedded/face_renderer.h"
-#include "aida_embedded/lgfx_waveshare.h"
-#include "aida_embedded/qmi8658.h"
+#include "aida_display/face_renderer.h"
+#include "aida_display/lgfx_waveshare.h"
+#include "aida_display/qmi8658.h"
 
 using aida::embedded::EspNowLink;
 using aida::embedded::ReceivedPacket;

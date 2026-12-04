@@ -123,6 +123,7 @@ FragmentStatus fragment_frame(const std::uint8_t* frame,
     }
     out->chunks.clear();
     out->total_chunks = 0;
+    out->frame_size_bytes = 0;
     out->crc32 = 0;
 
     if (frame == nullptr || frame_length == 0) {
@@ -164,6 +165,7 @@ FragmentStatus fragment_frame(const std::uint8_t* frame,
     }
 
     out->crc32 = crc32;
+    out->frame_size_bytes = static_cast<std::uint32_t>(frame_length);
     out->total_chunks = static_cast<std::uint16_t>(total_chunks);
     return FragmentStatus::kOk;
 }

@@ -1,4 +1,4 @@
-#include "aida_embedded/qmi8658.h"
+#include "aida_display/qmi8658.h"
 
 #include <algorithm>
 
