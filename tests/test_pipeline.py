@@ -42,6 +42,34 @@ async def test_reaction_streams_before_speech_generation_finishes(service, parti
     assert final.speech is not None
     assert final.tts is not None
     assert final.trace.total_ms < 2000
+    assert final.motions
+    assert final.remaining_motions
+    if final.mode == first.mode:
+        immediate = first.motions[0]
+        full_first = next(command for command in final.motions if command.action == immediate.action)
+        remaining_first = next(command for command in final.remaining_motions if command.action == immediate.action)
+        assert immediate.duration_ms + remaining_first.duration_ms == full_first.duration_ms
+    else:
+        assert final.remaining_motions == final.motions
+
+
+async def test_reaction_continuation_completes_first_motion_without_repeating_it(service, participants):
+    state = await create_session(service, participants)
+    await service.ingest_utterance(state.session_id, Utterance(speaker_id="p1", text="コーヒーが好きです"))
+    await service.ingest_utterance(state.session_id, Utterance(speaker_id="p2", text="私もコーヒーが好きです"))
+
+    stream = service.stream_decision(state.session_id, DecisionRequest(trigger="silence", silence_seconds=9.0))
+    reaction = await stream.__anext__()
+    final = [item async for item in stream][-1]
+
+    assert isinstance(reaction, NonverbalReaction)
+    assert isinstance(final, Decision)
+    assert final.mode == reaction.mode
+    immediate = reaction.motions[0]
+    full_first = final.motions[0]
+    remaining_first = final.remaining_motions[0]
+    assert immediate.action == full_first.action == remaining_first.action
+    assert immediate.duration_ms + remaining_first.duration_ms == full_first.duration_ms
 
 
 async def test_decision_contains_whisper_tts_robot_command(service, participants):

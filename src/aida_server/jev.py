@@ -193,6 +193,7 @@ class JevDecisionEngine:
                     priority=priority,
                     shared_laughter=bool(signals["shared_laughter_recent"]),
                 )
+                remaining_motions = self.motion_planner.remaining_after_immediate(motions, immediate_motion)
 
             trace = LatencyTrace(
                 stage_ms={name: round(value, 2) for name, value in timer.stage_ms.items()},
@@ -212,6 +213,7 @@ class JevDecisionEngine:
                 speech=speech,
                 tts=self.tts_planner.to_command(speech) if speech else None,
                 motions=motions,
+                remaining_motions=remaining_motions,
                 topic=topic if mode in {InterventionMode.TOPIC_SUPPLY, InterventionMode.LOW_PRESSURE} else None,
                 common_ground=common_ground if mode == InterventionMode.COMMON_GROUND else None,
                 reasons=reasons,

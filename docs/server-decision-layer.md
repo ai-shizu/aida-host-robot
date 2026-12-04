@@ -28,7 +28,7 @@ ASR部分結果/確定結果 ─┐
 
 JevはLLMが使えない環境でも停止しないように、ローカル信号評価とスコアリングを先に行い、LLMには短いJSONによる介入モード分類と発話文生成を委譲します。LLM出力は安全ガードを通し、応答が遅い・失敗する・形式が不正な場合は deterministic fallback を使って判断自体は返します。
 
-発話生成を待つと身体反応が遅れるため、WebSocketの判断ストリームはまず deterministic な介入判断から低振幅な `decision.reaction` を返し、その間にLLM判断と小声発話生成を続けます。`decision.reaction` は provisional な先行反応で、最終的な `Decision.mode` / `Decision.motions` が後続の `decision` メッセージに入ります。実機クライアントは先行反応を即時実行し、最終Decision到着時に未実行の動作キューを最終コマンド列へ合わせてください。
+発話生成を待つと身体反応が遅れるため、WebSocketの判断ストリームはまず deterministic な介入判断から低振幅な `decision.reaction` を返し、その間にLLM判断と小声発話生成を続けます。`decision.reaction` は provisional な先行反応で、最終的な `Decision.mode` / `Decision.motions` が後続の `decision` メッセージに入ります。実機クライアントは先行反応を即時実行し、最終Decision到着後は `remaining_motions` だけを実行してください。`motions` はHTTPクライアント向けの完全な最終コマンド列、`remaining_motions` は先行反応と重複しない残りのコマンド列です。
 
 ## レイテンシ設計
 
@@ -156,7 +156,7 @@ curl -s -X POST http://localhost:8000/v1/sessions/$SESSION/decision \
 - `{"type":"event","payload":{...}}`
 - `{"type":"decision","payload":{"trigger":"silence","silence_seconds":8}}`
 
-`decision` への返答は2メッセージです。最初の `decision.reaction` は300ms以内を目標に送られる provisional な非言語反応で、`reaction.motions` は短く低振幅な先行コマンドです。続く `decision` が最終判断で、`speech` / `tts` / `motions` / `trace` を持ちます。両方のメッセージは同じ `decision_id` で対応付きます。
+`decision` への返答は2メッセージです。最初の `decision.reaction` は300ms以内を目標に送られる provisional な非言語反応で、`reaction.motions` は短く低振幅な先行コマンドです。続く `decision` が最終判断で、`speech` / `tts` / `motions` / `remaining_motions` / `trace` を持ちます。両方のメッセージは同じ `decision_id` で対応付きます。
 
 ```json
 {"type":"decision.reaction","reaction":{"decision_id":"...","mode":"topic_supply","ready_ms":3.8,"provisional":true,"motions":[{"action":"approach","duration_ms":300}]}}

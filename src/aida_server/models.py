@@ -210,6 +210,7 @@ class Decision(BaseModel):
     speech: SpeechPlan | None = None
     tts: TTSCommand | None = None
     motions: list[MotionCommand] = Field(default_factory=list)
+    remaining_motions: list[MotionCommand] = Field(default_factory=list)
     topic: TopicCandidate | None = None
     common_ground: CommonGround | None = None
     reasons: list[str] = Field(default_factory=list)

@@ -33,6 +33,26 @@ class MotionPlanner:
             }
         )
 
+    @staticmethod
+    def remaining_after_immediate(
+        commands: list[MotionCommand],
+        immediate: MotionCommand,
+    ) -> list[MotionCommand]:
+        if not commands:
+            return []
+        first = commands[0]
+        same_shape = all(
+            getattr(first, field) == getattr(immediate, field)
+            for field in ("action", "target_participant_id", "linear_x", "linear_y", "head_yaw_rate_dps", "keep_face_direction")
+        )
+        if not same_shape:
+            return commands
+        remaining_ms = first.duration_ms - immediate.duration_ms
+        remainder = list(commands[1:])
+        if remaining_ms <= 0:
+            return remainder
+        return [first.model_copy(update={"duration_ms": remaining_ms}), *remainder]
+
     def plan(
         self,
         mode: InterventionMode,
