@@ -142,7 +142,10 @@ def generate_mjcf(params: Drive3DParameters) -> str:
       <freejoint name="chassis_free"/>
       <inertial mass="{params.chassis_mass_kg:.8f}" pos="0 0 0" diaginertia="{chassis_inertia_xy:.10f} {chassis_inertia_xy:.10f} {chassis_inertia_z:.10f}"/>
       <geom name="keel" type="box" size="0.045 0.021 0.0094" pos="0 0 -0.025" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.95 0.45 0.08 0.88"/>
-      <geom name="mast" type="cylinder" size="0.005 0.034" pos="0 0 0.009" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
+      <geom name="mast_column" type="cylinder" size="0.0044 0.0324" pos="0 0 0.0574" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
+      <geom name="mast_cap_center" type="box" size="0.00825 0.009 0.0024" pos="0 0 0.092218" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
+      <geom name="mast_cap_xpos" type="box" size="0.0045 0.007 0.0024" pos="0.01275 0 0.092218" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
+      <geom name="mast_cap_xneg" type="box" size="0.0045 0.007 0.0024" pos="-0.01275 0 0.092218" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
       {wheel_xml}
     </body>
 

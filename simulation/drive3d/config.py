@@ -50,6 +50,9 @@ class Drive3DParameters:
     encoder_stall_fault_enabled: bool = False
     simulated_encoder_stall: bool = False
 
+    # CAD mast cap top for the 15 mm magnet variant: +69.618 mm from the
+    # sphere center, hence +94.618 mm from the chassis COM at -25 mm.
+    mast_magnet_anchor_above_chassis_com_m: float = 0.094617948706278
     magnet_nominal_force_n: float = 2.0
     magnet_lateral_decay_m: float = 0.012
     magnet_gap_decay_m: float = 0.008
