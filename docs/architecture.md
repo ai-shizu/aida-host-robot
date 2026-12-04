@@ -1,6 +1,6 @@
 # AIDA アーキテクチャ
 
-この文書は `main` にマージ済みのコードと資料だけを対象にする。現行 `main` には実機ファームウェアとロボット側通信クライアントはまだないが、サーバー判断層API、BB-8球体駆動の制御シミュレーション、内部駆動ユニットCAD生成、AIDA Design Studioは実行できるコードとして入っている。アーキテクチャの根拠は次の7種類に分かれる。
+この文書は `main` にマージ済みのコードと資料だけを対象にする。現行 `main` には球側本体ファームウェアとロボット側通信クライアントはまだないが、頭部ファームウェア、サーバー判断層API、BB-8球体駆動の制御シミュレーション、内部駆動ユニットCAD生成、AIDA Design Studioは実行できるコードとして入っている。アーキテクチャの根拠は次の8種類に分かれる。
 
 1. **実行できる資料生成系**: `make_diagram2.py` と `build_pdf.py`
 2. **実行できるサーバー判断層**: `src/aida_server/` のFastAPI HTTP/WebSocket API、Facilitator、Jev、LLM fallback、参加者メモリ、BB-8動作コマンド契約
@@ -9,6 +9,7 @@
 5. **実行できる設計ビューア**: `viewer/` と `index.html` のAIDA Design Studio
 6. **提出資料に書かれたシステム設計**: BB-8式球体、磁気結合ヘッド、Wi-Fi/BLEリンク
 7. **2026-12 部品表のインターフェースたたき台**: 球側 ESP32-S3、DRV8833、エンコーダ、IMU、ToF、ESP-NOW、電源分離
+8. **実行できる頭部ファームウェア**: `firmware/head/` のdisplay node、camera node、wire protocol、ESP-NOW transport
 
 したがって図も「実装済み」「設計」「たたき台」を分けて示す。部品表のほうが提出資料より具体的な部品を示す箇所では部品表を優先する。ピン割当はたたき台であり、ファームウェア実装時に変わり得る。未マージの実装予定や、根拠のない配線・プロトコルは図に含めない。各ノードと矢印の根拠は末尾の[トレーサビリティ](#トレーサビリティ)に対応づけている。
 
@@ -142,7 +143,7 @@ flowchart LR
     BALL["BALL: 球体ユニット<br/>ESP32-S3-DevKitC-1<br/>DRV8833×2 + エンコーダ付きモーター×4<br/>ICM-42688-P / VL53L4CD×3<br/>2S 18650 + 5Vレギュレータ<br/>CAD: frame / pod×4 / keel / mast"]
     HEAD["HEAD: 頭部ユニット<br/>Waveshare ESP32-S3-Touch-LCD-1.28<br/>XIAO ESP32S3 Sense<br/>I2Sマイク / I2Sアンプ<br/>頭部LiPo"]
 
-    BALL <-->|ESP-NOW優先（内部無線たたき台）| HEAD
+    BALL <-->|ESP-NOW wire protocol（頭部側実装、球側未実装）| HEAD
     BALL ---|球殻越しの磁気結合| HEAD
   end
 
@@ -154,9 +155,9 @@ flowchart LR
 
 読み方:
 
-- `ESP-NOW優先` は部品表の球側ピン割当にある頭部との無線案である。Wi-Fi STAではなくESP-NOWを優先すると明記されている。
+- `ESP-NOW wire protocol` は部品表の内部無線案を頭部ファームウェアが実装したものである。pairing announceはbroadcast、pairing後のheartbeat・telemetry・ack・camera frameは暗号化unicastである。球側body実装はまだない。
 - `Wi-Fi/BLE設計` は提出用システム構成図が描くロボット全体とサーバー間のリンクである。どちら側のESP32が終端になるかは未確定なので、この図ではロボット全体を終端にする。
-- サーバー内部は実装済みで、詳細は[サーバー判断層アーキテクチャ](#3-サーバー判断層アーキテクチャ実装済み)に示す。未実装なのはロボット側のHTTP/WebSocketクライアントと実機ファームウェアである。
+- サーバー内部は実装済みで、詳細は[サーバー判断層アーキテクチャ](#3-サーバー判断層アーキテクチャ実装済み)に示す。未実装なのはロボット側のHTTP/WebSocketクライアントと球側bodyファームウェアである。
 
 ### 設計ソース間の差異
 
@@ -289,11 +290,42 @@ flowchart LR
 ```
 
 
-## 8. 頭部インターフェース（たたき台）
+## 8. 頭部ファームウェアとインターフェース
+
+### 8.1 頭部ファームウェア（実装済み）
+
+`firmware/head/` は、Waveshare display nodeとXIAO camera nodeを1つのPlatformIO projectでビルドする。ESP32非依存のwire protocolとcamera fragmentation、face modelを`aida_core`へ置き、ESP-NOW transportとboard pin profileを`aida_embedded`、display/IMU driverを`aida_display`へ分ける。球側body firmwareは未実装だが、head nodeはbody peerをpairingし、暗号化unicastでheartbeat・ack・telemetry・camera frameを送る設計である。
 
 ```mermaid
 flowchart LR
-  XIAO["XIAO: XIAO ESP32S3 Sense<br/>カメラ専用<br/>画像送信先は未確定"]
+  BODY["BODY: 球側制御（未実装）<br/>command送信・telemetry受信側"]
+  CAMAPP["CAMAPP: camera_node<br/>capture/control/heartbeat"]
+  DISPAPP["DISPAPP: display_node<br/>face/IMU/heartbeat"]
+  CORE["CORE: aida_core<br/>wire protocol / fragmentation / face model"]
+  LINK["LINK: EspNowLink<br/>pairing + encrypted unicast"]
+  CAM["CAM: XIAO OV camera"]
+  LCD["LCD: GC9A01A face renderer"]
+  IMU["IMU: QMI8658 reader"]
+  FWTEST["FWTEST: test_protocol<br/>native unit tests"]
+
+  CAM --> CAMAPP
+  CAMAPP --> CORE
+  DISPAPP --> CORE
+  CAMAPP --> LINK
+  DISPAPP --> LINK
+  LINK <-->|PairingAnnounce broadcast<br/>encrypted unicast heartbeat/ack/telemetry/camera| BODY
+  DISPAPP --> LCD
+  DISPAPP --> IMU
+  FWTEST -.->|wire format・fragmentation・face modelを検証| CORE
+```
+
+実機未検証の項目は`firmware/head/README.md`に明示されている。したがってこの図はcompileとnative testで確認済みのコード構造を示し、実機の電気的・無線性能が確認済みという意味ではない。
+
+### 8.2 頭部インターフェース配線（たたき台）
+
+```mermaid
+flowchart LR
+  XIAO["XIAO: XIAO ESP32S3 Sense<br/>camera node<br/>画像はbody peerへESP-NOW送信"]
   WAVE["WAVE: Waveshare ESP32-S3-Touch-LCD-1.28<br/>顔表示・頭部制御・IMU"]
   MIC["MIC: INMP441 I2Sマイク"]
   AMP["AMP: MAX98357A I2Sアンプ"]
@@ -306,11 +338,11 @@ flowchart LR
   LIPO -.->|独立電源候補| WAVE
 ```
 
-頭部インターフェースでは、XIAOは画像取得・圧縮・送信に集中させる。I2S音声はWaveshare側に寄せる候補で、マイクとアンプがBCLK/LRCを共有できるかはファームウェアで確認する。XIAOの送信先や頭部内の詳細な通信トポロジはまだ定義されていないため、矢印は引かない。
+頭部インターフェースでは、XIAOは画像取得・圧縮・送信に集中させ、実装済みcamera nodeがbody peerへESP-NOWでJPEG frameを送る。I2S音声はWaveshare側に寄せる候補で、マイクとアンプがBCLK/LRCを共有できるかはファームウェアで確認する。音声経路と詳細な頭部内配線は未確定なため、矢印は点線のままにする。
 
 ## 9. AIDA データフロー（実装済みAPI契約 + ロボット側設計）
 
-観測から判断、先行する非言語反応、発話・身体動作への流れを示す。サーバー側の入力・判断・2段階応答モデルは実装済みAPI契約に合わせ、ロボットとの物理リンクは提出資料のWi-Fi/BLE表現、頭部と球体の内部リンクは部品表のESP-NOW優先案を使う。ロボット側クライアントが未実装なので、`R -> S` / `S -> R` は実装済みのネットワークトラフィックではなく、実機が使う予定のAPI契約を表す。
+観測から判断、先行する非言語反応、発話・身体動作への流れを示す。サーバー側の入力・判断・2段階応答モデルは実装済みAPI契約に合わせ、頭部内のcamera・face・ESP-NOWは実装済みファームウェアに合わせる。ロボットとサーバーをつなぐbody側bridgeとクライアントは未実装なので、`R -> S` / `S -> R` は実装済みのネットワークトラフィックではなく、実機が使う予定のAPI契約を表す。
 
 ```mermaid
 sequenceDiagram
@@ -487,6 +519,25 @@ sequenceDiagram
 | `MAINJS --> USER` | [`download` / `toast`](../viewer/main.js#L72-L86) |
 | `TESTJS -.-> MODELJS/DRAWJS` | [`node:test` の検証](../viewer/model.test.js#L6-L40) |
 | `MAINJS --> BUILD` | [`vite build`](../package.json#L5-L10) |
+
+### 頭部ファームウェア
+
+| 図の要素 | `main` 上の根拠 |
+| --- | --- |
+| `BODY` | 球側body firmwareは未実装。外部終端としての役割はwire protocolの[`Roles and message types`](../firmware/head/docs/wire-protocol.md#L23-L47) |
+| `CAMAPP` | [`camera_node/main.cpp`](../firmware/head/src/camera_node/main.cpp#L1-L387) |
+| `DISPAPP` | [`display_node/main.cpp`](../firmware/head/src/display_node/main.cpp#L1-L217) |
+| `CORE` | [`protocol.h`](../firmware/head/lib/aida_core/include/aida/protocol.h#L18-L257) と [`camera_stream.h`](../firmware/head/lib/aida_core/include/aida/camera_stream.h#L1-L132) |
+| `LINK` | [`EspNowLink`](../firmware/head/lib/aida_embedded/include/aida_embedded/espnow_link.h#L1-L74) と実装（[`espnow_link.cpp`](../firmware/head/lib/aida_embedded/src/espnow_link.cpp#L1-L302)） |
+| `CAM` | XIAO camera nodeのcapture/control処理（[`camera_node/main.cpp`](../firmware/head/src/camera_node/main.cpp#L180-L387)） |
+| `LCD` | [`FaceRenderer`](../firmware/head/lib/aida_display/src/face_renderer.cpp#L1-L44) |
+| `IMU` | [`QMI8658 reader`](../firmware/head/lib/aida_display/src/qmi8658.cpp#L1-L130) |
+| `FWTEST` | [`test_protocol`](../firmware/head/test/test_protocol/test_core.cpp#L1-L572) |
+| `CAMAPP/DISPAPP --> CORE` | 両nodeがwire payloadをencode/decodeする処理（[`camera_node`](../firmware/head/src/camera_node/main.cpp#L77-L252)、[`display_node`](../firmware/head/src/display_node/main.cpp#L49-L126)） |
+| `CAMAPP/DISPAPP --> LINK` | 両nodeの`EspNowLink`生成とsend/receive loop（[`camera_node`](../firmware/head/src/camera_node/main.cpp#L42-L381)、[`display_node`](../firmware/head/src/display_node/main.cpp#L32-L212)） |
+| `LINK <--> BODY` | pairingとencrypted unicastの規約（[`wire-protocol.md`](../firmware/head/docs/wire-protocol.md#L172-L185)）。body側実装は未マージ |
+| `DISPAPP --> LCD/IMU` | display nodeのrenderer/IMU利用（[`display_node/main.cpp`](../firmware/head/src/display_node/main.cpp#L16-L217)） |
+| `FWTEST -.-> CORE` | native test対象（[`firmware/head/README.md`](../firmware/head/README.md#L11-L32)） |
 
 ### 頭部インターフェース
 
