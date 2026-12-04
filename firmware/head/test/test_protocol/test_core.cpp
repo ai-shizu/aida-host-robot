@@ -1,0 +1,243 @@
+#include <unity.h>
+
+#include <array>
+#include <cstring>
+#include <vector>
+
+#include "aida/crc.h"
+#include "aida/protocol.h"
+
+using namespace aida;
+using namespace aida::protocol;
+
+namespace {
+
+void test_crc_vectors() {
+    const char* digits = "123456789";
+    TEST_ASSERT_EQUAL_UINT16(0x29B1, crc16_ccitt(reinterpret_cast<const std::uint8_t*>(digits), 9));
+    TEST_ASSERT_EQUAL_UINT32(0xCBF43926u, crc32_ieee(reinterpret_cast<const std::uint8_t*>(digits), 9));
+}
+
+void test_packet_roundtrip_preserves_fields() {
+    const std::array<std::uint8_t, 4> payload{1, 2, 3, 4};
+    std::array<std::uint8_t, kMaxEspNowPacketSize> encoded{};
+    std::size_t encoded_length = 0;
+
+    TEST_ASSERT_TRUE(encode_packet(MessageType::kFaceCommand,
+                                   Role::kBody,
+                                   kFlagAckRequested,
+                                   0x1234,
+                                   0x01020304,
+                                   payload.data(),
+                                   payload.size(),
+                                   encoded.data(),
+                                   encoded.size(),
+                                   &encoded_length));
+    TEST_ASSERT_EQUAL_size_t(kPacketOverhead + payload.size(), encoded_length);
+
+    DecodedPacket decoded;
+    TEST_ASSERT_EQUAL(DecodeError::kNone, decode_packet(encoded.data(), encoded_length, &decoded));
+    TEST_ASSERT_EQUAL(MessageType::kFaceCommand, decoded.type);
+    TEST_ASSERT_EQUAL(Role::kBody, decoded.sender);
+    TEST_ASSERT_EQUAL_UINT8(kFlagAckRequested, decoded.flags);
+    TEST_ASSERT_EQUAL_UINT16(0x1234, decoded.sequence);
+    TEST_ASSERT_EQUAL_UINT32(0x01020304, decoded.timestamp_ms);
+    TEST_ASSERT_EQUAL_UINT8(payload.size(), decoded.payload_length);
+    TEST_ASSERT_EQUAL_MEMORY(payload.data(), decoded.payload.data(), payload.size());
+}
+
+void test_packet_accepts_maximum_payload_within_esp_now_limit() {
+    std::array<std::uint8_t, kMaxPayloadSize> payload{};
+    payload.fill(0xA5);
+    std::array<std::uint8_t, kMaxEspNowPacketSize + 1> encoded{};
+    std::size_t encoded_length = 0;
+
+    TEST_ASSERT_TRUE(encode_packet(MessageType::kCameraChunk,
+                                   Role::kHeadCamera,
+                                   0,
+                                   1,
+                                   2,
+                                   payload.data(),
+                                   payload.size(),
+                                   encoded.data(),
+                                   encoded.size(),
+                                   &encoded_length));
+    TEST_ASSERT_EQUAL_size_t(kMaxEspNowPacketSize, encoded_length);
+
+    DecodedPacket decoded;
+    TEST_ASSERT_EQUAL(DecodeError::kNone, decode_packet(encoded.data(), encoded_length, &decoded));
+    TEST_ASSERT_EQUAL_UINT8(kMaxPayloadSize, decoded.payload_length);
+}
+
+void corrupt_and_expect(std::vector<std::uint8_t> packet, std::size_t offset, std::uint8_t value, DecodeError expected) {
+    packet[offset] = value;
+    DecodedPacket decoded;
+    TEST_ASSERT_EQUAL(expected, decode_packet(packet.data(), packet.size(), &decoded));
+}
+
+void test_packet_rejects_invalid_wire_input() {
+    const std::uint8_t payload = 7;
+    std::array<std::uint8_t, kMaxEspNowPacketSize> encoded{};
+    std::size_t encoded_length = 0;
+    TEST_ASSERT_TRUE(encode_packet(MessageType::kHeartbeat,
+                                   Role::kHeadDisplay,
+                                   0,
+                                   1,
+                                   2,
+                                   &payload,
+                                   1,
+                                   encoded.data(),
+                                   encoded.size(),
+                                   &encoded_length));
+    const std::vector<std::uint8_t> valid(encoded.begin(), encoded.begin() + encoded_length);
+
+    DecodedPacket decoded;
+    TEST_ASSERT_EQUAL(DecodeError::kTooShort, decode_packet(valid.data(), kPacketOverhead - 1, &decoded));
+
+    std::vector<std::uint8_t> oversized(kMaxEspNowPacketSize + 1, 0);
+    TEST_ASSERT_EQUAL(DecodeError::kOversized, decode_packet(oversized.data(), oversized.size(), &decoded));
+
+    corrupt_and_expect(valid, 0, 0, DecodeError::kBadMagic);
+    corrupt_and_expect(valid, 2, kVersion + 1, DecodeError::kUnsupportedVersion);
+    corrupt_and_expect(valid, 3, 0x7F, DecodeError::kUnknownMessageType);
+    corrupt_and_expect(valid, 12, 2, DecodeError::kLengthMismatch);
+    corrupt_and_expect(valid, encoded_length - 1, valid.back() ^ 0x01, DecodeError::kBadCrc);
+}
+
+void test_face_command_payload_roundtrip_and_validation() {
+    FaceCommandPayload command;
+    command.command_id = 42;
+    command.state = FaceState::kHappy;
+    command.intensity_percent = 80;
+    command.brightness = 173;
+    command.blink_enabled = false;
+    command.duration_ms = 1200;
+    command.transition_ms = 90;
+
+    std::array<std::uint8_t, kFaceCommandPayloadSize> encoded{};
+    TEST_ASSERT_TRUE(encode_face_command_payload(command, encoded.data(), encoded.size()));
+
+    FaceCommandPayload decoded;
+    TEST_ASSERT_TRUE(decode_face_command_payload(encoded.data(), encoded.size(), &decoded));
+    TEST_ASSERT_EQUAL_UINT16(42, decoded.command_id);
+    TEST_ASSERT_EQUAL(FaceState::kHappy, decoded.state);
+    TEST_ASSERT_EQUAL_UINT8(80, decoded.intensity_percent);
+    TEST_ASSERT_EQUAL_UINT8(173, decoded.brightness);
+    TEST_ASSERT_FALSE(decoded.blink_enabled);
+    TEST_ASSERT_EQUAL_UINT16(1200, decoded.duration_ms);
+    TEST_ASSERT_EQUAL_UINT16(90, decoded.transition_ms);
+
+    encoded[2] = 99;
+    TEST_ASSERT_FALSE(decode_face_command_payload(encoded.data(), encoded.size(), &decoded));
+    encoded[2] = static_cast<std::uint8_t>(FaceState::kHappy);
+    encoded[3] = 101;
+    TEST_ASSERT_FALSE(decode_face_command_payload(encoded.data(), encoded.size(), &decoded));
+}
+
+void test_command_and_telemetry_payload_roundtrips() {
+    MotionCuePayload cue{9, MotionCue::kPrompt, 65, 700};
+    std::array<std::uint8_t, kMotionCuePayloadSize> cue_bytes{};
+    TEST_ASSERT_TRUE(encode_motion_cue_payload(cue, cue_bytes.data(), cue_bytes.size()));
+    MotionCuePayload decoded_cue;
+    TEST_ASSERT_TRUE(decode_motion_cue_payload(cue_bytes.data(), cue_bytes.size(), &decoded_cue));
+    TEST_ASSERT_EQUAL(MotionCue::kPrompt, decoded_cue.cue);
+    TEST_ASSERT_EQUAL_UINT16(700, decoded_cue.duration_ms);
+
+    CameraControlPayload camera{8, CameraAction::kConfigure, CameraFrameSize::kCif, 10, 5, 180};
+    std::array<std::uint8_t, kCameraControlPayloadSize> camera_bytes{};
+    TEST_ASSERT_TRUE(encode_camera_control_payload(camera, camera_bytes.data(), camera_bytes.size()));
+    CameraControlPayload decoded_camera;
+    TEST_ASSERT_TRUE(decode_camera_control_payload(camera_bytes.data(), camera_bytes.size(), &decoded_camera));
+    TEST_ASSERT_EQUAL(CameraAction::kConfigure, decoded_camera.action);
+    TEST_ASSERT_EQUAL(CameraFrameSize::kCif, decoded_camera.frame_size);
+    TEST_ASSERT_EQUAL_UINT8(10, decoded_camera.jpeg_quality);
+    TEST_ASSERT_EQUAL_UINT8(5, decoded_camera.frames_per_second);
+    TEST_ASSERT_EQUAL_UINT16(180, decoded_camera.max_chunk_data_bytes);
+
+    AckPayload ack{77, MessageType::kCameraControl, AckStatus::kBusy, 8, 3};
+    std::array<std::uint8_t, kAckPayloadSize> ack_bytes{};
+    TEST_ASSERT_TRUE(encode_ack_payload(ack, ack_bytes.data(), ack_bytes.size()));
+    AckPayload decoded_ack;
+    TEST_ASSERT_TRUE(decode_ack_payload(ack_bytes.data(), ack_bytes.size(), &decoded_ack));
+    TEST_ASSERT_EQUAL_UINT16(77, decoded_ack.acked_sequence);
+    TEST_ASSERT_EQUAL(AckStatus::kBusy, decoded_ack.status);
+
+    ImuTelemetryPayload imu{-100, 200, 980, -1500, 0, 2500, 2312};
+    std::array<std::uint8_t, kImuTelemetryPayloadSize> imu_bytes{};
+    TEST_ASSERT_TRUE(encode_imu_telemetry_payload(imu, imu_bytes.data(), imu_bytes.size()));
+    ImuTelemetryPayload decoded_imu;
+    TEST_ASSERT_TRUE(decode_imu_telemetry_payload(imu_bytes.data(), imu_bytes.size(), &decoded_imu));
+    TEST_ASSERT_EQUAL_INT16(-100, decoded_imu.accel_mg_x);
+    TEST_ASSERT_EQUAL_INT16(-1500, decoded_imu.gyro_mdps_x);
+    TEST_ASSERT_EQUAL_INT16(2312, decoded_imu.temperature_centi_c);
+}
+
+void test_camera_metadata_and_pairing_roundtrips() {
+    CameraMetadataPayload metadata;
+    metadata.frame_id = 12;
+    metadata.width = 320;
+    metadata.height = 240;
+    metadata.total_size_bytes = 18342;
+    metadata.total_chunks = 84;
+    metadata.frame_crc32 = 0x89ABCDEF;
+    metadata.capture_timestamp_ms = 123456;
+    metadata.jpeg_quality = 12;
+    metadata.frames_per_second = 3;
+
+    std::array<std::uint8_t, kCameraMetadataPayloadSize> metadata_bytes{};
+    TEST_ASSERT_TRUE(encode_camera_metadata_payload(metadata, metadata_bytes.data(), metadata_bytes.size()));
+    CameraMetadataPayload decoded_metadata;
+    TEST_ASSERT_TRUE(decode_camera_metadata_payload(metadata_bytes.data(), metadata_bytes.size(), &decoded_metadata));
+    TEST_ASSERT_EQUAL_UINT16(12, decoded_metadata.frame_id);
+    TEST_ASSERT_EQUAL_UINT16(320, decoded_metadata.width);
+    TEST_ASSERT_EQUAL_UINT32(18342, decoded_metadata.total_size_bytes);
+    TEST_ASSERT_EQUAL_UINT16(84, decoded_metadata.total_chunks);
+    TEST_ASSERT_EQUAL_UINT32(0x89ABCDEF, decoded_metadata.frame_crc32);
+
+    PairingAnnouncePayload pairing;
+    pairing.role = Role::kHeadCamera;
+    pairing.capabilities = 0x0003;
+    pairing.mac = {0x24, 0x6F, 0x28, 1, 2, 3};
+    pairing.nonce = 0xA5A5A5A5;
+    std::array<std::uint8_t, kPairingAnnouncePayloadSize> pairing_bytes{};
+    TEST_ASSERT_TRUE(encode_pairing_announce_payload(pairing, pairing_bytes.data(), pairing_bytes.size()));
+    PairingAnnouncePayload decoded_pairing;
+    TEST_ASSERT_TRUE(decode_pairing_announce_payload(pairing_bytes.data(), pairing_bytes.size(), &decoded_pairing));
+    TEST_ASSERT_EQUAL(Role::kHeadCamera, decoded_pairing.role);
+    TEST_ASSERT_EQUAL_MEMORY(pairing.mac.data(), decoded_pairing.mac.data(), pairing.mac.size());
+    TEST_ASSERT_EQUAL_UINT32(0xA5A5A5A5, decoded_pairing.nonce);
+}
+
+void test_error_event_truncates_message_to_packet_budget() {
+    std::array<std::uint8_t, 16> small{};
+    const std::size_t written = encode_error_event_payload(
+        ErrorSeverity::kWarning, 0x1234, Role::kHeadDisplay, "camera init failed", small.data(), small.size());
+    TEST_ASSERT_EQUAL_size_t(16, written);
+    TEST_ASSERT_EQUAL_UINT8(static_cast<std::uint8_t>(ErrorSeverity::kWarning), small[0]);
+    TEST_ASSERT_EQUAL_UINT8(0x34, small[1]);
+    TEST_ASSERT_EQUAL_UINT8(0x12, small[2]);
+    TEST_ASSERT_EQUAL_UINT8(static_cast<std::uint8_t>(Role::kHeadDisplay), small[3]);
+    TEST_ASSERT_EQUAL_UINT8(11, small[4]);
+    TEST_ASSERT_EQUAL_MEMORY("camera init", small.data() + 5, 11);
+}
+
+void run_protocol_tests() {
+    RUN_TEST(test_crc_vectors);
+    RUN_TEST(test_packet_roundtrip_preserves_fields);
+    RUN_TEST(test_packet_accepts_maximum_payload_within_esp_now_limit);
+    RUN_TEST(test_packet_rejects_invalid_wire_input);
+    RUN_TEST(test_face_command_payload_roundtrip_and_validation);
+    RUN_TEST(test_command_and_telemetry_payload_roundtrips);
+    RUN_TEST(test_camera_metadata_and_pairing_roundtrips);
+    RUN_TEST(test_error_event_truncates_message_to_packet_budget);
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    (void)argc;
+    (void)argv;
+    UNITY_BEGIN();
+    run_protocol_tests();
+    return UNITY_END();
+}
