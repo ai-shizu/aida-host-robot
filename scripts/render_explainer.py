@@ -26,12 +26,14 @@ import websockets
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = ROOT / "artifacts" / "explainer"
+# Representative times in seconds.  Frame numbers are derived from the
+# requested output fps so chapter stills do not drift for non-30-fps renders.
 STILLS = [
-    (60, "01_overview"),
-    (165, "02_omni_wheels"),
-    (360, "03_low_keel"),
-    (555, "04_magnetic_coupling"),
-    (810, "05_integrated_turn"),
+    (2.0, "01_overview"),
+    (5.5, "02_omni_wheels"),
+    (12.0, "03_low_keel"),
+    (18.5, "04_magnetic_coupling"),
+    (27.0, "05_integrated_turn"),
 ]
 
 
@@ -159,7 +161,7 @@ async def render_frames(args: argparse.Namespace, page_url: str) -> None:
             if ready.get("result", {}).get("value") is not True:
                 raise RuntimeError("explainer CAD assets failed to load")
 
-            still_frames = {frame: name for frame, name in STILLS}
+            still_frames = {round(time_s * args.fps): name for time_s, name in STILLS}
             total = args.frames
             for frame in range(total):
                 await cdp.command(
