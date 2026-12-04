@@ -1,0 +1,437 @@
+{
+  "params": {
+    "general_shell_clearance": 1.5,
+    "magnet_boss_clearance": 0.35,
+    "magnet_edge_clearance": 0.35,
+    "pad_land_clearance": 0.8,
+    "ptfe_pad_thickness": 1.0,
+    "ptfe_pad_diameter": 8.0,
+    "base_radius": 30.5,
+    "base_bottom_z": -4.0,
+    "base_top_z": 4.0,
+    "base_taper_start_z": 1.0,
+    "base_taper_top_radius": 26.5,
+    "tray_width": 44.0,
+    "tray_depth": 30.0,
+    "tray_front_y": -20.0,
+    "tray_rear_y": 10.0,
+    "tray_bottom_z": 3.2,
+    "tray_top_z": 34.0,
+    "wall": 1.8,
+    "rear_cover_thickness": 1.4,
+    "display_center_x": -9.0,
+    "display_center_z": 24.0,
+    "camera_center_x": 20.0,
+    "camera_center_z": 22.0,
+    "display_pod_radius": 21.0,
+    "display_pod_depth": 13.0,
+    "camera_pod_radius": 6.5,
+    "camera_pod_depth": 12.0,
+    "face_pod_front_y": -26.0,
+    "display_outer_diameter": 38.51,
+    "display_depth": 8.4,
+    "display_clearance": 0.45,
+    "camera_module_size": 8.4,
+    "camera_module_depth": 6.5,
+    "battery_size": [
+      32.5,
+      20.5,
+      5.8
+    ],
+    "xiao_sense_size": [
+      22.5,
+      19.0,
+      8.8
+    ],
+    "cosmetic_outer_radius": 45.5,
+    "cosmetic_wall": 1.0,
+    "cosmetic_sphere_center_z": 3.0,
+    "cosmetic_neck_outer_radius": 32.5,
+    "cosmetic_neck_inner_radius": 31.5,
+    "cosmetic_neck_bottom_z": -8.0,
+    "cosmetic_flare_top_z": 3.0,
+    "core_cosmetic_clearance": 0.5,
+    "cosmetic_split_y": 2.0,
+    "main_bezel_outer_radius": 21.5,
+    "main_bezel_inner_radius": 20.4,
+    "main_bezel_depth": 12.0,
+    "camera_bezel_outer_radius": 6.6,
+    "camera_bezel_inner_radius": 4.8,
+    "camera_bezel_depth": 11.0,
+    "screw_clearance_m2": 2.2,
+    "screw_pilot_m2": 1.6,
+    "screw_pilot_m3": 2.5,
+    "petg_density_g_cm3": 1.24,
+    "effective_print_fill": 0.48,
+    "lwpla_expanded_density_g_cm3": 0.6
+  },
+  "magnetic": {
+    "production": {
+      "spacing": 16.5,
+      "pocket_radius": 7.7,
+      "pocket_depth": 3.3,
+      "magnet_face_z": 0.3479833062196377,
+      "centre_external_gap": 0.8031142674990747,
+      "mast_total_magnetic_gap": 5.211125284715379,
+      "estimated_total_magnet_gap": 6.014239552214454
+    },
+    "dummy_m20": {
+      "spacing": 22.0,
+      "pocket_radius": 10.2,
+      "pocket_depth": 5.3,
+      "magnet_face_z": 0.3457332119634685,
+      "centre_external_gap": 1.156785247997837,
+      "mast_total_magnetic_gap": 6.3404149024442376,
+      "estimated_total_magnet_gap": 7.497200150442074
+    },
+    "dummy_m15": {
+      "spacing": 16.5,
+      "pocket_radius": 7.7,
+      "pocket_depth": 3.3,
+      "magnet_face_z": 0.3479833062196377,
+      "centre_external_gap": 0.8031142674990747,
+      "mast_total_magnetic_gap": 5.211125284715379,
+      "estimated_total_magnet_gap": 6.014239552214454
+    }
+  },
+  "dummy_ballast": {
+    "m20": {
+      "radius": 15.0,
+      "usable_depth": 16.5,
+      "volume_mm3": 11143.621841364695,
+      "steel_capacity_g": 87.47743145471284,
+      "lead_capacity_g": 126.36867168107564
+    },
+    "m15": {
+      "radius": 15.0,
+      "usable_depth": 16.5,
+      "volume_mm3": 11143.621841364695,
+      "steel_capacity_g": 87.47743145471284,
+      "lead_capacity_g": 126.36867168107564
+    }
+  },
+  "printed_stl": {
+    "aida_dummy_head_m20x5": {
+      "watertight": true,
+      "solid_count": 1,
+      "volume_mm3": 51224.1,
+      "bounds_mm": {
+        "x": [
+          -28.0,
+          28.0
+        ],
+        "y": [
+          -28.0,
+          28.0
+        ],
+        "z": [
+          -4.0,
+          26.0
+        ]
+      }
+    },
+    "aida_dummy_head_m15x3": {
+      "watertight": true,
+      "solid_count": 1,
+      "volume_mm3": 53898.8,
+      "bounds_mm": {
+        "x": [
+          -28.0,
+          28.0
+        ],
+        "y": [
+          -28.0,
+          28.0
+        ],
+        "z": [
+          -4.0,
+          26.0
+        ]
+      }
+    },
+    "aida_dummy_ballast_lid": {
+      "watertight": true,
+      "solid_count": 1,
+      "volume_mm3": 3209.3,
+      "bounds_mm": {
+        "x": [
+          -17.55,
+          17.55
+        ],
+        "y": [
+          -17.55,
+          17.55
+        ],
+        "z": [
+          22.3,
+          26.0
+        ]
+      }
+    },
+    "aida_head_core_m15x3": {
+      "watertight": true,
+      "solid_count": 1,
+      "volume_mm3": 23438.2,
+      "bounds_mm": {
+        "x": [
+          -30.5,
+          30.5
+        ],
+        "y": [
+          -30.5,
+          30.5
+        ],
+        "z": [
+          -4.87,
+          44.69
+        ]
+      }
+    },
+    "aida_head_core_rear_cover": {
+      "watertight": true,
+      "solid_count": 1,
+      "volume_mm3": 1475.3,
+      "bounds_mm": {
+        "x": [
+          -19.9,
+          19.9
+        ],
+        "y": [
+          8.6,
+          10.0
+        ],
+        "z": [
+          5.0,
+          31.9
+        ]
+      }
+    },
+    "aida_head_cosmetic_front": {
+      "watertight": true,
+      "solid_count": 1,
+      "volume_mm3": 9449.2,
+      "bounds_mm": {
+        "x": [
+          -45.5,
+          45.5
+        ],
+        "y": [
+          -45.5,
+          2.0
+        ],
+        "z": [
+          -6.08,
+          50.79
+        ]
+      }
+    },
+    "aida_head_cosmetic_rear": {
+      "watertight": true,
+      "solid_count": 1,
+      "volume_mm3": 8417.1,
+      "bounds_mm": {
+        "x": [
+          -45.46,
+          45.46
+        ],
+        "y": [
+          2.0,
+          45.5
+        ],
+        "z": [
+          -6.08,
+          50.79
+        ]
+      }
+    }
+  },
+  "printed_mass_estimate_g": {
+    "aida_dummy_head_m20x5": 30.49,
+    "aida_dummy_head_m15x3": 32.08,
+    "aida_dummy_ballast_lid": 1.91,
+    "aida_head_core_m15x3": 13.95,
+    "aida_head_core_rear_cover": 0.88,
+    "aida_head_cosmetic_front": 5.67,
+    "aida_head_cosmetic_rear": 5.05
+  },
+  "component_interference": [
+    {
+      "printed_part": "core",
+      "reference_part": "reference_waveshare_display",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "core",
+      "reference_part": "reference_camera_module",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "core",
+      "reference_part": "reference_502030_lipo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "core",
+      "reference_part": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "core",
+      "reference_part": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 31.581,
+      "pass": true,
+      "intentional_contact": true
+    },
+    {
+      "printed_part": "rear_cover",
+      "reference_part": "reference_waveshare_display",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "rear_cover",
+      "reference_part": "reference_camera_module",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "rear_cover",
+      "reference_part": "reference_502030_lipo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "rear_cover",
+      "reference_part": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "rear_cover",
+      "reference_part": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": true
+    },
+    {
+      "printed_part": "cosmetic_front",
+      "reference_part": "reference_waveshare_display",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_front",
+      "reference_part": "reference_camera_module",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_front",
+      "reference_part": "reference_502030_lipo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_front",
+      "reference_part": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_front",
+      "reference_part": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": true
+    },
+    {
+      "printed_part": "cosmetic_rear",
+      "reference_part": "reference_waveshare_display",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_rear",
+      "reference_part": "reference_camera_module",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_rear",
+      "reference_part": "reference_502030_lipo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_rear",
+      "reference_part": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_rear",
+      "reference_part": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": true
+    }
+  ],
+  "printed_part_interference": [
+    {
+      "part_a": "core",
+      "part_b": "rear_cover",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "core",
+      "part_b": "cosmetic_front",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "core",
+      "part_b": "cosmetic_rear",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "rear_cover",
+      "part_b": "cosmetic_front",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "rear_cover",
+      "part_b": "cosmetic_rear",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "cosmetic_front",
+      "part_b": "cosmetic_rear",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    }
+  ]
+}
