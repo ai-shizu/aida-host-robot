@@ -15,9 +15,11 @@
 
 ```text
 ASR部分結果/確定結果 ─┐
-顔検出・飲量・食事進行 ─┼─> Facilitator ─> Jev ─> Decision
-参加者プロフィール ────┘      │             │      ├─ speech: 小声TTS計画
-                              │             │      └─ motions: BB-8動作コマンド
+顔検出・飲量・食事進行 ─┼─> Facilitator ─> Jev ─┬─> decision.reaction: 先行する非言語反応
+参加者プロフィール ────┘      │             └─> Decision
+                              │                    ├─ speech: 小声TTS発話計画
+                              │                    ├─ tts: 頭部/本体へ送るtts.speakコマンド
+                              │                    └─ motions: BB-8動作コマンド列
                               │             ├─ TopicEngine (話題コーパス)
                               │             ├─ CommonGroundHunter
                               │             └─ LLM client (OpenAI互換API)
@@ -26,12 +28,14 @@ ASR部分結果/確定結果 ─┐
 
 JevはLLMが使えない環境でも停止しないように、ローカル信号評価とスコアリングを先に行い、LLMには短いJSONによる介入モード分類と発話文生成を委譲します。LLM出力は安全ガードを通し、応答が遅い・失敗する・形式が不正な場合は deterministic fallback を使って判断自体は返します。
 
+発話生成を待つと身体反応が遅れるため、WebSocketの判断ストリームはまず deterministic な介入判断から低振幅な `decision.reaction` を返し、その間にLLM判断と小声発話生成を続けます。`decision.reaction` は provisional な先行反応で、最終的な `Decision.mode` / `Decision.motions` が後続の `decision` メッセージに入ります。実機クライアントは先行反応を即時実行し、最終Decision到着時に未実行の動作キューを最終コマンド列へ合わせてください。
+
 ## レイテンシ設計
 
-- 目標: 判断API全体で **2秒以内**
+- 目標: 判断API全体で **2秒以内**、WebSocketの先行非言語反応は **300ms以内**
 - 内部予算: ロボット側通信の余裕を残して **1.8秒**
-- `Decision.trace` に stage 別時間、LLM時間、timeout/fallback 有無を返す
-- `/v1/metrics/latency` で直近512件の mean/p50/p95/max と2秒以内率を返す
+- `Decision.trace` に stage 別時間、LLM時間、timeout/fallback 有無、`reaction_ready_ms` を返す
+- `/v1/metrics/latency` で直近512件の mean/p50/p95/max と2秒以内率に加え、先行反応の300ms以内率を `reaction_ready` として返す
 
 ベンチマーク:
 
@@ -130,12 +134,17 @@ curl -s -X POST http://localhost:8000/v1/sessions/$SESSION/decision \
     "volume": "whisper",
     "rate": 0.88
   },
+  "tts": {
+    "type": "tts.speak",
+    "text": "ふたりともコーヒーが好きみたいです。いちばん好きなところは何ですか？",
+    "voice": {"volume":"whisper","gain":0.32,"rate":0.88,"tone":"warm"}
+  },
   "motions": [
     {"action":"turn_to","head_yaw_rate_dps":55.0},
     {"action":"approach","linear_x":0.18,"linear_y":0.0,"keep_face_direction":true},
     {"action":"nod"}
   ],
-  "trace": {"total_ms": 42.0, "llm_used": true}
+  "trace": {"total_ms": 42.0, "reaction_ready_ms": 3.8, "llm_used": true}
 }
 ```
 
@@ -146,6 +155,13 @@ curl -s -X POST http://localhost:8000/v1/sessions/$SESSION/decision \
 - `{"type":"utterance","payload":{...}}`
 - `{"type":"event","payload":{...}}`
 - `{"type":"decision","payload":{"trigger":"silence","silence_seconds":8}}`
+
+`decision` への返答は2メッセージです。最初の `decision.reaction` は300ms以内を目標に送られる provisional な非言語反応で、`reaction.motions` は短く低振幅な先行コマンドです。続く `decision` が最終判断で、`speech` / `tts` / `motions` / `trace` を持ちます。両方のメッセージは同じ `decision_id` で対応付きます。
+
+```json
+{"type":"decision.reaction","reaction":{"decision_id":"...","mode":"topic_supply","ready_ms":3.8,"provisional":true,"motions":[{"action":"approach","duration_ms":300}]}}
+{"type":"decision","decision":{"decision_id":"...","mode":"topic_supply","speech":{"volume":"whisper"},"tts":{"type":"tts.speak"}}}
+```
 
 ## BB-8動作コマンド契約
 
