@@ -31,6 +31,12 @@ class BB8SimulationTest(unittest.TestCase):
         linear = a_matrix @ state + b_matrix.reshape(-1) * torque
         np.testing.assert_allclose(nonlinear, linear, rtol=0.0, atol=3e-8)
 
+    def test_forward_shell_torque_reaction_tilts_internal_mass_forward(self):
+        derivative = planar_dynamics(np.zeros(4), 1e-3, self.params)
+
+        self.assertGreater(derivative[1], 0.0)
+        self.assertGreater(derivative[3], 0.0)
+
     def test_waypoint_tracks_and_stays_stable(self):
         result = run_waypoint_scenario(
             self.params,

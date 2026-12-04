@@ -126,9 +126,15 @@ def plot_timeseries(
             f"最終1秒の最大傾き {metrics.final_window_max_tilt_deg:.2f}°"
         )
     else:
+        if np.isnan(metrics.settling_time_s):
+            settling_summary = "整定未確認"
+        elif metrics.settling_time_s == 0.0:
+            settling_summary = "参照終了時に整定帯内"
+        else:
+            settling_summary = f"整定時間 {metrics.settling_time_s:.2f} s"
         summary = (
             f"最終位置誤差 {metrics.final_position_error_mm:.2f} mm / "
-            f"整定時間 {metrics.settling_time_s:.2f} s / "
+            f"{settling_summary} / "
             f"最大傾き {metrics.max_total_tilt_deg:.1f}° / "
             f"オーバーシュート {metrics.overshoot_mm:.1f} mm"
         )

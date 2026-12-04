@@ -9,12 +9,14 @@ decoupled; this is reasonable for the small tilt angles targeted here and keeps
 the control problem transparent enough to validate before hardware tests.
 
 For one plane, x is sphere-center translation and theta is the forward tilt of
-the internal assembly.  With A = effective translation mass, B = mass/length
-coupling, C = pendulum inertia, G = m g d, and actuator torque tau, the nonlinear
-equations integrated here are::
+the internal assembly.  Positive actuator torque tau drives the shell forward;
+because forward rolling and forward pendulum tilt have opposite rotational
+senses, the reaction torque on the internal assembly is positive in theta.
+With A = effective translation mass, B = mass/length coupling, C = pendulum
+inertia, and G = m g d, the nonlinear equations integrated here are::
 
     [A      B cos(theta)] [x_ddot    ]   [tau/R - c_x x_dot + B sin(theta) theta_dot^2]
-    [B cos(theta)      C] [theta_ddot] = [-tau - c_theta theta_dot - G sin(theta)      ]
+    [B cos(theta)      C] [theta_ddot] = [tau - c_theta theta_dot - G sin(theta)       ]
 """
 
 from __future__ import annotations
@@ -132,7 +134,7 @@ def planar_dynamics(
             - params.rolling_damping_n_s_per_m * velocity
             + disturbance_force_n
             + params.coupling * np.sin(theta) * omega**2,
-            -torque_nm
+            torque_nm
             - params.tilt_damping_nm_s_per_rad * omega
             - params.gravity_stiffness * np.sin(theta),
         ]
@@ -167,9 +169,9 @@ def linearized_plant(params: PhysicalParameters) -> tuple[np.ndarray, np.ndarray
     b_matrix = np.array(
         [
             [0.0],
-            [(c / params.radius_m + b) / det],
+            [(c / params.radius_m - b) / det],
             [0.0],
-            [-(a_eff + b / params.radius_m) / det],
+            [(a_eff - b / params.radius_m) / det],
         ],
         dtype=float,
     )
