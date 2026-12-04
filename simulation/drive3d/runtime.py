@@ -204,11 +204,17 @@ class Drive3DSimulator:
         self._gpu_model: Any | None = None
         self._gpu_data: Any | None = None
         self._gpu_scan: Any | None = None
+        self._gpu_device: Any | None = None
         if self.use_gpu:
             if mjx is None or jax is None:
                 raise RuntimeError("mujoco-mjx and jax are required for GPU stepping")
-            self._gpu_model = mjx.put_model(self.model)
-            self._gpu_data = mjx.put_data(self.model, self.data, naconmax=64, njmax=192)
+            gpu_devices = [device for device in jax.devices() if device.platform == "gpu"]
+            if not gpu_devices:
+                raise RuntimeError("--gpu requested but JAX does not see a CUDA GPU")
+            self._gpu_device = gpu_devices[0]
+            with jax.default_device(self._gpu_device):
+                self._gpu_model = mjx.put_model(self.model)
+                self._gpu_data = mjx.put_data(self.model, self.data, naconmax=64, njmax=192)
             self._gpu_scan = gpu_scan(self.control_steps_per_update)
 
     def _state_from_cpu(self) -> tuple[np.ndarray, np.ndarray]:
@@ -328,8 +334,8 @@ class Drive3DSimulator:
 
     def _apply_inputs_gpu(self, control: np.ndarray, xfrc: np.ndarray) -> None:
         self._gpu_data = self._gpu_data.replace(
-            ctrl=jnp.asarray(control),
-            xfrc_applied=jnp.asarray(xfrc),
+            ctrl=jax.device_put(jnp.asarray(control), self._gpu_device),
+            xfrc_applied=jax.device_put(jnp.asarray(xfrc), self._gpu_device),
         )
 
     def step_physics(
@@ -390,7 +396,8 @@ class Drive3DSimulator:
         self.head_detached_latch = False
         self.previous_chassis_linear_velocity = None
         if self.use_gpu:
-            self._gpu_data = mjx.put_data(self.model, self.data, naconmax=64, njmax=192)
+            with jax.default_device(self._gpu_device):
+                self._gpu_data = mjx.put_data(self.model, self.data, naconmax=64, njmax=192)
 
     def run(
         self,
