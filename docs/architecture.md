@@ -1,6 +1,6 @@
 # AIDA アーキテクチャ
 
-この文書は `main` にマージ済みのコードと資料だけを対象にする。現行 `main` には球側本体ファームウェアとロボット側通信クライアントはまだないが、頭部ファームウェア、サーバー判断層API、BB-8球体駆動の制御シミュレーション、内部駆動ユニットCAD生成、AIDA Design Studioは実行できるコードとして入っている。アーキテクチャの根拠は次の8種類に分かれる。
+この文書は `main` にマージ済みのコードと資料だけを対象にする。現行 `main` にはロボット側通信クライアントはまだないが、球側本体ファームウェア、頭部ファームウェア、サーバー判断層API、BB-8球体駆動の制御シミュレーション、内部駆動ユニットCAD生成、AIDA Design Studioは実行できるコードとして入っている。アーキテクチャの根拠は次の9種類に分かれる。
 
 1. **実行できる資料生成系**: `make_diagram2.py` と `build_pdf.py`
 2. **実行できるサーバー判断層**: `src/aida_server/` のFastAPI HTTP/WebSocket API、Facilitator、Jev、LLM fallback、参加者メモリ、BB-8動作コマンド契約
@@ -10,6 +10,7 @@
 6. **提出資料に書かれたシステム設計**: BB-8式球体、磁気結合ヘッド、Wi-Fi/BLEリンク
 7. **2026-12 部品表のインターフェースたたき台**: 球側 ESP32-S3、DRV8833、エンコーダ、IMU、ToF、ESP-NOW、電源分離
 8. **実行できる頭部ファームウェア**: `firmware/head/` のdisplay node、camera node、wire protocol、ESP-NOW transport
+9. **実行できる球側本体ファームウェア**: `firmware/body/` の制御コア、ESP32 hardware adapter、安全停止、serial velocity commands
 
 したがって図も「実装済み」「設計」「たたき台」を分けて示す。部品表のほうが提出資料より具体的な部品を示す箇所では部品表を優先する。ピン割当はたたき台であり、ファームウェア実装時に変わり得る。未マージの実装予定や、根拠のない配線・プロトコルは図に含めない。各ノードと矢印の根拠は末尾の[トレーサビリティ](#トレーサビリティ)に対応づけている。
 
@@ -155,9 +156,9 @@ flowchart LR
 
 読み方:
 
-- `ESP-NOW wire protocol` は部品表の内部無線案を頭部ファームウェアが実装したものである。pairing announceはbroadcast、pairing後のheartbeat・telemetry・ack・camera frameは暗号化unicastである。球側body実装はまだない。
+- `ESP-NOW wire protocol` は部品表の内部無線案を頭部ファームウェアが実装したものである。pairing announceはbroadcast、pairing後のheartbeat・telemetry・ack・camera frameは暗号化unicastである。球側body制御は実装済みだが、ESP-NOW peer側はまだない。
 - `Wi-Fi/BLE設計` は提出用システム構成図が描くロボット全体とサーバー間のリンクである。どちら側のESP32が終端になるかは未確定なので、この図ではロボット全体を終端にする。
-- サーバー内部は実装済みで、詳細は[サーバー判断層アーキテクチャ](#3-サーバー判断層アーキテクチャ実装済み)に示す。未実装なのはロボット側のHTTP/WebSocketクライアントと球側bodyファームウェアである。
+- サーバー内部は実装済みで、詳細は[サーバー判断層アーキテクチャ](#3-サーバー判断層アーキテクチャ実装済み)に示す。未実装なのはロボット側のHTTP/WebSocketクライアントと、body firmwareをserver/headへ接続する通信bridgeである。
 
 ### 設計ソース間の差異
 
@@ -294,11 +295,11 @@ flowchart LR
 
 ### 8.1 頭部ファームウェア（実装済み）
 
-`firmware/head/` は、Waveshare display nodeとXIAO camera nodeを1つのPlatformIO projectでビルドする。ESP32非依存のwire protocolとcamera fragmentation、face modelを`aida_core`へ置き、ESP-NOW transportとboard pin profileを`aida_embedded`、display/IMU driverを`aida_display`へ分ける。球側body firmwareは未実装だが、head nodeはbody peerをpairingし、暗号化unicastでheartbeat・ack・telemetry・camera frameを送る設計である。
+`firmware/head/` は、Waveshare display nodeとXIAO camera nodeを1つのPlatformIO projectでビルドする。ESP32非依存のwire protocolとcamera fragmentation、face modelを`aida_core`へ置き、ESP-NOW transportとboard pin profileを`aida_embedded`、display/IMU driverを`aida_display`へ分ける。球側body制御は実装済みだがESP-NOW peerは未実装である。head nodeはbody peerをpairingし、暗号化unicastでheartbeat・ack・telemetry・camera frameを送る設計である。
 
 ```mermaid
 flowchart LR
-  BODY["BODY: 球側制御（未実装）<br/>command送信・telemetry受信側"]
+  BODY["BODY: 球側制御 + 通信bridge<br/>body制御は実装済み、通信peerは未実装"]
   CAMAPP["CAMAPP: camera_node<br/>capture/control/heartbeat"]
   DISPAPP["DISPAPP: display_node<br/>face/IMU/heartbeat"]
   CORE["CORE: aida_core<br/>wire protocol / fragmentation / face model"]
@@ -340,7 +341,45 @@ flowchart LR
 
 頭部インターフェースでは、XIAOは画像取得・圧縮・送信に集中させ、実装済みcamera nodeがbody peerへESP-NOWでJPEG frameを送る。I2S音声はWaveshare側に寄せる候補で、マイクとアンプがBCLK/LRCを共有できるかはファームウェアで確認する。音声経路と詳細な頭部内配線は未確定なため、矢印は点線のままにする。
 
-## 9. AIDA データフロー（実装済みAPI契約 + ロボット側設計）
+## 9. 球体本体ファームウェア（実装済み）
+
+`firmware/body/` は、BB-8式球体駆動の本体側制御である。Arduino非依存のC++17制御コアと、ESP32・DRV8833・エンコーダ・IMU・ToFへ接続する`BoardHal`実装を分ける。サーバー契約の高水準`MotionCommand`とUSB serialの`VEL`/`ACTION`を、加速度制限付き参照、simulationと同期したLQR、クロス駆動 kinematics、4輪速度PIへ変換する。ToF縁検知、IMU/encoder fault、滑り検知はコマンドより優先する。
+
+```mermaid
+flowchart LR
+  CMD["CMD: MotionCommand<br/>サーバー高水準動作契約"]
+  SERIAL["SERIAL: USB bench commands<br/>VEL / ACTION / STOP / RESET / STATUS"]
+  PRIM["PRIM: MotionPrimitiveSequencer<br/>nod/deny/joy/prompt/retreat等"]
+  REF["REF: acceleration-limited reference<br/>x/y position+velocity"]
+  LQR["LQR: LqrStabilizer<br/>simulation同期gain + torque saturation"]
+  MAP["MAP: torque-to-velocity map<br/>速度制御カスケード"]
+  KIN["KIN: CrossDriveKinematics<br/>x輪対/y輪対へ配分"]
+  WHEEL["WHEEL: WheelVelocityController×4<br/>feedforward+PI + slew/初期PWM上限"]
+  HAL["HAL: BoardHal / ESP32 adapter<br/>PWM / encoder / IMU / ToF"]
+  SAFE["SAFE: TofSafety / fault / slip<br/>edge/fault stopを最優先"]
+  SYNC["SYNC: sync_body_control_constants.py<br/>simulation定数を生成"]
+  BTEST["BTEST: test_body_control<br/>host C++ tests"]
+
+  CMD -->|action| PRIM
+  CMD -->|manual velocity| REF
+  SERIAL --> CMD
+  PRIM --> REF
+  REF --> LQR
+  LQR --> MAP
+  MAP --> KIN
+  KIN --> WHEEL
+  WHEEL --> HAL
+  HAL -->|encoder/IMU/ToF feedback| WHEEL
+  HAL -->|attitude/odometry feedback| LQR
+  SAFE -->|edge/fault/slipで減速・brake・latch| WHEEL
+  HAL --> SAFE
+  SYNC -->|control_constants.h生成| LQR
+  BTEST -.->|LQR/kinematics/safety/primitives/HAL配線を検証| WHEEL
+```
+
+実機調整が必要なピン、符号、ToF閾値、滑り残差、yaw結合は`firmware/body/README.md`の初回持込み項目に残る。したがって制御構造は実装済みだが、実機パラメータは未同定である。
+
+## 10. AIDA データフロー（実装済みAPI契約 + ロボット側設計）
 
 観測から判断、先行する非言語反応、発話・身体動作への流れを示す。サーバー側の入力・判断・2段階応答モデルは実装済みAPI契約に合わせ、頭部内のcamera・face・ESP-NOWは実装済みファームウェアに合わせる。ロボットとサーバーをつなぐbody側bridgeとクライアントは未実装なので、`R -> S` / `S -> R` は実装済みのネットワークトラフィックではなく、実機が使う予定のAPI契約を表す。
 
@@ -520,11 +559,31 @@ sequenceDiagram
 | `TESTJS -.-> MODELJS/DRAWJS` | [`node:test` の検証](../viewer/model.test.js#L6-L40) |
 | `MAINJS --> BUILD` | [`vite build`](../package.json#L5-L10) |
 
+### 球体本体ファームウェア
+
+| 図の要素 | `main` 上の根拠 |
+| --- | --- |
+| `CMD` | [`MotionCommand`](../firmware/body/core/types.h#L82-L90) |
+| `SERIAL` | [`handleSerialLine`](../firmware/body/esp32/main.cpp#L119-L213) |
+| `PRIM` | [`MotionPrimitiveSequencer`](../firmware/body/core/motion_primitives.h#L11-L32) と実装（[`motion_primitives.cpp`](../firmware/body/core/motion_primitives.cpp#L17-L75)） |
+| `REF` | [`BodyController::advanceReference`](../firmware/body/core/body_controller.cpp#L109-L155) |
+| `LQR` | [`LqrStabilizer`](../firmware/body/core/lqr_stabilizer.h#L20-L34) |
+| `MAP` / `KIN` | [`CrossDriveKinematics`](../firmware/body/core/cross_drive_kinematics.h#L8-L25) と制御出力生成（[`body_controller.cpp`](../firmware/body/core/body_controller.cpp#L157-L322)） |
+| `WHEEL` | [`WheelVelocityController`](../firmware/body/core/wheel_velocity_controller.h#L7-L34) |
+| `HAL` | [`BoardHal`](../firmware/body/core/board_hal.h#L9-L22) と[`esp32_board_hal.cpp`](../firmware/body/esp32/esp32_board_hal.cpp) |
+| `SAFE` | [`TofSafety`](../firmware/body/core/tof_safety.h#L7-L31)、[`SlipMonitor`](../firmware/body/core/slip_monitor.h#L7-L43)、fault処理（[`body_controller.cpp`](../firmware/body/core/body_controller.cpp#L76-L107)） |
+| `SYNC` | [`sync_body_control_constants.py`](../scripts/sync_body_control_constants.py#L1-L83) |
+| `BTEST` | [`test_body_control.cpp`](../firmware/body/tests/test_body_control.cpp#L1-L540) |
+| `CMD/SERIAL --> PRIM/REF` | manual velocityとaction分岐（[`body_controller.cpp`](../firmware/body/core/body_controller.cpp#L52-L75)、[`main.cpp`](../firmware/body/esp32/main.cpp#L119-L213)） |
+| `REF --> LQR --> MAP --> KIN --> WHEEL` | 制御カスケードの説明と実装（[`firmware/body/README.md`](../firmware/body/README.md#L13-L31)、[`body_controller.cpp`](../firmware/body/core/body_controller.cpp#L157-L322)） |
+| `HAL --> WHEEL/LQR/SAFE` | sensor frame入力（[`body_firmware.cpp`](../firmware/body/core/body_firmware.cpp#L1-L55)） |
+| `SAFE --> WHEEL` | 安全優先順位（[`firmware/body/README.md`](../firmware/body/README.md#L24-L36)） |
+
 ### 頭部ファームウェア
 
 | 図の要素 | `main` 上の根拠 |
 | --- | --- |
-| `BODY` | 球側body firmwareは未実装。外部終端としての役割はwire protocolの[`Roles and message types`](../firmware/head/docs/wire-protocol.md#L23-L47) |
+| `BODY` | 球側body制御は実装済みだがESP-NOW peerは未実装。外部終端としての役割はwire protocolの[`Roles and message types`](../firmware/head/docs/wire-protocol.md#L23-L47) |
 | `CAMAPP` | [`camera_node/main.cpp`](../firmware/head/src/camera_node/main.cpp#L1-L387) |
 | `DISPAPP` | [`display_node/main.cpp`](../firmware/head/src/display_node/main.cpp#L1-L217) |
 | `CORE` | [`protocol.h`](../firmware/head/lib/aida_core/include/aida/protocol.h#L18-L257) と [`camera_stream.h`](../firmware/head/lib/aida_core/include/aida/camera_stream.h#L1-L132) |
