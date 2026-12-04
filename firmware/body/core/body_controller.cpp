@@ -48,6 +48,10 @@ void BodyController::reset() {
 
 void BodyController::setVelocityCommand(Vec2 normalized_velocity) {
     manual_command_ = clamped(normalized_velocity, -1.0f, 1.0f);
+    if (norm(manual_command_) < 0.001f) {
+        reference_position_m_ = estimated_position_m_;
+        reference_velocity_m_s_ = {};
+    }
 }
 
 bool BodyController::startMotion(const MotionCommand& command, std::uint32_t now_ms) {

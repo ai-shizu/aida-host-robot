@@ -241,8 +241,12 @@ void test_body_controller_velocity_command_produces_wheel_output() {
     controller.setVelocityCommand({1.0f, 0.0f});
 
     ControlOutput output;
+    WheelArray<float> measured{};
     for (int step = 1; step <= 200; ++step) {
-        output = controller.update(makeFrame(step * 5000), 0.005f);
+        output = controller.update(makeFrame(step * 5000, measured), 0.005f);
+        for (std::size_t index = 0; index < kWheelCount; ++index) {
+            measured[index] = output.target_wheel_speed_rad_s[index] * 0.8f;
+        }
     }
 
     expect(output.drive_state == DriveState::ManualVelocity, "manual command is active");
@@ -261,8 +265,12 @@ void test_body_controller_uses_configured_wheel_limits() {
     controller.setVelocityCommand({1.0f, 0.0f});
 
     ControlOutput output;
+    WheelArray<float> measured{};
     for (int step = 1; step <= 300; ++step) {
-        output = controller.update(makeFrame(step * 5000), 0.005f);
+        output = controller.update(makeFrame(step * 5000, measured), 0.005f);
+        for (std::size_t index = 0; index < kWheelCount; ++index) {
+            measured[index] = output.target_wheel_speed_rad_s[index] * 0.8f;
+        }
     }
     for (float duty : output.motor_duty) {
         expect(duty <= 0.200001f && duty >= -0.200001f, "configured wheel duty limit is applied");
@@ -275,20 +283,22 @@ void test_body_controller_edge_overrides_manual_motion() {
     controller.setVelocityCommand({1.0f, 0.0f});
 
     ControlOutput output;
+    WheelArray<float> measured{5.0f, 5.0f, 0.0f, 0.0f};
     for (int step = 1; step <= 100; ++step) {
-        output = controller.update(makeFrame(step * 5000), 0.005f);
+        output = controller.update(makeFrame(step * 5000, measured), 0.005f);
     }
     const float before_edge = output.reference_velocity_m_s.x;
     expect(before_edge > 0.03f, "motion is underway before edge");
 
-    SensorFrame edge_frame = makeFrame(101 * 5000);
+    measured.fill(0.0f);
+    SensorFrame edge_frame = makeFrame(101 * 5000, measured);
     edge_frame.tof[0] = {500, true};
     output = controller.update(edge_frame, 0.005f);
     expect(output.drive_state == DriveState::EdgeBraking, "edge enters braking state");
     expect(output.tof.override_active, "edge safety override is active");
 
     for (int step = 102; step <= 250; ++step) {
-        SensorFrame frame = makeFrame(step * 5000);
+        SensorFrame frame = makeFrame(step * 5000, measured);
         frame.tof[0] = {500, true};
         output = controller.update(frame, 0.005f);
     }
@@ -298,20 +308,23 @@ void test_body_controller_edge_overrides_manual_motion() {
     expect(output.brake_requested, "brake is requested once stopped at edge");
 
     for (int step = 251; step <= 430; ++step) {
-        output = controller.update(makeFrame(step * 5000), 0.005f);
+        output = controller.update(makeFrame(step * 5000, measured), 0.005f);
     }
     expect(output.drive_state == DriveState::EdgeHold, "edge stop stays latched while forward command remains");
     expect_near(output.reference_velocity_m_s.x, 0.0f, 0.01f, "latched edge stop does not resume motion");
 
     controller.setVelocityCommand({0.0f, 0.0f});
     for (int step = 431; step <= 520; ++step) {
-        output = controller.update(makeFrame(step * 5000), 0.005f);
+        output = controller.update(makeFrame(step * 5000, measured), 0.005f);
     }
     expect(output.drive_state == DriveState::Ready, "zero command releases edge latch after clear hold");
 
     controller.setVelocityCommand({-0.6f, 0.0f});
     for (int step = 521; step <= 590; ++step) {
-        output = controller.update(makeFrame(step * 5000), 0.005f);
+        output = controller.update(makeFrame(step * 5000, measured), 0.005f);
+        for (std::size_t index = 0; index < kWheelCount; ++index) {
+            measured[index] = output.target_wheel_speed_rad_s[index] * 0.8f;
+        }
     }
     expect(output.reference_velocity_m_s.x < 0.0f, "reverse command moves away after release");
 }
@@ -337,6 +350,67 @@ void test_body_controller_fault_stops_when_imu_is_lost() {
     }
     expect(output.drive_state == DriveState::Ready, "fault recovery stays stopped until a new command");
     expect_near(output.reference_velocity_m_s.x, 0.0f, 1e-7f, "fault recovery does not restore manual velocity");
+}
+
+
+void test_zero_velocity_cancels_position_memory() {
+    BodyController controller;
+    controller.setVelocityCommand({1.0f, 0.0f});
+
+    ControlOutput output;
+    const WheelArray<float> measured{};
+    for (int step = 1; step <= 60; ++step) {
+        output = controller.update(makeFrame(step * 5000, measured), 0.005f);
+    }
+    expect(output.reference_position_m.x > output.estimated_position_m.x + 0.002f, "test setup leaves an unmet position reference");
+
+    controller.setVelocityCommand({0.0f, 0.0f});
+    output = controller.update(makeFrame(61 * 5000, measured), 0.005f);
+    expect_near(output.reference_position_m.x, output.estimated_position_m.x, 1e-5f, "zero velocity cancels unmet position reference");
+    expect_near(output.reference_velocity_m_s.x, 0.0f, 1e-5f, "zero velocity clears reference velocity");
+}
+
+void test_encoder_stall_fault_stops_drive() {
+    BodyController controller;
+    controller.setVelocityCommand({1.0f, 0.0f});
+
+    ControlOutput output;
+    for (int step = 1; step <= 140; ++step) {
+        output = controller.update(makeFrame(step * 5000), 0.005f);
+    }
+    expect(output.drive_state == DriveState::FaultStopped, "driven wheel with no encoder motion fault-stops");
+    expect(output.brake_requested, "encoder stall requests brake");
+}
+
+void test_motion_primitive_time_survives_micros_wrap() {
+    MotionPrimitiveSequencer sequencer;
+    MotionCommand command;
+    command.action = RobotAction::Nod;
+    command.duration_ms = 1000;
+    const std::uint32_t start_us = 0xfffff000U;
+    expect(sequencer.start(command, start_us), "primitive starts near micros wrap");
+    expect(sequencer.sample(0xfffffe00U).active, "primitive is active before wrap");
+    expect(sequencer.sample(0x00001000U).active, "primitive remains active after micros wrap");
+}
+
+void test_oscillating_primitive_returns_reference_to_start() {
+    BodyController controller;
+    MotionCommand command;
+    command.action = RobotAction::Nod;
+    command.duration_ms = 1000;
+    command.intensity = 0.8f;
+    expect(controller.startMotion(command, 0), "nod starts");
+
+    ControlOutput output;
+    WheelArray<float> measured{};
+    for (int step = 0; step <= 300; ++step) {
+        output = controller.update(makeFrame(step * 5000, measured), 0.005f);
+        for (std::size_t index = 0; index < kWheelCount; ++index) {
+            measured[index] = output.target_wheel_speed_rad_s[index] * 0.8f;
+        }
+    }
+    expect_near(output.reference_position_m.x, 0.0f, 0.0005f, "nod reference returns to start");
+    expect_near(output.reference_position_m.y, 0.0f, 0.0005f, "nod reference has no lateral drift");
 }
 
 class FakeHal final : public BoardHal {
@@ -413,6 +487,10 @@ int main() {
         run("body controller uses configured wheel limits", test_body_controller_uses_configured_wheel_limits);
         run("body controller edge overrides manual motion", test_body_controller_edge_overrides_manual_motion);
         run("body controller fault stops when imu is lost", test_body_controller_fault_stops_when_imu_is_lost);
+        run("zero velocity cancels position memory", test_zero_velocity_cancels_position_memory);
+        run("encoder stall fault stops drive", test_encoder_stall_fault_stops_drive);
+        run("motion primitive time survives micros wrap", test_motion_primitive_time_survives_micros_wrap);
+        run("oscillating primitive returns reference to start", test_oscillating_primitive_returns_reference_to_start);
         run("body firmware wires hal to controller", test_body_firmware_wires_hal_to_controller);
     } catch (const std::exception& error) {
         std::cerr << "FAIL: " << error.what() << '\n';
