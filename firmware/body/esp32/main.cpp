@@ -1,6 +1,7 @@
 #include <Arduino.h>
 
 #include <cctype>
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 
@@ -22,6 +23,8 @@ using aida::body::RobotAction;
 using aida::body::board::kControlPeriodUs;
 using aida::body::board::kTelemetryPeriodMs;
 
+constexpr std::uint32_t kManualVelocityTimeoutMs = 1000;
+
 BodyControllerConfig makeControllerConfig() {
     BodyControllerConfig config;
     config.wheel_pid.max_duty = aida::body::board::kMaxDuty;
@@ -41,6 +44,8 @@ BodyController controller(makeControllerConfig());
 BodyFirmware firmware(hal, controller, makeFirmwareConfig());
 ControlOutput latest_output;
 bool firmware_ready = false;
+bool manual_velocity_active = false;
+std::uint32_t last_manual_velocity_ms = 0;
 std::uint32_t last_control_us = 0;
 std::uint32_t last_telemetry_ms = 0;
 char serial_line[96];
@@ -107,6 +112,7 @@ void printStatus() {
 void stopMotion() {
     controller.stopMotion();
     controller.setVelocityCommand({});
+    manual_velocity_active = false;
     Serial.println(F("ok stop"));
 }
 
@@ -127,10 +133,11 @@ void handleSerialLine(char* line) {
             return;
         }
         controller.stopMotion();
-        controller.setVelocityCommand({
-            static_cast<float>(std::atof(x_text)),
-            static_cast<float>(std::atof(y_text)),
-        });
+        const float velocity_x = static_cast<float>(std::atof(x_text));
+        const float velocity_y = static_cast<float>(std::atof(y_text));
+        controller.setVelocityCommand({velocity_x, velocity_y});
+        manual_velocity_active = std::fabs(velocity_x) > 0.001f || std::fabs(velocity_y) > 0.001f;
+        last_manual_velocity_ms = millis();
         Serial.println(F("ok vel"));
         return;
     }
@@ -149,6 +156,7 @@ void handleSerialLine(char* line) {
         if (intensity_text != nullptr) motion.intensity = static_cast<float>(std::atof(intensity_text));
         if (duration_text != nullptr) motion.duration_ms = static_cast<std::uint32_t>(std::strtoul(duration_text, nullptr, 10));
         controller.setVelocityCommand({});
+        manual_velocity_active = false;
         if (!controller.startMotion(motion, micros())) {
             Serial.println(F("error invalid duration"));
             return;
@@ -212,6 +220,13 @@ void setup() {
 
 void loop() {
     processSerial();
+
+    const std::uint32_t loop_now_ms = millis();
+    if (manual_velocity_active && loop_now_ms - last_manual_velocity_ms >= kManualVelocityTimeoutMs) {
+        controller.setVelocityCommand({});
+        manual_velocity_active = false;
+        Serial.println(F("warn manual velocity timeout"));
+    }
 
     const std::uint32_t now_us = micros();
     if (static_cast<std::uint32_t>(now_us - last_control_us) >= kControlPeriodUs) {
