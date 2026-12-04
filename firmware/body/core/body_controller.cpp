@@ -2,6 +2,7 @@
 
 #include "control_constants.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace aida::body {
@@ -47,6 +48,7 @@ void BodyController::reset() {
     edge_latched_ = false;
     primitive_anchor_valid_ = false;
     edge_release_elapsed_s_ = 0.0f;
+    control_elapsed_s_ = 0.0f;
 }
 
 void BodyController::setVelocityCommand(Vec2 normalized_velocity) {
@@ -71,6 +73,10 @@ bool BodyController::startMotion(const MotionCommand& command, std::uint32_t now
 void BodyController::stopMotion() {
     primitives_.stop();
     primitive_anchor_valid_ = false;
+}
+
+void BodyController::setHeadRetentionCenteringEnabled(bool enabled) {
+    head_retention_centering_enabled_ = enabled;
 }
 
 void BodyController::clearLatchedFaults() {
@@ -107,13 +113,20 @@ ControlOutput BodyController::makeFaultOutput() {
 }
 
 void BodyController::advanceReference(Vec2 desired_normalized, float dt_s, bool emergency) {
-    const float acceleration_limit = emergency
+    float acceleration_limit = emergency
         ? config_.emergency_acceleration_m_s2
         : config_.normal_acceleration_m_s2 * slip_status_.torque_scale;
+    if (!emergency && config_.head_retention_acceleration_limit_m_s2 > 0.0f) {
+        acceleration_limit = std::min(acceleration_limit, config_.head_retention_acceleration_limit_m_s2);
+    }
     const Vec2 desired_velocity = clamped(desired_normalized, -1.0f, 1.0f) * config_.max_speed_m_s;
     const float max_delta = acceleration_limit * dt_s;
-    reference_velocity_m_s_.x = approach(reference_velocity_m_s_.x, desired_velocity.x, max_delta);
-    reference_velocity_m_s_.y = approach(reference_velocity_m_s_.y, desired_velocity.y, max_delta);
+    Vec2 velocity_delta = desired_velocity - reference_velocity_m_s_;
+    const float velocity_delta_norm = norm(velocity_delta);
+    if (velocity_delta_norm > max_delta) {
+        velocity_delta = velocity_delta * (max_delta / velocity_delta_norm);
+    }
+    reference_velocity_m_s_ = reference_velocity_m_s_ + velocity_delta;
     reference_position_m_ = reference_position_m_ + reference_velocity_m_s_ * dt_s;
 }
 
@@ -122,6 +135,7 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
         return last_output_;
     }
     dt_s = clamp(dt_s, 0.0005f, 0.05f);
+    control_elapsed_s_ += dt_s;
 
     if (frame.imu.valid) {
         imu_invalid_elapsed_s_ = 0.0f;
@@ -217,7 +231,15 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
         }
     }
 
+    const bool head_retention_startup = control_elapsed_s_ < config_.head_retention_startup_time_s;
+    if (head_retention_startup && !safety_override) {
+        desired_normalized = {};
+        yaw_rate_dps = 0.0f;
+    }
     advanceReference(desired_normalized, dt_s, safety_override);
+    if (head_retention_startup && !safety_override) {
+        reference_position_m_ = estimated_position_m_;
+    }
     if (primitive.finished && primitive_anchor_valid_) {
         reference_position_m_ = primitive_anchor_position_m_;
         reference_velocity_m_s_ = {};
@@ -253,21 +275,48 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     const PlanarAxisReference x_reference{reference_position_m_.x, reference_velocity_m_s_.x};
     const PlanarAxisReference y_reference{reference_position_m_.y, reference_velocity_m_s_.y};
 
-    torque_nm_ = {
-        stabilizer_.axisTorqueNm(x_state, x_reference) * slip_status_.torque_scale,
-        stabilizer_.axisTorqueNm(y_state, y_reference) * slip_status_.torque_scale,
+    float head_retention_torque_scale = 1.0f;
+    if (config_.head_retention_torque_ramp_s > 0.0f) {
+        head_retention_torque_scale = clamp(control_elapsed_s_ / config_.head_retention_torque_ramp_s, 0.0f, 1.0f);
+    }
+    PlanarAxisGainScale gain_scale{
+        config_.head_retention_position_gain_scale,
+        config_.head_retention_velocity_gain_scale,
+        config_.head_retention_tilt_gain_scale,
+        config_.head_retention_tilt_rate_gain_scale,
     };
+    torque_nm_ = {
+        stabilizer_.axisTorqueNm(x_state, x_reference, gain_scale) * slip_status_.torque_scale * head_retention_torque_scale,
+        stabilizer_.axisTorqueNm(y_state, y_reference, gain_scale) * slip_status_.torque_scale * head_retention_torque_scale,
+    };
+    if (config_.head_retention_torque_limit_nm > 0.0f) {
+        torque_nm_.x = clamp(torque_nm_.x, -config_.head_retention_torque_limit_nm, config_.head_retention_torque_limit_nm);
+        torque_nm_.y = clamp(torque_nm_.y, -config_.head_retention_torque_limit_nm, config_.head_retention_torque_limit_nm);
+    }
 
     const float velocity_correction = constants::kTranslationalInputCoefficient * config_.actuator_time_constant_s;
+    const bool stationary_centering = head_retention_centering_enabled_ && (head_retention_startup || high_level_command_zero);
+    const float x_centering_scale = stationary_centering || (head_retention_centering_enabled_ && std::fabs(desired_normalized.x) > 0.001f) ? 1.0f : 0.0f;
+    const float y_centering_scale = stationary_centering ? 1.0f : 0.0f;
     Vec2 target_linear_velocity{
-        reference_velocity_m_s_.x + torque_nm_.x * velocity_correction,
-        reference_velocity_m_s_.y + torque_nm_.y * velocity_correction,
+        reference_velocity_m_s_.x + torque_nm_.x * velocity_correction
+            + x_centering_scale * config_.head_retention_centering_x_gain_m_s_per_rad * x_state.tilt_rad,
+        reference_velocity_m_s_.y + torque_nm_.y * velocity_correction
+            + y_centering_scale * config_.head_retention_centering_y_gain_m_s_per_rad * y_state.tilt_rad,
     };
+    float control_speed_limit = config_.max_control_speed_m_s;
+    if (config_.head_retention_speed_limit_m_s > 0.0f) {
+        control_speed_limit = std::min(control_speed_limit, config_.head_retention_speed_limit_m_s);
+    }
     target_linear_velocity = clamped(
         target_linear_velocity,
-        -config_.max_control_speed_m_s,
-        config_.max_control_speed_m_s
+        -control_speed_limit,
+        control_speed_limit
     );
+    const float target_speed = norm(target_linear_velocity);
+    if (target_speed > control_speed_limit) {
+        target_linear_velocity = target_linear_velocity * (control_speed_limit / target_speed);
+    }
 
     const float yaw_rate_rad_s = degreesToRadians(clamp(
         yaw_rate_dps,

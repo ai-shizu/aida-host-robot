@@ -34,11 +34,11 @@ MAGNET_SPECS = {
         diameter_m=0.020,
         thickness_m=0.005,
         center_spacing_m=0.0220,
-        total_gap_m=0.013140414902444238,
+        total_gap_m=0.019140414902444238,
         catalog_pull_each_kgf=5.7,
         cap_length_m=0.0450,
         cap_width_m=0.0230,
-        cap_height_m=0.0128,
+        cap_height_m=0.0188,
         cap_top_above_sphere_center_m=0.06812024376045112,
         measured_nominal_force_n=6.5111471514345665,
     ),
@@ -47,13 +47,13 @@ MAGNET_SPECS = {
         diameter_m=0.015,
         thickness_m=0.003,
         center_spacing_m=0.0165,
-        total_gap_m=0.01201,
+        total_gap_m=0.01801,
         catalog_pull_each_kgf=2.6,
         cap_length_m=0.0345,
         cap_width_m=0.0180,
-        cap_height_m=0.0108,
+        cap_height_m=0.0168,
         cap_top_above_sphere_center_m=0.069617948706278,
-        measured_nominal_force_n=2.4,
+        measured_nominal_force_n=1.01,
     ),
 }
 
@@ -112,23 +112,35 @@ class Drive3DParameters:
     simulated_encoder_stall: bool = False
     controller_max_speed_m_s: float = 0.20
     controller_normal_acceleration_m_s2: float = 0.12
+    controller_head_retention_startup_time_s: float = 10.0
+    controller_head_retention_torque_ramp_s: float = 10.0
+    controller_head_retention_acceleration_limit_m_s2: float = 0.002
+    controller_head_retention_speed_limit_m_s: float = 0.01
+    controller_head_retention_torque_limit_nm: float = 0.0005
+    controller_head_retention_position_gain_scale: float = 0.0
+    controller_head_retention_velocity_gain_scale: float = 0.0
+    controller_head_retention_tilt_gain_scale: float = 0.05
+    controller_head_retention_tilt_rate_gain_scale: float = 0.05
+    controller_head_retention_centering_x_gain_m_s_per_rad: float = 0.1
+    controller_head_retention_centering_y_gain_m_s_per_rad: float = 0.1
 
-    # The φ15 nominal coupling reproduces the Hard Bot/Magpylib design points
-    # of 7.4 N at 6.01 mm and 2.4 N at 12.01 mm.  Lateral decay and shear stay
-    # placeholders until the slip/detach bench measurements arrive.
+    # The φ15 nominal coupling uses the updated same-polarity Hard Bot design:
+    # 1.01 N at the 18.01 mm effective magnet-face gap.  The normal-force gap
+    # exponent remains a placeholder until bench measurements arrive.
     magnet_option: str = "b15x3"
     magnet_force_scale: float = 1.0
     magnet_gap_power: float = 2.2062145660470014
     magnet_lateral_decay_m: float = 0.012
-    # Finite parallel disc magnets have much lower shear stiffness than their
-    # normal pull.  Cap shear at a conservative fraction of normal force until
-    # the bench slip-force measurement replaces it.
-    magnet_shear_fraction: float = 0.20
-    magnet_shear_scale_m: float = 0.006
+    # Same-polarity φ15 pair lateral restoring force from Hard Bot's updated
+    # magnetic calculation.  Scale/interpolate these calibration points when
+    # the 12/21 bench measurements arrive.
+    magnet_lateral_offsets_m: tuple[float, ...] = (0.005, 0.010, 0.015, 0.020)
+    magnet_lateral_forces_n: tuple[float, ...] = (0.19, 0.30, 0.34, 0.36)
+    magnet_lateral_force_scale: float = 1.0
     magnet_detach_lateral_scale: float = 1.25
-    # CAD recesses both magnet options 0.3 mm plus the added 6.0 mm below the
+    # CAD recesses both magnet options 0.3 mm plus the added 12.0 mm below the
     # cap top; the magnetic force anchor is the magnet face, not the resin cap.
-    mast_magnet_face_recess_m: float = 0.0063
+    mast_magnet_face_recess_m: float = 0.0123
 
     # The functional head core is about 45 mm tall and 91 mm in diameter.  Its
     # contacts are three 1 mm thick PTFE pads on the spherical underside, not

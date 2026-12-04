@@ -283,15 +283,23 @@ class Drive3DSimulator:
             force = 0.0
         normal_force = force * float(np.dot(force_direction, -chassis_z_axis))
         normal_force = max(0.0, normal_force)
-        shear_ratio = 0.0
         if lateral > 1e-9:
-            shear_ratio = self.params.magnet_shear_fraction * (
-                1.0 - math.exp(-lateral / max(self.params.magnet_shear_scale_m, 1e-6))
-            )
             lateral_direction = lateral_vector / lateral
+            shear_force = float(
+                np.interp(
+                    lateral,
+                    np.asarray(self.params.magnet_lateral_offsets_m),
+                    np.asarray(self.params.magnet_lateral_forces_n),
+                    left=0.0,
+                    right=self.params.magnet_lateral_forces_n[-1],
+                )
+            ) * self.params.magnet_lateral_force_scale * self.params.magnet_force_scale
         else:
             lateral_direction = np.zeros(3)
-        force_head = -normal_force * chassis_z_axis - shear_ratio * normal_force * lateral_direction
+            shear_force = 0.0
+        if force == 0.0:
+            shear_force = 0.0
+        force_head = -normal_force * chassis_z_axis - shear_force * lateral_direction
         force_chassis = -force_head
         chassis_com = chassis_xyz + chassis_rotation @ np.array([0.0, 0.0, self.params.chassis_com_local_z_m])
         torque_chassis = np.cross(anchor - chassis_com, force_chassis)
@@ -472,6 +480,17 @@ class Drive3DSimulator:
             encoder_stall_fault=self.params.encoder_stall_fault_enabled,
             max_speed_m_s=self.params.controller_max_speed_m_s,
             normal_acceleration_m_s2=self.params.controller_normal_acceleration_m_s2,
+            head_retention_startup_time_s=self.params.controller_head_retention_startup_time_s,
+            head_retention_torque_ramp_s=self.params.controller_head_retention_torque_ramp_s,
+            head_retention_acceleration_limit_m_s2=self.params.controller_head_retention_acceleration_limit_m_s2,
+            head_retention_speed_limit_m_s=self.params.controller_head_retention_speed_limit_m_s,
+            head_retention_torque_limit_nm=self.params.controller_head_retention_torque_limit_nm,
+            head_retention_position_gain_scale=self.params.controller_head_retention_position_gain_scale,
+            head_retention_velocity_gain_scale=self.params.controller_head_retention_velocity_gain_scale,
+            head_retention_tilt_gain_scale=self.params.controller_head_retention_tilt_gain_scale,
+            head_retention_tilt_rate_gain_scale=self.params.controller_head_retention_tilt_rate_gain_scale,
+            head_retention_centering_x_gain_m_s_per_rad=self.params.controller_head_retention_centering_x_gain_m_s_per_rad,
+            head_retention_centering_y_gain_m_s_per_rad=self.params.controller_head_retention_centering_y_gain_m_s_per_rad,
         ) as controller:
             controller.reset()
             controller.set_velocity(*velocity_command_xy)

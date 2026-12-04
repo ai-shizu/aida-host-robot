@@ -28,6 +28,17 @@ constexpr std::uint32_t kManualVelocityTimeoutMs = 1000;
 BodyControllerConfig makeControllerConfig() {
     BodyControllerConfig config;
     config.wheel_pid.max_duty = aida::body::board::kMaxDuty;
+    config.head_retention_startup_time_s = aida::body::board::kHeadRetentionStartupTimeS;
+    config.head_retention_torque_ramp_s = aida::body::board::kHeadRetentionTorqueRampS;
+    config.head_retention_acceleration_limit_m_s2 = aida::body::board::kHeadRetentionAccelerationLimitMps2;
+    config.head_retention_speed_limit_m_s = aida::body::board::kHeadRetentionSpeedLimitMps;
+    config.head_retention_torque_limit_nm = aida::body::board::kHeadRetentionTorqueLimitNm;
+    config.head_retention_position_gain_scale = aida::body::board::kHeadRetentionPositionGainScale;
+    config.head_retention_velocity_gain_scale = aida::body::board::kHeadRetentionVelocityGainScale;
+    config.head_retention_tilt_gain_scale = aida::body::board::kHeadRetentionTiltGainScale;
+    config.head_retention_tilt_rate_gain_scale = aida::body::board::kHeadRetentionTiltRateGainScale;
+    config.head_retention_centering_x_gain_m_s_per_rad = aida::body::board::kHeadRetentionCenteringXGainMpsPerRad;
+    config.head_retention_centering_y_gain_m_s_per_rad = aida::body::board::kHeadRetentionCenteringYGainMpsPerRad;
     return config;
 }
 
@@ -135,6 +146,7 @@ void handleSerialLine(char* line) {
         controller.stopMotion();
         const float velocity_x = static_cast<float>(std::atof(x_text));
         const float velocity_y = static_cast<float>(std::atof(y_text));
+        controller.setHeadRetentionCenteringEnabled(true);
         controller.setVelocityCommand({velocity_x, velocity_y});
         manual_velocity_active = std::fabs(velocity_x) > 0.001f || std::fabs(velocity_y) > 0.001f;
         last_manual_velocity_ms = millis();
@@ -161,15 +173,22 @@ void handleSerialLine(char* line) {
             Serial.println(F("error invalid duration"));
             return;
         }
+        controller.setHeadRetentionCenteringEnabled(true);
         Serial.println(F("ok action"));
         return;
     }
 
-    if (std::strcmp(command, "stop") == 0 || std::strcmp(command, "estop") == 0) {
+    if (std::strcmp(command, "stop") == 0) {
+        stopMotion();
+        return;
+    }
+    if (std::strcmp(command, "estop") == 0) {
+        controller.setHeadRetentionCenteringEnabled(false);
         stopMotion();
         return;
     }
     if (std::strcmp(command, "reset") == 0) {
+        controller.setHeadRetentionCenteringEnabled(true);
         controller.stopMotion();
         controller.setVelocityCommand({});
         controller.clearLatchedFaults();

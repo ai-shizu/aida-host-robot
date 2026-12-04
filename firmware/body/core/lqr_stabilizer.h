@@ -17,6 +17,13 @@ struct PlanarAxisReference {
     float velocity_m_s = 0.0f;
 };
 
+struct PlanarAxisGainScale {
+    float position = 1.0f;
+    float velocity = 1.0f;
+    float tilt = 1.0f;
+    float tilt_rate = 1.0f;
+};
+
 struct LqrConfig {
     float torque_limit_nm = constants::kTorqueLimitNm;
 };
@@ -25,7 +32,11 @@ class LqrStabilizer {
   public:
     explicit LqrStabilizer(LqrConfig config = {});
 
-    float axisTorqueNm(const PlanarAxisState& state, const PlanarAxisReference& reference) const;
+    float axisTorqueNm(
+        const PlanarAxisState& state,
+        const PlanarAxisReference& reference,
+        PlanarAxisGainScale gain_scale = {}
+    ) const;
 
   private:
     LqrConfig config_;
