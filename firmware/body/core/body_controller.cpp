@@ -127,6 +127,14 @@ void BodyController::advanceReference(Vec2 desired_normalized, float dt_s, bool 
         velocity_delta = velocity_delta * (max_delta / velocity_delta_norm);
     }
     reference_velocity_m_s_ = reference_velocity_m_s_ + velocity_delta;
+    float reference_speed_limit = config_.max_speed_m_s;
+    if (!emergency && config_.head_retention_speed_limit_m_s > 0.0f) {
+        reference_speed_limit = std::min(reference_speed_limit, config_.head_retention_speed_limit_m_s);
+    }
+    const float reference_speed = norm(reference_velocity_m_s_);
+    if (reference_speed > reference_speed_limit) {
+        reference_velocity_m_s_ = reference_velocity_m_s_ * (reference_speed_limit / reference_speed);
+    }
     reference_position_m_ = reference_position_m_ + reference_velocity_m_s_ * dt_s;
 }
 

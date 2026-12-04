@@ -337,6 +337,34 @@ void test_head_retention_envelope_limits_motion_after_startup() {
 }
 
 
+void test_head_retention_reference_speed_cap_allows_prompt_reverse() {
+    BodyControllerConfig config;
+    config.head_retention_startup_time_s = 0.0f;
+    config.head_retention_torque_ramp_s = 0.0f;
+    BodyController controller(config);
+    controller.setVelocityCommand({1.0f, 0.0f});
+
+    ControlOutput output;
+    WheelArray<float> measured{};
+    for (int step = 1; step <= 3000; ++step) {
+        output = controller.update(makeFrame(step * 5000, measured), 0.005f);
+        for (std::size_t index = 0; index < kWheelCount; ++index) {
+            measured[index] = output.target_wheel_speed_rad_s[index];
+        }
+    }
+    expect(norm(output.reference_velocity_m_s) <= 0.010001f, "head-retention reference speed is planar-capped");
+
+    controller.setVelocityCommand({-1.0f, 0.0f});
+    for (int step = 3001; step <= 4100; ++step) {
+        output = controller.update(makeFrame(step * 5000, measured), 0.005f);
+        for (std::size_t index = 0; index < kWheelCount; ++index) {
+            measured[index] = output.target_wheel_speed_rad_s[index];
+        }
+    }
+    expect(output.reference_velocity_m_s.x < 0.0f, "reverse command does not unwind excess forward reference speed");
+}
+
+
 void test_head_retention_centering_is_axis_gated() {
     BodyControllerConfig config;
     config.head_retention_startup_time_s = 0.0f;
@@ -612,6 +640,7 @@ int main() {
         run("body controller velocity command produces wheel output", test_body_controller_velocity_command_produces_wheel_output);
         run("head retention startup ramps torque and speed", test_head_retention_startup_ramps_torque_and_speed);
         run("head retention envelope limits motion after startup", test_head_retention_envelope_limits_motion_after_startup);
+        run("head retention reference speed cap allows prompt reverse", test_head_retention_reference_speed_cap_allows_prompt_reverse);
         run("head retention centering is axis gated", test_head_retention_centering_is_axis_gated);
         run("body controller uses configured wheel limits", test_body_controller_uses_configured_wheel_limits);
         run("body controller edge overrides manual motion", test_body_controller_edge_overrides_manual_motion);
