@@ -22,7 +22,7 @@ export function mechanicalDrawing(diameter=140){
     <rect x="${cx-31*d.scale}" y="${245+49*k*d.scale}" width="${62*d.scale}" height="16" rx="5" fill="#a7adb5" stroke="${ink}"/>
     <path d="M${cx-30},${245+23*k*d.scale} L${cx-24},${top+15} H${cx+24} L${cx+30},${245+23*k*d.scale}" fill="none" stroke="#a7b5bf" stroke-width="4"/>
     <rect x="${cx-27}" y="${top+6}" width="15" height="7" fill="#d6a269" stroke="${ink}"/><rect x="${cx+12}" y="${top+6}" width="15" height="7" fill="#d6a269" stroke="${ink}"/>
-    ${[-1,1].map(s=>`<g transform="translate(${cx+s*52*k*d.scale},${245+27*k*d.scale}) rotate(${-s*30})"><rect x="-10" y="-18" width="20" height="36" rx="7" fill="#668893" stroke="${ink}"/><rect x="-7" y="-13" width="14" height="26" rx="5" fill="none" stroke="#bfd1d5" stroke-dasharray="3 3"/></g>`).join('')}
+    ${[-1,1].map(s=>`<g transform="translate(${cx+s*d.wheelOffset*k},${245-d.wheelY*k})"><circle r="${d.wheelRadius*k}" fill="#668893" stroke="${ink}"/><circle r="${(d.wheelRadius-3*d.scale)*k}" fill="none" stroke="#bfd1d5" stroke-dasharray="3 3"/><circle r="${3*d.scale}" fill="#c2b386" stroke="${ink}"/></g>`).join('')}
     ${txt(cx,bottom+47,side?'B — 側面断面（概念）':'A — 正面断面（概念）','font-size="14" text-anchor="middle" font-weight="600"')}
   </g>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 800" role="img" aria-label="AIDA 正面・側面・平面寸法図。すべてミリメートル。仮寸法は未確定。">

@@ -7,6 +7,7 @@ test('inner wheel contact stays tangent throughout the source diameter range', (
   for(let diameter=120;diameter<=150;diameter++){
     const d=dimensions(diameter);
     assert.ok(Math.abs(Math.hypot(d.wheelOffset,d.wheelY)+d.wheelRadius-d.innerRadius)<1e-10);
+    assert.ok(mechanicalDrawing(diameter).includes(`r="${d.wheelRadius*1.5}"`));
     assert.equal(d.totalHeight,diameter+33);
     assert.ok(Math.abs(d.keelY)+5.5*d.scale<d.innerRadius);
   }
