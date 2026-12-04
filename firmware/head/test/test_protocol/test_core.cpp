@@ -212,7 +212,7 @@ void test_command_and_telemetry_payload_roundtrips() {
     ImuTelemetryPayload decoded_imu;
     TEST_ASSERT_TRUE(decode_imu_telemetry_payload(imu_bytes.data(), imu_bytes.size(), &decoded_imu));
     TEST_ASSERT_EQUAL_INT16(-100, decoded_imu.accel_mg_x);
-    TEST_ASSERT_EQUAL_INT16(-1500, decoded_imu.gyro_mdps_x);
+    TEST_ASSERT_EQUAL_INT16(-1500, decoded_imu.gyro_ddps_x);
     TEST_ASSERT_EQUAL_INT16(2312, decoded_imu.temperature_centi_c);
 }
 

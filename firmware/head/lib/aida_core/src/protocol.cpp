@@ -341,9 +341,9 @@ bool encode_imu_telemetry_payload(const ImuTelemetryPayload& value, std::uint8_t
     write_u16(out, static_cast<std::uint16_t>(value.accel_mg_x));
     write_u16(out + 2, static_cast<std::uint16_t>(value.accel_mg_y));
     write_u16(out + 4, static_cast<std::uint16_t>(value.accel_mg_z));
-    write_u16(out + 6, static_cast<std::uint16_t>(value.gyro_mdps_x));
-    write_u16(out + 8, static_cast<std::uint16_t>(value.gyro_mdps_y));
-    write_u16(out + 10, static_cast<std::uint16_t>(value.gyro_mdps_z));
+    write_u16(out + 6, static_cast<std::uint16_t>(value.gyro_ddps_x));
+    write_u16(out + 8, static_cast<std::uint16_t>(value.gyro_ddps_y));
+    write_u16(out + 10, static_cast<std::uint16_t>(value.gyro_ddps_z));
     write_u16(out + 12, static_cast<std::uint16_t>(value.temperature_centi_c));
     return true;
 }
@@ -355,9 +355,9 @@ bool decode_imu_telemetry_payload(const std::uint8_t* data, std::size_t length, 
     out->accel_mg_x = static_cast<std::int16_t>(read_u16(data));
     out->accel_mg_y = static_cast<std::int16_t>(read_u16(data + 2));
     out->accel_mg_z = static_cast<std::int16_t>(read_u16(data + 4));
-    out->gyro_mdps_x = static_cast<std::int16_t>(read_u16(data + 6));
-    out->gyro_mdps_y = static_cast<std::int16_t>(read_u16(data + 8));
-    out->gyro_mdps_z = static_cast<std::int16_t>(read_u16(data + 10));
+    out->gyro_ddps_x = static_cast<std::int16_t>(read_u16(data + 6));
+    out->gyro_ddps_y = static_cast<std::int16_t>(read_u16(data + 8));
+    out->gyro_ddps_z = static_cast<std::int16_t>(read_u16(data + 10));
     out->temperature_centi_c = static_cast<std::int16_t>(read_u16(data + 12));
     return true;
 }

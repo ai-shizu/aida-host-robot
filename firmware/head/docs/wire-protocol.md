@@ -117,9 +117,9 @@ The display node sends this payload at 10 Hz when QMI8658 is available. Values a
 | 0 | 2 | acceleration X in mg |
 | 2 | 2 | acceleration Y in mg |
 | 4 | 2 | acceleration Z in mg |
-| 6 | 2 | gyroscope X in mdps |
-| 8 | 2 | gyroscope Y in mdps |
-| 10 | 2 | gyroscope Z in mdps |
+| 6 | 2 | gyroscope X in 0.1 degrees per second |
+| 8 | 2 | gyroscope Y in 0.1 degrees per second |
+| 10 | 2 | gyroscope Z in 0.1 degrees per second |
 | 12 | 2 | temperature in centi-degrees Celsius |
 
 The configured sensor ranges are ±8 g and ±512 dps. Axis orientation depends on final head mounting and is not defined by this protocol.

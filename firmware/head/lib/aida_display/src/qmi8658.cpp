@@ -24,8 +24,8 @@ std::int16_t little_endian_i16(const std::uint8_t* data) {
                                      (static_cast<std::uint16_t>(data[1]) << 8));
 }
 
-std::int16_t scaled_i32(std::int16_t raw, std::int32_t divisor) {
-    const std::int32_t scaled = (static_cast<std::int32_t>(raw) * 1000) / divisor;
+std::int16_t scaled_i32(std::int16_t raw, std::int32_t divisor, std::int32_t multiplier) {
+    const std::int32_t scaled = (static_cast<std::int32_t>(raw) * multiplier) / divisor;
     return static_cast<std::int16_t>(std::max<std::int32_t>(-32768, std::min<std::int32_t>(32767, scaled)));
 }
 
@@ -38,7 +38,7 @@ bool Qmi8658::begin(TwoWire& wire, int sda_pin, int scl_pin, std::uint8_t prefer
 
     const std::uint8_t fallback = preferred_address == 0x6B ? 0x6A : 0x6B;
     if (probe(preferred_address) || probe(fallback)) {
-        available_ = write_register(kCtrl1, 0x60) &&
+        available_ = write_register(kCtrl1, 0x40) &&
                      write_register(kCtrl2, kAccelerometerRange8gOdr) &&
                      write_register(kCtrl3, kGyroRange512dpsOdr896Hz) &&
                      write_register(kCtrl7, kEnableAccelerometerAndGyro);
@@ -110,12 +110,12 @@ bool Qmi8658::read(protocol::ImuTelemetryPayload* out) {
     const std::int16_t gyro_z = little_endian_i16(data + 12);
 
     out->temperature_centi_c = static_cast<std::int16_t>((static_cast<std::int32_t>(temperature_raw) * 100) / 256);
-    out->accel_mg_x = scaled_i32(accel_x, kAccelerometerLsbPerG);
-    out->accel_mg_y = scaled_i32(accel_y, kAccelerometerLsbPerG);
-    out->accel_mg_z = scaled_i32(accel_z, kAccelerometerLsbPerG);
-    out->gyro_mdps_x = scaled_i32(gyro_x, kGyroLsbPerDps);
-    out->gyro_mdps_y = scaled_i32(gyro_y, kGyroLsbPerDps);
-    out->gyro_mdps_z = scaled_i32(gyro_z, kGyroLsbPerDps);
+    out->accel_mg_x = scaled_i32(accel_x, kAccelerometerLsbPerG, 1000);
+    out->accel_mg_y = scaled_i32(accel_y, kAccelerometerLsbPerG, 1000);
+    out->accel_mg_z = scaled_i32(accel_z, kAccelerometerLsbPerG, 1000);
+    out->gyro_ddps_x = scaled_i32(gyro_x, kGyroLsbPerDps, 10);
+    out->gyro_ddps_y = scaled_i32(gyro_y, kGyroLsbPerDps, 10);
+    out->gyro_ddps_z = scaled_i32(gyro_z, kGyroLsbPerDps, 10);
     return true;
 }
 

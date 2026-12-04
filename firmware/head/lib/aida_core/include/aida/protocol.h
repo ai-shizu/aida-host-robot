@@ -166,9 +166,9 @@ struct ImuTelemetryPayload {
     std::int16_t accel_mg_x = 0;
     std::int16_t accel_mg_y = 0;
     std::int16_t accel_mg_z = 0;
-    std::int16_t gyro_mdps_x = 0;
-    std::int16_t gyro_mdps_y = 0;
-    std::int16_t gyro_mdps_z = 0;
+    std::int16_t gyro_ddps_x = 0;
+    std::int16_t gyro_ddps_y = 0;
+    std::int16_t gyro_ddps_z = 0;
     std::int16_t temperature_centi_c = 0;
 };
 
