@@ -1,8 +1,8 @@
 # aida-host-robot
 
-自主プロジェクト演習2026「AIDA」の設計資料、調達資料、BB-8安定化制御シミュレーション、頭部無線給電シミュレーション、内部駆動ユニットCAD、ESP32本体/頭部ファームウェア、サーバー判断層、AIDA Design Studioを管理するリポジトリです。AIDAは、初対面の二人のテーブルを転がるBB-8式ホストロボット(クロス型4輪駆動+磁気結合ヘッド)の企画です。
+自主プロジェクト演習2026「AIDA」の設計資料、調達資料、BB-8安定化制御シミュレーション、頭部無線給電シミュレーション、内部駆動ユニット/磁気ヘッドCAD、ESP32本体/頭部ファームウェア、サーバー判断層、AIDA Design Studioを管理するリポジトリです。AIDAは、初対面の二人のテーブルを転がるBB-8式ホストロボット(クロス型4輪駆動+磁気結合ヘッド)の企画です。
 
-現在のmainには、ドキュメント生成スクリプトとその入力・出力・参考資料、2026年12月の部品表・発注リスト、BB-8式球体駆動の安定化制御シミュレーション、頭部無線給電シミュレーション、ESP32本体ファームウェア、頭部ファームウェアの初期実装、内部駆動ユニットの3DプリントCAD、LLMファシリテーター/Jevのサーバー判断層、ブラウザで動くDesign Studioが入っています。実測ログはまだ含まれていません。
+現在のmainには、ドキュメント生成スクリプトとその入力・出力・参考資料、2026年12月の部品表・発注リスト、BB-8式球体駆動の安定化制御シミュレーション、頭部無線給電シミュレーション、ESP32本体ファームウェア、頭部ファームウェアの初期実装、内部駆動ユニットと磁気ヘッドの3DプリントCAD、LLMファシリテーター/Jevのサーバー判断層、ブラウザで動くDesign Studioが入っています。実測ログはまだ含まれていません。
 
 ## リポジトリ構成
 
@@ -27,8 +27,9 @@
 | `docs/wireless-power-2026-12.md` | `simulate_wireless_power.py`が再生成する頭部無線給電レポート。実現条件、推奨コイル/周波数/電力設計、横ずれ・静磁界・容量結合比較を記載 |
 | `firmware/body/` | ESP32-S3本体制御ファームウェア。ホスト検証可能なC++制御コア、LQR定数生成、ToF縁検知、IMU滑り検出、BB-8動作プリミティブ、ESP32 HALを含む |
 | `cad/generate_drive_unit.py` | 内部駆動ユニットのパラメトリックCADを生成するCadQueryスクリプト。印刷用STL、部品/組立STEP、Rhino用3DM、検証JSON、レンダリング、`cad/drive_unit_notes.md`を出力する |
-| `cad/README.md`, `cad/drive_unit_notes.md` | CADの再生成手順、寸法根拠、印刷・組立注意 |
-| `cad/output/`, `cad/renders/` | `generate_drive_unit.py`が生成するCADエクスポートと組立レンダリング |
+| `cad/generate_head_parts.py` | 磁気ヘッドのパラメトリックCADを生成するCadQueryスクリプト。保持試験ダミー頭部、機能インナーコア、交換式コスメティックシェル、検証JSON、レンダリング、`cad/head_notes.md`を出力する |
+| `cad/README.md`, `cad/drive_unit_notes.md`, `cad/head_notes.md` | CADの再生成手順、寸法根拠、印刷・組立注意、頭部クリアランスと重量budget |
+| `cad/output/`, `cad/renders/` | `generate_drive_unit.py`と`generate_head_parts.py`が生成するCADエクスポートと組立レンダリング |
 | `requirements.txt` | ドキュメント生成とシミュレーションに必要なPythonパッケージ |
 | `cad/requirements.txt` | CAD生成に必要なPythonパッケージ(バージョン固定) |
 | [`docs/architecture.md`](docs/architecture.md) | Mermaidで書いたアーキテクチャ図。資料生成パイプライン、サーバー判断層、制御シミュレーション、AIDAシステム構成、球側/頭部インターフェース、内部駆動ユニットCAD、Design Studio、データフローを示す |
@@ -105,7 +106,7 @@ HTTP APIはセッション作成、utterance/event入力、decision取得、参�
 
 - Python 3.10以降
 - Pythonパッケージ: PyMuPDF, matplotlib, numpy, scipy, Pillow(`pip install -e '.[dev]'`にも含まれます。単独では`requirements.txt`)
-- CAD生成用のPythonパッケージ: `cad/requirements.txt`(CadQuery, trimesh, manifold3d, rhino3dmなど)
+- CAD生成用のPythonパッケージ: `cad/requirements.txt`(CadQuery, trimesh, manifold3d, rhino3dm, gmshなど)
 - `build_pdf.py`用のIPA Gothicフォント: `/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf`
 
 Debian/Ubuntuでは次で設計資料用の依存関係を入れられます。
@@ -200,20 +201,24 @@ python3 -m venv ~/.platformio-venv
 
 ESP-NOW key設定、Waveshare/XIAO向けbuild・flash・monitorコマンド、pairing、camera設定、表示状態、未検証事項、wire formatは[firmware/head/README.md](firmware/head/README.md)と[firmware/head/docs/wire-protocol.md](firmware/head/docs/wire-protocol.md)を参照してください。
 
-## 内部駆動ユニットCAD
+## 内部駆動ユニットと磁気ヘッドCAD
 
 `cad/generate_drive_unit.py`は、モーターフレーム、4個印刷するモーターポッド、18650電池ボックス用のキール/トレイ、φ20×5/φ15×3磁石用マストをCadQueryで生成します。既定はアクリ屋の150mm球(厚さ2.5mm)です。NUOLUX球に合わせるときは`sphere_outer_diameter` / `shell_thickness`を変更して再生成します。
+
+`cad/generate_head_parts.py`は、12/21保持試験用のφ20×5/φ15×3ダミー頭部とバラスト室、φ15×3磁石を使う量産機能インナーコア、Waveshare丸液晶・XIAO Sense・502030 LiPoの収納、交換式BB-8風コスメティックシェルを生成します。頭部の主なクリアランスは、コア底面の一般クリアランス1.50mm、磁石内側縁クリアランス0.35mm、コア/外装ドーム間0.50mmです。印刷目安はコア/ダミーがPETGで3 walls・15〜20% infill、外装がLW-PLAで2〜3 walls・infill 0%です。磁石ポケット内はエポキシ接着、コア底面3箇所には約1mm厚のPTFEパッドを貼ります。詳細な寸法、重量budget、組立手順は`cad/head_notes.md`を参照してください。
 
 再生成はリポジトリのルートで実行します。
 
 ```sh
+# Debian/Ubuntuではgmshのために先に `sudo apt-get install -y libglu1-mesa`
 python3 -m venv .venv-cad
 . .venv-cad/bin/activate
 pip install -r cad/requirements.txt
 python3 cad/generate_drive_unit.py
+python3 cad/generate_head_parts.py
 ```
 
-生成物は`cad/output/`のSTL・STEP・3DM・`validation.json`、`cad/renders/`のPNG、`cad/drive_unit_notes.md`です。寸法根拠、印刷向き、組立注意は`cad/drive_unit_notes.md`を参照してください。`cad/drive_unit_notes.md`もこのスクリプトが上書き生成するため、内容を変えるときは`generate_drive_unit.py`側を編集します。
+生成物は`cad/output/`のSTL・STEP・3DM・`validation.json`・`head_validation.json`、`cad/renders/`のPNG、`cad/drive_unit_notes.md`、`cad/head_notes.md`です。寸法根拠、印刷向き、組立注意はそれぞれのnotesを参照してください。両方のnotesもスクリプトが上書き生成するため、内容を変えるときは生成スクリプト側を編集します。
 
 ## 出力と確認
 
@@ -231,13 +236,13 @@ python3 cad/generate_drive_unit.py
 6. `build_pdf.py`の出力に`OVERFLOW`がないこと
 7. `png/system_diagram.png`と`03260259-石津敦貴.pdf`を開き、表示崩れがないこと
 8. 無線給電シミュレーションを再生成した場合は、`docs/wireless-power-2026-12.md`の表と`simulation/results/wireless_power/`の図が同じ実行で更新されていること
-9. CADを再生成した場合は、`cad/output/validation.json`で`printed_stl`の`watertight`がすべてtrueかつ`solid_count`がすべて1、`printed_reference_interference`の`pass`がすべてtrueになっていること、`cad/renders/`の組立図に欠けた部品や意図しない重なりが見えないこと
+9. CADを再生成した場合は、`cad/output/validation.json`で`printed_stl`の`watertight`がすべてtrueかつ`solid_count`がすべて1、`printed_reference_interference`の`pass`がすべてtrue、`cad/output/head_validation.json`でも`printed_stl`の`watertight`/`solid_count`と`component_interference`・`printed_part_interference`の`pass`が同様に成功していること、`cad/renders/`の組立図に欠けた部品や意図しない重なりが見えないこと
 
 ## 編集時の注意
 
-提出文、スケジュール、部品表は`build_pdf.py`内の文字列と配列に直接書かれています。構成図の図形、ラベル、注記は`make_diagram2.py`に書かれています。PDFやPNGを手で編集するのではなく、スクリプトを編集して再生成します。CADの形状・寸法は`cad/generate_drive_unit.py`、無線給電レポートと図は`simulate_wireless_power.py`に書かれています。
+提出文、スケジュール、部品表は`build_pdf.py`内の文字列と配列に直接書かれています。構成図の図形、ラベル、注記は`make_diagram2.py`に書かれています。PDFやPNGを手で編集するのではなく、スクリプトを編集して再生成します。CADの形状・寸法は`cad/generate_drive_unit.py`と`cad/generate_head_parts.py`、無線給電レポートと図は`simulate_wireless_power.py`に書かれています。
 
-`png/system_diagram.png`、`03260259-石津敦貴.pdf`、`docs/wireless-power-2026-12.md`、`simulation/results/`、`cad/output/`、`cad/renders/`、`cad/drive_unit_notes.md`は生成物ですがgit管理下にあります。PDFは内容が同じでも再生成のたびにバイト列が変わり、git上で差分として出ることがあります。CADのSTEP/3DMも再生成でバイト列が変わることがあります。
+`png/system_diagram.png`、`03260259-石津敦貴.pdf`、`docs/wireless-power-2026-12.md`、`simulation/results/`、`cad/output/`、`cad/renders/`、`cad/drive_unit_notes.md`、`cad/head_notes.md`は生成物ですがgit管理下にあります。PDFは内容が同じでも再生成のたびにバイト列が変わり、git上で差分として出ることがあります。CADのSTEP/3DMも再生成でバイト列が変わることがあります。
 
 ## 調達・実測準備
 
