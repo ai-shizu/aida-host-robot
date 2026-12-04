@@ -167,13 +167,13 @@ void handleSerialLine(char* line) {
         const char* duration_text = std::strtok(nullptr, " \t");
         if (intensity_text != nullptr) motion.intensity = static_cast<float>(std::atof(intensity_text));
         if (duration_text != nullptr) motion.duration_ms = static_cast<std::uint32_t>(std::strtoul(duration_text, nullptr, 10));
-        controller.setHeadRetentionCenteringEnabled(true);
         controller.setVelocityCommand({});
         manual_velocity_active = false;
         if (!controller.startMotion(motion, micros())) {
             Serial.println(F("error invalid duration"));
             return;
         }
+        controller.setHeadRetentionCenteringEnabled(true);
         Serial.println(F("ok action"));
         return;
     }
