@@ -11,7 +11,7 @@ TEST_BINARY := $(BUILD_DIR)/body_tests
 test: $(TEST_BINARY)
 	./$(TEST_BINARY)
 
-$(TEST_BINARY): $(CORE_SOURCES) $(TEST_SOURCES)
+$(TEST_BINARY): $(CORE_SOURCES) $(TEST_SOURCES) $(wildcard core/*.h)
 	mkdir -p $(BUILD_DIR)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $^ -o $@
 
