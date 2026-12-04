@@ -48,6 +48,18 @@ class BB8SimulationTest(unittest.TestCase):
         self.assertLess(metrics.motor_torque_rated_fraction, 0.10)
         self.assertLess(float(np.max(center_radius)) + self.params.radius_m, 0.175)
 
+    def test_truncated_waypoint_settling_is_unknown(self):
+        result = run_waypoint_scenario(
+            self.params,
+            self.controller,
+            duration_s=2.7,
+            sample_rate_hz=100.0,
+        )
+        metrics = evaluate_result(result)
+
+        self.assertLess(result.time_s[-1], result.reference_end_time_s)
+        self.assertTrue(np.isnan(metrics.settling_time_s))
+
     def test_disturbance_is_actively_damped(self):
         active = run_disturbance_scenario(
             self.params,

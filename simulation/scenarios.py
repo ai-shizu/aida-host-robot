@@ -136,7 +136,7 @@ def evaluate_result(
     beyond_tolerance = np.flatnonzero(
         (position_error > settle_tolerance_m) & (time_s >= reference_end_time)
     )
-    if position_error[-1] > settle_tolerance_m:
+    if time_s[-1] < reference_end_time or position_error[-1] > settle_tolerance_m:
         settling_time = float("nan")
     elif len(beyond_tolerance) == 0:
         settling_time = 0.0
