@@ -51,7 +51,7 @@ flowchart LR
   CLI["CLI: simulate_bb8.py<br/>シナリオ実行と結果出力"]
   PARAMS["PARAMS: PhysicalParameters<br/>質量・寸法・減衰・トルク上限"]
   CTRL["CTRL: DecoupledLQRController<br/>連続時間LQR + トルク飽和"]
-  REF["REF: MinimumJerk / Static / FirstOrder<br/>位置・速度参照"]
+  REF["REF: MinimumJerk / Static<br/>位置・速度参照"]
   SCEN["SCEN: simulate_closed_loop<br/>x/y平面をDOP853で積分"]
   DYN["DYN: planar_dynamics<br/>球殻並進 + 内部振子"]
   RESULT["RESULT: SimulationResult<br/>状態・参照・トルク時系列"]
@@ -81,7 +81,7 @@ flowchart LR
 
 ## 3. サーバー判断層アーキテクチャ（実装済み）
 
-`src/aida_server/` は、ASR部分結果/確定結果・イベント・参加者プロフィールをHTTP/WebSocketで受け取り、Facilitatorが会話状態を更新し、Jevが介入/退避・発話・BB-8動作コマンドを返す判断層である。WebSocketの`decision`は2段階ストリームで、発話生成を待たないprovisionalな`decision.reaction`を先に返し、同じ`decision_id`の最終`decision`で`speech`・`tts.speak`・`motions`・`remaining_motions`・`trace`を返す。HTTP `/decision`は従来どおり最終`Decision`だけを返す。LLMはOpenAI互換APIへ接続し、未設定・失敗・遅延・不正形式ではdeterministic fallbackへ縮退する。参加者メモリは同意前提で、削除APIと任意のファイル永続化を持つ。
+`src/aida_server/` は、ASR部分結果/確定結果・イベント・参加者プロフィールをHTTP/WebSocketで受け取り、Facilitatorが会話状態を更新し、Jevが介入/退避・発話・BB-8動作コマンドを返す判断層である。WebSocketの`decision`は2段階ストリームで、発話生成を待たないprovisionalな`decision.reaction`を先に返し、同じ`decision_id`の最終`decision`で`speech`・`tts.speak`・`motions`・`remaining_motions`・`trace`を返す。HTTP `/decision`は従来どおり最終`Decision`だけを返す。LLMはOpenAI互換APIへ接続し、未設定・失敗・遅延・不正形式ではdeterministic fallbackへ縮退する。参加者メモリは同意前提で、export/delete APIはセッション参加者に限定され、任意のファイル永続化を持つ。
 
 ```mermaid
 flowchart LR
@@ -123,7 +123,7 @@ flowchart LR
   DEC -->|WS decision / HTTP response| API
   API -->|decision.reaction → decision / HTTP最終Decision| CLIENT
   FSVC -->|total/reaction_ready traceを記録| LAT
-  API -->|GET/DELETE memory| MEM
+  API -->|GET/DELETE memory（参加者限定）| MEM
 ```
 
 `decision`応答の`motions[]`は位置制御ではなく、`approach` / `retreat` / `turn_to` / `nod` / `deny` / `joy` / `prompt` / `dim_face` / `restore_face`の高水準プリミティブである。WebSocketでは最初の`decision.reaction`が最大300ms・低振幅の先行コマンドを運び、最終`decision`の`remaining_motions`が先行分を差し引いた残りを示す。`linear_x` / `linear_y`は頭の向きと独立したテーブル座標の正規化速度、`head_yaw_rate_dps`は頭の舵取り速度であり、実機側ではToF縁検知と安全上限を常に優先する。
@@ -283,7 +283,7 @@ flowchart LR
   SCENEJS --> CANVAS
   DRAWJS --> SVGOUT
   MAINJS -->|SVG/PNG保存| USER
-  TESTJS -.->|寸法・停止距離・トルク・図面同期を検証| MODELJS
+  TESTJS -.->|寸法・停止距離・図面同期を検証| MODELJS
   TESTJS -.->|図面ラベルと安全停止を検証| DRAWJS
   MAINJS --> BUILD
 ```
@@ -365,22 +365,22 @@ sequenceDiagram
 
 | 図の要素 | `main` 上の根拠 |
 | --- | --- |
-| `CLI` | [`simulate_bb8.py main()`](../simulate_bb8.py#L43-L123) |
+| `CLI` | [`simulate_bb8.py main()`](../simulate_bb8.py#L43-L127) |
 | `PARAMS` | [`PhysicalParameters`](../simulation/model.py#L30-L113) |
-| `CTRL` | [`DecoupledLQRController`](../simulation/controller.py#L132-L199) |
-| `REF` | [`MinimumJerkReference2D`](../simulation/controller.py#L23-L67)、[`StaticReference2D`](../simulation/controller.py#L70-L86) |
-| `SCEN` / `RESULT` | [`simulate_closed_loop`](../simulation/scenarios.py#L54-L118) と [`SimulationResult`](../simulation/scenarios.py#L20-L31) |
+| `CTRL` | [`DecoupledLQRController`](../simulation/controller.py#L88-L155) |
+| `REF` | [`MinimumJerkReference2D`](../simulation/controller.py#L21-L60)、[`StaticReference2D`](../simulation/controller.py#L62-L79) |
+| `SCEN` / `RESULT` | [`simulate_closed_loop`](../simulation/scenarios.py#L49-L113) と [`SimulationResult`](../simulation/scenarios.py#L15-L31) |
 | `DYN` | [`planar_dynamics`](../simulation/model.py#L116-L143) |
-| `MET` | [`evaluate_result`](../simulation/scenarios.py#L121-L177) と [`metrics_pass`](../simulation/scenarios.py#L287-L294) |
+| `MET` | [`evaluate_result`](../simulation/scenarios.py#L116-L171) と [`metrics_pass`](../simulation/scenarios.py#L279-L286) |
 | `VIZ` | [`plot_timeseries`](../simulation/visualize.py#L60)、[`plot_robustness`](../simulation/visualize.py#L149)、[`make_animation`](../simulation/visualize.py#L185) |
 | `OUT` | [`simulation/results` へのPNG/GIF/JSON出力](../simulate_bb8.py#L60-L110) |
 | `TEST` | [`BB8SimulationTest`](../tests/test_bb8_simulation.py#L18-L172) |
 | `CLI --> PARAMS/CTRL/SCEN` | [`PhysicalParameters()`・`DecoupledLQRController`・各シナリオ呼び出し](../simulate_bb8.py#L54-L83) |
-| `PARAMS --> CTRL/DYN` | [`linearized_plant(params)`](../simulation/controller.py#L145-L149) と [`planar_dynamics(..., params)`](../simulation/scenarios.py#L69-L85) |
+| `PARAMS --> CTRL/DYN` | [`linearized_plant(params)`](../simulation/model.py#L146-L177) と [`planar_dynamics(..., params)`](../simulation/scenarios.py#L66-L71) |
 | `REF --> SCEN` | [`reference.at(time_s)`](../simulation/scenarios.py#L68-L94) |
-| `CTRL --> SCEN` | [`controller.command` が `ControlCommand` を返す](../simulation/controller.py#L192-L199) |
+| `CTRL --> SCEN` | [`controller.command` が `ControlCommand` を返す](../simulation/controller.py#L143-L155) |
 | `SCEN <--> DYN` | [`solve_ivp` の `rhs` と結果再計算](../simulation/scenarios.py#L67-L101) |
-| `SCEN --> RESULT` | [`SimulationResult` 生成](../simulation/scenarios.py#L103-L118) |
+| `SCEN --> RESULT` | [`SimulationResult` 生成](../simulation/scenarios.py#L102-L113) |
 | `RESULT --> MET/VIZ` | [`evaluate_result`・`plot_timeseries`・`make_animation`呼び出し](../simulate_bb8.py#L60-L83) |
 | `MET/VIZ --> OUT` | [`bb8_metrics.json`・PNG/GIF出力](../simulate_bb8.py#L85-L110) |
 | `TEST -.-> PARAMS/CTRL/SCEN` | [`tests/test_bb8_simulation.py` の各検証](../tests/test_bb8_simulation.py#L18-L172) |
@@ -390,22 +390,22 @@ sequenceDiagram
 | 図の要素 | `main` 上の根拠 |
 | --- | --- |
 | `ENTRY` | [`__main__.py`](../src/aida_server/__main__.py#L11-L35) と [`benchmark.py`](../src/aida_server/benchmark.py#L28-L106) |
-| `CLIENT` / `API` | [`create_app`](../src/aida_server/api.py#L26-L163) と [`API仕様`](../docs/server-decision-layer.md#L89-L165) |
+| `CLIENT` / `API` | [`create_app`](../src/aida_server/api.py#L26-L169) と [`API仕様`](../docs/server-decision-layer.md#L89-L165) |
 | `FSVC` | [`FacilitatorService`](../src/aida_server/facilitator.py#L174-L272) |
 | `FAC` | [`Facilitator`](../src/aida_server/facilitator.py#L43-L168) |
 | `JEV` | [`JevDecisionEngine.stream_decide`](../src/aida_server/jev.py#L63-L225) |
 | `SPOT` | [`KeywordSpotter`](../src/aida_server/asr.py#L80-L143) |
-| `TOPIC` | [`TopicEngine`](../src/aida_server/topics.py#L40-L111) と [`topics.json`](../src/aida_server/data/topics.json) |
+| `TOPIC` | [`TopicEngine`](../src/aida_server/topics.py#L39-L113) と [`topics.json`](../src/aida_server/data/topics.json) |
 | `CG` | [`CommonGroundHunter`](../src/aida_server/common_ground.py#L10-L58) |
-| `MEM` | [`ParticipantMemoryStore`](../src/aida_server/memory.py#L20-L132) と [`プライバシー`](../docs/server-decision-layer.md#L183-L189) |
+| `MEM` | [`ParticipantMemoryStore`](../src/aida_server/memory.py#L20-L137) と [`プライバシー`](../docs/server-decision-layer.md#L183-L189) |
 | `LLM` | [`OpenAICompatibleClient`](../src/aida_server/llm.py#L47-L148)、[`MockLLMClient`](../src/aida_server/llm.py#L150-L218)、[`DisabledLLMClient`](../src/aida_server/llm.py#L220-L243) |
-| `TTS` | [`WhisperTTSPlanner.to_command`](../src/aida_server/tts.py#L25-L33) と [`TTSCommand`](../src/aida_server/models.py#L154-L163) |
+| `TTS` | [`WhisperTTSPlanner.to_command`](../src/aida_server/tts.py#L25-L32) と [`TTSCommand`](../src/aida_server/models.py#L154-L163) |
 | `MOTION` | [`MotionPlanner.immediate_reaction`](../src/aida_server/motion.py#L15-L35) と [`remaining_after_immediate`](../src/aida_server/motion.py#L37-L55) |
 | `REACT` | [`NonverbalReaction`](../src/aida_server/models.py#L191-L201) と先行`yield`（[`jev.py`](../src/aida_server/jev.py#L107-L123)） |
 | `DEC` | [`Decision`](../src/aida_server/models.py#L204-L219) と最終`yield`（[`jev.py`](../src/aida_server/jev.py#L198-L221)） |
 | `LAT` | [`LatencyTracker`](../src/aida_server/latency.py#L54-L110) の `reaction_ready` 集計 |
-| `CLIENT --> API` | HTTPエンドポイントとWebSocket受付（[`api.py`](../src/aida_server/api.py#L40-L158)） |
-| `API --> FSVC` | 各エンドポイントの `get_service()` 呼び出し（[`api.py`](../src/aida_server/api.py#L47-L158)） |
+| `CLIENT --> API` | HTTPエンドポイントとWebSocket受付（[`api.py`](../src/aida_server/api.py#L44-L164)） |
+| `API --> FSVC` | 各エンドポイントの `get_service()` 呼び出し（[`api.py`](../src/aida_server/api.py#L47-L164)） |
 | `FSVC --> FAC` | セッションごとの `Facilitator` 生成と利用（[`facilitator.py`](../src/aida_server/facilitator.py#L197-L253)） |
 | `FAC --> SPOT` | [`keyword_spotter.spot`](../src/aida_server/facilitator.py#L69-L90) |
 | `FAC --> JEV` | [`Facilitator.stream_decide`](../src/aida_server/facilitator.py#L123-L141) |
@@ -413,9 +413,9 @@ sequenceDiagram
 | `FSVC/CG --> MEM` | [`ParticipantMemoryStore` 注入](../src/aida_server/facilitator.py#L181-L190) と [`CommonGroundHunter`](../src/aida_server/common_ground.py#L10-L58) |
 | `JEV --> REACT` | [`immediate_reaction`・`NonverbalReaction`生成・先行`yield`](../src/aida_server/jev.py#L107-L123) |
 | `JEV --> DEC` | [`tts`・`motions`・`remaining_motions`・`trace`を持つ最終`Decision`生成](../src/aida_server/jev.py#L189-L221) |
-| `REACT/DEC --> API --> CLIENT` | WebSocketが`decision.reaction`→`decision`を送信（[`api.py`](../src/aida_server/api.py#L144-L152)）。HTTPは[`decide`](../src/aida_server/facilitator.py#L255-L262)が最終`Decision`だけを返す |
+| `REACT/DEC --> API --> CLIENT` | WebSocketが`decision.reaction`→`decision`を送信（[`api.py`](../src/aida_server/api.py#L150-L158)）。HTTPは[`decide`](../src/aida_server/facilitator.py#L255-L262)が最終`Decision`だけを返す |
 | `FSVC --> LAT` | [`latency_tracker.record`](../src/aida_server/facilitator.py#L241-L253) |
-| `API --> MEM` | [`GET/DELETE memory`](../src/aida_server/api.py#L90-L109) |
+| `API --> MEM` | [`GET/DELETE memory`](../src/aida_server/api.py#L94-L115) は `session_has_participant` でセッション参加者へ限定する |
 
 ### AIDA システム構成
 
@@ -425,7 +425,7 @@ sequenceDiagram
 | `HEAD` | [`頭部構成(分割)`](../build_pdf.py#L105)、[`統合・頭部・音声の発注品`](../docs/bom-order-2026-12.md#L65-L75)、[`頭部インターフェース`](../docs/bom-order-2026-12.md#L112-L118) |
 | `BALL` | [`球体駆動`](../build_pdf.py#L101-L104)、[`12/14転がり実測の発注品`](../docs/bom-order-2026-12.md#L25-L45)、[`球側インターフェース`](../docs/bom-order-2026-12.md#L86-L110) |
 | `ROBOT` | [`頭←→球間も無線`](../make_diagram2.py#L221-L224) |
-| `SERVER` | [`FastAPI判断層API`](../src/aida_server/api.py#L26-L163)、[`FacilitatorService`](../src/aida_server/facilitator.py#L174-L272)、[`JevDecisionEngine`](../src/aida_server/jev.py#L44-L574)、[`server-decision-layer`](../docs/server-decision-layer.md#L14-L27) |
+| `SERVER` | [`FastAPI判断層API`](../src/aida_server/api.py#L26-L169)、[`FacilitatorService`](../src/aida_server/facilitator.py#L174-L272)、[`JevDecisionEngine`](../src/aida_server/jev.py#L44-L574)、[`server-decision-layer`](../docs/server-decision-layer.md#L14-L27) |
 | `BALL <--> HEAD`（ESP-NOW） | [`無線 ESP-NOW` と `頭部ESP32-S3/丸液晶側とペアリング`](../docs/bom-order-2026-12.md#L102) |
 | `BALL --- HEAD`（磁気結合） | [`球殻(t=3)越しに頭を磁気結合`](../make_diagram2.py#L188) |
 | `ENV <--> ROBOT` | [`顔検出とマイクの方向`](../build_pdf.py#L111)、[`音声`](../build_pdf.py#L115)、[`接近・退避制御`](../build_pdf.py#L111) |
@@ -472,20 +472,20 @@ sequenceDiagram
 | 図の要素 | `main` 上の根拠 |
 | --- | --- |
 | `HTML` | [`index.html`](../index.html#L1-L12) |
-| `MAINJS` | [`viewer/main.js`](../viewer/main.js#L1-L90) |
-| `MODELJS` | [`dimensions` / `parts` / `reviews`](../viewer/model.js#L2-L37) |
+| `MAINJS` | [`viewer/main.js`](../viewer/main.js#L1-L96) |
+| `MODELJS` | [`dimensions` / `parts` / `reviews`](../viewer/model.js#L2-L33) |
 | `SCENEJS` | [`AidaScene`](../viewer/scene.js#L5-L181) |
 | `DRAWJS` | [`mechanicalDrawing`](../viewer/drawings.js#L10-L69) と [`architectureDrawing`](../viewer/drawings.js#L70-L90) |
 | `CANVAS` / `SVGOUT` | [`操作と保存`](../README.md#L18-L24) |
-| `TESTJS` | [`viewer/model.test.js`](../viewer/model.test.js#L1-L43) |
+| `TESTJS` | [`viewer/model.test.js`](../viewer/model.test.js#L1-L40) |
 | `BUILD` | [`package.json` scripts](../package.json#L5-L10) と [`dist/`](../README.md#L39-L48) |
 | `USER --> HTML --> MAINJS` | [`index.html`の`#app`と`viewer/main.js`読み込み](../index.html#L1-L12) |
 | `MAINJS --> MODELJS/SCENEJS/DRAWJS` | [`viewer/main.js`のimport](../viewer/main.js#L1-L4) |
 | `MODELJS --> SCENEJS/DRAWJS` | [`scene.js`](../viewer/scene.js#L3) と [`drawings.js`](../viewer/drawings.js#L1) の `dimensions` / `parts` import |
 | `SCENEJS --> CANVAS` | [`AidaScene`](../viewer/scene.js#L5-L181) |
 | `DRAWJS --> SVGOUT` | SVG文字列を返す [`mechanicalDrawing` / `architectureDrawing`](../viewer/drawings.js#L10-L90) |
-| `MAINJS --> USER` | [`download` / `toast`](../viewer/main.js#L66-L67) |
-| `TESTJS -.-> MODELJS/DRAWJS` | [`node:test` の検証](../viewer/model.test.js#L6-L43) |
+| `MAINJS --> USER` | [`download` / `toast`](../viewer/main.js#L72-L86) |
+| `TESTJS -.-> MODELJS/DRAWJS` | [`node:test` の検証](../viewer/model.test.js#L6-L40) |
 | `MAINJS --> BUILD` | [`vite build`](../package.json#L5-L10) |
 
 ### 頭部インターフェース
@@ -509,11 +509,11 @@ sequenceDiagram
 | `P` / `R` / `S` | [`使用シーン・外観`](../make_diagram2.py#L44-L77)、[`頭←→球間も無線`](../make_diagram2.py#L221-L224)、[`サーバー(判断層)`](../make_diagram2.py#L199-L210) |
 | 観測 `P -> R` | [`顔検出とマイクの方向`](../build_pdf.py#L111) |
 | 頭部と球体の共有 | [`ESP-NOW`](../docs/bom-order-2026-12.md#L102) と [`頭←→球間も無線`](../make_diagram2.py#L221-L224) |
-| 無線送信 `R -> S` | [`Wi-Fi/BLE` の設計リンク](../make_diagram2.py#L221-L224) と実装済みの [`utterance/event API`](../src/aida_server/api.py#L67-L88)。ロボット側クライアントは未実装 |
+| 無線送信 `R -> S` | [`Wi-Fi/BLE` の設計リンク](../make_diagram2.py#L221-L224) と実装済みの [`utterance/event API`](../src/aida_server/api.py#L71-L85)。ロボット側クライアントは未実装 |
 | 会話状態の管理 | [`Facilitator`](../src/aida_server/facilitator.py#L43-L168) と [`ConversationState`](../src/aida_server/models.py#L93-L119) |
 | Jev の参照と高速判断 | [`JevDecisionEngine.stream_decide`](../src/aida_server/jev.py#L63-L225) |
-| 先行反応 `S -->> R` | [`NonverbalReaction`](../src/aida_server/models.py#L191-L201) とWebSocketの[`decision.reaction`](../src/aida_server/api.py#L144-L150) |
+| 先行反応 `S -->> R` | [`NonverbalReaction`](../src/aida_server/models.py#L191-L201) とWebSocketの[`decision.reaction`](../src/aida_server/api.py#L150-L156) |
 | 介入時の発話・表情・動作 | [`発話と行動(近づく、向き直る、下がる)を決める`](../build_pdf.py#L112) と [`動作プリミティブ`](../build_pdf.py#L92-L98) |
 | 退避時の減光 | [`盛り上がったらテーブルの脇に下がって顔の明かりを落とす`](../build_pdf.py#L87) |
-| 最終decision応答 `S -->> R` | [`Decision`](../src/aida_server/models.py#L204-L219) の `speech` / `tts` / `remaining_motions`、WebSocketの[`decision`](../src/aida_server/api.py#L151-L152)、HTTP [`POST /decision`](../src/aida_server/api.py#L83-L88) |
+| 最終decision応答 `S -->> R` | [`Decision`](../src/aida_server/models.py#L204-L219) の `speech` / `tts` / `remaining_motions`、WebSocketの[`decision`](../src/aida_server/api.py#L157-L158)、HTTP [`POST /decision`](../src/aida_server/api.py#L87-L93) |
 | ToF 安全経路 | [`本体側で独立動作`](../build_pdf.py#L104) と [`VL53L4CD ×3`](../docs/bom-order-2026-12.md#L41) |
