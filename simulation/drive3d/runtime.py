@@ -11,7 +11,7 @@ from typing import Any
 import mujoco
 import numpy as np
 
-from .config import Drive3DParameters
+from .config import Drive3DParameters, magnet_gap_force_scale
 from .firmware import BodyControllerBridge
 from .mjcf import generate_mjcf, wheel_geometry
 
@@ -276,10 +276,7 @@ class Drive3DSimulator:
             lateral_scale = math.exp(-lateral / max(self.params.magnet_lateral_decay_m, 1e-6))
             magnet_gap = max(0.0, magnet_normal_distance)
             spec = self.params.magnet_spec
-            gap_scale = (
-                (spec.thickness_m + self.params.magnet_nominal_gap_m)
-                / max(spec.thickness_m + magnet_gap, 1e-9)
-            ) ** self.params.magnet_gap_power
+            gap_scale = magnet_gap_force_scale(spec, magnet_gap, self.params.magnet_gap_power)
             force = self.params.magnet_nominal_force_n * lateral_scale * gap_scale
         if lateral > self.params.head_detach_lateral_m or gap > 0.020:
             self.head_detached_latch = True

@@ -6,7 +6,7 @@ import mujoco
 import numpy as np
 import pytest
 
-from simulation.drive3d.config import DEFAULT_PARAMETERS
+from simulation.drive3d.config import DEFAULT_PARAMETERS, MAGNET_SPECS, magnet_gap_force_scale
 from simulation.drive3d.firmware import BodyControllerBridge
 from simulation.drive3d.mjcf import generate_mjcf, wheel_geometry
 from simulation.drive3d.runtime import Drive3DSimulator
@@ -24,6 +24,22 @@ def test_drive3d_model_loads_with_production_geometry() -> None:
     assert np.isclose(float(np.dot(wheels[0]["axle"], wheels[2]["axle"])), 0.0)
     assert np.isclose(DEFAULT_PARAMETERS.inner_radius_m, 0.0725)
     assert np.isclose(abs(float(wheels[0]["sphere_relative"][2])), 0.00928, atol=0.0002)
+
+
+def test_phi15_magnetic_force_curve_matches_design_points() -> None:
+    spec = MAGNET_SPECS["b15x3"]
+    nominal = spec.measured_nominal_force_n
+    power = DEFAULT_PARAMETERS.magnet_gap_power
+    assert np.isclose(nominal * magnet_gap_force_scale(spec, 0.01201, power), 2.4, rtol=1e-6)
+    assert np.isclose(nominal * magnet_gap_force_scale(spec, 0.00601, power), 7.4, rtol=1e-6)
+
+
+def test_low_keel_ballast_shifts_chassis_com_downward() -> None:
+    params = DEFAULT_PARAMETERS.with_overrides(chassis_mass_kg=0.577, keel_ballast_mass_kg=0.177)
+    model = mujoco.MjModel.from_xml_string(generate_mjcf(params))
+    chassis_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "chassis")
+    assert model.body_mass[chassis_id] == pytest.approx(0.577)
+    assert model.body_ipos[chassis_id][2] < -0.009
 
 
 def test_firmware_bridge_executes_production_controller() -> None:
@@ -47,6 +63,7 @@ def test_firmware_bridge_executes_production_controller() -> None:
 def test_closed_loop_cpu_ballasted_baseline_is_finite_and_upright() -> None:
     params = DEFAULT_PARAMETERS.with_overrides(
         chassis_mass_kg=0.577,
+        keel_ballast_mass_kg=0.177,
         controller_normal_acceleration_m_s2=0.12,
     )
     simulator = Drive3DSimulator(params, seed=3)
