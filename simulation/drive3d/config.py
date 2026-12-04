@@ -26,21 +26,22 @@ class MagnetSpec:
         return 2.0 * self.catalog_pull_each_kgf * 9.80665
 
 
-# Dimensions are from cad/output/validation.json.  The total magnetic gap
-# includes the 2.5 mm shell, mast resin, and head resin; it is not an air gap.
+# Mast dimensions are from cad/output/validation.json and head-side gaps from
+# cad/output/head_validation.json.  The total magnetic gap includes the 2.5 mm
+# shell, mast resin, and head resin; it is not an air gap.
 MAGNET_SPECS = {
     "a20x5": MagnetSpec(
         key="a20x5",
         diameter_m=0.020,
         thickness_m=0.005,
         center_spacing_m=0.0220,
-        total_gap_m=0.019140414902444238,
+        total_gap_m=0.019497200150442076,
         catalog_pull_each_kgf=5.7,
         cap_length_m=0.0450,
         cap_width_m=0.0230,
         cap_height_m=0.0188,
         cap_top_above_sphere_center_m=0.06812024376045112,
-        measured_nominal_force_n=6.5111471514345665,
+        measured_nominal_force_n=4.03,
     ),
     "b15x3": MagnetSpec(
         key="b15x3",

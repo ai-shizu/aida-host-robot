@@ -39,6 +39,12 @@ def test_phi15_magnetic_force_curve_matches_design_points() -> None:
     ).tolist() == [0.0, 0.19, 0.30, 0.34, 0.36]
 
 
+def test_phi20_comparison_uses_updated_dummy_gap_and_force() -> None:
+    spec = MAGNET_SPECS["a20x5"]
+    assert spec.total_gap_m == pytest.approx(0.019497200150442076)
+    assert spec.measured_nominal_force_n == pytest.approx(4.03)
+
+
 def test_small_head_offsets_have_continuous_magnetic_restoring_force() -> None:
     params = DEFAULT_PARAMETERS
     simulator = Drive3DSimulator(params, seed=6)
