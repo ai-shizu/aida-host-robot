@@ -1,0 +1,113 @@
+import unittest
+
+import numpy as np
+
+from simulation.controller import DecoupledLQRController
+from simulation.model import PhysicalParameters, linearized_plant, motor_torques_nm, planar_dynamics
+from simulation.scenarios import (
+    evaluate_result,
+    parameter_sweep_cases,
+    run_disturbance_scenario,
+    run_waypoint_scenario,
+)
+
+
+class BB8SimulationTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.params = PhysicalParameters()
+        cls.controller = DecoupledLQRController(cls.params)
+
+    def test_lqr_closed_loop_is_stable(self):
+        self.assertLess(np.max(np.real(self.controller.closed_loop_eigenvalues)), 0.0)
+
+    def test_linearization_matches_nonlinear_dynamics_near_equilibrium(self):
+        state = np.array([0.0, 1e-5, 1e-5, 1e-5])
+        torque = 1e-5
+        nonlinear = planar_dynamics(state, torque, self.params)
+        a_matrix, b_matrix = linearized_plant(self.params)
+        linear = a_matrix @ state + b_matrix.reshape(-1) * torque
+        np.testing.assert_allclose(nonlinear, linear, rtol=0.0, atol=3e-8)
+
+    def test_waypoint_tracks_and_stays_stable(self):
+        result = run_waypoint_scenario(
+            self.params,
+            self.controller,
+            duration_s=5.0,
+            sample_rate_hz=250.0,
+        )
+        metrics = evaluate_result(result)
+        center_radius = np.linalg.norm(result.state[:, [0, 4]], axis=1)
+
+        self.assertTrue(metrics.finite)
+        self.assertLess(metrics.final_position_error_mm, 1.0)
+        self.assertLess(metrics.settling_time_s, 0.8)
+        self.assertLess(metrics.max_total_tilt_deg, 5.0)
+        self.assertLess(metrics.overshoot_mm, 10.0)
+        self.assertLessEqual(metrics.max_axis_torque_nm, self.params.torque_limit_nm + 1e-12)
+        self.assertLess(metrics.motor_torque_rated_fraction, 0.10)
+        self.assertLess(float(np.max(center_radius)) + self.params.radius_m, 0.175)
+
+    def test_disturbance_is_actively_damped(self):
+        active = run_disturbance_scenario(
+            self.params,
+            self.controller,
+            duration_s=4.0,
+            sample_rate_hz=250.0,
+        )
+        passive = run_disturbance_scenario(
+            self.params,
+            self.controller,
+            duration_s=4.0,
+            sample_rate_hz=250.0,
+            passive=True,
+        )
+        active_metrics = evaluate_result(active)
+        passive_metrics = evaluate_result(passive)
+
+        self.assertTrue(active_metrics.finite)
+        self.assertLess(active_metrics.final_position_error_mm, 0.2)
+        self.assertLess(active_metrics.final_window_max_tilt_deg, 0.05)
+        self.assertGreater(
+            passive_metrics.final_window_max_tilt_deg,
+            10.0 * active_metrics.final_window_max_tilt_deg,
+        )
+        self.assertLessEqual(active_metrics.max_axis_torque_nm, self.params.torque_limit_nm + 1e-12)
+
+    def test_fixed_controller_survives_representative_parameter_errors(self):
+        cases = dict(parameter_sweep_cases(self.params))
+        for label in (
+            "COM offset -20%",
+            "internal mass +15%",
+            "damping -50%",
+            "corner: heavy, low COM, low damping",
+        ):
+            with self.subTest(label=label):
+                result = run_waypoint_scenario(
+                    cases[label],
+                    self.controller,
+                    duration_s=4.5,
+                    sample_rate_hz=200.0,
+                )
+                metrics = evaluate_result(result)
+                self.assertTrue(metrics.finite)
+                self.assertLess(metrics.final_position_error_mm, 2.0)
+                self.assertLess(metrics.settling_time_s, 1.0)
+                self.assertLess(metrics.max_total_tilt_deg, 5.0)
+
+    def test_cross_drive_motor_allocation_has_large_rated_margin(self):
+        motor_torques = motor_torques_nm(
+            self.params.torque_limit_nm,
+            -self.params.torque_limit_nm,
+            self.params,
+        )
+        self.assertEqual(motor_torques.shape, (4,))
+        self.assertLess(float(np.max(np.abs(motor_torques))), 0.15 * self.params.motor_rated_torque_nm)
+        self.assertAlmostEqual(motor_torques[0], motor_torques[1])
+        self.assertAlmostEqual(motor_torques[2], motor_torques[3])
+        self.assertEqual(np.sign(motor_torques[0]), 1.0)
+        self.assertEqual(np.sign(motor_torques[2]), -1.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
