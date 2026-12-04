@@ -1,10 +1,10 @@
 # AIDA アーキテクチャ
 
-この文書は `main` にマージ済みのコードと資料だけを対象にする。現行 `main` にはロボット側通信クライアントはまだないが、球側本体ファームウェア、頭部ファームウェア、サーバー判断層API、BB-8球体駆動の制御シミュレーション、内部駆動ユニットCAD生成、AIDA Design Studioは実行できるコードとして入っている。アーキテクチャの根拠は次の9種類に分かれる。
+この文書は `main` にマージ済みのコードと資料だけを対象にする。現行 `main` にはロボット側通信クライアントはまだないが、球側本体ファームウェア、頭部ファームウェア、サーバー判断層API、BB-8球体駆動の制御シミュレーション、頭部無線給電シミュレーション、内部駆動ユニットCAD生成、AIDA Design Studioは実行できるコードとして入っている。アーキテクチャの根拠は次の9種類に分かれる。
 
 1. **実行できる資料生成系**: `make_diagram2.py` と `build_pdf.py`
 2. **実行できるサーバー判断層**: `src/aida_server/` のFastAPI HTTP/WebSocket API、Facilitator、Jev、LLM fallback、参加者メモリ、BB-8動作コマンド契約
-3. **実行できる制御シミュレーション**: `simulate_bb8.py` と `simulation/`
+3. **実行できるシミュレーション**: `simulate_bb8.py`、`simulate_wireless_power.py` と `simulation/`
 4. **実行できるCAD生成系**: `cad/generate_drive_unit.py`
 5. **実行できる設計ビューア**: `viewer/` と `index.html` のAIDA Design Studio
 6. **提出資料に書かれたシステム設計**: BB-8式球体、磁気結合ヘッド、Wi-Fi/BLEリンク
@@ -44,7 +44,9 @@ flowchart LR
   PDFBUILD -->|doc.save| PDF
 ```
 
-## 2. BB-8制御シミュレーション（実装済み）
+## 2. 制御・給電シミュレーション（実装済み）
+
+### 2.1 BB-8制御シミュレーション
 
 `simulate_bb8.py` は、BOM由来の物理パラメータと連続時間LQRコントローラを使い、x/yの2平面に分解した転がり球モデルを積分する。結果はメトリクスJSON・時系列PNG・アニメーションGIF・ロバスト性PNGとして出力し、`tests/test_bb8_simulation.py` が安定性・追従・外乱応答・パラメータ誤差・アクチュエータ余裕を検証する。
 
@@ -79,6 +81,38 @@ flowchart LR
   TEST -.->|検証| CTRL
   TEST -.->|検証| SCEN
 ```
+
+
+### 2.2 頭部無線給電シミュレーション
+
+`simulate_wireless_power.py` は、球側マストから磁気結合ヘッドへバッテリーなしで給電する方式を評価する。`simulation/wireless_power.py` のシナリオモデル、軸対称磁気準静解析、フィラメント相互インダクタンス、直列–直列共振回路を使い、磁石径・コイル形状・フェライト有無、周波数、負荷、横ずれ、容量結合代替案を比較する。出力は`simulation/results/wireless_power/`のPNG・metrics JSONと、`docs/wireless-power-2026-12.md`のレポートである。
+
+```mermaid
+flowchart LR
+  WCLI["WCLI: simulate_wireless_power.py<br/>scenario評価・plot・report生成"]
+  WSCEN["WSCEN: make_scenarios<br/>shell/magnet/coil/ferrite 4案"]
+  WPHYS["WPHYS: AxisymmetricSolver + filament inductance<br/>磁気準静解析・相互/自己インダクタンス"]
+  WCIR["WCIR: simulate_series_series_link<br/>共振link・rectifier/load"]
+  SWEEP["SWEEP: frequency / load / misalignment<br/>capacitive alternative"]
+  WSTATIC["WSTATIC: magnet static field<br/>フェライト磁界・形状プロット"]
+  WOUT["WOUT: wireless_power metrics + PNG<br/>scenario/frequency/misalignment等"]
+  WREPORT["WREPORT: wireless-power-2026-12.md<br/>結論と成立条件"]
+  WTEST["WTEST: test_wireless_power.py<br/>solver・結合・シナリオ検証"]
+
+  WCLI --> WSCEN
+  WSCEN --> WPHYS
+  WPHYS --> WCIR
+  WCIR --> SWEEP
+  WSCEN --> WSTATIC
+  SWEEP --> WOUT
+  WSTATIC --> WOUT
+  WOUT --> WREPORT
+  WCLI -->|write_report| WREPORT
+  WTEST -.->|解析解との inductance 比較| WPHYS
+  WTEST -.->|曲面/平面と磁石径の結合を検証| WSCEN
+```
+
+レポートの結論は条件付きで実現可能という解析結果であり、無線給電ハードウェアが実装済みという意味ではない。推奨案はφ15磁石・球面追従コイル・フェライト裏打ち・110kHz級で、5V/2W出力時の計算値は入力2.85W、効率70%、磁石渦電流損0.43Wである。実機採用には平均0.5〜1W・短時間2W級への頭部電力削減、コイル実装、発熱と効率の実測が必要である。
 
 
 ## 3. サーバー判断層アーキテクチャ（実装済み）
@@ -341,6 +375,8 @@ flowchart LR
 
 頭部インターフェースでは、XIAOは画像取得・圧縮・送信に集中させ、実装済みcamera nodeがbody peerへESP-NOWでJPEG frameを送る。I2S音声はWaveshare側に寄せる候補で、マイクとアンプがBCLK/LRCを共有できるかはファームウェアで確認する。音声経路と詳細な頭部内配線は未確定なため、矢印は点線のままにする。
 
+頭部無線給電シミュレーションは、このLiPo候補とは別に、球側マストからバッテリーなしで給電する解析案を示す。ただしコイル、インバータ、整流、発熱、効率は未実測なので、現時点では配線たたき台のLiPo候補を置き換えない。
+
 ## 9. 球体本体ファームウェア（実装済み）
 
 `firmware/body/` は、BB-8式球体駆動の本体側制御である。Arduino非依存のC++17制御コアと、ESP32・DRV8833・エンコーダ・IMU・ToFへ接続する`BoardHal`実装を分ける。サーバー契約の高水準`MotionCommand`とUSB serialの`VEL`/`ACTION`を、加速度制限付き参照、simulationと同期したLQR、クロス駆動 kinematics、4輪速度PIへ変換する。ToF縁検知、IMU/encoder fault、滑り検知はコマンドより優先する。
@@ -455,6 +491,29 @@ sequenceDiagram
 | `RESULT --> MET/VIZ` | [`evaluate_result`・`plot_timeseries`・`make_animation`呼び出し](../simulate_bb8.py#L60-L83) |
 | `MET/VIZ --> OUT` | [`bb8_metrics.json`・PNG/GIF出力](../simulate_bb8.py#L85-L110) |
 | `TEST -.-> PARAMS/CTRL/SCEN` | [`tests/test_bb8_simulation.py` の各検証](../tests/test_bb8_simulation.py#L18-L172) |
+
+
+### 頭部無線給電シミュレーション
+
+| 図の要素 | `main` 上の根拠 |
+| --- | --- |
+| `WCLI` | [`simulate_wireless_power.py main()`](../simulate_wireless_power.py#L652-L801) |
+| `WSCEN` | [`make_scenarios`](../simulation/wireless_power.py#L908-L971) と [`LinkScenario`](../simulation/wireless_power.py#L163-L172) |
+| `WPHYS` | [`AxisymmetricSolver`](../simulation/wireless_power.py#L464-L512)、[`evaluate_link_impedance`](../simulation/wireless_power.py#L593-L688)、フィラメント相互インダクタンス（[`wireless_power.py`](../simulation/wireless_power.py#L213-L294)） |
+| `WCIR` | [`simulate_series_series_link`](../simulation/wireless_power.py#L711-L793) |
+| `SWEEP` | [`misalignment_sweep`](../simulate_wireless_power.py#L274-L310)、[`frequency_sweep`](../simulate_wireless_power.py#L360-L379)、[`load_sweep`](../simulate_wireless_power.py#L469-L481)、[`plot_capacitive_alternative`](../simulate_wireless_power.py#L426-L467) |
+| `WSTATIC` | [`combined_magnet_field`](../simulation/wireless_power.py#L853-L872) と [`plot_geometry_static_field`](../simulate_wireless_power.py#L64-L180) |
+| `WOUT` | [`wireless_power_metrics.json`](../simulation/results/wireless_power/wireless_power_metrics.json) と [`PNG出力`](../simulate_wireless_power.py#L704-L770) |
+| `WREPORT` | [`write_report`](../simulate_wireless_power.py#L483-L649) と生成済みの[`wireless-power-2026-12.md`](wireless-power-2026-12.md) |
+| `WTEST` | [`WirelessPowerTest`](../tests/test_wireless_power.py#L21-L127) |
+| `WCLI --> WSCEN/WPHYS/WREPORT` | [`main()` の評価・出力シーケンス](../simulate_wireless_power.py#L652-L801) |
+| `WSCEN --> WPHYS` | シナリオのshell/magnet/coil/ferriteを`evaluate_link_impedance`へ渡す処理（[`simulate_wireless_power.py`](../simulate_wireless_power.py#L212-L228)） |
+| `WPHYS --> WCIR` | link impedanceをseries-series回路計算へ渡す処理（[`simulate_wireless_power.py`](../simulate_wireless_power.py#L212-L228)） |
+| `WCIR --> SWEEP` | frequency/load/misalignmentで回路結果を再評価する処理（[`simulate_wireless_power.py`](../simulate_wireless_power.py#L274-L310)、[`simulate_wireless_power.py`](../simulate_wireless_power.py#L360-L379)、[`simulate_wireless_power.py`](../simulate_wireless_power.py#L469-L481)） |
+| `WSCEN --> WSTATIC` | 各シナリオの磁石配置を静磁界計算とgeometry plotへ渡す処理（[`combined_magnet_field`](../simulation/wireless_power.py#L853-L872)、[`plot_geometry_static_field`](../simulate_wireless_power.py#L64-L180)） |
+| `SWEEP/WSTATIC --> WOUT` | scenario・frequency・misalignment・geometry・capacitive PNGとmetrics JSONの出力（[`simulate_wireless_power.py`](../simulate_wireless_power.py#L683-L770)） |
+| `WOUT/WCLI --> WREPORT` | artifact linkと表を`write_report`へ渡す処理（[`simulate_wireless_power.py`](../simulate_wireless_power.py#L483-L649)） |
+| `WTEST -.-> WPHYS/WSCEN` | [`WirelessPowerTest`](../tests/test_wireless_power.py#L21-L127) |
 
 ### サーバー判断層
 
