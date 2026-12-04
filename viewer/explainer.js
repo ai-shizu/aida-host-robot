@@ -7,6 +7,7 @@ import keelStlUrl from '../cad/output/aida_keel_battery_tray.stl?url';
 import mastStlUrl from '../cad/output/aida_mast_m15x3.stl?url';
 import headFrontStlUrl from './assets/aida_head_cosmetic_front_lowpoly.stl?url';
 import headRearStlUrl from './assets/aida_head_cosmetic_rear_lowpoly.stl?url';
+import driveLayout from '../cad/output/drive_layout.json';
 
 export const EXPLAINER_DURATION = 30;
 export const EXPLAINER_FPS = 30;
@@ -15,6 +16,8 @@ const app = document.querySelector('#explainer-app');
 app.innerHTML = `
 <div class="explainer-stage">
   <div class="vignette"></div>
+  <svg class="leader-layer" id="leader-layer" aria-hidden="true"></svg>
+  <div class="part-label-layer" id="part-label-layer" aria-hidden="true"></div>
   <div class="hud">
     <div class="hud-top">
       <div class="brand-block">
@@ -55,6 +58,8 @@ const hud = {
   titleLockup: document.querySelector('#title-lockup'),
   fade: document.querySelector('#fade'),
   progress: document.querySelector('#progress-bar'),
+  leaderLayer: document.querySelector('#leader-layer'),
+  labelLayer: document.querySelector('#part-label-layer'),
 };
 
 const shots = [
@@ -70,14 +75,14 @@ const shots = [
     end: 9,
     chapter: 'CHAPTER 02',
     title: '4輪オムニ駆動',
-    caption: '内側の4つのオムニホイールが、球殻を押し回します',
+    caption: '38mmオムニホイールをN20エンコーダ付モーターで駆動し、ポッドのスロットで球殻へ押し付けます',
   },
   {
     start: 9,
     end: 15,
     chapter: 'CHAPTER 03',
     title: '低重心キール',
-    caption: '下の重りが振子のように働き、内部ユニットを立て直します',
+    caption: '18650を最下部に置き、側面キャリアのESP32/DRV8833と中央IMUで制御します',
   },
   {
     start: 15,
@@ -165,7 +170,15 @@ const materials = {
   shellMark: new THREE.MeshStandardMaterial({ color: '#80d7ff', emissive: '#1e90d0', emissiveIntensity: 0.45, transparent: true, opacity: 0.72 }),
   frame: new THREE.MeshStandardMaterial({ color: '#f4c45f', roughness: 0.48, metalness: 0.16 }),
   pod: new THREE.MeshStandardMaterial({ color: '#f7d477', roughness: 0.52, metalness: 0.1 }),
-  keel: new THREE.MeshStandardMaterial({ color: '#78849a', roughness: 0.42, metalness: 0.5, emissive: '#1b263c', emissiveIntensity: 0.08 }),
+  keel: new THREE.MeshStandardMaterial({ color: '#78849a', roughness: 0.42, metalness: 0.5, emissive: '#1b263c', emissiveIntensity: 0.08, transparent: true, opacity: 0.48 }),
+  pcb: new THREE.MeshStandardMaterial({ color: '#11785a', roughness: 0.38, metalness: 0.12, emissive: '#083726', emissiveIntensity: 0.16 }),
+  carrier: new THREE.MeshStandardMaterial({ color: '#19385a', roughness: 0.5, metalness: 0.08, transparent: true, opacity: 0.74 }),
+  sensor: new THREE.MeshStandardMaterial({ color: '#e24f45', roughness: 0.36, metalness: 0.2, emissive: '#5b100d', emissiveIntensity: 0.2 }),
+  wireRed: new THREE.MeshBasicMaterial({ color: '#ff5a4f' }),
+  wireBlack: new THREE.MeshBasicMaterial({ color: '#111820' }),
+  wireYellow: new THREE.MeshBasicMaterial({ color: '#ffd36a' }),
+  wireBlue: new THREE.MeshBasicMaterial({ color: '#4fb4ff' }),
+  wireGreen: new THREE.MeshBasicMaterial({ color: '#63e08d' }),
   mast: new THREE.MeshStandardMaterial({ color: '#83cbe8', roughness: 0.4, metalness: 0.24 }),
   headShell: new THREE.MeshStandardMaterial({ color: '#e8e1d1', roughness: 0.6, metalness: 0.03, transparent: true, opacity: 1 }),
   wheel: new THREE.MeshStandardMaterial({ color: '#161c24', roughness: 0.52, metalness: 0.15 }),
@@ -291,6 +304,95 @@ for (const x of [-21, 21]) {
   internalGroup.add(cell);
 }
 
+const electronicsMeshes = {};
+const tofEntries = driveLayout.electronics.filter(entry => entry.kind === 'tof');
+const partAnchors = {};
+
+function cadCenter(entry) {
+  return new THREE.Vector3(entry.center[0], entry.center[2], -entry.center[1]);
+}
+
+function addPartAnchor(name, position) {
+  const anchor = new THREE.Object3D();
+  anchor.position.copy(position);
+  internalGroup.add(anchor);
+  partAnchors[name] = anchor;
+  return anchor;
+}
+
+function addElectronics() {
+  for (const entry of driveLayout.electronics) {
+    const material = entry.kind === 'carrier' ? materials.carrier : entry.kind === 'tof' || entry.kind === 'imu' ? materials.sensor : materials.pcb;
+    const mesh = shadowed(new THREE.Mesh(new THREE.BoxGeometry(entry.size[0], entry.size[2], entry.size[1]), material));
+    mesh.position.copy(cadCenter(entry));
+    mesh.rotation.y = THREE.MathUtils.degToRad(entry.rotation_z_deg || 0);
+    internalGroup.add(mesh);
+    electronicsMeshes[entry.name] = mesh;
+
+    if (entry.name === 'esp32_s3_devkitc') {
+      for (const x of [-23, 23]) {
+        const pins = new THREE.Mesh(new THREE.BoxGeometry(24, 1.1, 1.2), materials.darkFace);
+        pins.position.set(x, 3.8, 0);
+        mesh.add(pins);
+      }
+      const usb = new THREE.Mesh(new THREE.BoxGeometry(7, 3.2, 5.5), materials.motor);
+      usb.position.set(-34.2, -1.2, 0);
+      mesh.add(usb);
+    }
+    if (entry.kind === 'motor_driver' || entry.kind === 'regulator') {
+      const chip = new THREE.Mesh(new THREE.BoxGeometry(entry.size[0] * 0.42, 1.1, entry.size[2] * 0.34), materials.darkFace);
+      chip.position.y = entry.size[2] / 2 + 0.65;
+      mesh.add(chip);
+    }
+    if (entry.kind === 'tof') {
+      for (const x of [-3.2, 3.2]) {
+        const lens = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, 0.45, 18), materials.darkFace);
+        lens.position.set(x, -entry.size[2] / 2 - 0.08, 0);
+        mesh.add(lens);
+      }
+    }
+  }
+  addPartAnchor('esp32', electronicsMeshes.esp32_s3_devkitc.position.clone());
+  addPartAnchor('drivers', electronicsMeshes.drv8833_1.position.clone().lerp(electronicsMeshes.drv8833_2.position, 0.5));
+  addPartAnchor('imu', electronicsMeshes.icm42688_imu.position.clone());
+  if (tofEntries.length) addPartAnchor('tof', electronicsMeshes[tofEntries[tofEntries.length - 1].name].position.clone());
+}
+addElectronics();
+addPartAnchor('battery', new THREE.Vector3(0, -40.5, 0));
+addPartAnchor('motors', new THREE.Vector3(wheelHorizontalRadius, -1.5, 0));
+
+function makeWire(points, material, radius = 0.34) {
+  const curve = new THREE.CatmullRomCurve3(points.map(point => new THREE.Vector3(...point)));
+  const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, radius, 7, false), material);
+  internalGroup.add(mesh);
+  return mesh;
+}
+
+function addWiring() {
+  makeWire([[29, -39, 14], [18, -38, 27], [1, -38.5, 31.6]], materials.wireRed, 0.46);
+  makeWire([[29, -42, 13], [15, -41, 27], [-4, -38.5, 31.6]], materials.wireBlack, 0.42);
+  makeWire([[2, -38.2, 31], [26, -31, 22], [27, -30, -22], [8, -34, -32.5]], materials.wireRed, 0.32);
+  makeWire([[-2, -38.2, 31], [23, -32, 22], [23, -31, -22], [4, -34, -32.5]], materials.wireBlack, 0.3);
+  makeWire([[24, -35.5, -32], [18, -28, -19], [7, -26.2, -3]], materials.wireBlue, 0.28);
+  makeWire([[22, -36.2, -32], [15, -29, -18], [4, -26.2, 2]], materials.wireGreen, 0.28);
+  tofEntries.forEach((entry, index) => {
+    const pos = electronicsMeshes[entry.name].position;
+    makeWire([[20, -34, -30], [pos.x * 0.45, -25.5, pos.z * 0.45], [pos.x, pos.y + 1, pos.z]], index === 0 ? materials.wireBlue : materials.wireGreen, 0.24);
+  });
+  const motorEnds = [
+    [42, -14, 0],
+    [0, -14, -42],
+    [-42, -14, 0],
+    [0, -14, 42],
+  ];
+  motorEnds.forEach((end, index) => {
+    const startX = index < 2 ? -18 : 18;
+    const lane = index % 2 ? 1.2 : -1.2;
+    makeWire([[startX + lane, -38, 31], [startX + lane, -24, 24], [end[0] * 0.68, -18, end[2] * 0.68], end], index % 2 ? materials.wireYellow : materials.wireGreen, 0.28);
+  });
+}
+addWiring();
+
 const driveArrow = makeArcArrow(84, 4.7, '#55c7ff', true);
 driveArrow.position.z = -3;
 robot.add(driveArrow);
@@ -327,6 +429,7 @@ function addMagnets() {
   }
 }
 addMagnets();
+addPartAnchor('magnet', new THREE.Vector3(8.25, 68.1, 0));
 
 function addFace() {
   const face = new THREE.Group();
@@ -438,6 +541,66 @@ function updateHud(t, shotIndex) {
   hud.fade.style.opacity = (fade * 0.88).toFixed(3);
 }
 
+const partLabelSpecs = [
+  { key: 'motors', text: 'N20×4＋エンコーダ', start: 3.3, end: 8.7, dx: -220, dy: -56 },
+  { key: 'battery', text: '2S 18650（低重心）', start: 9.3, end: 14.7, dx: -210, dy: 44 },
+  { key: 'esp32', text: 'ESP32-S3', start: 9.5, end: 14.7, dx: 88, dy: -76 },
+  { key: 'drivers', text: 'DRV8833×2＋5V', start: 9.7, end: 14.7, dx: 98, dy: 54 },
+  { key: 'imu', text: 'IMU中央固定', start: 10.0, end: 14.7, dx: -88, dy: -82 },
+  { key: 'tof', text: 'VL53L4CD×3（下向き）', start: 10.2, end: 14.7, dx: -210, dy: -8 },
+  { key: 'magnet', text: 'φ15磁石×2＋クロスピン', start: 15.4, end: 21.6, dx: 100, dy: -60 },
+];
+const partLabelNodes = new Map();
+const leaderNodes = new Map();
+for (const spec of partLabelSpecs) {
+  const node = document.createElement('div');
+  node.className = 'part-label';
+  node.textContent = spec.text;
+  hud.labelLayer.appendChild(node);
+  partLabelNodes.set(spec.key, node);
+  const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+  line.setAttribute('class', 'leader-line');
+  hud.leaderLayer.appendChild(line);
+  leaderNodes.set(spec.key, line);
+}
+
+function updatePartLabels(t) {
+  const width = stage.clientWidth || 1280;
+  const height = stage.clientHeight || 720;
+  hud.leaderLayer.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  const projected = new THREE.Vector3();
+  for (const spec of partLabelSpecs) {
+    const node = partLabelNodes.get(spec.key);
+    const line = leaderNodes.get(spec.key);
+    const anchor = partAnchors[spec.key];
+    const fadeIn = smooth01((t - spec.start) / 0.35);
+    const fadeOut = 1 - smooth01((t - (spec.end - 0.35)) / 0.35);
+    const opacity = Math.min(fadeIn, fadeOut);
+    if (!anchor || opacity <= 0.01) {
+      node.style.opacity = '0';
+      line.style.opacity = '0';
+      continue;
+    }
+    anchor.getWorldPosition(projected).project(camera);
+    if (projected.z > 1) {
+      node.style.opacity = '0';
+      line.style.opacity = '0';
+      continue;
+    }
+    const sx = (projected.x * 0.5 + 0.5) * width;
+    const sy = (-projected.y * 0.5 + 0.5) * height;
+    const lx = clamp(sx + spec.dx, 96, width - 96);
+    const ly = clamp(sy + spec.dy, 76, height - 120);
+    node.style.opacity = opacity.toFixed(2);
+    node.style.transform = `translate(${lx}px, ${ly}px) translate(-50%, -50%)`;
+    line.style.opacity = (opacity * 0.82).toFixed(2);
+    line.setAttribute('x1', sx.toFixed(1));
+    line.setAttribute('y1', sy.toFixed(1));
+    line.setAttribute('x2', lx.toFixed(1));
+    line.setAttribute('y2', ly.toFixed(1));
+  }
+}
+
 function updateMaterials(t, shotIndex) {
   const pulse = 0.5 + 0.5 * Math.sin(t * Math.PI * 4);
   materials.shell.opacity = [0.48, 0.16, 0.18, 0.12, 0.28][shotIndex];
@@ -525,6 +688,7 @@ function update(t) {
   updateMaterials(t, shotIndex);
   updateCamera(t, shotIndex);
   updateHud(t, shotIndex);
+  updatePartLabels(t);
   renderer.render(scene, camera);
 }
 

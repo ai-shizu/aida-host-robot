@@ -16,6 +16,22 @@
     "battery_box_width": 42.0,
     "battery_box_height": 18.8,
     "battery_clearance": 0.8,
+    "esp32_carrier_center_z": -36.5,
+    "esp32_carrier_hole_x": 30.0,
+    "esp32_carrier_hole_z": 8.0,
+    "power_carrier_center_z": -38.5,
+    "power_carrier_hole_x": 25.0,
+    "power_carrier_hole_z": 8.0,
+    "electronics_boss_diameter": 5.0,
+    "electronics_boss_height": 3.0,
+    "electronics_screw_pilot": 1.6,
+    "tof_radius": 42.0,
+    "tof_angles_deg": [
+      30.0,
+      150.0,
+      300.0
+    ],
+    "tof_screw_pilot": 1.6,
     "keel_ballast_bottom_z": -63.0,
     "keel_ballast_top_z": -50.5,
     "keel_ballast_cavity_length": 52.0,
@@ -71,7 +87,7 @@
     "aida_motor_frame": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 19903.3,
+      "volume_mm3": 21486.1,
       "bounds_mm": {
         "x": [
           -59.64,
@@ -109,15 +125,15 @@
     "aida_keel_battery_tray": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 25875.5,
+      "volume_mm3": 26217.8,
       "bounds_mm": {
         "x": [
           -47.9,
           45.5
         ],
         "y": [
-          -25.0,
-          25.0
+          -27.5,
+          27.5
         ],
         "z": [
           -63.0,
@@ -296,6 +312,86 @@
       "inside_inner_shell": true
     },
     {
+      "name": "reference_esp32_carrier",
+      "max_radius_mm": 66.95,
+      "shell_clearance_mm": 5.55,
+      "min_z_mm": -49.5,
+      "max_z_mm": -23.5,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_esp32_s3_devkitc",
+      "max_radius_mm": 69.45,
+      "shell_clearance_mm": 3.05,
+      "min_z_mm": -49.2,
+      "max_z_mm": -23.8,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_power_carrier",
+      "max_radius_mm": 65.33,
+      "shell_clearance_mm": 7.17,
+      "min_z_mm": -50.5,
+      "max_z_mm": -26.5,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_drv8833_1",
+      "max_radius_mm": 64.47,
+      "shell_clearance_mm": 8.03,
+      "min_z_mm": -48.65,
+      "max_z_mm": -28.35,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_drv8833_2",
+      "max_radius_mm": 64.47,
+      "shell_clearance_mm": 8.03,
+      "min_z_mm": -48.65,
+      "max_z_mm": -28.35,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_buck_regulator_5v",
+      "max_radius_mm": 60.18,
+      "shell_clearance_mm": 12.32,
+      "min_z_mm": -48.65,
+      "max_z_mm": -28.35,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_icm42688_imu",
+      "max_radius_mm": 29.06,
+      "shell_clearance_mm": 43.44,
+      "min_z_mm": -27.88,
+      "max_z_mm": -25.28,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_vl53l4cd_30",
+      "max_radius_mm": 56.84,
+      "shell_clearance_mm": 15.66,
+      "min_z_mm": -24.48,
+      "max_z_mm": -22.18,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_vl53l4cd_150",
+      "max_radius_mm": 56.84,
+      "shell_clearance_mm": 15.66,
+      "min_z_mm": -24.48,
+      "max_z_mm": -22.18,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_vl53l4cd_300",
+      "max_radius_mm": 56.84,
+      "shell_clearance_mm": 15.66,
+      "min_z_mm": -24.48,
+      "max_z_mm": -22.18,
+      "inside_inner_shell": true
+    },
+    {
       "name": "reference_shell_outer",
       "max_radius_mm": 75.0,
       "shell_clearance_mm": -2.5,
@@ -360,6 +456,66 @@
       "pass": true
     },
     {
+      "printed_part": "frame",
+      "reference_part": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "printed_part": "pod_0",
       "reference_part": "reference_wheel_0",
       "intersection_volume_mm3": 0.0,
@@ -414,6 +570,66 @@
       "pass": true
     },
     {
+      "printed_part": "pod_0",
+      "reference_part": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_0",
+      "reference_part": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_0",
+      "reference_part": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_0",
+      "reference_part": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_0",
+      "reference_part": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_0",
+      "reference_part": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_0",
+      "reference_part": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_0",
+      "reference_part": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_0",
+      "reference_part": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_0",
+      "reference_part": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "printed_part": "pod_90",
       "reference_part": "reference_wheel_0",
       "intersection_volume_mm3": 0.0,
@@ -468,6 +684,66 @@
       "pass": true
     },
     {
+      "printed_part": "pod_90",
+      "reference_part": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_90",
+      "reference_part": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_90",
+      "reference_part": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_90",
+      "reference_part": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_90",
+      "reference_part": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_90",
+      "reference_part": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_90",
+      "reference_part": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_90",
+      "reference_part": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_90",
+      "reference_part": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_90",
+      "reference_part": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "printed_part": "pod_180",
       "reference_part": "reference_wheel_0",
       "intersection_volume_mm3": 0.0,
@@ -522,6 +798,66 @@
       "pass": true
     },
     {
+      "printed_part": "pod_180",
+      "reference_part": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_180",
+      "reference_part": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_180",
+      "reference_part": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_180",
+      "reference_part": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_180",
+      "reference_part": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_180",
+      "reference_part": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_180",
+      "reference_part": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_180",
+      "reference_part": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_180",
+      "reference_part": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_180",
+      "reference_part": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "printed_part": "pod_270",
       "reference_part": "reference_wheel_0",
       "intersection_volume_mm3": 0.0,
@@ -576,6 +912,66 @@
       "pass": true
     },
     {
+      "printed_part": "pod_270",
+      "reference_part": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_270",
+      "reference_part": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_270",
+      "reference_part": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_270",
+      "reference_part": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_270",
+      "reference_part": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_270",
+      "reference_part": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_270",
+      "reference_part": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_270",
+      "reference_part": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_270",
+      "reference_part": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_270",
+      "reference_part": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "printed_part": "keel",
       "reference_part": "reference_wheel_0",
       "intersection_volume_mm3": 0.0,
@@ -630,6 +1026,66 @@
       "pass": true
     },
     {
+      "printed_part": "keel",
+      "reference_part": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "keel",
+      "reference_part": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "keel",
+      "reference_part": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "keel",
+      "reference_part": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "keel",
+      "reference_part": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "keel",
+      "reference_part": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "keel",
+      "reference_part": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "keel",
+      "reference_part": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "keel",
+      "reference_part": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "keel",
+      "reference_part": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "printed_part": "mast",
       "reference_part": "reference_wheel_0",
       "intersection_volume_mm3": 0.0,
@@ -680,6 +1136,1070 @@
     {
       "printed_part": "mast",
       "reference_part": "reference_battery_box",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast",
+      "reference_part": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast",
+      "reference_part": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast",
+      "reference_part": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast",
+      "reference_part": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast",
+      "reference_part": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast",
+      "reference_part": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast",
+      "reference_part": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast",
+      "reference_part": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast",
+      "reference_part": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast",
+      "reference_part": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    }
+  ],
+  "reference_reference_interference": [
+    {
+      "reference_a": "reference_wheel_0",
+      "reference_b": "reference_wheel_90",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_0",
+      "reference_b": "reference_motor_90",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_0",
+      "reference_b": "reference_wheel_180",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_0",
+      "reference_b": "reference_motor_180",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_0",
+      "reference_b": "reference_wheel_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_0",
+      "reference_b": "reference_motor_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_0",
+      "reference_b": "reference_battery_box",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_0",
+      "reference_b": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_0",
+      "reference_b": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_0",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_0",
+      "reference_b": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_0",
+      "reference_b": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_0",
+      "reference_b": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_0",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_0",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_0",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_0",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_0",
+      "reference_b": "reference_wheel_90",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_0",
+      "reference_b": "reference_motor_90",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_0",
+      "reference_b": "reference_wheel_180",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_0",
+      "reference_b": "reference_motor_180",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_0",
+      "reference_b": "reference_wheel_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_0",
+      "reference_b": "reference_motor_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_0",
+      "reference_b": "reference_battery_box",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_0",
+      "reference_b": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_0",
+      "reference_b": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_0",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_0",
+      "reference_b": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_0",
+      "reference_b": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_0",
+      "reference_b": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_0",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_0",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_0",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_0",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_90",
+      "reference_b": "reference_wheel_180",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_90",
+      "reference_b": "reference_motor_180",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_90",
+      "reference_b": "reference_wheel_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_90",
+      "reference_b": "reference_motor_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_90",
+      "reference_b": "reference_battery_box",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_90",
+      "reference_b": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_90",
+      "reference_b": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_90",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_90",
+      "reference_b": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_90",
+      "reference_b": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_90",
+      "reference_b": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_90",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_90",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_90",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_90",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_90",
+      "reference_b": "reference_wheel_180",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_90",
+      "reference_b": "reference_motor_180",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_90",
+      "reference_b": "reference_wheel_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_90",
+      "reference_b": "reference_motor_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_90",
+      "reference_b": "reference_battery_box",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_90",
+      "reference_b": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_90",
+      "reference_b": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_90",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_90",
+      "reference_b": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_90",
+      "reference_b": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_90",
+      "reference_b": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_90",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_90",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_90",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_90",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_180",
+      "reference_b": "reference_wheel_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_180",
+      "reference_b": "reference_motor_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_180",
+      "reference_b": "reference_battery_box",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_180",
+      "reference_b": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_180",
+      "reference_b": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_180",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_180",
+      "reference_b": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_180",
+      "reference_b": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_180",
+      "reference_b": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_180",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_180",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_180",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_180",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_180",
+      "reference_b": "reference_wheel_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_180",
+      "reference_b": "reference_motor_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_180",
+      "reference_b": "reference_battery_box",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_180",
+      "reference_b": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_180",
+      "reference_b": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_180",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_180",
+      "reference_b": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_180",
+      "reference_b": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_180",
+      "reference_b": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_180",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_180",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_180",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_180",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_270",
+      "reference_b": "reference_battery_box",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_270",
+      "reference_b": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_270",
+      "reference_b": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_270",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_270",
+      "reference_b": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_270",
+      "reference_b": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_270",
+      "reference_b": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_270",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_270",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_270",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_270",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_270",
+      "reference_b": "reference_battery_box",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_270",
+      "reference_b": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_270",
+      "reference_b": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_270",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_270",
+      "reference_b": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_270",
+      "reference_b": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_270",
+      "reference_b": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_270",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_270",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_270",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_270",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833_1",
+      "reference_b": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833_1",
+      "reference_b": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833_1",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833_1",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833_1",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833_1",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833_2",
+      "reference_b": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833_2",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833_2",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833_2",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833_2",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_buck_regulator_5v",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_buck_regulator_5v",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_buck_regulator_5v",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_buck_regulator_5v",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_vl53l4cd_300",
       "intersection_volume_mm3": 0.0,
       "pass": true
     }

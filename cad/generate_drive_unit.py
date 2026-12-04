@@ -16,10 +16,10 @@ from pathlib import Path
 
 import cadquery as cq
 import matplotlib.pyplot as plt
-from matplotlib import font_manager
 import numpy as np
 import rhino3dm
 import trimesh
+from matplotlib import font_manager
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
 ROOT = Path(__file__).resolve().parent
@@ -58,6 +58,26 @@ class DriveParams:
     battery_box_width: float = 42.0
     battery_box_height: float = 18.8
     battery_clearance: float = 0.8
+
+    # Body electronics carriers.  The ESP32 and Pololu modules have no
+    # mounting holes, so they are held by pin sockets/foam on drilled
+    # perfboard carriers; the printed tray only provides M2 standoff bosses.
+    esp32_carrier_center_z: float = -36.5
+    esp32_carrier_hole_x: float = 30.0
+    esp32_carrier_hole_z: float = 8.0
+    power_carrier_center_z: float = -38.5
+    power_carrier_hole_x: float = 25.0
+    power_carrier_hole_z: float = 8.0
+    electronics_boss_diameter: float = 5.0
+    electronics_boss_height: float = 3.0
+    electronics_screw_pilot: float = 1.6
+
+    # VL53L4CD carriers mounted face-down below the motor frame.  Angles are
+    # chosen to keep the boards out of the four wheel envelopes while still
+    # covering the forward and lateral table-edge directions as the unit yaws.
+    tof_radius: float = 42.0
+    tof_angles_deg: tuple[float, ...] = (30.0, 150.0, 300.0)
+    tof_screw_pilot: float = 1.6
 
     # Low ballast carrier underneath the battery tray.  The open-top cavity is
     # covered by the battery box after assembly; fill it with steel/lead slugs
@@ -134,6 +154,11 @@ def cyl_x(radius, height, center=(0, 0, 0)):
     return cq.Workplane("YZ").cylinder(height, radius).translate(center)
 
 
+def cyl_y(radius, height, center=(0, 0, 0)):
+    cyl = cq.Workplane("XY").cylinder(height, radius)
+    return cyl.rotate((0, 0, 0), (1, 0, 0), 90).translate(center)
+
+
 def union_all(parts):
     result = parts[0]
     for part in parts[1:]:
@@ -198,7 +223,24 @@ def make_motor_frame(p: DriveParams):
         seg2 = beam_xy((27.0, 16.7), (rho - 2.0, 21.0), 7.0, zc, p.frame_thickness)
         arm = union_all([pad1, pad2, bridge, seg1, seg2])
         arms.append(rotz(arm, angle))
-    frame = union_all([hub] + arms)
+
+    # Three diagonal sensor shelves carry the VL53L4CD boards face-down.
+    # Their angles and radius sit in the gaps between the four wheel
+    # envelopes and outside the keel flange footprint directly below.
+    sensor_mounts = []
+    for angle in p.tof_angles_deg:
+        beam = box((32.0, 5.5, p.frame_thickness), (25.0, 0.0, zc))
+        pad = box((18.0, 14.0, p.frame_thickness), (p.tof_radius, 0.0, zc))
+        sensor_mounts.append(rotz(union_all([beam, pad]), angle))
+    frame = union_all([hub] + arms + sensor_mounts)
+
+    # M2 pilots for the two mounting holes of each VL53L4CD carrier.  The
+    # carrier holes are 12.8 mm apart along its long axis and offset 3.85 mm
+    # from the board centreline toward one edge.
+    for angle in p.tof_angles_deg:
+        for radial in (p.tof_radius - 6.4, p.tof_radius + 6.4):
+            hole = cyl_z(p.tof_screw_pilot / 2.0, p.frame_thickness + 1.0, (radial, 3.85, zc))
+            frame = frame.cut(rotz(hole, angle))
 
     # Mast socket: 10.2 mm bore, 18 mm deep, plus a horizontal M3 cross-pin.
     frame = frame.cut(cyl_z(5.1, 18.2, (0, 0, -9.0)))
@@ -349,7 +391,41 @@ def make_keel_battery_tray(p: DriveParams):
     x = -(bay_half + end_thick / 2.0)
     parts.append(box((end_thick, 28.0, end_h), (x, 0, end_z0 + end_h / 2.0)))
 
+    # External carrier bosses on both long keel walls.  The carriers are
+    # drilled perfboard/FR4 panels holding the no-mounting-hole dev boards by
+    # their pin sockets.  The bosses overlap the wall by 0.5 mm so the union
+    # is a single printable solid.
+    boss_r = p.electronics_boss_diameter / 2.0
+    boss_h = p.electronics_boss_height
+    boss_center_y = 24.5 + boss_h / 2.0
+    carrier_specs = [
+        (1.0, p.esp32_carrier_center_z, p.esp32_carrier_hole_x, p.esp32_carrier_hole_z),
+        (-1.0, p.power_carrier_center_z, p.power_carrier_hole_x, p.power_carrier_hole_z),
+    ]
+    for side, center_z, hole_x, hole_z in carrier_specs:
+        for x_pos in (-hole_x, hole_x):
+            for z_pos in (center_z - hole_z, center_z + hole_z):
+                parts.append(cyl_y(boss_r, boss_h, (x_pos, side * boss_center_y, z_pos)))
+
+    # Shallow locator rim for the ICM-42688 module on the underside of the
+    # flange.  The module itself is fixed with thin foam tape; the rim keeps
+    # its axes square to the tray while leaving clearance above the battery.
+    rim_h = 0.8
+    rim_z = flange_bottom - rim_h / 2.0
+    parts.append(box((15.2, 1.0, rim_h), (0, -5.8, rim_z)))
+    parts.append(box((15.2, 1.0, rim_h), (0, 5.8, rim_z)))
+    parts.append(box((1.0, 10.6, rim_h), (-7.1, 0, rim_z)))
+    parts.append(box((1.0, 10.6, rim_h), (7.1, 0, rim_z)))
+
     tray = union_all(parts)
+
+    # M2 pilot holes in the carrier bosses.  They stop just inside the battery
+    # bay wall so short self-tapping screws do not protrude into the box bay.
+    pilot_len = 7.0
+    for side, center_z, hole_x, hole_z in carrier_specs:
+        for x_pos in (-hole_x, hole_x):
+            for z_pos in (center_z - hole_z, center_z + hole_z):
+                tray = tray.cut(cyl_y(p.electronics_screw_pilot / 2.0, pilot_len, (x_pos, side * 26.0, z_pos)))
 
     cavity_bottom = ballast_bottom + p.keel_ballast_floor
     cavity_top = -49.0  # cut through the tray cross-tie so the full cavity mouth is open
@@ -470,6 +546,93 @@ def z_to_vec_transform(vec):
     return trimesh.transformations.rotation_matrix(angle, axis)
 
 
+def electronics_layout(p: DriveParams):
+    """Reference layout for purchased body electronics in CAD coordinates."""
+    wall_outer_y = 25.0
+    carrier_plane_y = wall_outer_y + p.electronics_boss_height
+    carrier_thickness = 1.6
+    esp32_carrier_y = carrier_plane_y + carrier_thickness / 2.0
+    power_carrier_y = -esp32_carrier_y
+    esp32_board_y = carrier_plane_y + carrier_thickness + 4.0
+    power_module_y = -(carrier_plane_y + carrier_thickness + 2.5)
+    flange_bottom = p.frame_bottom_z - 3.0
+    imu_z = flange_bottom - 0.1 - 2.6 / 2.0
+    tof_z = p.frame_bottom_z - 2.3 / 2.0
+
+    entries = [
+        {
+            "name": "esp32_carrier",
+            "kind": "carrier",
+            "size": [68.0, carrier_thickness, 26.0],
+            "center": [0.0, esp32_carrier_y, p.esp32_carrier_center_z],
+            "rotation_z_deg": 0.0,
+        },
+        {
+            "name": "esp32_s3_devkitc",
+            "kind": "controller",
+            "size": [62.9, 8.0, 25.4],
+            "center": [0.0, esp32_board_y, p.esp32_carrier_center_z],
+            "rotation_z_deg": 0.0,
+        },
+        {
+            "name": "power_carrier",
+            "kind": "carrier",
+            "size": [58.0, carrier_thickness, 24.0],
+            "center": [0.0, power_carrier_y, p.power_carrier_center_z],
+            "rotation_z_deg": 0.0,
+        },
+    ]
+    for idx, x in enumerate((-18.0, 18.0), start=1):
+        entries.append(
+            {
+                "name": f"drv8833_{idx}",
+                "kind": "motor_driver",
+                "size": [12.7, 5.0, 20.3],
+                "center": [x, power_module_y, p.power_carrier_center_z],
+                "rotation_z_deg": 0.0,
+            }
+        )
+    entries.extend(
+        [
+            {
+                "name": "buck_regulator_5v",
+                "kind": "regulator",
+                "size": [15.2, 5.0, 20.3],
+                "center": [0.0, power_module_y, p.power_carrier_center_z],
+                "rotation_z_deg": 0.0,
+            },
+            {
+                "name": "icm42688_imu",
+                "kind": "imu",
+                "size": [12.8, 10.2, 2.6],
+                "center": [0.0, 0.0, imu_z],
+                "rotation_z_deg": 0.0,
+            },
+        ]
+    )
+    for angle in p.tof_angles_deg:
+        phi = math.radians(angle)
+        entries.append(
+            {
+                "name": f"vl53l4cd_{int(angle)}",
+                "kind": "tof",
+                "size": [17.8, 12.7, 2.3],
+                "center": [p.tof_radius * math.cos(phi), p.tof_radius * math.sin(phi), tof_z],
+                "rotation_z_deg": angle,
+            }
+        )
+    return entries
+
+
+def layout_box_mesh(entry):
+    mesh = trimesh.creation.box(entry["size"])
+    angle = math.radians(entry.get("rotation_z_deg", 0.0))
+    if abs(angle) > 1e-9:
+        mesh.apply_transform(trimesh.transformations.rotation_matrix(angle, [0, 0, 1]))
+    mesh.apply_translation(entry["center"])
+    return mesh
+
+
 def make_reference_meshes(p: DriveParams):
     """Approximate purchased parts for visualisation and clearance validation."""
     meshes = []
@@ -507,6 +670,11 @@ def make_reference_meshes(p: DriveParams):
     battery = trimesh.creation.box((p.battery_box_length, p.battery_box_width, p.battery_box_height))
     battery.apply_translation((0, 0, bat_z))
     meshes.append(("reference_battery_box", battery))
+
+    # Body electronics reference volumes.  Carriers and module heights are
+    # conservative rectangular envelopes, not visual/cosmetic models.
+    for entry in electronics_layout(p):
+        meshes.append((f"reference_{entry['name']}", layout_box_mesh(entry)))
 
     # Transparent inner/outer shell as a thin spherical shell mesh.
     sphere = trimesh.creation.icosphere(subdivisions=3, radius=p.sphere_outer_diameter / 2.0)
@@ -559,6 +727,28 @@ def validate_interferences(mesh_items, reference):
                 {
                     "printed_part": printed_name,
                     "reference_part": reference_name,
+                    "intersection_volume_mm3": None if volume is None else round(volume, 3),
+                    "pass": None if volume is None else volume < 0.5,
+                }
+            )
+    return checks
+
+
+def validate_reference_interferences(reference):
+    purchased = [(name, mesh) for name, mesh in reference if name != "reference_shell_outer"]
+    checks = []
+    for index, (name_a, mesh_a) in enumerate(purchased):
+        mesh_a = mesh_a.copy()
+        mesh_a.process()
+        for name_b, mesh_b in purchased[index + 1:]:
+            pair = {name_a.replace("reference_", "").rsplit("_", 1)[0], name_b.replace("reference_", "").rsplit("_", 1)[0]}
+            if pair == {"wheel", "motor"} and name_a.rsplit("_", 1)[-1] == name_b.rsplit("_", 1)[-1]:
+                continue
+            volume = intersection_volume_mm3(mesh_a, mesh_b)
+            checks.append(
+                {
+                    "reference_a": name_a,
+                    "reference_b": name_b,
                     "intersection_volume_mm3": None if volume is None else round(volume, 3),
                     "pass": None if volume is None else volume < 0.5,
                 }
@@ -621,6 +811,9 @@ def render_views(render_items, output_prefix):
         "wheel": "#222222",
         "motor": "#8f8f8f",
         "battery": "#7a4fc9",
+        "electronics": "#2fbf9a",
+        "carrier": "#234b70",
+        "sensor": "#ff6f61",
         "shell": "#9fd8ff",
     }
     views = [
@@ -655,9 +848,12 @@ def render_views(render_items, output_prefix):
 def write_notes(p: DriveParams, validation, mast20, mast15):
     wheel_contact_z = p.inner_radius * math.sin(p.beta)
     shell_clearance = {row["name"]: row["shell_clearance_mm"] for row in validation["printed_part_max_radius"]}
+    reference_clearance = {row["name"]: row["shell_clearance_mm"] for row in validation["reference_part_max_radius"]}
     pod_clearance = min(shell_clearance[f"pod_{angle}"] for angle in (0, 90, 180, 270))
     interference = validation["printed_reference_interference"]
+    reference_interference = validation.get("reference_reference_interference", [])
     interference_failures = sum(1 for row in interference if row["pass"] is not True)
+    reference_interference_failures = sum(1 for row in reference_interference if row["pass"] is not True)
     content = f"""# AIDA 内部駆動ユニット CADメモ（2026-12-05）
 
 コード: `cad/generate_drive_unit.py`（CadQuery）。単位はすべてmm。座標は球心を原点、+Zを上とする。
@@ -668,6 +864,7 @@ def write_notes(p: DriveParams, validation, mast20, mast15):
 - ホイール: Vstone/Nexus 14184、径38.1・幅23.4
 - モーター: 秋月 MG12A06E-060310-50、本体長22±1（設計23.0）、断面10×12.2、D軸φ3×10
 - 電池: 2S 18650ボックス 90×42×18.8
+- 制御: ESP32-S3-DevKitC-1、DRV8833×2、Pololu 5V昇降圧レギュレータ、ICM-42688、VL53L4CD×3
 - マスト磁石: φ20×5またはφ15×3を2個、オフセット配置
 
 NUOLUX 15cm球で初回実測する場合は、到着後に実測内径から `sphere_outer_diameter` / `shell_thickness`（または内半径72.5を直接変えた派生パラメータ）を変更して再生成する。ホイール取付スロットは±2mm調整できるが、内径が大きく違う場合は再生成優先。
@@ -683,13 +880,18 @@ NUOLUX 15cm球で初回実測する場合は、到着後に実測内径から `s
 | モータークレードル内寸 | 幅10.6、モーター有効長{(p.motor_body_length + 0.3):.1f}、奥側は低いストッパーと上部開放 |
 | 電池ボックス収納内寸 | 長さ{(p.battery_box_length + p.battery_clearance):.1f}、幅44.0、-X端固定ストッパー/+X端開放 |
 | 電池ボックス上面 / ホイール下端 | z={(-50 + p.battery_box_height):.2f} / z={(p.wheel_center_z - p.wheel_radius):.2f}（隙間{(p.wheel_center_z - p.wheel_radius) - (-50 + p.battery_box_height):.2f}） |
+| ESP32キャリア取付 | +Y側壁、M2ボス4点、中心z={p.esp32_carrier_center_z:.1f}、穴拾い±{p.esp32_carrier_hole_x:.1f}/±{p.esp32_carrier_hole_z:.1f} |
+| 電源・ドライバキャリア取付 | -Y側壁、M2ボス4点、中心z={p.power_carrier_center_z:.1f}、穴拾い±{p.power_carrier_hole_x:.1f}/±{p.power_carrier_hole_z:.1f} |
+| ToF取付 | フレーム下面、半径{p.tof_radius:.1f}、角度{','.join(str(int(a)) for a in p.tof_angles_deg)}°、M2穴間12.8 |
+| ESP32参照形状の球内クリアランス | {reference_clearance['reference_esp32_s3_devkitc']:.2f} |
 | マストスピゴット / ソケット | φ9.8 / φ10.2（径隙0.4）、M3クロスピン |
 | φ20磁石マスト | 間隔{mast20['spacing']:.1f}、キャップ{mast20['cap_length']:.1f}×{mast20['cap_width']:.1f}、磁石位置での総隙間{mast20['magnet_total_magnetic_gap']:.2f} |
 | φ15磁石マスト | 間隔{mast15['spacing']:.1f}、キャップ{mast15['cap_length']:.1f}×{mast15['cap_width']:.1f}、磁石位置での総隙間{mast15['magnet_total_magnetic_gap']:.2f} |
 | 磁石の追加沈み代 | {p.magnet_extra_recess:.1f}（φ15の総隙間を約18mmとし、垂直吸着力を1.0N級へ抑える） |
 | キールバラストキャビティ | 内寸{p.keel_ballast_cavity_length:.1f}×{p.keel_ballast_cavity_width:.1f}×深さ{p.keel_ballast_top_z - p.keel_ballast_bottom_z - p.keel_ballast_floor:.1f}、底厚{p.keel_ballast_floor:.1f}、下端z={p.keel_ballast_bottom_z:.1f}。満充填容量は鋼約108g/鉛約156g |
 | 印刷部品の球内クリアランス | フレーム{shell_clearance['frame']:.2f}、ポッド{pod_clearance:.2f}、キール{shell_clearance['keel']:.2f}、マスト{shell_clearance['mast']:.2f} |
-| 購入部品との交差 | {len(interference)}項目中{interference_failures}件が閾値超過 |
+| 印刷部品と購入部品の交差 | {len(interference)}項目中{interference_failures}件が閾値超過 |
+| 購入部品同士の交差 | {len(reference_interference)}項目中{reference_interference_failures}件が閾値超過 |
 
 総隙間は「オフセット磁石中心位置でのマスト磁石上面から球外面まで」の幾何距離（内部エアギャップ+磁石の0.3mm沈み代+球殻厚さ）。頭部側の磁石保持板厚・接着剤厚はここに含まれない。2個磁石はX方向中心線上に配置し、間隔は `magnet_spacing` で変更できる。φ20のほうが保持力は強いが、オフセット配置では球面逃げのために磁石面を下げる必要があり、磁石ギャップはφ15より大きい。12/21の保持試験では両方を測る前提。
 
@@ -704,6 +906,9 @@ NUOLUX 15cm球で初回実測する場合は、到着後に実測内径から `s
 - ホイールポッドは球殻へ軽く当たるまで外側へ送り、M3タッピングねじ（またはなければM3小ねじを下穴に軽くねじ込む）で固定する。モーター下面にナットを入れる余白はないため、ポッド側はφ2.5の下穴で床面手前に止めてある。初回は0.5〜1.0mm相当のプリロードを目安にする。
 - キールのバラストキャビティには電池ボックスを入れる前に鋼または鉛の錘を入れる。目標は内部ユニット（ホイール除く）約400g級で、錘は遊ばないよう薄いゴム片またはエポキシで固定する。電池ボックスがキャビティ上面を塞ぐ。
 - キールの電池ボックスは、キールをフレームへ取り付ける前に+X端の開口から横滑りさせて入れ、-X端ストッパーへ押し付ける。上部フランジがあるため上からは入らない。底板へ貼ったベルクロと、側壁スロットへ通したベルクロまたは結束バンドの両方で前後・上下が動かないよう固定する。
+- +Y側壁のM2ボスにはESP32-S3用キャリア、-Y側壁のM2ボスにはDRV8833×2と5Vレギュレータ用キャリアを付ける。ESP32もPololuモジュールも基板自体に取付穴がないため、1.6mm程度のユニバーサル基板/FR4キャリアへピンソケットまたは薄いフォームテープで固定し、キャリアだけをM2タッピングねじで止める。ESP32側は実装厚を8mm以内に抑えないと球内クリアランスを食う。
+- ICM-42688はフランジ下面中央のリムへ薄いフォームテープで固定し、x/y/z軸をキールへ合わせる。配線は上部フランジの隙間からESP32キャリアへ回す。
+- VL53L4CDはフレーム下面の3箇所の棚へM2小ねじで止め、センサー面を真下へ向ける。配線はフレームアームに沿わせ、ホイール可動域へ垂れ下がらないように結束バンドで止める。
 - `aida_keel_battery_tray` は一体印刷を前提にしている。分割印刷に変える場合はCAD側で側壁と底板を分ける。
 
 ## 検証結果
@@ -770,6 +975,7 @@ def main():
     reference_validation = validate_meshes(reference, p)
     printed_validation = validate_meshes(mesh_items, p)
     interference_validation = validate_interferences(mesh_items, reference)
+    reference_interference_validation = validate_reference_interferences(reference)
 
     validation = {
         "params": asdict(p),
@@ -786,8 +992,15 @@ def main():
         "printed_part_max_radius": printed_validation,
         "reference_part_max_radius": reference_validation,
         "printed_reference_interference": interference_validation,
+        "reference_reference_interference": reference_interference_validation,
     }
     (OUT / "validation.json").write_text(json.dumps(validation, indent=2, ensure_ascii=False), encoding="utf-8")
+    layout = {
+        "units": "mm",
+        "coordinate_system": "cad_z_up",
+        "electronics": electronics_layout(p),
+    }
+    (OUT / "drive_layout.json").write_text(json.dumps(layout, indent=2, ensure_ascii=False), encoding="utf-8")
 
     # Render printed assembly plus simplified purchased parts and translucent shell.
     render_items = []
@@ -803,6 +1016,12 @@ def main():
             render_items.append(("motor", mesh))
         elif name.startswith("reference_wheel"):
             render_items.append(("wheel", mesh))
+        elif "carrier" in name:
+            render_items.append(("carrier", mesh))
+        elif any(key in name for key in ("vl53l4cd", "icm42688")):
+            render_items.append(("sensor", mesh))
+        elif any(key in name for key in ("esp32", "drv8833", "buck_regulator")):
+            render_items.append(("electronics", mesh))
     render_paths = render_views(render_items, "aida_drive_unit")
 
     write_notes(p, validation, mast20d, mast15d)
