@@ -10,6 +10,9 @@ namespace {
 
 constexpr std::uint32_t kPwmMax = (1U << board::kPwmResolutionBits) - 1U;
 constexpr std::uint32_t kTofStaleMs = 100;
+constexpr std::uint32_t kImuIdentityCheckMs = 20;
+constexpr std::uint8_t kIcm42688WhoAmIRegister = 0x75;
+constexpr std::uint8_t kIcm42688ExpectedWhoAmI = 0x47;
 constexpr float kGravityMetersPerSecond2 = 9.80665f;
 constexpr float kDegreesToRadians = 3.14159265358979323846f / 180.0f;
 
@@ -84,8 +87,25 @@ bool Esp32BoardHal::beginImu() {
         imu_ready_ = false;
         return false;
     }
+    imu_identity_valid_ = readImuWhoAmI() == kIcm42688ExpectedWhoAmI;
+    imu_last_identity_check_ms_ = millis();
+    if (!imu_identity_valid_) {
+        last_error_ = "ICM42688 identity check failed";
+        imu_ready_ = false;
+        return false;
+    }
     imu_ready_ = true;
     return true;
+}
+
+std::uint8_t Esp32BoardHal::readImuWhoAmI() {
+    SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE3));
+    digitalWrite(board::kImuCsPin, LOW);
+    SPI.transfer(kIcm42688WhoAmIRegister | 0x80U);
+    const std::uint8_t value = SPI.transfer(0x00);
+    digitalWrite(board::kImuCsPin, HIGH);
+    SPI.endTransaction();
+    return value;
 }
 
 bool Esp32BoardHal::beginTof() {
@@ -136,7 +156,12 @@ bool Esp32BoardHal::readEncoderCounts(WheelArray<std::int64_t>& counts) {
 }
 
 bool Esp32BoardHal::readImu(ImuSample& sample) {
-    if (!imu_ready_ || imu_.getAGT() < 0) {
+    const std::uint32_t now_ms = millis();
+    if (now_ms - imu_last_identity_check_ms_ >= kImuIdentityCheckMs) {
+        imu_last_identity_check_ms_ = now_ms;
+        imu_identity_valid_ = readImuWhoAmI() == kIcm42688ExpectedWhoAmI;
+    }
+    if (!imu_ready_ || !imu_identity_valid_ || imu_.getAGT() < 0) {
         sample.valid = false;
         return false;
     }

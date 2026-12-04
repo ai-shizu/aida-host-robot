@@ -28,6 +28,7 @@ class Esp32BoardHal final : public BoardHal {
     bool beginEncoders();
     bool beginImu();
     bool beginTof();
+    std::uint8_t readImuWhoAmI();
     void writePwm(std::uint8_t channel, float duty);
 
     ESP32Encoder encoders_[kWheelCount];
@@ -36,6 +37,8 @@ class Esp32BoardHal final : public BoardHal {
     TofArray<std::uint32_t> tof_last_update_ms_{};
     TofArray<TofSample> tof_last_samples_{};
     const char* last_error_ = "not initialized";
+    std::uint32_t imu_last_identity_check_ms_ = 0;
+    bool imu_identity_valid_ = false;
     bool encoders_ready_ = false;
     bool imu_ready_ = false;
     bool tof_ready_ = false;
