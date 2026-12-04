@@ -72,7 +72,7 @@ pio run -t upload
 pio device monitor -b 115200
 ```
 
-USBシリアルのbenchコマンドは次の通りです。速度は-1〜1正規化で、ToF安全停止とfault stopはコマンドより優先されます。`VEL`はdeadman扱いで、1秒以内に同じ速度コマンドを再送しない限り自動停止します。
+USBシリアルのbenchコマンドは次の通りです。速度は-1〜1正規化で、ToF安全停止とfault stopはコマンドより優先されます。`VEL`はdeadman扱いで、1秒以内に同じ速度コマンドを再送しない限り自動停止します。エンコーダstallでfault stopした場合は`STOP`または`ESTOP`で明示リセットするまで再駆動しません。
 
 ```text
 VEL <x> <y>

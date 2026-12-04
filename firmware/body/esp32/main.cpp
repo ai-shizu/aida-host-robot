@@ -111,6 +111,7 @@ void printStatus() {
 
 void stopMotion() {
     controller.stopMotion();
+    controller.clearLatchedFaults();
     controller.setVelocityCommand({});
     manual_velocity_active = false;
     Serial.println(F("ok stop"));

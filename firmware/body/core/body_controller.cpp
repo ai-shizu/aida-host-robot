@@ -43,6 +43,7 @@ void BodyController::reset() {
     encoder_recover_elapsed_s_ = 0.0f;
     imu_fault_ = false;
     encoder_fault_ = false;
+    encoder_stall_fault_ = false;
     edge_latched_ = false;
     primitive_anchor_valid_ = false;
     edge_release_elapsed_s_ = 0.0f;
@@ -70,6 +71,11 @@ bool BodyController::startMotion(const MotionCommand& command, std::uint32_t now
 void BodyController::stopMotion() {
     primitives_.stop();
     primitive_anchor_valid_ = false;
+}
+
+void BodyController::clearLatchedFaults() {
+    encoder_stall_fault_ = false;
+    encoder_stall_elapsed_s_.fill(0.0f);
 }
 
 ControlOutput BodyController::makeFaultOutput() {
@@ -156,7 +162,7 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
             if (driven && !moving) {
                 encoder_stall_elapsed_s_[index] += dt_s;
                 if (encoder_stall_elapsed_s_[index] >= config_.encoder_stall_fault_time_s) {
-                    encoder_fault_ = true;
+                    encoder_stall_fault_ = true;
                 }
             } else {
                 encoder_stall_elapsed_s_[index] = 0.0f;
@@ -175,7 +181,7 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     }
 
     tof_status_ = tof_safety_.update(frame.tof, dt_s);
-    if (imu_fault_ || encoder_fault_) {
+    if (imu_fault_ || encoder_fault_ || encoder_stall_fault_) {
         return makeFaultOutput();
     }
 

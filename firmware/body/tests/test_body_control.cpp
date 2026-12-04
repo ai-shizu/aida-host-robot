@@ -404,6 +404,18 @@ void test_encoder_stall_fault_stops_drive() {
     expect(brake_seen, "encoder stall requests brake");
     expect(output.drive_state != DriveState::ManualVelocity, "stall recovery does not resume the stalled command");
     expect_near(output.reference_velocity_m_s.x, 0.0f, 1e-7f, "stall recovery leaves velocity reference stopped");
+
+    for (int step = 141; step <= 200; ++step) {
+        output = controller.update(makeFrame(step * 5000), 0.005f);
+    }
+    expect(output.drive_state == DriveState::FaultStopped, "encoder stall stays latched while the wheel cannot move");
+
+    controller.clearLatchedFaults();
+    controller.setVelocityCommand({0.0f, 0.0f});
+    for (int step = 201; step <= 250; ++step) {
+        output = controller.update(makeFrame(step * 5000), 0.005f);
+    }
+    expect(output.drive_state == DriveState::Ready, "explicit fault reset releases the latched stall");
 }
 
 void test_motion_primitive_time_survives_micros_wrap() {

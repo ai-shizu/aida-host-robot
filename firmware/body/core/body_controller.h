@@ -48,6 +48,7 @@ class BodyController {
     void setVelocityCommand(Vec2 normalized_velocity);
     bool startMotion(const MotionCommand& command, std::uint32_t now_us);
     void stopMotion();
+    void clearLatchedFaults();
     ControlOutput update(const SensorFrame& frame, float dt_s);
 
   private:
@@ -82,6 +83,7 @@ class BodyController {
     float encoder_recover_elapsed_s_ = 0.0f;
     bool imu_fault_ = false;
     bool encoder_fault_ = false;
+    bool encoder_stall_fault_ = false;
     bool edge_latched_ = false;
     bool primitive_anchor_valid_ = false;
     float edge_release_elapsed_s_ = 0.0f;
