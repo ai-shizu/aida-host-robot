@@ -1,5 +1,5 @@
 {
-  "fixed_non_shell_mass_estimate_g": 47.73,
+  "fixed_non_shell_mass_estimate_g": 47.93,
   "mass_target_g": [
     50.0,
     60.0
@@ -27,9 +27,9 @@
         "front": true,
         "rear": true
       },
-      "shell_volume_mm3": 15326.2,
+      "shell_volume_mm3": 15336.7,
       "shell_mass_estimate_g": 9.2,
-      "total_head_mass_estimate_g": 56.93,
+      "total_head_mass_estimate_g": 57.13,
       "mass_target_pass": true,
       "bounds_mm": {
         "x": [
@@ -42,7 +42,7 @@
         ],
         "z": [
           -6.08,
-          53.34
+          54.29
         ]
       },
       "interference": [
@@ -99,7 +99,7 @@
       },
       "shell_volume_mm3": 13116.9,
       "shell_mass_estimate_g": 7.87,
-      "total_head_mass_estimate_g": 55.6,
+      "total_head_mass_estimate_g": 55.8,
       "mass_target_pass": true,
       "bounds_mm": {
         "x": [
@@ -169,7 +169,7 @@
       },
       "shell_volume_mm3": 15421.0,
       "shell_mass_estimate_g": 9.25,
-      "total_head_mass_estimate_g": 56.98,
+      "total_head_mass_estimate_g": 57.18,
       "mass_target_pass": true,
       "bounds_mm": {
         "x": [
@@ -239,7 +239,7 @@
       },
       "shell_volume_mm3": 14368.8,
       "shell_mass_estimate_g": 8.62,
-      "total_head_mass_estimate_g": 56.35,
+      "total_head_mass_estimate_g": 56.55,
       "mass_target_pass": true,
       "bounds_mm": {
         "x": [

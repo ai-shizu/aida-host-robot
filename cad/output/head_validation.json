@@ -45,17 +45,19 @@
     ],
     "cosmetic_outer_radius": 45.5,
     "cosmetic_wall": 1.0,
-    "cosmetic_sphere_center_z": 3.0,
+    "cosmetic_sphere_center_z": 6.0,
     "cosmetic_neck_outer_radius": 32.5,
     "cosmetic_neck_inner_radius": 31.5,
     "cosmetic_neck_bottom_z": -8.0,
-    "cosmetic_flare_top_z": 3.0,
+    "cosmetic_neck_top_z": -2.0,
+    "cosmetic_flare_top_z": 1.0,
+    "cosmetic_dome_base_z": 6.0,
     "core_cosmetic_clearance": 0.5,
     "cosmetic_split_y": 2.0,
-    "main_bezel_outer_radius": 21.5,
-    "main_bezel_inner_radius": 20.4,
+    "main_bezel_outer_radius": 23.1,
+    "main_bezel_inner_radius": 21.6,
     "main_bezel_depth": 12.0,
-    "camera_bezel_outer_radius": 6.6,
+    "camera_bezel_outer_radius": 7.0,
     "camera_bezel_inner_radius": 4.8,
     "camera_bezel_depth": 11.0,
     "screw_clearance_m2": 2.2,
@@ -171,7 +173,7 @@
     "aida_head_core_m15x3": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 23438.2,
+      "volume_mm3": 23765.3,
       "bounds_mm": {
         "x": [
           -30.5,
@@ -183,7 +185,7 @@
         ],
         "z": [
           -4.87,
-          44.69
+          45.0
         ]
       }
     },
@@ -209,7 +211,7 @@
     "aida_head_cosmetic_front": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 9449.2,
+      "volume_mm3": 7786.4,
       "bounds_mm": {
         "x": [
           -45.5,
@@ -221,14 +223,14 @@
         ],
         "z": [
           -6.08,
-          50.79
+          54.29
         ]
       }
     },
     "aida_head_cosmetic_rear": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 8417.1,
+      "volume_mm3": 7550.0,
       "bounds_mm": {
         "x": [
           -45.46,
@@ -240,7 +242,7 @@
         ],
         "z": [
           -6.08,
-          50.79
+          54.29
         ]
       }
     }
@@ -249,10 +251,10 @@
     "aida_dummy_head_m20x5": 30.49,
     "aida_dummy_head_m15x3": 32.08,
     "aida_dummy_ballast_lid": 1.91,
-    "aida_head_core_m15x3": 13.95,
+    "aida_head_core_m15x3": 14.15,
     "aida_head_core_rear_cover": 0.88,
-    "aida_head_cosmetic_front": 5.67,
-    "aida_head_cosmetic_rear": 5.05
+    "aida_head_cosmetic_front": 4.67,
+    "aida_head_cosmetic_rear": 4.53
   },
   "component_interference": [
     {
@@ -433,5 +435,10 @@
       "intersection_volume_mm3": 0.0,
       "pass": true
     }
-  ]
+  ],
+  "m2_screw_clearance": {
+    "part": "m2_screw_clearance",
+    "intersection_volume_mm3": 0.0,
+    "pass": true
+  }
 }

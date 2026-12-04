@@ -35,6 +35,7 @@ from generate_head_parts import (  # noqa: E402
     cut_for_sphere,
     estimate_cosmetic_shell_mass,
     gmsh_surface_mesh,
+    make_cosmetic_shell_whole,
     make_reference_meshes,
     radial_direction,
     radial_point,
@@ -45,7 +46,7 @@ CONCEPT_RENDERS = RENDERS / "concepts"
 CONCEPT_OUT.mkdir(parents=True, exist_ok=True)
 CONCEPT_RENDERS.mkdir(parents=True, exist_ok=True)
 
-FIXED_NON_SHELL_MASS_G = 13.95 + 0.88 + 13.0 + 5.0 + 4.5 + 7.9 + 2.5
+FIXED_NON_SHELL_MASS_G = 14.15 + 0.88 + 13.0 + 5.0 + 4.5 + 7.9 + 2.5
 MAIN_OPEN_RADIUS = 21.6
 CAMERA_OPEN_RADIUS = 4.8
 
@@ -210,6 +211,12 @@ def add_trim_bezel(shell, spec: ConceptSpec, outer_r, inner_r, depth, x, z):
 
 
 def make_concept_shell(spec: ConceptSpec):
+    if spec.key == "canon":
+        # Concept A was selected as the production shell.  Reuse the exact
+        # production solid so its concept STL cannot drift from the CAD that
+        # will actually be printed; the other concepts remain alternates.
+        return make_cosmetic_shell_whole()
+
     outer = make_outer_contour(spec)
     inner = make_outer_contour(spec, inset=spec.wall, extend_bottom=True)
     shell = outer.cut(inner)
@@ -750,7 +757,7 @@ def compose_comparison(render_paths, validation):
     title_font = load_font(24, bold=True)
     label_font = load_font(18, bold=True)
     caption_font = load_font(14)
-    draw.text((pad, pad), "AIDA 頭部デザイン案（既存コア・50〜60g制約）", fill="black", font=title_font)
+    draw.text((pad, pad), "AIDA 頭部外装: 本番Aと代替案（既存コア・50〜60g制約）", fill="black", font=title_font)
 
     for idx, spec in enumerate(CONCEPTS):
         row = idx // 2
@@ -758,7 +765,8 @@ def compose_comparison(render_paths, validation):
         x0 = pad + col * (tile + gap)
         y0 = pad + title_h + row * (label_h + tile + gap)
         mass = validation["concepts"][spec.key]["total_head_mass_estimate_g"]
-        draw.text((x0, y0), spec.short_label, fill="black", font=label_font)
+        label = spec.short_label + ("（本番）" if spec.key == "canon" else "（代替案）")
+        draw.text((x0, y0), label, fill="black", font=label_font)
         draw.text((x0, y0 + 25), f"総量想定 {mass:.1f}g / {spec.caption}", fill="#666666", font=caption_font)
         img = crop_square(render_paths[spec.key]).resize((tile, tile), Image.Resampling.LANCZOS)
         y_img = y0 + label_h
