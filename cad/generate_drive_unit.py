@@ -63,8 +63,10 @@ class DriveParams:
     magnet_spacing: float | None = None  # default: 1.1 x magnet diameter
     magnet_cap_wall: float = 1.5
 
-    # Printed fastener holes.
+    # Printed fastener holes.  Frame holes are M3 clearance; pod holes are
+    # pilot holes for thread-forming M3 screws so no nut is needed under the motor.
     screw_clearance: float = 3.4
+    screw_pilot: float = 2.5
 
     @property
     def inner_radius(self) -> float:
@@ -245,10 +247,12 @@ def make_motor_pod(p: DriveParams):
 
     pod = union_all([foot, floor, left, right, rear])
 
-    # Bolt holes in the pod foot.  The matching frame holes are elongated
-    # radially, so these round holes do not need to be slots.
+    # Pilot holes for thread-forming M3 screws.  They stop below the cradle
+    # floor surface: the motor well has no space for through-bolts or nuts.
+    # The matching frame holes are elongated radially, so these round holes
+    # do not need to be slots.
     for y in (16.5, 29.5):
-        pod = pod.cut(cyl_z(p.screw_clearance / 2.0, 3.0, (0, y, -9.4)))
+        pod = pod.cut(cyl_z(p.screw_pilot / 2.0, 3.6, (0, y, -8.7)))
     return pod
 
 
@@ -634,7 +638,7 @@ NUOLUX 15cm球で初回実測する場合は、到着後に実測内径から `s
 - 印刷向きはモデル座標のまま（+Z上）。フレームとポッドはほぼ無支援で印刷できる。キールは上部フランジ下面だけ細めのサポートを入れる。マストは背が高いのでブリームを使い、キャップ下面にサポートを入れる。
 - 推奨材料はPETG。ホイールポッドとキールは100%に近い高密度、マストは40%以上を目安にする。
 - モーターはエンコーダコネクタと配線が球殻側へ出ない向きに入れ、ケーブルは奥で内側へ曲げる。
-- ホイールポッドは球殻へ軽く当たるまで外側へ送り、M3ナットで固定する。初回は0.5〜1.0mm相当のプリロードを目安にする。
+- ホイールポッドは球殻へ軽く当たるまで外側へ送り、M3タッピングねじ（またはなければM3小ねじを下穴に軽くねじ込む）で固定する。モーター下面にナットを入れる余白はないため、ポッド側はφ2.5の下穴で床面手前に止めてある。初回は0.5〜1.0mm相当のプリロードを目安にする。
 - キールの電池ボックスは上面開放なので、ベルクロまたは結束バンドで側壁スロット越しに固定する。
 - `aida_keel_battery_tray` は一体印刷を前提にしている。分割印刷に変える場合はCAD側で側壁と底板を分ける。
 
