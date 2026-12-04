@@ -54,7 +54,7 @@ openssl rand -hex 16
 
 ## ESP-NOW pairing and configuration
 
-Defaultでは`AIDA_BODY_MAC`は空です。各head nodeはbody peerを持たない間、2秒ごとに`PairingAnnounce`をbroadcastします。bodyからversion 1のvalid packetが届くと、送信元MACをbody peerとして登録し、以後のheartbeat、telemetry、ack、camera frameを暗号化unicastで送ります。登録後のbody peerは再起動まで上書きしません。body側もheadの`PairingAnnounce`かheartbeatの送信元MACをlatchできます。
+Defaultでは`AIDA_BODY_MAC`は空です。各head nodeは2秒ごとに`PairingAnnounce`をbroadcastし続けます。これは小さなpacketで、bodyの起動順やpacket lossに対して再発見できるようにするためです。bodyからversion 1のvalid packetが届くと、送信元MACをbody peerとして登録し、以後のheartbeat、telemetry、ack、camera frameを暗号化unicastで送ります。登録後のbody peerは再起動まで上書きしません。body側もheadの`PairingAnnounce`かheartbeatの送信元MACをlatchできます。
 
 Body MACが固定なら、`platformio.ini`の両方のembedded environmentで次のbuild flagを変更します。
 

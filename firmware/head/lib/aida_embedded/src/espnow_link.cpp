@@ -149,7 +149,7 @@ bool EspNowLink::begin() {
 }
 
 void EspNowLink::loop(std::uint32_t now_ms) {
-    if (!began_ || body_peer_latched_) {
+    if (!began_) {
         return;
     }
     if (last_pairing_ms_ != 0 && static_cast<std::uint32_t>(now_ms - last_pairing_ms_) < kPairingIntervalMs) {
