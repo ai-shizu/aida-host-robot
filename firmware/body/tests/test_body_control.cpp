@@ -331,6 +331,12 @@ void test_body_controller_fault_stops_when_imu_is_lost() {
     for (float duty : output.motor_duty) {
         expect_near(duty, 0.0f, 1e-7f, "fault output duty is zero");
     }
+
+    for (int step = 61; step <= 110; ++step) {
+        output = controller.update(makeFrame((step + 1) * 5000), 0.005f);
+    }
+    expect(output.drive_state == DriveState::Ready, "fault recovery stays stopped until a new command");
+    expect_near(output.reference_velocity_m_s.x, 0.0f, 1e-7f, "fault recovery does not restore manual velocity");
 }
 
 class FakeHal final : public BoardHal {
