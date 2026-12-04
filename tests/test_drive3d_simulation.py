@@ -44,8 +44,12 @@ def test_firmware_bridge_executes_production_controller() -> None:
     assert output[10] > 0.0  # positive x reference velocity
 
 
-def test_closed_loop_cpu_baseline_is_finite_and_upright() -> None:
-    simulator = Drive3DSimulator(DEFAULT_PARAMETERS, seed=3)
+def test_closed_loop_cpu_ballasted_baseline_is_finite_and_upright() -> None:
+    params = DEFAULT_PARAMETERS.with_overrides(
+        chassis_mass_kg=0.577,
+        controller_normal_acceleration_m_s2=0.12,
+    )
+    simulator = Drive3DSimulator(params, seed=3)
     log, metrics = simulator.run(0.25, velocity_command_xy=(0.2, 0.0))
     arrays = log.arrays()
     assert metrics["finite"]

@@ -110,7 +110,7 @@ class Drive3DParameters:
     # placeholder until the slip/detach bench measurements arrive.
     magnet_option: str = "b15x3"
     magnet_force_scale: float = 1.0
-    magnet_gap_power: float = 1.62
+    magnet_gap_power: float = 2.2062145660470014
     magnet_lateral_decay_m: float = 0.012
     # Finite parallel disc magnets have much lower shear stiffness than their
     # normal pull.  Cap shear at a conservative fraction of normal force until
