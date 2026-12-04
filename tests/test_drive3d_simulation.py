@@ -1,0 +1,73 @@
+from __future__ import annotations
+
+import os
+
+import mujoco
+import numpy as np
+import pytest
+
+from simulation.drive3d.config import DEFAULT_PARAMETERS
+from simulation.drive3d.firmware import BodyControllerBridge
+from simulation.drive3d.mjcf import generate_mjcf, wheel_geometry
+from simulation.drive3d.runtime import Drive3DSimulator
+
+
+def test_drive3d_model_loads_with_production_geometry() -> None:
+    model = mujoco.MjModel.from_xml_string(generate_mjcf(DEFAULT_PARAMETERS))
+    assert model.nbody == 8
+    assert model.nu == 4
+    assert model.npair == 0
+    wheels = wheel_geometry(DEFAULT_PARAMETERS)
+    assert len(wheels) == 4
+    assert np.isclose(DEFAULT_PARAMETERS.inner_radius_m, 0.0725)
+    assert np.isclose(abs(float(wheels[0]["sphere_relative"][2])), 0.00928, atol=0.0002)
+
+
+def test_firmware_bridge_executes_production_controller() -> None:
+    with BodyControllerBridge() as controller:
+        controller.set_velocity(0.5, 0.0)
+        output = controller.update(
+            0,
+            np.array([0.0, 0.0, 9.81]),
+            np.zeros(3),
+            True,
+            np.zeros(4),
+            True,
+            0.005,
+        )
+    assert output.shape == (27,)
+    assert np.all(np.isfinite(output))
+    assert output[21] == 1.0  # ManualVelocity
+    assert output[10] > 0.0  # positive x reference velocity
+
+
+def test_closed_loop_cpu_baseline_is_finite_and_head_remains_attached() -> None:
+    simulator = Drive3DSimulator(DEFAULT_PARAMETERS, seed=3)
+    log, metrics = simulator.run(0.25, velocity_command_xy=(0.2, 0.0))
+    arrays = log.arrays()
+    assert metrics["finite"]
+    assert metrics["upright"]
+    assert metrics["head_detach_count"] == 0
+    assert not metrics["head_detached_final"]
+    assert metrics["chassis_min_z_m"] > 0.02
+    assert arrays["qpos"].shape[1] == simulator.model.nq
+    assert np.max(np.abs(arrays["motor_duty"])) <= 1.0
+
+
+def test_zero_magnetic_force_detaches_head() -> None:
+    params = DEFAULT_PARAMETERS.with_overrides(magnet_nominal_force_n=0.0)
+    simulator = Drive3DSimulator(params, seed=4)
+    _log, metrics = simulator.run(1.0, velocity_command_xy=(0.5, 0.0))
+    assert metrics["finite"]
+    assert metrics["head_detach_count"] >= 1
+    assert metrics["head_detached_final"]
+
+
+@pytest.mark.skipif(os.environ.get("AIDA_RUN_GPU_TESTS") != "1", reason="GPU compile test is opt-in")
+def test_mjx_cuda_backend_steps_on_gpu() -> None:
+    jax = pytest.importorskip("jax")
+    assert any(device.platform == "gpu" for device in jax.devices())
+    simulator = Drive3DSimulator(DEFAULT_PARAMETERS, use_gpu=True, seed=5)
+    _log, metrics = simulator.run(0.05)
+    assert metrics["backend"] == "mjx-cuda"
+    assert metrics["finite"]

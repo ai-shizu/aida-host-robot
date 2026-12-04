@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Run and sweep the MuJoCo/MJX 3D simulation of the AIDA BB-8 drive."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from pathlib import Path
+
+from simulation.drive3d.analysis import save_run, serializable_metrics, write_sweep_summary
+from simulation.drive3d.config import DEFAULT_PARAMETERS, Drive3DParameters
+from simulation.drive3d.render import render_trajectory
+from simulation.drive3d.runtime import Drive3DSimulator
+
+ROOT = Path(__file__).resolve().parent
+DEFAULT_OUTPUT = ROOT / "simulation" / "results" / "drive3d"
+
+
+def run_case(
+    params: Drive3DParameters,
+    *,
+    duration_s: float,
+    use_gpu: bool,
+    seed: int,
+    velocity_xy: tuple[float, float],
+    output_dir: Path | None = None,
+    name: str = "baseline",
+):
+    simulator = Drive3DSimulator(params, use_gpu=use_gpu, seed=seed)
+    log, metrics = simulator.run(duration_s, velocity_command_xy=velocity_xy)
+    paths = {}
+    if output_dir is not None:
+        paths = save_run(output_dir, log, metrics, params, xml=simulator.xml, name=name)
+    return log, metrics, paths
+
+
+def sweep_cases(base: Drive3DParameters) -> list[tuple[str, Drive3DParameters, tuple[float, float], int]]:
+    cases: list[tuple[str, Drive3DParameters, tuple[float, float], int]] = [
+        ("hold_nominal", base, (0.0, 0.0), 0),
+        ("move_x_nominal", base, (0.5, 0.0), 1),
+        ("move_y_nominal", base, (0.0, 0.5), 2),
+        ("move_diag_nominal", base, (0.35, 0.35), 3),
+    ]
+    for value in (0.0, 0.04, 0.12):
+        cases.append((f"motor_delay_{value:.2f}", base.with_overrides(motor_time_constant_s=value), (0.5, 0.0), 10 + int(value * 100)))
+    for value in (0.0, 1.0, 2.0, 4.0):
+        cases.append(
+            (
+                f"magnet_{value:.1f}",
+                base.with_overrides(magnet_nominal_force_n=value),
+                (0.5, 0.0),
+                20 + int(value),
+            )
+        )
+    for scale in (0.0, 1.0, 4.0):
+        cases.append(
+            (
+                f"imu_noise_{scale:.1f}",
+                base.with_overrides(
+                    accel_noise_m_s2=base.accel_noise_m_s2 * scale,
+                    gyro_noise_rad_s=base.gyro_noise_rad_s * scale,
+                ),
+                (0.5, 0.0),
+                30 + int(scale),
+            )
+        )
+    for value in (0.01, 0.03, 0.08):
+        cases.append((f"omni_axial_friction_{value:.2f}", base.with_overrides(omni_axial_friction=value, wheel_friction=value), (0.5, 0.0), 40 + int(value * 100)))
+    for value in (1.0, 3.0, 6.0):
+        cases.append((f"traction_effectiveness_{value:.1f}", base.with_overrides(traction_effectiveness=value), (0.5, 0.0), 60 + int(value)))
+    cases.append(("encoder_stall_protection", base.with_overrides(encoder_stall_fault_enabled=True, encoder_traction_fraction=0.0, simulated_encoder_stall=True), (0.5, 0.0), 50))
+    return cases
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--duration", type=float, default=2.0)
+    parser.add_argument("--gpu", action="store_true", help="use MJX CUDA stepping on the NVIDIA GPU")
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--velocity-x", type=float, default=0.0)
+    parser.add_argument("--velocity-y", type=float, default=0.0)
+    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--sweep", action="store_true", help="run the broad condition sweep")
+    parser.add_argument("--fast", action="store_true", help="use a shorter smoke-test duration")
+    parser.add_argument("--render", action="store_true", help="render the baseline trajectory as an mp4")
+    args = parser.parse_args()
+
+    duration = 0.35 if args.fast else args.duration
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    base = DEFAULT_PARAMETERS
+
+    if not args.sweep:
+        log, metrics, paths = run_case(
+            base,
+            duration_s=duration,
+            use_gpu=args.gpu,
+            seed=args.seed,
+            velocity_xy=(args.velocity_x, args.velocity_y),
+            output_dir=args.output_dir,
+        )
+        if args.render:
+            arrays = log.arrays()
+            video_path = args.output_dir / "baseline_simulation.mp4"
+            render_trajectory(arrays["qpos"], arrays["time_s"], base, video_path)
+            paths["video"] = video_path
+        print(json.dumps({"metrics": serializable_metrics(metrics), "paths": {k: str(v) for k, v in paths.items()}}, indent=2))
+        return 0 if bool(metrics["finite"]) else 1
+
+    rows: list[dict[str, object]] = []
+    started = time.perf_counter()
+    for index, (name, params, velocity, seed) in enumerate(sweep_cases(base)):
+        case_started = time.perf_counter()
+        simulator = Drive3DSimulator(params, use_gpu=args.gpu, seed=seed)
+        log, metrics = simulator.run(duration, velocity_command_xy=velocity)
+        case_dir = args.output_dir / "sweep"
+        paths = save_run(case_dir, log, metrics, params, xml=simulator.xml, name=name)
+        row: dict[str, object] = {
+            "case": name,
+            "backend": metrics["backend"],
+            "case_wall_time_s": time.perf_counter() - case_started,
+            "metrics": serializable_metrics(metrics),
+            "plot": str(paths["plot"]),
+        }
+        rows.append(row)
+        print(f"[{index + 1}/{len(sweep_cases(base))}] {name}: finite={metrics['finite']} detaches={metrics['head_detach_count']}")
+    write_sweep_summary(rows, args.output_dir / "sweep" / "sweep_summary.json")
+    print(json.dumps({"cases": len(rows), "wall_time_s": time.perf_counter() - started, "summary": str(args.output_dir / "sweep" / "sweep_summary.json")}, indent=2))
+    return 0 if all(bool(row["metrics"]["finite"]) for row in rows) else 1  # type: ignore[index]
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

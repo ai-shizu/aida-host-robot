@@ -157,6 +157,22 @@ python3 simulate_bb8.py --skip-animation --skip-robustness
 
 このモデルは実機の確定仕様ではなく、12月の転がり実測前に制御方針の成立性を確認するための近似です。x/y間の力学結合、駆動輪の接触位置による力の分布、オムニホイールの滑り、球殻変形、モーター電気特性、磁気ヘッドの滑り・剥離は入っていません。磁気ヘッドは60gの並進ペイロードとして扱い、必要せん断力の目安だけを出力します。実機への反映前に、重心位置・内部慣性・摩擦・モーター応答を実測してパラメータを更新してください。
 
+## BB-8駆動の3D物理シミュレーション
+
+`simulate_drive3d.py`は、150mm球殻、内部キール、4個のオムニホイール、磁気ヘッドをMuJoCoの3D接触モデルとして積分し、ホスト側にコンパイルした`firmware/body/core`のC++制御器を200Hzで閉ループ接続します。平面近似にはなかったx/y結合、接触力分布、モーター応答遅れ、IMU・エンコーダノイズ、磁気ヘッドの横滑り・剥離をメトリクス化します。`--gpu`を付けるとMJX CUDA backendでNVIDIA GPU上の物理ステップを使います。GPU依存関係の`jax[cuda12]`はPython 3.12以降が必要です。
+
+```sh
+pip install -e '.[dev,drive3d]'
+python3 simulate_drive3d.py --fast
+python3 simulate_drive3d.py --gpu --duration 2.0 --velocity-x 0.5
+python3 simulate_drive3d.py --gpu --sweep --duration 1.0
+python3 -m pytest tests/test_drive3d_simulation.py -q
+```
+
+出力は`simulation/results/drive3d/`に保存されます。`baseline_trajectory.npz`は制御周期ごとの一般化座標を含み、`baseline_timeseries.png`は位置・傾き・車輪速度・duty・磁気ヘッド偏移を表示します。`--sweep`ではモーター遅れ、磁石吸引力、IMUノイズ、オムニホイール軸方向摩擦、エンコーダ stall 保護の条件をまとめて`sweep/sweep_summary.json`へ書きます。
+
+球殻内面は球殻全体へFibonacci配置したMJX対応の球要素で近似し、オムニホイールは接触幅を絞った3つの円筒ストリップで表します。MuJoCo/MJXの接触摩擦は等方性なので、ストリップ摩擦はローラーの軸方向損失として扱い、駆動方向のけん引は車輪モーター応答から換算した低次トルクを球殻へ与えて近似します。このトルクは地面反力を含む駆動系の等価モデルで、厳密な内力保存モデルではありません。エンコーダも同じ rolling 制約近似から球体速度へ換算して合成し、実車輪joint速度との混合比を`encoder_traction_fraction`で変えられます。`traction_effectiveness`は実機の転がり実測で校正するまでの暫定係数で、絶対的なけん引力やstall判定はまだ定量値ではありません。既定ではencoder stall保護を無効化して制御応答を分離し、`encoder_stall_protection`ケースで保護動作を比較します。磁気ヘッド吸力も現在CADの磁石間ギャップからの推定値ではなく調整パラメータなので、吸引力-ずれ特性を実測して`Drive3DParameters`を更新してください。
+
 ## 頭部無線給電シミュレーション
 
 `simulate_wireless_power.py`は、アクリル球殻を挟んで磁気結合ヘッドへバッテリーなしで給電する方式を評価します。軸対称磁気準静解析、コイル相互インダクタンス、磁石渦電流損、直列–直列共振回路、横ずれ、容量結合との比較を計算し、`docs/wireless-power-2026-12.md`、`simulation/results/wireless_power/`の図、`wireless_power_metrics.json`を再生成します。現在のレポートでは、曲面追従コイル・フェライト裏打ち・110kHz級・頭部平均0.5〜1W/短時間2Wという条件付きで実現可能としています。
