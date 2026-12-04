@@ -494,6 +494,11 @@ class Drive3DSimulator:
                 target_wheel_speed = duties * self.params.motor_free_speed_rad_s * self.params.motor_torque_scale
                 alpha = min(1.0, self.params.control_dt_s / max(self.params.motor_time_constant_s, 1e-5))
                 self.motor_speed_state_rad_s += alpha * (target_wheel_speed - self.motor_speed_state_rad_s)
+                if control_output[26] > 0.5:
+                    # BodyFirmware writes the motor driver brake input instead
+                    # of relying on the PID output to unwind through its normal
+                    # motor time constant.
+                    self.motor_speed_state_rad_s[:] = 0.0
                 traction, _force_magnitudes, _direction = self.traction_state(
                     qpos,
                     qvel,
