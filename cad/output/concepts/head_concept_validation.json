@@ -1,0 +1,268 @@
+{
+  "fixed_non_shell_mass_estimate_g": 47.73,
+  "mass_target_g": [
+    50.0,
+    60.0
+  ],
+  "interface": {
+    "display_center_xz": [
+      -9.0,
+      24.0
+    ],
+    "camera_center_xz": [
+      20.0,
+      22.0
+    ],
+    "main_open_radius": 21.6,
+    "camera_open_radius": 4.8,
+    "neck_radius": 32.5,
+    "magnet_core": "existing aida_head_core_m15x3; two offset phi15x3 magnets"
+  },
+  "concepts": {
+    "canon": {
+      "title": "A. 劇中ドーム",
+      "description": "半球・短円筒・逆円錐の三段構成。2本アンテナと橙リングを本物寄りに配置。",
+      "stl_watertight": true,
+      "shell_volume_mm3": 15276.7,
+      "shell_mass_estimate_g": 9.17,
+      "total_head_mass_estimate_g": 56.9,
+      "mass_target_pass": true,
+      "bounds_mm": {
+        "x": [
+          -45.5,
+          45.5
+        ],
+        "y": [
+          -45.5,
+          45.5
+        ],
+        "z": [
+          -6.08,
+          53.34
+        ]
+      },
+      "interference": [
+        {
+          "part": "core",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "rear_cover",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_waveshare_display",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_camera_module",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_502030_lipo",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_xiao_sense_stack",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_ptfe_contact_pads",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    "compact": {
+      "title": "B. まん丸コンパクト",
+      "description": "一回り小さく、目の比率を大きく見せる最も愛嬌寄りの案。装飾は最小限。",
+      "stl_watertight": true,
+      "shell_volume_mm3": 12638.4,
+      "shell_mass_estimate_g": 7.58,
+      "total_head_mass_estimate_g": 55.31,
+      "mass_target_pass": true,
+      "bounds_mm": {
+        "x": [
+          -44.32,
+          44.32
+        ],
+        "y": [
+          -44.32,
+          44.32
+        ],
+        "z": [
+          -6.08,
+          48.31
+        ]
+      },
+      "interference": [
+        {
+          "part": "core",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "rear_cover",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_waveshare_display",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_camera_module",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_502030_lipo",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_xiao_sense_stack",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_ptfe_contact_pads",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    "low_wide": {
+      "title": "C. ワイド低頭",
+      "description": "扁平な球冠で幅広・低重心に見せる案。太い橙のアイラインを正面に巻く。",
+      "stl_watertight": true,
+      "shell_volume_mm3": 15144.5,
+      "shell_mass_estimate_g": 9.09,
+      "total_head_mass_estimate_g": 56.82,
+      "mass_target_pass": true,
+      "bounds_mm": {
+        "x": [
+          -49.36,
+          49.36
+        ],
+        "y": [
+          -49.36,
+          49.36
+        ],
+        "z": [
+          -6.08,
+          49.66
+        ]
+      },
+      "interference": [
+        {
+          "part": "core",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "rear_cover",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_waveshare_display",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_camera_module",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_502030_lipo",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_xiao_sense_stack",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_ptfe_contact_pads",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    "sharp_mech": {
+      "title": "D. シャープメカ",
+      "description": "細高シルエットと灰パネルでメカ感を強めた案。橙は細いピンラインに抑制。",
+      "stl_watertight": true,
+      "shell_volume_mm3": 14228.2,
+      "shell_mass_estimate_g": 8.54,
+      "total_head_mass_estimate_g": 56.27,
+      "mass_target_pass": true,
+      "bounds_mm": {
+        "x": [
+          -43.5,
+          43.5
+        ],
+        "y": [
+          -43.49,
+          43.5
+        ],
+        "z": [
+          -6.08,
+          52.5
+        ]
+      },
+      "interference": [
+        {
+          "part": "core",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "rear_cover",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_waveshare_display",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_camera_module",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_502030_lipo",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_xiao_sense_stack",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_ptfe_contact_pads",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        }
+      ],
+      "pass": true
+    }
+  },
+  "comparison_render": "/home/ubuntu/repos/aida-host-robot/cad/renders/concepts/aida_head_concept_comparison.png"
+}

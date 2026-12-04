@@ -5,3 +5,4 @@ rhino3dm==8.35.0
 matplotlib==3.10.9
 numpy==2.2.6
 gmsh==4.15.2
+pyrender==0.1.45

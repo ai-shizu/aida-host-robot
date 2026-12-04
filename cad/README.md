@@ -13,7 +13,10 @@ python3 -m venv .venv-cad
 pip install -r cad/requirements.txt
 python3 cad/generate_drive_unit.py
 python3 cad/generate_head_parts.py
+PYOPENGL_PLATFORM=egl python3 cad/generate_head_concepts.py
 ```
+
+`generate_head_concepts.py` は既存ヘッドコアを固定インターフェースにしたまま、外装シルエットと塗装パターンの異なる4案を生成します。GPU/ディスプレイのない環境では `PYOPENGL_PLATFORM=egl` が必要です。
 
 生成物:
 
@@ -23,6 +26,9 @@ python3 cad/generate_head_parts.py
 - `output/aida_drive_unit_assembly.3dm` / `aida_*head*_assembly.3dm`: Rhino用メッシュアセンブリ
 - `output/validation.json` / `head_validation.json`: watertight、単一ソリッド、球内クリアランス、参照部品との干渉検証
 - `renders/aida_*.png`: 組立レンダリング
+- `output/concepts/aida_head_concept_*.stl` / `.step`: 頭部外装コンセプト4案
+- `output/concepts/head_concept_validation.json`: 各案のwatertight、推定質量、既存コア・参照部品との干渉検証
+- `renders/concepts/aida_head_concept_comparison.png`: オーナー選択用の4案比較画像
 - `drive_unit_notes.md` / `head_notes.md`: 主要寸法、印刷・組立注意、検証結果(再生成で上書き)
 
 NUOLUX球の実測内径に合わせるときは `generate_drive_unit.py` の `sphere_outer_diameter` / `shell_thickness` を変更して再生成してください。±2mmまでならホイールポッドのスロットでも調整できます。頭部の主要寸法・重量 budget は `head_notes.md` を参照してください。
