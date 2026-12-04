@@ -122,9 +122,6 @@ class KeywordSpotter:
                 found.append(canonical)
         return found
 
-    def terms(self) -> list[str]:
-        return list(self.aliases)
-
 
 DEFAULT_KEYWORD_ALIASES: dict[str, list[str]] = {
     "コーヒー": ["珈琲", "coffee", "カフェオレ", "カフェラテ"],

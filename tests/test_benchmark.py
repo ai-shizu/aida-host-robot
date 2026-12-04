@@ -9,6 +9,8 @@ async def test_benchmark_reports_latency_and_modes():
     assert report["iterations"] == 2
     assert report["total"]["count"] == 2
     assert report["total"]["under_target_ratio"] == 1.0
+    assert report["reaction_ready"]["count"] == 2
+    assert report["reaction_ready"]["under_target_ratio"] == 1.0
     assert report["mode_counts"]
 
 

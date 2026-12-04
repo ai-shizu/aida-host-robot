@@ -54,15 +54,24 @@ class StageTimer:
 class LatencyTracker:
     """判断レイテンシの簡易集計。APIメモリ内に保持し、永続化はしない。"""
 
-    def __init__(self, capacity: int = 512, target_ms: int = 2000) -> None:
+    def __init__(self, capacity: int = 512, target_ms: int = 2000, reaction_target_ms: int = 300) -> None:
         self._samples: deque[float] = deque(maxlen=capacity)
         self._stage_samples: dict[str, deque[float]] = {}
+        self._reaction_samples: deque[float] = deque(maxlen=capacity)
         self._lock = threading.Lock()
         self.target_ms = target_ms
+        self.reaction_target_ms = reaction_target_ms
 
-    def record(self, total_ms: float, stage_ms: dict[str, float] | None = None) -> None:
+    def record(
+        self,
+        total_ms: float,
+        stage_ms: dict[str, float] | None = None,
+        reaction_ready_ms: float | None = None,
+    ) -> None:
         with self._lock:
             self._samples.append(total_ms)
+            if reaction_ready_ms is not None:
+                self._reaction_samples.append(reaction_ready_ms)
             for stage, value in (stage_ms or {}).items():
                 self._stage_samples.setdefault(stage, deque(maxlen=self._samples.maxlen)).append(value)
 
@@ -90,9 +99,12 @@ class LatencyTracker:
     def snapshot(self) -> dict[str, object]:
         with self._lock:
             totals = list(self._samples)
+            reactions = list(self._reaction_samples)
             stages = {name: list(values) for name, values in self._stage_samples.items()}
         return {
             "target_ms": self.target_ms,
+            "reaction_target_ms": self.reaction_target_ms,
             "total": self._summarize(totals, self.target_ms),
+            "reaction_ready": self._summarize(reactions, self.reaction_target_ms),
             "stages": {name: self._summarize(values, self.target_ms) for name, values in sorted(stages.items())},
         }

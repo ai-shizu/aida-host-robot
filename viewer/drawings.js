@@ -35,7 +35,7 @@ export function mechanicalDrawing(diameter=140){
     ${front(235)}${front(675,true)}
     ${dim(235-r,390,235+r,390,`φ${diameter}（検討値）`)}
     ${dim(86,top-49.5,86,bottom,`H ${d.totalHeight}` ,true)}
-    ${dim(190,top-64,280,top-64,'φ60 仮')}
+    ${dim(190,top-64,280,top-64,`φ${d.headDiameter} 仮`)}
     ${leader(260,top+10,355,top-12,'03 磁石 / 支持ブリッジ')}
     ${leader(235+75*d.scale,245+40*d.scale,355,270,'04 オムニ輪 ×4')}
     ${leader(245,245+80*d.scale,355,337,'06 キール（仮）')}
@@ -55,7 +55,7 @@ export function mechanicalDrawing(diameter=140){
     </g>
     ${txt(467,478,'寸法・読み方','font-size="16" font-weight="600"')}
     ${txt(467,510,`球殻外径  ${diameter} mm（原案範囲：120–150 mm）`,'font-size="13"')}
-    ${txt(467,538,`全高  ${d.totalHeight} mm / 頭部 φ60 × H30 / 隙間3 mm`,'font-size="13"')}
+    ${txt(467,538,`全高  ${d.totalHeight} mm / 頭部 φ${d.headDiameter} × H${d.headHeight} / 隙間${d.gap} mm`,'font-size="13"')}
     ${txt(467,566,'球殻厚 2.5 mm / 車輪 φ24 mm（球径140 mm時）','font-size="13"')}
     ${txt(467,594,'車輪・シャーシは球径に追従する概念表示。既製部品は採寸が必要。','font-size="12" fill="#738493"')}
     ${txt(467,626,'実線：概念外形   破線：隠れ線・検討光路   一点鎖線：中心線','font-size="12" fill="#738493"')}
@@ -69,7 +69,7 @@ export function mechanicalDrawing(diameter=140){
 
 export function architectureDrawing(){
   const box=(x,y,w,h,label,sub,kind='')=>`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${kind==='safe'?'#eef5ef':kind==='server'?'#eef3fc':'#f8fafc'}" stroke="${kind==='safe'?'#86a88a':'#cbd7e1'}"/><text x="${x+16}" y="${y+28}" font-size="15" font-weight="600">${label}</text><text x="${x+16}" y="${y+51}" font-size="11" fill="#738493">${sub}</text></g>`;
-  const arrow=(points,label,x,y)=>`<polyline points="${points}" fill="none" stroke="#879cae" stroke-width="1.5" marker-end="url(#flow)"/><text x="${x}" y="${y}" font-size="11" fill="#738493">${label}</text>`;
+  const arrow=(points,label,x,y)=>`<polyline points="${points}" fill="none" stroke="#879cae" stroke-width="1.5" marker-end="url(#flow)"/>${label?`<text x="${x}" y="${y}" font-size="11" fill="#738493">${label}</text>`:''}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 710" role="img" aria-label="AIDAシステム構成図。本体停止系は通信とサーバーから独立する設計案。"><defs><marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10" fill="none" stroke="#879cae"/></marker></defs><rect width="1080" height="710" fill="white"/><g font-family="system-ui,sans-serif" fill="#314657">
   ${txt(32,38,'AIDA / SYSTEM ARCHITECTURE','font-size="18" font-weight="700" letter-spacing="1.5"')}${txt(32,62,'構成検討案：通信方式・ピン配置・電源定格は未確定','font-size="12" fill="#738493"')}
   <rect x="22" y="90" width="1036" height="184" rx="12" fill="none" stroke="#cbd7e1" stroke-dasharray="5 4"/>${txt(38,113,'SERVER / 場を読む','font-size="11" fill="#738493"')}

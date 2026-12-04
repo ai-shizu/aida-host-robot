@@ -144,6 +144,21 @@ class SpeechPlan(BaseModel):
     reason: str = ""
 
 
+class TTSVoice(BaseModel):
+    volume: Literal["whisper", "quiet"] = "whisper"
+    gain: float = Field(default=0.32, ge=0.0, le=1.0)
+    rate: float = 0.9
+    tone: Literal["warm", "neutral", "playful"] = "warm"
+
+
+class TTSCommand(BaseModel):
+    type: Literal["tts.speak"] = "tts.speak"
+    text: str
+    voice: TTSVoice
+    target_participant_id: str | None = None
+    reason: str = ""
+
+
 class MotionCommand(BaseModel):
     """BB-8式ボディへの高水準コマンド。
 
@@ -167,9 +182,23 @@ class LatencyTrace(BaseModel):
     stage_ms: dict[str, float] = Field(default_factory=dict)
     llm_ms: float = 0.0
     total_ms: float = 0.0
+    reaction_ready_ms: float | None = None
     llm_used: bool = False
     llm_timed_out: bool = False
     fallback_used: bool = False
+
+
+class NonverbalReaction(BaseModel):
+    """発話生成を待たずに先へ出す低振幅の身体反応。"""
+
+    decision_id: str
+    session_id: str
+    mode: InterventionMode
+    motions: list[MotionCommand] = Field(default_factory=list)
+    priority: float = Field(default=0.0, ge=0.0, le=1.0)
+    ready_ms: float = 0.0
+    provisional: bool = True
+    created_at: float = Field(default_factory=utc_now)
 
 
 class Decision(BaseModel):
@@ -179,7 +208,9 @@ class Decision(BaseModel):
     should_intervene: bool
     priority: float = Field(default=0.0, ge=0.0, le=1.0)
     speech: SpeechPlan | None = None
+    tts: TTSCommand | None = None
     motions: list[MotionCommand] = Field(default_factory=list)
+    remaining_motions: list[MotionCommand] = Field(default_factory=list)
     topic: TopicCandidate | None = None
     common_ground: CommonGround | None = None
     reasons: list[str] = Field(default_factory=list)
