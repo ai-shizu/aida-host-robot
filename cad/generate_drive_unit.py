@@ -74,7 +74,7 @@ class DriveParams:
     # mast cap.  This lengthens the cap downward without moving its top face.
     magnet_spacing: float | None = None  # default: 1.1 x magnet diameter
     magnet_cap_wall: float = 1.5
-    magnet_extra_recess: float = 6.0
+    magnet_extra_recess: float = 12.0
 
     # Printed fastener holes.  Frame holes are M3 clearance; pod holes are
     # pilot holes for thread-forming M3 screws so no nut is needed under the motor.
@@ -658,7 +658,7 @@ def write_notes(p: DriveParams, validation, mast20, mast15):
     pod_clearance = min(shell_clearance[f"pod_{angle}"] for angle in (0, 90, 180, 270))
     interference = validation["printed_reference_interference"]
     interference_failures = sum(1 for row in interference if row["pass"] is not True)
-    content = f"""# AIDA 内部駆動ユニット CADメモ（2026-12-04）
+    content = f"""# AIDA 内部駆動ユニット CADメモ（2026-12-05）
 
 コード: `cad/generate_drive_unit.py`（CadQuery）。単位はすべてmm。座標は球心を原点、+Zを上とする。
 
@@ -686,12 +686,14 @@ NUOLUX 15cm球で初回実測する場合は、到着後に実測内径から `s
 | マストスピゴット / ソケット | φ9.8 / φ10.2（径隙0.4）、M3クロスピン |
 | φ20磁石マスト | 間隔{mast20['spacing']:.1f}、キャップ{mast20['cap_length']:.1f}×{mast20['cap_width']:.1f}、磁石位置での総隙間{mast20['magnet_total_magnetic_gap']:.2f} |
 | φ15磁石マスト | 間隔{mast15['spacing']:.1f}、キャップ{mast15['cap_length']:.1f}×{mast15['cap_width']:.1f}、磁石位置での総隙間{mast15['magnet_total_magnetic_gap']:.2f} |
-| 磁石の追加沈み代 | {p.magnet_extra_recess:.1f}（吸着力過剰を避けるため、総隙間を従来より同量だけ増やす） |
+| 磁石の追加沈み代 | {p.magnet_extra_recess:.1f}（φ15の総隙間を約18mmとし、垂直吸着力を1.0N級へ抑える） |
 | キールバラストキャビティ | 内寸{p.keel_ballast_cavity_length:.1f}×{p.keel_ballast_cavity_width:.1f}×深さ{p.keel_ballast_top_z - p.keel_ballast_bottom_z - p.keel_ballast_floor:.1f}、底厚{p.keel_ballast_floor:.1f}、下端z={p.keel_ballast_bottom_z:.1f}。満充填容量は鋼約108g/鉛約156g |
 | 印刷部品の球内クリアランス | フレーム{shell_clearance['frame']:.2f}、ポッド{pod_clearance:.2f}、キール{shell_clearance['keel']:.2f}、マスト{shell_clearance['mast']:.2f} |
 | 購入部品との交差 | {len(interference)}項目中{interference_failures}件が閾値超過 |
 
 総隙間は「オフセット磁石中心位置でのマスト磁石上面から球外面まで」の幾何距離（内部エアギャップ+磁石の0.3mm沈み代+球殻厚さ）。頭部側の磁石保持板厚・接着剤厚はここに含まれない。2個磁石はX方向中心線上に配置し、間隔は `magnet_spacing` で変更できる。φ20のほうが保持力は強いが、オフセット配置では球面逃げのために磁石面を下げる必要があり、磁石ギャップはφ15より大きい。12/21の保持試験では両方を測る前提。
+
+2個磁石は左右で同じ磁化向きにする。同じX位置のマスト側・頭部側も同じ磁化向きに入れると、対向面はN-Sとなる。左右逆極性は小変位の横方向復元力を増やすが、φ15・総隙間約16〜18mmでは15mmずれで垂直方向が斥力側へ反転するため、保持用の既定にはしない。接着前に左右ペアの吸着向きを実物で確認する。
 
 ## 印刷・組立注意
 
