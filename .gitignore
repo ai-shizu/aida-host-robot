@@ -4,3 +4,13 @@ artifacts/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+*.egg-info/
+.venv/
+.env
+.env.*
+!.env.example
+.coverage
+htmlcov/
+dist/
+build/
+var/
