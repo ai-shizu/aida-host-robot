@@ -15,7 +15,9 @@ import base64
 import json
 import os
 import shutil
+import signal
 import subprocess
+import tempfile
 import time
 import urllib.request
 from pathlib import Path
@@ -64,6 +66,7 @@ def start_vite(port: int) -> subprocess.Popen:
         env=env,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
+        start_new_session=True,
     )
     deadline = time.time() + 15
     while time.time() < deadline:
@@ -72,8 +75,20 @@ def start_vite(port: int) -> subprocess.Popen:
         if url_ready(f"http://127.0.0.1:{port}/explainer.html"):
             return process
         time.sleep(0.2)
-    process.terminate()
+    stop_process_group(process)
     raise RuntimeError("Vite dev server did not become ready")
+
+
+def stop_process_group(process: subprocess.Popen) -> None:
+    try:
+        os.killpg(process.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        return
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        os.killpg(process.pid, signal.SIGKILL)
+        process.wait(timeout=5)
 
 
 class CdpClient:
@@ -107,10 +122,8 @@ async def render_frames(args: argparse.Namespace, page_url: str) -> None:
     request = urllib.request.Request(f"{endpoint}/json/new?about:blank", method="PUT")
     target = json.loads(urllib.request.urlopen(request).read().decode())
     target_id = target["id"]
-    frames_dir = args.outdir / "frames"
-    frames_dir.mkdir(parents=True, exist_ok=True)
-    for old in frames_dir.glob("frame_*.jpg"):
-        old.unlink()
+    frames_dir = Path(tempfile.mkdtemp(prefix="frames-", dir=args.outdir))
+    args.frames_dir = frames_dir
 
     try:
         async with CdpClient(target["webSocketDebuggerUrl"]) as cdp:
@@ -143,34 +156,11 @@ async def render_frames(args: argparse.Namespace, page_url: str) -> None:
                 raise RuntimeError("explainer CAD assets failed to load")
 
             still_frames = {frame: name for frame, name in STILLS}
-            if not args.deterministic:
-                expression = f"window.__recordExplainer({args.duration}, {args.fps})"
-                recording = await cdp.command(
-                    "Runtime.evaluate",
-                    {"expression": expression, "awaitPromise": True, "returnByValue": True},
-                )
-                if "exceptionDetails" in recording:
-                    raise RuntimeError(f"MediaRecorder capture failed: {recording['exceptionDetails']}")
-                value = recording.get("result", {}).get("value")
-                if not value or not value.get("base64"):
-                    raise RuntimeError(f"MediaRecorder returned no video: {recording}")
-                (args.outdir / "aida_mechanism_explainer.webm").write_bytes(base64.b64decode(value["base64"]))
-                print(f"recorded {value['bytes']} bytes as {value['mimeType']}", flush=True)
-                for frame, name in still_frames.items():
-                    await cdp.command(
-                        "Runtime.evaluate",
-                        {"expression": f"window.__setFrame({frame})", "returnByValue": True},
-                    )
-                    png = await cdp.command("Page.captureScreenshot", {"format": "png"})
-                    (args.outdir / f"aida_still_{name}.png").write_bytes(base64.b64decode(png["data"]))
-                print("captured stills", flush=True)
-                return
-
             total = args.frames
             for frame in range(total):
                 await cdp.command(
                     "Runtime.evaluate",
-                    {"expression": f"window.__setFrame({frame})", "returnByValue": True},
+                    {"expression": f"window.__setFrame({frame}, {args.fps})", "returnByValue": True},
                 )
                 jpeg = await cdp.command("Page.captureScreenshot", {"format": "jpeg", "quality": 92})
                 (frames_dir / f"frame_{frame:05d}.jpg").write_bytes(base64.b64decode(jpeg["data"]))
@@ -187,13 +177,9 @@ async def render_frames(args: argparse.Namespace, page_url: str) -> None:
 
 
 def encode_video(args: argparse.Namespace) -> None:
-    webm = args.outdir / "aida_mechanism_explainer.webm"
     output = args.outdir / "aida_mechanism_explainer.mp4"
-    if webm.exists():
-        input_args = ["-i", str(webm)]
-    else:
-        frames_pattern = str(args.outdir / "frames" / "frame_%05d.jpg")
-        input_args = ["-framerate", str(args.fps), "-i", frames_pattern]
+    frames_pattern = str(args.frames_dir / "frame_%05d.jpg")
+    input_args = ["-framerate", str(args.fps), "-i", frames_pattern]
     subprocess.run(
         [
             "ffmpeg", "-y", *input_args,
@@ -226,7 +212,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--port", type=int, default=5173)
     parser.add_argument("--cdp", default=os.environ.get("CDP_URL", "http://localhost:29229"))
     parser.add_argument("--keep-frames", action="store_true")
-    parser.add_argument("--deterministic", action="store_true", help="capture every frame through CDP instead of realtime MediaRecorder")
+    parser.add_argument("--deterministic", action="store_true", help="accepted for compatibility; frames are always captured through CDP")
     args = parser.parse_args()
     args.frames = round(args.duration * args.fps)
     args.outdir = args.outdir.resolve()
@@ -246,10 +232,9 @@ def main() -> None:
         encode_video(args)
     finally:
         if vite_process:
-            vite_process.terminate()
-            vite_process.wait(timeout=5)
+            stop_process_group(vite_process)
     if not args.keep_frames:
-        shutil.rmtree(args.outdir / "frames", ignore_errors=True)
+        shutil.rmtree(args.frames_dir, ignore_errors=True)
     print(f"wrote {args.outdir / 'aida_mechanism_explainer.mp4'}")
     for _, name in STILLS:
         still = args.outdir / f"aida_still_{name}.png"
