@@ -78,7 +78,7 @@ bool actionFromName(const char* name, RobotAction& action) {
 }
 
 void printHelp() {
-    Serial.println(F("commands: VEL <x> <y> | ACTION <nod|deny|joy|prompt|retreat|approach|hold|turn_to> [intensity] [duration_ms] | STOP | STATUS"));
+    Serial.println(F("commands: VEL <x> <y> | ACTION <nod|deny|joy|prompt|retreat|approach|hold|turn_to> [intensity] [duration_ms] | STOP | RESET | STATUS"));
 }
 
 void printStatus() {
@@ -111,7 +111,6 @@ void printStatus() {
 
 void stopMotion() {
     controller.stopMotion();
-    controller.clearLatchedFaults();
     controller.setVelocityCommand({});
     manual_velocity_active = false;
     Serial.println(F("ok stop"));
@@ -168,6 +167,14 @@ void handleSerialLine(char* line) {
 
     if (std::strcmp(command, "stop") == 0 || std::strcmp(command, "estop") == 0) {
         stopMotion();
+        return;
+    }
+    if (std::strcmp(command, "reset") == 0) {
+        controller.stopMotion();
+        controller.setVelocityCommand({});
+        controller.clearLatchedFaults();
+        manual_velocity_active = false;
+        Serial.println(F("ok reset"));
         return;
     }
     if (std::strcmp(command, "status") == 0) {
