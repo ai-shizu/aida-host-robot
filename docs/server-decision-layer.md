@@ -184,6 +184,7 @@ curl -s -X POST http://localhost:8000/v1/sessions/$SESSION/decision \
 
 - 参加者メモリは `consent_to_memory=true` の参加者だけに保存する
 - 保存するのは興味語の集計と飲み物嗜好で、生の会話全文は保存しない
+- メモリのexport/delete APIはセッション参加者に限定され、URLの`session_id`に属さない`participant_id`は404になる
 - `DELETE /v1/sessions/{session_id}/memory/{participant_id}` で削除できる
 - 同意がfalseに更新された場合、既存メモリも削除する
 - 永続化は `--memory-path` を指定した場合だけ行う
