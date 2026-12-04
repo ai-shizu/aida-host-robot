@@ -59,9 +59,22 @@ class DriveParams:
     battery_box_height: float = 18.8
     battery_clearance: float = 0.8
 
-    # Mast and two-magnet yaw coupling.
+    # Low ballast carrier underneath the battery tray.  The open-top cavity is
+    # covered by the battery box after assembly; fill it with steel/lead slugs
+    # to tune the pendulum mass without redesigning the tray.
+    keel_ballast_bottom_z: float = -63.0
+    keel_ballast_top_z: float = -50.5
+    keel_ballast_cavity_length: float = 52.0
+    keel_ballast_cavity_width: float = 24.0
+    keel_ballast_wall: float = 2.0
+    keel_ballast_floor: float = 1.5
+
+    # Mast and two-magnet yaw coupling.  The stock flat magnets are too strong
+    # at the original face-to-face gap, so the magnets sit further down in the
+    # mast cap.  This lengthens the cap downward without moving its top face.
     magnet_spacing: float | None = None  # default: 1.1 x magnet diameter
     magnet_cap_wall: float = 1.5
+    magnet_extra_recess: float = 12.0
 
     # Printed fastener holes.  Frame holes are M3 clearance; pod holes are
     # pilot holes for thread-forming M3 screws so no nut is needed under the motor.
@@ -310,6 +323,20 @@ def make_keel_battery_tray(p: DriveParams):
     # clearance around the 42 mm wide battery box.
     parts.append(box((30.0, 45.0, 2.0), (0, 0, -51.0)))
 
+    # Central ballast tub hanging below the tray.  Its lower corners stay just
+    # inside the curved shell; the battery box closes the open cavity top.
+    ballast_bottom = p.keel_ballast_bottom_z
+    ballast_top = p.keel_ballast_top_z
+    ballast_height = ballast_top - ballast_bottom
+    ballast_outer_length = p.keel_ballast_cavity_length + 2.0 * p.keel_ballast_wall
+    ballast_outer_width = p.keel_ballast_cavity_width + 2.0 * p.keel_ballast_wall
+    parts.append(
+        box(
+            (ballast_outer_length, ballast_outer_width, ballast_height),
+            (0, 0, ballast_bottom + ballast_height / 2.0),
+        )
+    )
+
     # Fixed locating stop at -X.  The +X end stays open so the rigid 90 mm
     # battery box can be inserted horizontally before the tray is bolted under
     # the frame; a fixed flange above the bay makes vertical insertion impossible.
@@ -323,6 +350,16 @@ def make_keel_battery_tray(p: DriveParams):
     parts.append(box((end_thick, 28.0, end_h), (x, 0, end_z0 + end_h / 2.0)))
 
     tray = union_all(parts)
+
+    cavity_bottom = ballast_bottom + p.keel_ballast_floor
+    cavity_top = -49.0  # cut through the tray cross-tie so the full cavity mouth is open
+    cavity_height = cavity_top - cavity_bottom
+    tray = tray.cut(
+        box(
+            (p.keel_ballast_cavity_length, p.keel_ballast_cavity_width, cavity_height),
+            (0, 0, cavity_bottom + cavity_height / 2.0),
+        )
+    )
 
     # Vertical M3 clearance holes matching the motor-frame hub.
     for x in (-12.0, 12.0):
@@ -350,7 +387,7 @@ def mast_dimensions(p: DriveParams, magnet_diameter: float, magnet_thickness: fl
     # curved inner shell at the extreme x ends of the capsule.
     z_at_cap_edge = math.sqrt(max(0.0, p.inner_radius**2 - half_len**2))
     cap_top = z_at_cap_edge - p.shell_edge_clearance
-    pocket_depth = magnet_thickness + 0.3
+    pocket_depth = magnet_thickness + 0.3 + p.magnet_extra_recess
     floor_thickness = 1.5
     cap_height = pocket_depth + floor_thickness
     cap_bottom = cap_top - cap_height
@@ -621,7 +658,7 @@ def write_notes(p: DriveParams, validation, mast20, mast15):
     pod_clearance = min(shell_clearance[f"pod_{angle}"] for angle in (0, 90, 180, 270))
     interference = validation["printed_reference_interference"]
     interference_failures = sum(1 for row in interference if row["pass"] is not True)
-    content = f"""# AIDA 内部駆動ユニット CADメモ（2026-12-04）
+    content = f"""# AIDA 内部駆動ユニット CADメモ（2026-12-05）
 
 コード: `cad/generate_drive_unit.py`（CadQuery）。単位はすべてmm。座標は球心を原点、+Zを上とする。
 
@@ -649,10 +686,14 @@ NUOLUX 15cm球で初回実測する場合は、到着後に実測内径から `s
 | マストスピゴット / ソケット | φ9.8 / φ10.2（径隙0.4）、M3クロスピン |
 | φ20磁石マスト | 間隔{mast20['spacing']:.1f}、キャップ{mast20['cap_length']:.1f}×{mast20['cap_width']:.1f}、磁石位置での総隙間{mast20['magnet_total_magnetic_gap']:.2f} |
 | φ15磁石マスト | 間隔{mast15['spacing']:.1f}、キャップ{mast15['cap_length']:.1f}×{mast15['cap_width']:.1f}、磁石位置での総隙間{mast15['magnet_total_magnetic_gap']:.2f} |
+| 磁石の追加沈み代 | {p.magnet_extra_recess:.1f}（φ15の総隙間を約18mmとし、垂直吸着力を1.0N級へ抑える） |
+| キールバラストキャビティ | 内寸{p.keel_ballast_cavity_length:.1f}×{p.keel_ballast_cavity_width:.1f}×深さ{p.keel_ballast_top_z - p.keel_ballast_bottom_z - p.keel_ballast_floor:.1f}、底厚{p.keel_ballast_floor:.1f}、下端z={p.keel_ballast_bottom_z:.1f}。満充填容量は鋼約108g/鉛約156g |
 | 印刷部品の球内クリアランス | フレーム{shell_clearance['frame']:.2f}、ポッド{pod_clearance:.2f}、キール{shell_clearance['keel']:.2f}、マスト{shell_clearance['mast']:.2f} |
 | 購入部品との交差 | {len(interference)}項目中{interference_failures}件が閾値超過 |
 
 総隙間は「オフセット磁石中心位置でのマスト磁石上面から球外面まで」の幾何距離（内部エアギャップ+磁石の0.3mm沈み代+球殻厚さ）。頭部側の磁石保持板厚・接着剤厚はここに含まれない。2個磁石はX方向中心線上に配置し、間隔は `magnet_spacing` で変更できる。φ20のほうが保持力は強いが、オフセット配置では球面逃げのために磁石面を下げる必要があり、磁石ギャップはφ15より大きい。12/21の保持試験では両方を測る前提。
+
+2個磁石は左右で同じ磁化向きにする。同じX位置のマスト側・頭部側も同じ磁化向きに入れると、対向面はN-Sとなる。左右逆極性は小変位の横方向復元力を増やすが、φ15・総隙間約16〜18mmでは15mmずれで垂直方向が斥力側へ反転するため、保持用の既定にはしない。接着前に左右ペアの吸着向きを実物で確認する。
 
 ## 印刷・組立注意
 
@@ -661,6 +702,7 @@ NUOLUX 15cm球で初回実測する場合は、到着後に実測内径から `s
 - 推奨材料はPETG。ホイールポッドとキールは100%に近い高密度、マストは40%以上を目安にする。
 - モーターはエンコーダコネクタと配線が球殻側へ出ない向きに入れ、ケーブルは奥で内側へ曲げる。各ポッドの2組の側壁スロットと内側縦溝へ細い結束バンドまたはベルクロを通し、ギアボックスを床面へ押さえて保持する（車輪反力で浮かないようにする）。縦溝は片側1.0mm深さなので、厚さ1mm級までの結束バンドを使う。
 - ホイールポッドは球殻へ軽く当たるまで外側へ送り、M3タッピングねじ（またはなければM3小ねじを下穴に軽くねじ込む）で固定する。モーター下面にナットを入れる余白はないため、ポッド側はφ2.5の下穴で床面手前に止めてある。初回は0.5〜1.0mm相当のプリロードを目安にする。
+- キールのバラストキャビティには電池ボックスを入れる前に鋼または鉛の錘を入れる。目標は内部ユニット（ホイール除く）約400g級で、錘は遊ばないよう薄いゴム片またはエポキシで固定する。電池ボックスがキャビティ上面を塞ぐ。
 - キールの電池ボックスは、キールをフレームへ取り付ける前に+X端の開口から横滑りさせて入れ、-X端ストッパーへ押し付ける。上部フランジがあるため上からは入らない。底板へ貼ったベルクロと、側壁スロットへ通したベルクロまたは結束バンドの両方で前後・上下が動かないよう固定する。
 - `aida_keel_battery_tray` は一体印刷を前提にしている。分割印刷に変える場合はCAD側で側壁と底板を分ける。
 

@@ -16,8 +16,15 @@
     "battery_box_width": 42.0,
     "battery_box_height": 18.8,
     "battery_clearance": 0.8,
+    "keel_ballast_bottom_z": -63.0,
+    "keel_ballast_top_z": -50.5,
+    "keel_ballast_cavity_length": 52.0,
+    "keel_ballast_cavity_width": 24.0,
+    "keel_ballast_wall": 2.0,
+    "keel_ballast_floor": 1.5,
     "magnet_spacing": null,
     "magnet_cap_wall": 1.5,
+    "magnet_extra_recess": 12.0,
     "screw_clearance": 3.4,
     "screw_pilot": 2.5
   },
@@ -35,14 +42,14 @@
     "cap_length": 45.0,
     "cap_width": 23.0,
     "cap_top": 68.12024376045112,
-    "cap_bottom": 61.32024376045112,
-    "cap_height": 6.8,
-    "pocket_depth": 5.3,
+    "cap_bottom": 49.32024376045112,
+    "cap_height": 18.8,
+    "pocket_depth": 17.3,
     "centre_internal_gap": 4.3797562395488825,
     "centre_total_magnetic_gap": 6.8797562395488825,
-    "magnet_recess": 0.2999999999999998,
-    "magnet_internal_gap": 3.8404149024442376,
-    "magnet_total_magnetic_gap": 6.3404149024442376
+    "magnet_recess": 12.3,
+    "magnet_internal_gap": 15.840414902444238,
+    "magnet_total_magnetic_gap": 18.340414902444238
   },
   "mast_m15x3": {
     "spacing": 16.5,
@@ -51,14 +58,14 @@
     "cap_length": 34.5,
     "cap_width": 18.0,
     "cap_top": 69.617948706278,
-    "cap_bottom": 64.817948706278,
-    "cap_height": 4.8,
-    "pocket_depth": 3.3,
+    "cap_bottom": 52.817948706278,
+    "cap_height": 16.8,
+    "pocket_depth": 15.3,
     "centre_internal_gap": 2.882051293722,
     "centre_total_magnetic_gap": 5.382051293722,
-    "magnet_recess": 0.2999999999999998,
-    "magnet_internal_gap": 2.7111252847153793,
-    "magnet_total_magnetic_gap": 5.211125284715379
+    "magnet_recess": 12.3,
+    "magnet_internal_gap": 14.71112528471538,
+    "magnet_total_magnetic_gap": 17.21112528471538
   },
   "printed_stl": {
     "aida_motor_frame": {
@@ -102,7 +109,7 @@
     "aida_keel_battery_tray": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 21779.5,
+      "volume_mm3": 25875.5,
       "bounds_mm": {
         "x": [
           -47.9,
@@ -113,7 +120,7 @@
           25.0
         ],
         "z": [
-          -52.0,
+          -63.0,
           -22.18
         ]
       }
@@ -121,7 +128,7 @@
     "aida_mast_m20x5": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 7659.7,
+      "volume_mm3": 10143.9,
       "bounds_mm": {
         "x": [
           -22.5,
@@ -140,7 +147,7 @@
     "aida_mast_m15x3": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 6488.6,
+      "volume_mm3": 7905.5,
       "bounds_mm": {
         "x": [
           -17.25,
@@ -202,7 +209,7 @@
       "name": "keel",
       "max_radius_mm": 71.4,
       "shell_clearance_mm": 1.1,
-      "min_z_mm": -52.0,
+      "min_z_mm": -63.0,
       "max_z_mm": -22.18,
       "inside_inner_shell": true
     },
