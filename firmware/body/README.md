@@ -19,7 +19,7 @@ torque-to-velocity actuator map ── 速度制御カスケード用の補正�
         │
 CrossDriveKinematics ── x輪対・y輪対の目標角速度
         │
-WheelVelocityController×4 ── feedforward+PI、S字に近いslew制限、75%初期PWM上限
+WheelVelocityController×4 ── feedforward+PI、量子化を抑えたencoder速度filter、slew制限、75%初期PWM上限
         │
 BoardHal ── ESP32 PWM / encoder / IMU / ToF
 ```
@@ -87,7 +87,7 @@ ESP32-S3-DevKitCの版によってGPIO35以降の露出やstrapping pinが変わ
 ## 実機初回持込み項目
 
 1. モーター1個ずつ正転方向を確認し、`direction_sign`を決める
-2. エンコーダ1revあたりカウントを実測し、仕様上の1400counts/revとの差を記録する
+2. エンコーダ1revあたりカウントを実測し、仕様上の1400counts/revとの差を記録する。低速時の量子化が大きい場合は`velocity_filter_time_s`を実測応答と一緒に調整する
 3. IMUをx前・y左・z上へ変換し、静止時のroll/pitchが0近傍になることを確認する
 4. ToFのテーブル上距離と縁距離を測り、`edge_trigger_mm`/`clear_mm`を決める
 5. 0.05m/s、0.1m/s、0.2m/sで滑り残差を記録し、`residual_trigger_m_s2`を調整する

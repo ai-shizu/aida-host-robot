@@ -225,6 +225,15 @@ void test_encoder_odometry_converts_counts_to_output_shaft_speed() {
     counts[0] = 1400;
     expect(odometry.update(counts, 0.1f, speeds), "second encoder sample is valid");
     expect_near(speeds[0], 2.0f * kPi * 10.0f, 1e-3f, "1400 quadrature counts is one output revolution");
+
+    EncoderOdometry filtered;
+    WheelArray<std::int64_t> low_speed_counts{};
+    filtered.update(low_speed_counts, 0.005f, speeds);
+    for (int step = 0; step < 240; ++step) {
+        low_speed_counts[0] += (step % 2 == 0) ? 1 : 0;
+        filtered.update(low_speed_counts, 0.005f, speeds);
+    }
+    expect(speeds[0] > 0.30f && speeds[0] < 0.60f, "odometry filter smooths encoder count quantization");
 }
 
 void test_body_controller_velocity_command_produces_wheel_output() {
