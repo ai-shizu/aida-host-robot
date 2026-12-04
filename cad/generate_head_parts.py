@@ -314,7 +314,7 @@ def make_dummy_head(magnet_diameter, magnet_thickness):
     body = body.cut(cyl_z(17.8, 2.5, (0, 0, 24.75)))
     boss = cyl_z(3.5, cavity_top_z - cavity_floor_z - 3.0, (0, 0, (cavity_floor_z + cavity_top_z - 3.0) / 2.0))
     body = body.union(boss)
-    body = body.cut(cyl_z(P.screw_pilot_m3 / 2.0, 9.0, (0, 0, 17.5)))
+    body = body.cut(cyl_z(P.screw_pilot_m3 / 2.0, 13.0, (0, 0, 15.5)))
 
     lid_disc = cyl_z(17.55, 2.5, (0, 0, 24.75))
     lid_plug = cyl_z(14.75, 1.2, (0, 0, 22.9))
@@ -414,9 +414,13 @@ def make_core_front(magnet_diameter=15.0, magnet_thickness=3.0):
             (P.display_center_x, pocket_center_y, P.display_center_z),
         )
     )
+    # Open the full pocket diameter at the front.  A smaller retaining lip
+    # would make the round board impossible to install: the rear tray opening
+    # is much shorter than the board diameter.  The board is therefore fixed
+    # with removable foam tape/silicone adhesive inside the close-fitting pocket.
     core = core.cut(
         cyl_y(
-            17.2,
+            display_pocket_radius,
             8.0,
             (P.display_center_x, P.face_pod_front_y + 2.0, P.display_center_z),
         )
@@ -870,7 +874,7 @@ def write_notes(validation, mass_rows, magnetic_rows):
 - 磁石はマストへ引かれる方向に抜けるため、ポケット内で必ずエポキシ接着する。ポケット深さには0.3mmの接着剤/位置決め代を入れてある。
 - コア底面の3箇所のランドに厚さ約1mmのPTFEドット/テープを貼る。ランドは球面半径75へ倣っている。
 - コスメティックシェルはfront/rearの2分割。ネック部の4つの径方向M2クリアランス穴をコア底のφ1.6パイロット穴へ合わせ、M2セルフタッピングねじで固定する。シームはBB-8のパネルラインとして扱う。
-- Waveshare基板はUSB-Cタブが+Xを向く向き。顔表示の回転はファーム側で合わせる。充電/書込みはリアカバーを開けて行う。
+- Waveshare基板はUSB-Cタブが+Xを向く向きで、前面からポケットへ入れて薄いfoam tapeまたはシリコン接着剤で固定する。顔表示の回転はファーム側で合わせる。充電/書込みはリアカバーを開けて行う。
 - XIAO SenseカメラはFPCを展開し、カメラモジュールだけを前面ポケットへ入れる。メイン基板/拡張基板はトレイ内に foam tape または薄いベルクロで固定する。
 - コスメティックシェルは見た目用であり、磁石・電装の保持はすべてインナーコア側に持たせている。外形を変えるときは `cosmetic_*` パラメータと bezel/antenna/panel 部分だけ変更すればよい。
 

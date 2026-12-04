@@ -52,7 +52,6 @@
     "cosmetic_flare_top_z": 3.0,
     "core_cosmetic_clearance": 0.5,
     "cosmetic_split_y": 2.0,
-    "cosmetic_bezel_rear_y": -26.8,
     "main_bezel_outer_radius": 21.5,
     "main_bezel_inner_radius": 20.4,
     "main_bezel_depth": 12.0,
@@ -115,7 +114,7 @@
     "aida_dummy_head_m20x5": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 51243.6,
+      "volume_mm3": 51224.1,
       "bounds_mm": {
         "x": [
           -28.0,
@@ -134,7 +133,7 @@
     "aida_dummy_head_m15x3": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 53918.3,
+      "volume_mm3": 53898.8,
       "bounds_mm": {
         "x": [
           -28.0,
@@ -172,7 +171,7 @@
     "aida_head_core_m15x3": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 23547.6,
+      "volume_mm3": 23438.2,
       "bounds_mm": {
         "x": [
           -30.5,
@@ -247,10 +246,10 @@
     }
   },
   "printed_mass_estimate_g": {
-    "aida_dummy_head_m20x5": 30.5,
-    "aida_dummy_head_m15x3": 32.09,
+    "aida_dummy_head_m20x5": 30.49,
+    "aida_dummy_head_m15x3": 32.08,
     "aida_dummy_ballast_lid": 1.91,
-    "aida_head_core_m15x3": 14.02,
+    "aida_head_core_m15x3": 13.95,
     "aida_head_core_rear_cover": 0.88,
     "aida_head_cosmetic_front": 5.67,
     "aida_head_cosmetic_rear": 5.05
