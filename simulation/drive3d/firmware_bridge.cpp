@@ -20,12 +20,17 @@ BodyController* asController(void* handle) {
 
 extern "C" {
 
-void* aida_body_controller_create() {
-    return new BodyController();
+void* aida_body_controller_create(float max_speed_m_s, float normal_acceleration_m_s2) {
+    aida::body::BodyControllerConfig config;
+    config.max_speed_m_s = max_speed_m_s;
+    config.normal_acceleration_m_s2 = normal_acceleration_m_s2;
+    return new BodyController(config);
 }
 
-void* aida_body_controller_create_without_encoder_stall_fault() {
+void* aida_body_controller_create_without_encoder_stall_fault(float max_speed_m_s, float normal_acceleration_m_s2) {
     aida::body::BodyControllerConfig config;
+    config.max_speed_m_s = max_speed_m_s;
+    config.normal_acceleration_m_s2 = normal_acceleration_m_s2;
     config.encoder_stall_fault_time_s = 1.0e9f;
     return new BodyController(config);
 }

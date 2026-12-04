@@ -44,11 +44,11 @@ def sweep_cases(base: Drive3DParameters) -> list[tuple[str, Drive3DParameters, t
     ]
     for value in (0.0, 0.04, 0.12):
         cases.append((f"motor_delay_{value:.2f}", base.with_overrides(motor_time_constant_s=value), (0.5, 0.0), 10 + int(value * 100)))
-    for value in (0.0, 1.0, 2.0, 4.0):
+    for value in (0.0, 0.5, 1.0, 2.0):
         cases.append(
             (
-                f"magnet_{value:.1f}",
-                base.with_overrides(magnet_nominal_force_n=value),
+                f"magnet_scale_{value:.1f}",
+                base.with_overrides(magnet_force_scale=value),
                 (0.5, 0.0),
                 20 + int(value),
             )
@@ -79,6 +79,8 @@ def main() -> int:
     parser.add_argument("--gpu", action="store_true", help="use MJX CUDA stepping on the NVIDIA GPU")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--velocity-x", type=float, default=0.0)
+    parser.add_argument("--magnet-option", choices=("b15x3", "a20x5"), default="b15x3")
+    parser.add_argument("--controller-acceleration", type=float, default=None)
     parser.add_argument("--velocity-y", type=float, default=0.0)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--sweep", action="store_true", help="run the broad condition sweep")
@@ -88,7 +90,9 @@ def main() -> int:
 
     duration = 0.35 if args.fast else args.duration
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    base = DEFAULT_PARAMETERS
+    base = DEFAULT_PARAMETERS.with_overrides(magnet_option=args.magnet_option)
+    if args.controller_acceleration is not None:
+        base = base.with_overrides(controller_normal_acceleration_m_s2=args.controller_acceleration)
 
     if not args.sweep:
         log, metrics, paths = run_case(

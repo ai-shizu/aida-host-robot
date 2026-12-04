@@ -6,14 +6,67 @@ from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
+class MagnetSpec:
+    """Hard-bot mast-magnet option dimensions and catalog pull data."""
+
+    key: str
+    diameter_m: float
+    thickness_m: float
+    center_spacing_m: float
+    total_gap_m: float
+    catalog_pull_each_kgf: float
+    cap_length_m: float
+    cap_width_m: float
+    cap_height_m: float
+    cap_top_above_sphere_center_m: float
+    measured_nominal_force_n: float
+
+    @property
+    def catalog_pair_pull_n(self) -> float:
+        return 2.0 * self.catalog_pull_each_kgf * 9.80665
+
+
+# Dimensions are from cad/output/validation.json.  The total magnetic gap
+# includes the 2.5 mm shell, mast resin, and head resin; it is not an air gap.
+MAGNET_SPECS = {
+    "a20x5": MagnetSpec(
+        key="a20x5",
+        diameter_m=0.020,
+        thickness_m=0.005,
+        center_spacing_m=0.0220,
+        total_gap_m=0.0063404149024442376,
+        catalog_pull_each_kgf=5.7,
+        cap_length_m=0.0450,
+        cap_width_m=0.0230,
+        cap_height_m=0.0068,
+        cap_top_above_sphere_center_m=0.06812024376045112,
+        measured_nominal_force_n=9.581835438028854,
+    ),
+    "b15x3": MagnetSpec(
+        key="b15x3",
+        diameter_m=0.015,
+        thickness_m=0.003,
+        center_spacing_m=0.0165,
+        total_gap_m=0.01201,
+        catalog_pull_each_kgf=2.6,
+        cap_length_m=0.0345,
+        cap_width_m=0.0180,
+        cap_height_m=0.0048,
+        cap_top_above_sphere_center_m=0.063617948706278,
+        measured_nominal_force_n=2.4,
+    ),
+}
+
+
+@dataclass(frozen=True)
 class Drive3DParameters:
     # Production-sphere geometry from cad/generate_drive_unit.py.
     sphere_radius_m: float = 0.075
     shell_thickness_m: float = 0.0025
     shell_mass_kg: float = 0.22
-    chassis_mass_kg: float = 0.42
+    chassis_mass_kg: float = 0.40
     wheel_mass_kg: float = 0.015
-    head_mass_kg: float = 0.0584
+    head_mass_kg: float = 0.058
     chassis_com_below_center_m: float = 0.025
 
     wheel_radius_m: float = 0.01905
@@ -28,7 +81,7 @@ class Drive3DParameters:
     y_traction_sign: float = -1.0
     traction_effectiveness: float = 3.0
     shell_friction: float = 0.9
-    inner_bead_count: int = 192
+    inner_bead_count: int = 768
     inner_bead_radius_m: float = 0.004
 
     motor_rated_torque_nm: float = 0.0343
@@ -49,20 +102,40 @@ class Drive3DParameters:
     imu_dropout_probability: float = 0.0
     encoder_stall_fault_enabled: bool = False
     simulated_encoder_stall: bool = False
+    controller_max_speed_m_s: float = 0.20
+    controller_normal_acceleration_m_s2: float = 0.12
 
-    # CAD mast cap top for the 15 mm magnet variant: +69.618 mm from the
-    # sphere center, hence +94.618 mm from the chassis COM at -25 mm.
-    mast_magnet_anchor_above_chassis_com_m: float = 0.094617948706278
-    magnet_nominal_force_n: float = 2.0
+    # The nominal coupling is derived from the catalog zero-gap pull and the
+    # CAD total magnetic gap.  The inverse-cubic interpolation is an explicit
+    # placeholder until the slip/detach bench measurements arrive.
+    magnet_option: str = "b15x3"
+    magnet_force_scale: float = 1.0
+    magnet_gap_power: float = 3.0
     magnet_lateral_decay_m: float = 0.012
-    magnet_gap_decay_m: float = 0.008
-    # The production two-magnet gap is about 5.4-7.5 mm depending on the
-    # magnet variant; nominal force is defined at the middle of that range.
-    magnet_nominal_gap_m: float = 0.006
-    head_magnet_face_below_com_m: float = 0.019382
-    head_collision_radius_m: float = 0.020
-    head_shell_friction: float = 0.25
-    head_detach_lateral_m: float = 0.030
+    # Finite parallel disc magnets have much lower shear stiffness than their
+    # normal pull.  Cap shear at a conservative fraction of normal force until
+    # the bench slip-force measurement replaces it.
+    magnet_shear_fraction: float = 0.20
+    magnet_shear_scale_m: float = 0.006
+    magnet_detach_lateral_scale: float = 1.25
+
+    # The functional head core is about 45 mm tall and 91 mm in diameter.  Its
+    # contacts are three 1 mm thick PTFE pads on the spherical underside, not
+    # rollers or a continuous spherical contact.
+    head_radius_m: float = 0.0455
+    head_height_m: float = 0.040
+    head_com_above_shell_top_m: float = 0.018
+    head_magnet_face_below_com_m: float = 0.01737
+    head_shell_friction: float = 0.15
+    ptfe_pad_radius_m: float = 0.004
+    ptfe_pad_contact_sphere_radius_m: float = 0.0005
+    ptfe_pad_thickness_m: float = 0.001
+    ptfe_pad_compression_m: float = 0.0002
+    ptfe_pad_positions_xy_m: tuple[tuple[float, float], ...] = (
+        (-0.018, -0.017),
+        (0.018, -0.017),
+        (0.0, 0.013),
+    )
 
     gravity_m_s2: float = 9.81
 
@@ -74,7 +147,28 @@ class Drive3DParameters:
     def total_internal_mass_kg(self) -> float:
         return self.chassis_mass_kg + 4.0 * self.wheel_mass_kg
 
-    def with_overrides(self, **overrides: float | int) -> Drive3DParameters:
+    @property
+    def magnet_spec(self) -> MagnetSpec:
+        return MAGNET_SPECS[self.magnet_option]
+
+    @property
+    def mast_magnet_anchor_above_chassis_com_m(self) -> float:
+        return self.magnet_spec.cap_top_above_sphere_center_m + self.chassis_com_below_center_m
+
+    @property
+    def magnet_nominal_gap_m(self) -> float:
+        return self.magnet_spec.total_gap_m
+
+    @property
+    def magnet_nominal_force_n(self) -> float:
+        spec = self.magnet_spec
+        return spec.measured_nominal_force_n * self.magnet_force_scale
+
+    @property
+    def head_detach_lateral_m(self) -> float:
+        return self.magnet_spec.center_spacing_m * self.magnet_detach_lateral_scale
+
+    def with_overrides(self, **overrides: float | int | str) -> Drive3DParameters:
         return replace(self, **overrides)
 
 

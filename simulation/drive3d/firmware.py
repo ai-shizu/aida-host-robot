@@ -43,10 +43,18 @@ def build_firmware_bridge(force: bool = False) -> Path:
 class BodyControllerBridge:
     """Stateful handle to the exact production ``BodyController`` implementation."""
 
-    def __init__(self, *, encoder_stall_fault: bool = True) -> None:
+    def __init__(
+        self,
+        *,
+        encoder_stall_fault: bool = True,
+        max_speed_m_s: float = 0.20,
+        normal_acceleration_m_s2: float = 0.12,
+    ) -> None:
         library_path = build_firmware_bridge()
         self._lib = ctypes.CDLL(str(library_path))
+        self._lib.aida_body_controller_create.argtypes = [ctypes.c_float, ctypes.c_float]
         self._lib.aida_body_controller_create.restype = ctypes.c_void_p
+        self._lib.aida_body_controller_create_without_encoder_stall_fault.argtypes = [ctypes.c_float, ctypes.c_float]
         self._lib.aida_body_controller_create_without_encoder_stall_fault.restype = ctypes.c_void_p
         self._lib.aida_body_controller_destroy.argtypes = [ctypes.c_void_p]
         self._lib.aida_body_controller_reset.argtypes = [ctypes.c_void_p]
@@ -87,7 +95,7 @@ class BodyControllerBridge:
             if encoder_stall_fault
             else self._lib.aida_body_controller_create_without_encoder_stall_fault
         )
-        self._handle = create()
+        self._handle = create(max_speed_m_s, normal_acceleration_m_s2)
         if not self._handle:
             raise RuntimeError("failed to allocate body controller")
 

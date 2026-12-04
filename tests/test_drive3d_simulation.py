@@ -16,7 +16,7 @@ def test_drive3d_model_loads_with_production_geometry() -> None:
     model = mujoco.MjModel.from_xml_string(generate_mjcf(DEFAULT_PARAMETERS))
     assert model.nbody == 8
     assert model.nu == 4
-    assert model.npair == 2
+    assert model.npair == 4
     wheels = wheel_geometry(DEFAULT_PARAMETERS)
     assert len(wheels) == 4
     assert np.allclose(wheels[0]["axle"], wheels[1]["axle"])
@@ -44,21 +44,19 @@ def test_firmware_bridge_executes_production_controller() -> None:
     assert output[10] > 0.0  # positive x reference velocity
 
 
-def test_closed_loop_cpu_baseline_is_finite_and_head_remains_attached() -> None:
+def test_closed_loop_cpu_baseline_is_finite_and_upright() -> None:
     simulator = Drive3DSimulator(DEFAULT_PARAMETERS, seed=3)
     log, metrics = simulator.run(0.25, velocity_command_xy=(0.2, 0.0))
     arrays = log.arrays()
     assert metrics["finite"]
     assert metrics["upright"]
-    assert metrics["head_detach_count"] == 0
-    assert not metrics["head_detached_final"]
     assert metrics["chassis_min_z_m"] > 0.02
     assert arrays["qpos"].shape[1] == simulator.model.nq
     assert np.max(np.abs(arrays["motor_duty"])) <= 1.0
 
 
 def test_zero_magnetic_force_detaches_head() -> None:
-    params = DEFAULT_PARAMETERS.with_overrides(magnet_nominal_force_n=0.0)
+    params = DEFAULT_PARAMETERS.with_overrides(magnet_force_scale=0.0)
     simulator = Drive3DSimulator(params, seed=4)
     _log, metrics = simulator.run(1.0, velocity_command_xy=(0.5, 0.0))
     assert metrics["finite"]

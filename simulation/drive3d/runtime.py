@@ -214,7 +214,7 @@ class Drive3DSimulator:
             self._gpu_device = gpu_devices[0]
             with jax.default_device(self._gpu_device):
                 self._gpu_model = mjx.put_model(self.model)
-                self._gpu_data = mjx.put_data(self.model, self.data, naconmax=64, njmax=192)
+                self._gpu_data = mjx.put_data(self.model, self.data, naconmax=128, njmax=512)
             self._gpu_scan = gpu_scan(self.control_steps_per_update)
 
     def _state_from_cpu(self) -> tuple[np.ndarray, np.ndarray]:
@@ -244,12 +244,14 @@ class Drive3DSimulator:
         chassis_xyz: np.ndarray,
         chassis_quat: np.ndarray,
         head_xyz: np.ndarray,
-    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, float, float, float]:
+        head_quat: np.ndarray,
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, float, float, float]:
         # The coupling magnets ride on the moving chassis mast, not on the
         # shell.  Their effective anchor therefore tilts and translates with
         # the chassis; the equal and opposite force on the mast also creates
         # torque through the cap's lever arm.
         chassis_rotation = quat_to_matrix(chassis_quat)
+        head_rotation = quat_to_matrix(head_quat)
         anchor_local = np.array([0.0, 0.0, self.params.mast_magnet_anchor_above_chassis_com_m])
         anchor = chassis_xyz + chassis_rotation @ anchor_local
         radial = head_xyz - shell_xyz
@@ -260,26 +262,43 @@ class Drive3DSimulator:
             force_direction = np.array([0.0, 0.0, -1.0])
         else:
             force_direction = toward_anchor / anchor_distance
-        lateral = float(np.linalg.norm(head_xyz[:2] - anchor[:2]))
-        nominal_center_distance = self.params.sphere_radius_m + self.params.head_collision_radius_m
+        chassis_z_axis = chassis_rotation @ np.array([0.0, 0.0, 1.0])
+        anchor_to_head = head_xyz - anchor
+        magnet_normal_distance = float(np.dot(anchor_to_head, chassis_z_axis))
+        lateral_vector = anchor_to_head - magnet_normal_distance * chassis_z_axis
+        lateral = float(np.linalg.norm(lateral_vector))
+        nominal_center_distance = self.params.sphere_radius_m + self.params.head_com_above_shell_top_m
         gap = max(0.0, center_distance - nominal_center_distance)
         if self.head_detached_latch and lateral > self.params.head_detach_lateral_m * 0.6:
             force = 0.0
         else:
             lateral_scale = math.exp(-lateral / max(self.params.magnet_lateral_decay_m, 1e-6))
-            chassis_z_axis = chassis_rotation @ np.array([0.0, 0.0, 1.0])
-            magnet_normal_distance = float(np.dot(head_xyz - anchor, chassis_z_axis))
             magnet_gap = max(0.0, magnet_normal_distance - self.params.head_magnet_face_below_com_m)
-            excess_magnet_gap = max(0.0, magnet_gap - self.params.magnet_nominal_gap_m)
-            gap_scale = math.exp(-excess_magnet_gap / max(self.params.magnet_gap_decay_m, 1e-6))
+            spec = self.params.magnet_spec
+            gap_scale = (
+                (spec.thickness_m + self.params.magnet_nominal_gap_m)
+                / max(spec.thickness_m + magnet_gap, 1e-9)
+            ) ** self.params.magnet_gap_power
             force = self.params.magnet_nominal_force_n * lateral_scale * gap_scale
         if lateral > self.params.head_detach_lateral_m or gap > 0.020:
             self.head_detached_latch = True
             force = 0.0
-        force_head = force * force_direction
+        normal_force = force * float(np.dot(force_direction, -chassis_z_axis))
+        normal_force = max(0.0, normal_force)
+        shear_ratio = 0.0
+        if lateral > 1e-9:
+            shear_ratio = self.params.magnet_shear_fraction * (
+                1.0 - math.exp(-lateral / max(self.params.magnet_shear_scale_m, 1e-6))
+            )
+            lateral_direction = lateral_vector / lateral
+        else:
+            lateral_direction = np.zeros(3)
+        force_head = -normal_force * chassis_z_axis - shear_ratio * normal_force * lateral_direction
         force_chassis = -force_head
         torque_chassis = np.cross(anchor - chassis_xyz, force_chassis)
-        return force_head, force_chassis, torque_chassis, lateral, gap, force
+        head_face = head_xyz + head_rotation @ np.array([0.0, 0.0, -self.params.head_magnet_face_below_com_m])
+        torque_head = np.cross(head_face - head_xyz, force_head)
+        return force_head, force_chassis, torque_chassis, torque_head, lateral, gap, force
 
     def traction_state(
         self,
@@ -317,7 +336,7 @@ class Drive3DSimulator:
         shell_torque_total = (
             chassis_y_axis * x_axis_torque + chassis_x_axis * y_axis_torque
         ) * self.params.traction_effectiveness
-        chassis_torque_total = np.zeros(3)
+        chassis_torque_total = -(chassis_y_axis * x_axis_torque + chassis_x_axis * y_axis_torque)
         mean_axis = chassis_x_axis + chassis_y_axis
         traction = np.zeros(12)
         traction[3:6] = shell_torque_total
@@ -329,11 +348,13 @@ class Drive3DSimulator:
         force_head: np.ndarray,
         force_chassis: np.ndarray,
         torque_chassis: np.ndarray,
+        torque_head: np.ndarray,
         traction: np.ndarray | None,
     ) -> np.ndarray:
         # MuJoCo xfrc rows are force(3), then torque(3), in world coordinates.
         xfrc = np.zeros((self.model.nbody, 6), dtype=np.float64)
         xfrc[self.head_body, :3] = force_head
+        xfrc[self.head_body, 3:6] += torque_head
         xfrc[self.chassis_body, :3] += force_chassis
         xfrc[self.chassis_body, 3:6] += torque_chassis
         if traction is not None:
@@ -359,9 +380,10 @@ class Drive3DSimulator:
         force_head: np.ndarray,
         force_chassis: np.ndarray,
         torque_chassis: np.ndarray,
+        torque_head: np.ndarray,
         traction: np.ndarray | None = None,
     ) -> int:
-        xfrc = self.compose_xfrc(force_head, force_chassis, torque_chassis, traction)
+        xfrc = self.compose_xfrc(force_head, force_chassis, torque_chassis, torque_head, traction)
         if self.use_gpu:
             self._apply_inputs_gpu(control, xfrc)
             self._gpu_data = self._gpu_scan(self._gpu_model, self._gpu_data)
@@ -413,7 +435,7 @@ class Drive3DSimulator:
         self.previous_chassis_linear_velocity = None
         if self.use_gpu:
             with jax.default_device(self._gpu_device):
-                self._gpu_data = mjx.put_data(self.model, self.data, naconmax=64, njmax=192)
+                self._gpu_data = mjx.put_data(self.model, self.data, naconmax=128, njmax=512)
 
     def run(
         self,
@@ -434,17 +456,22 @@ class Drive3DSimulator:
             qpos, _qvel = self.state()
             shell_xyz, chassis_xyz, head_xyz = self.body_positions(qpos)
             _shell_quat, chassis_quat, _head_quat = self.body_quats(qpos)
-            force_head, force_chassis, torque_chassis, _lateral, _gap, _force = self.magnetic_state(
+            force_head, force_chassis, torque_chassis, torque_head, _lateral, _gap, _force = self.magnetic_state(
                 shell_xyz,
                 chassis_xyz,
                 chassis_quat,
                 head_xyz,
+                _head_quat,
             )
-            self.step_physics(zero_input, force_head, force_chassis, torque_chassis)
+            self.step_physics(zero_input, force_head, force_chassis, torque_chassis, torque_head)
         self.head_detached_latch = False
         self.previous_chassis_linear_velocity = None
         start_wall = time.perf_counter()
-        with BodyControllerBridge(encoder_stall_fault=self.params.encoder_stall_fault_enabled) as controller:
+        with BodyControllerBridge(
+            encoder_stall_fault=self.params.encoder_stall_fault_enabled,
+            max_speed_m_s=self.params.controller_max_speed_m_s,
+            normal_acceleration_m_s2=self.params.controller_normal_acceleration_m_s2,
+        ) as controller:
             controller.reset()
             controller.set_velocity(*velocity_command_xy)
             steps = int(round(duration_s / self.params.control_dt_s))
@@ -456,11 +483,12 @@ class Drive3DSimulator:
                 chassis_rotation = quat_to_matrix(chassis_quat)
                 roll_pitch = np.array(rotation_error_roll_pitch(chassis_rotation))
                 shell_velocity_xy = qvel[self.qveladr["shell"] : self.qveladr["shell"] + 2].copy()
-                force_head, force_chassis, torque_chassis, lateral, gap, magnet_force = self.magnetic_state(
+                force_head, force_chassis, torque_chassis, torque_head, lateral, gap, magnet_force = self.magnetic_state(
                     shell_xyz,
                     chassis_xyz,
                     chassis_quat,
                     head_xyz,
+                    _head_quat,
                 )
                 accel, gyro, imu_valid, wheel_speed = self.sensor_sample(qpos, qvel)
                 if command_change_time_s is not None and t >= command_change_time_s:
@@ -513,6 +541,7 @@ class Drive3DSimulator:
                     force_head,
                     force_chassis,
                     torque_chassis,
+                    torque_head,
                     traction,
                 )
 
