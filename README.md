@@ -27,6 +27,7 @@
 | `cad/output/`, `cad/renders/` | `generate_drive_unit.py`が生成するCADエクスポートと組立レンダリング |
 | `requirements.txt` | ドキュメント生成とシミュレーションに必要なPythonパッケージ |
 | `cad/requirements.txt` | CAD生成に必要なPythonパッケージ(バージョン固定) |
+| [`docs/architecture.md`](docs/architecture.md) | Mermaidで書いたアーキテクチャ図。資料生成パイプライン、サーバー判断層、制御シミュレーション、AIDAシステム構成、球側/頭部インターフェース、内部駆動ユニットCAD、Design Studio、データフローを示す |
 | `jishupro-Scketch2026-ALL.pdf` | 公式様式PDF。1〜2ページはラフスケッチ様式、3〜4ページは詳細スケッチ様式。生成スクリプトが読むのは3〜4ページ |
 | `png/system_diagram.png` | `make_diagram2.py`が生成する構成図。`build_pdf.py`の入力でもある |
 | `03260259-石津敦貴.pdf` | `build_pdf.py`が生成する提出用PDF(3ページ) |
