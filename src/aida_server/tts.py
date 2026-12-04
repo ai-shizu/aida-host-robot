@@ -30,6 +30,3 @@ class WhisperTTSPlanner:
             target_participant_id=normalized.target_participant_id,
             reason=normalized.reason,
         )
-
-    def to_robot_payload(self, plan: SpeechPlan) -> dict[str, object]:
-        return self.to_command(plan).model_dump(mode="json")
