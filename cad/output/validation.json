@@ -16,7 +16,7 @@
     "battery_box_width": 42.0,
     "battery_box_height": 18.8,
     "battery_clearance": 0.8,
-    "keel_ballast_bottom_z": -64.5,
+    "keel_ballast_bottom_z": -63.0,
     "keel_ballast_top_z": -50.5,
     "keel_ballast_cavity_length": 52.0,
     "keel_ballast_cavity_width": 24.0,
@@ -109,7 +109,7 @@
     "aida_keel_battery_tray": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 26571.5,
+      "volume_mm3": 25875.5,
       "bounds_mm": {
         "x": [
           -47.9,
@@ -120,7 +120,7 @@
           25.0
         ],
         "z": [
-          -64.5,
+          -63.0,
           -22.18
         ]
       }
@@ -207,9 +207,9 @@
     },
     {
       "name": "keel",
-      "max_radius_mm": 71.7,
-      "shell_clearance_mm": 0.8,
-      "min_z_mm": -64.5,
+      "max_radius_mm": 71.4,
+      "shell_clearance_mm": 1.1,
+      "min_z_mm": -63.0,
       "max_z_mm": -22.18,
       "inside_inner_shell": true
     },

@@ -62,7 +62,7 @@ class DriveParams:
     # Low ballast carrier underneath the battery tray.  The open-top cavity is
     # covered by the battery box after assembly; fill it with steel/lead slugs
     # to tune the pendulum mass without redesigning the tray.
-    keel_ballast_bottom_z: float = -64.5
+    keel_ballast_bottom_z: float = -63.0
     keel_ballast_top_z: float = -50.5
     keel_ballast_cavity_length: float = 52.0
     keel_ballast_cavity_width: float = 24.0
@@ -352,7 +352,7 @@ def make_keel_battery_tray(p: DriveParams):
     tray = union_all(parts)
 
     cavity_bottom = ballast_bottom + p.keel_ballast_floor
-    cavity_top = ballast_top + 0.2  # small overlap opens the top face cleanly
+    cavity_top = -49.0  # cut through the tray cross-tie so the full cavity mouth is open
     cavity_height = cavity_top - cavity_bottom
     tray = tray.cut(
         box(
@@ -687,7 +687,7 @@ NUOLUX 15cm球で初回実測する場合は、到着後に実測内径から `s
 | φ20磁石マスト | 間隔{mast20['spacing']:.1f}、キャップ{mast20['cap_length']:.1f}×{mast20['cap_width']:.1f}、磁石位置での総隙間{mast20['magnet_total_magnetic_gap']:.2f} |
 | φ15磁石マスト | 間隔{mast15['spacing']:.1f}、キャップ{mast15['cap_length']:.1f}×{mast15['cap_width']:.1f}、磁石位置での総隙間{mast15['magnet_total_magnetic_gap']:.2f} |
 | 磁石の追加沈み代 | {p.magnet_extra_recess:.1f}（吸着力過剰を避けるため、総隙間を従来より同量だけ増やす） |
-| キールバラストキャビティ | 内寸{p.keel_ballast_cavity_length:.1f}×{p.keel_ballast_cavity_width:.1f}×深さ{p.keel_ballast_top_z - p.keel_ballast_bottom_z - p.keel_ballast_floor:.1f}、底厚{p.keel_ballast_floor:.1f}、下端z={p.keel_ballast_bottom_z:.1f}。満充填容量は鋼約122g/鉛約177g |
+| キールバラストキャビティ | 内寸{p.keel_ballast_cavity_length:.1f}×{p.keel_ballast_cavity_width:.1f}×深さ{p.keel_ballast_top_z - p.keel_ballast_bottom_z - p.keel_ballast_floor:.1f}、底厚{p.keel_ballast_floor:.1f}、下端z={p.keel_ballast_bottom_z:.1f}。満充填容量は鋼約108g/鉛約156g |
 | 印刷部品の球内クリアランス | フレーム{shell_clearance['frame']:.2f}、ポッド{pod_clearance:.2f}、キール{shell_clearance['keel']:.2f}、マスト{shell_clearance['mast']:.2f} |
 | 購入部品との交差 | {len(interference)}項目中{interference_failures}件が閾値超過 |
 
