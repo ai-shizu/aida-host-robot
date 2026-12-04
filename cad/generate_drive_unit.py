@@ -76,7 +76,7 @@ class DriveParams:
     # chosen to keep the boards out of the four wheel envelopes while still
     # covering the forward and lateral table-edge directions as the unit yaws.
     tof_radius: float = 42.0
-    tof_angles_deg: tuple[float, ...] = (45.0, 150.0, 300.0)
+    tof_angles_deg: tuple[float, ...] = (30.0, 150.0, 300.0)
     tof_screw_pilot: float = 1.6
 
     # Mast and two-magnet yaw coupling.
@@ -697,6 +697,28 @@ def validate_interferences(mesh_items, reference):
     return checks
 
 
+def validate_reference_interferences(reference):
+    purchased = [(name, mesh) for name, mesh in reference if name != "reference_shell_outer"]
+    checks = []
+    for index, (name_a, mesh_a) in enumerate(purchased):
+        mesh_a = mesh_a.copy()
+        mesh_a.process()
+        for name_b, mesh_b in purchased[index + 1:]:
+            pair = {name_a.replace("reference_", "").rsplit("_", 1)[0], name_b.replace("reference_", "").rsplit("_", 1)[0]}
+            if pair == {"wheel", "motor"} and name_a.rsplit("_", 1)[-1] == name_b.rsplit("_", 1)[-1]:
+                continue
+            volume = intersection_volume_mm3(mesh_a, mesh_b)
+            checks.append(
+                {
+                    "reference_a": name_a,
+                    "reference_b": name_b,
+                    "intersection_volume_mm3": None if volume is None else round(volume, 3),
+                    "pass": None if volume is None else volume < 0.5,
+                }
+            )
+    return checks
+
+
 def write_3dm(mesh_items, path):
     doc = rhino3dm.File3dm()
     layer_indices = {}
@@ -792,7 +814,9 @@ def write_notes(p: DriveParams, validation, mast20, mast15):
     reference_clearance = {row["name"]: row["shell_clearance_mm"] for row in validation["reference_part_max_radius"]}
     pod_clearance = min(shell_clearance[f"pod_{angle}"] for angle in (0, 90, 180, 270))
     interference = validation["printed_reference_interference"]
+    reference_interference = validation.get("reference_reference_interference", [])
     interference_failures = sum(1 for row in interference if row["pass"] is not True)
+    reference_interference_failures = sum(1 for row in reference_interference if row["pass"] is not True)
     content = f"""# AIDA 内部駆動ユニット CADメモ（2026-12-04）
 
 コード: `cad/generate_drive_unit.py`（CadQuery）。単位はすべてmm。座標は球心を原点、+Zを上とする。
@@ -827,7 +851,8 @@ NUOLUX 15cm球で初回実測する場合は、到着後に実測内径から `s
 | φ20磁石マスト | 間隔{mast20['spacing']:.1f}、キャップ{mast20['cap_length']:.1f}×{mast20['cap_width']:.1f}、磁石位置での総隙間{mast20['magnet_total_magnetic_gap']:.2f} |
 | φ15磁石マスト | 間隔{mast15['spacing']:.1f}、キャップ{mast15['cap_length']:.1f}×{mast15['cap_width']:.1f}、磁石位置での総隙間{mast15['magnet_total_magnetic_gap']:.2f} |
 | 印刷部品の球内クリアランス | フレーム{shell_clearance['frame']:.2f}、ポッド{pod_clearance:.2f}、キール{shell_clearance['keel']:.2f}、マスト{shell_clearance['mast']:.2f} |
-| 購入部品との交差 | {len(interference)}項目中{interference_failures}件が閾値超過 |
+| 印刷部品と購入部品の交差 | {len(interference)}項目中{interference_failures}件が閾値超過 |
+| 購入部品同士の交差 | {len(reference_interference)}項目中{reference_interference_failures}件が閾値超過 |
 
 総隙間は「オフセット磁石中心位置でのマスト磁石上面から球外面まで」の幾何距離（内部エアギャップ+磁石の0.3mm沈み代+球殻厚さ）。頭部側の磁石保持板厚・接着剤厚はここに含まれない。2個磁石はX方向中心線上に配置し、間隔は `magnet_spacing` で変更できる。φ20のほうが保持力は強いが、オフセット配置では球面逃げのために磁石面を下げる必要があり、磁石ギャップはφ15より大きい。12/21の保持試験では両方を測る前提。
 
@@ -908,6 +933,7 @@ def main():
     reference_validation = validate_meshes(reference, p)
     printed_validation = validate_meshes(mesh_items, p)
     interference_validation = validate_interferences(mesh_items, reference)
+    reference_interference_validation = validate_reference_interferences(reference)
 
     validation = {
         "params": asdict(p),
@@ -924,6 +950,7 @@ def main():
         "printed_part_max_radius": printed_validation,
         "reference_part_max_radius": reference_validation,
         "printed_reference_interference": interference_validation,
+        "reference_reference_interference": reference_interference_validation,
     }
     (OUT / "validation.json").write_text(json.dumps(validation, indent=2, ensure_ascii=False), encoding="utf-8")
     layout = {
