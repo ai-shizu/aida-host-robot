@@ -27,8 +27,8 @@ struct BodyControllerConfig {
     float sensor_recover_time_s = 0.20f;
     float edge_command_release_time_s = 0.30f;
     float stopped_speed_epsilon_m_s = 0.02f;
-    float x_tilt_sign = 1.0f;
-    float x_tilt_rate_sign = 1.0f;
+    float x_tilt_sign = -1.0f;
+    float x_tilt_rate_sign = -1.0f;
     float y_tilt_sign = 1.0f;
     float y_tilt_rate_sign = 1.0f;
 

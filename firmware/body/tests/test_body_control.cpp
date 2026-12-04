@@ -106,6 +106,23 @@ void test_attitude_removes_gravity_for_static_tilt() {
     expect_near(linear.z, 0.0f, 1e-3f, "static z acceleration removed");
 }
 
+
+void test_forward_internal_mass_tilt_gets_restoring_torque() {
+    BodyController controller;
+    constexpr float tilt = 0.1f;
+    const ImuSample forward_mass_tilt{
+        {9.81f * std::sin(tilt), 0.0f, 9.81f * std::cos(tilt)},
+        {0.0f, 0.0f, 0.0f},
+        true,
+    };
+
+    ControlOutput output;
+    for (int step = 1; step <= 10; ++step) {
+        output = controller.update(makeFrame(step * 5000, {}, forward_mass_tilt), 0.005f);
+    }
+    expect(output.torque_nm.x < 0.0f, "forward internal mass tilt receives restoring torque");
+}
+
 void test_tof_edge_braking_has_hysteresis() {
     TofSafety safety;
     TofArray<TofSample> table{};
@@ -487,6 +504,7 @@ int main() {
         run("lqr uses simulation gains and saturation", test_lqr_uses_simulation_gains_and_saturation);
         run("cross drive maps axes to wheel pairs", test_cross_drive_maps_axes_to_wheel_pairs);
         run("attitude removes gravity for static tilt", test_attitude_removes_gravity_for_static_tilt);
+        run("forward internal mass tilt gets restoring torque", test_forward_internal_mass_tilt_gets_restoring_torque);
         run("tof edge braking has hysteresis", test_tof_edge_braking_has_hysteresis);
         run("invalid tof is fail safe", test_invalid_tof_is_fail_safe);
         run("slip monitor limits traction on accel mismatch", test_slip_monitor_limits_traction_on_accel_mismatch);
