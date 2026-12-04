@@ -23,6 +23,7 @@ from .models import (
     EventType,
     InterventionMode,
     ParticipantProfile,
+    RobotAction,
     SessionCreateRequest,
     Utterance,
     new_session_id,
@@ -136,7 +137,10 @@ class Facilitator:
             self.state.used_topic_ids.append(decision.topic.topic_id)
         if decision.mode == InterventionMode.RETREAT:
             self.state.retreated = True
-        elif decision.mode in {
+        elif any(command.action == RobotAction.APPROACH for command in decision.motions):
+            self.state.retreated = False
+
+        if decision.mode in {
             InterventionMode.TOPIC_SUPPLY,
             InterventionMode.COMMON_GROUND,
             InterventionMode.LOW_PRESSURE,
