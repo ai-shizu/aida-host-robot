@@ -41,6 +41,11 @@ const PrimitiveSpec& specFor(RobotAction action) {
 
 }  // namespace
 
+bool motionPrimitiveReturnsToOrigin(RobotAction action) {
+    const PrimitiveShape shape = specFor(action).shape;
+    return shape == PrimitiveShape::Oscillate || shape == PrimitiveShape::Joy;
+}
+
 bool MotionPrimitiveSequencer::start(const MotionCommand& command, std::uint32_t now_us) {
     if (command.duration_ms == 0 || command.duration_ms > 5000) {
         return false;

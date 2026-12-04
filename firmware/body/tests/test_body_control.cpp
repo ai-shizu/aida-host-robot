@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <iostream>
@@ -409,14 +410,17 @@ void test_oscillating_primitive_returns_reference_to_start() {
 
     ControlOutput output;
     WheelArray<float> measured{};
+    float peak_estimated_x = 0.0f;
     for (int step = 0; step <= 300; ++step) {
         output = controller.update(makeFrame(step * 5000, measured), 0.005f);
+        peak_estimated_x = std::max(peak_estimated_x, std::fabs(output.estimated_position_m.x));
         for (std::size_t index = 0; index < kWheelCount; ++index) {
-            measured[index] = output.target_wheel_speed_rad_s[index] * 0.8f;
+            measured[index] += (output.target_wheel_speed_rad_s[index] - measured[index]) * 0.2f;
         }
     }
     expect_near(output.reference_position_m.x, 0.0f, 0.0005f, "nod reference returns to start");
     expect_near(output.reference_position_m.y, 0.0f, 0.0005f, "nod reference has no lateral drift");
+    expect(std::fabs(output.estimated_position_m.x) < peak_estimated_x * 0.6f, "nod actively drives estimate back toward start");
 }
 
 class FakeHal final : public BoardHal {

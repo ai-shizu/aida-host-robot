@@ -44,6 +44,7 @@ void BodyController::reset() {
     imu_fault_ = false;
     encoder_fault_ = false;
     edge_latched_ = false;
+    primitive_anchor_valid_ = false;
     edge_release_elapsed_s_ = 0.0f;
 }
 
@@ -56,11 +57,19 @@ void BodyController::setVelocityCommand(Vec2 normalized_velocity) {
 }
 
 bool BodyController::startMotion(const MotionCommand& command, std::uint32_t now_us) {
-    return primitives_.start(command, now_us);
+    if (!primitives_.start(command, now_us)) {
+        return false;
+    }
+    reference_position_m_ = estimated_position_m_;
+    reference_velocity_m_s_ = {};
+    primitive_anchor_position_m_ = estimated_position_m_;
+    primitive_anchor_valid_ = motionPrimitiveReturnsToOrigin(command.action);
+    return true;
 }
 
 void BodyController::stopMotion() {
     primitives_.stop();
+    primitive_anchor_valid_ = false;
 }
 
 ControlOutput BodyController::makeFaultOutput() {
@@ -203,6 +212,11 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     }
 
     advanceReference(desired_normalized, dt_s, safety_override);
+    if (primitive.finished && primitive_anchor_valid_) {
+        reference_position_m_ = primitive_anchor_position_m_;
+        reference_velocity_m_s_ = {};
+        primitive_anchor_valid_ = false;
+    }
     if (safety_override) {
         reference_position_m_ = estimated_position_m_;
     }

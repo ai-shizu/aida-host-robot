@@ -6,6 +6,8 @@
 
 namespace aida::body {
 
+bool motionPrimitiveReturnsToOrigin(RobotAction action);
+
 struct PrimitiveOutput {
     Vec2 normalized_velocity;
     float yaw_rate_dps = 0.0f;

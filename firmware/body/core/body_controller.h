@@ -64,6 +64,7 @@ class BodyController {
     WheelArray<WheelVelocityController> wheel_controllers_{};
 
     Vec2 manual_command_;
+    Vec2 primitive_anchor_position_m_;
     Vec2 reference_position_m_;
     Vec2 reference_velocity_m_s_;
     Vec2 estimated_position_m_;
@@ -82,6 +83,7 @@ class BodyController {
     bool imu_fault_ = false;
     bool encoder_fault_ = false;
     bool edge_latched_ = false;
+    bool primitive_anchor_valid_ = false;
     float edge_release_elapsed_s_ = 0.0f;
 };
 
