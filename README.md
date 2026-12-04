@@ -69,6 +69,19 @@ npm run preview -- --port 4173
 
 `npm test`は球径全域の理想車輪接触位置、停止距離、図面の寸法同期を確認します。配信物は`dist/`に出力されます。
 
+## 機構解説アニメーション
+
+`explainer.html`は、球体内部の4輪オムニ駆動、低重心キール、2点磁気カップリングで頭部が追従する仕組みを30秒で説明するレンダリング用ページです。実CADのSTLと`cad/drive_unit_notes.md`の寸法を使いますが、挙動は機構説明用のキーフレームアニメーションで、動力学シミュレーションではありません。
+
+MP4と代表静止画は、Viteサーバー、ffmpeg、Chrome DevTools Protocol(CDP)を使って再生成できます。
+
+```sh
+npm run dev -- --port 5173
+python3 scripts/render_explainer.py --deterministic --outdir artifacts/explainer
+```
+
+既定ではCDPを`http://localhost:29229`に接続します。別のChromeを使う場合は`--cdp`で指定します。`--deterministic`は全フレームを固定時刻で取得します。出力は`artifacts/explainer/aida_mechanism_explainer.mp4`と`aida_still_*.png`です。
+
 ## サーバー判断層
 
 `src/aida_server/`には、LLMファシリテーターと高速判断層Jevの初期実装があります。
