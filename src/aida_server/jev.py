@@ -222,6 +222,7 @@ class JevDecisionEngine:
             "engagement": engagement,
             "shared_laughter_recent": shared_laughter_recent,
             "intervention_age_seconds": intervention_age,
+            "already_retreated": state.retreated,
         }
 
     def _participant_interests(self, state: ConversationState) -> dict[str, list[str]]:
@@ -340,7 +341,7 @@ class JevDecisionEngine:
         compatible = not hard_safety and not cooldown
         if judgment.mode == InterventionMode.COMMON_GROUND and not common_grounds:
             compatible = False
-        if judgment.mode == InterventionMode.RETREAT and engagement < 0.65:
+        if judgment.mode == InterventionMode.RETREAT and (engagement < 0.65 or bool(signals["already_retreated"])):
             compatible = False
         if judgment.mode in {InterventionMode.ACKNOWLEDGE, InterventionMode.MESSAGE_RELAY}:
             compatible = False
