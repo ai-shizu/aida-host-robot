@@ -59,6 +59,7 @@ class BodyController {
     void setVelocityCommand(Vec2 normalized_velocity);
     bool startMotion(const MotionCommand& command, std::uint32_t now_us);
     void stopMotion();
+    void setHeadRetentionCenteringEnabled(bool enabled);
     void clearLatchedFaults();
     ControlOutput update(const SensorFrame& frame, float dt_s);
 
@@ -99,6 +100,7 @@ class BodyController {
     bool primitive_anchor_valid_ = false;
     float edge_release_elapsed_s_ = 0.0f;
     float control_elapsed_s_ = 0.0f;
+    bool head_retention_centering_enabled_ = true;
 };
 
 }  // namespace aida::body

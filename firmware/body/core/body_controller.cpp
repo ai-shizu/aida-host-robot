@@ -75,6 +75,10 @@ void BodyController::stopMotion() {
     primitive_anchor_valid_ = false;
 }
 
+void BodyController::setHeadRetentionCenteringEnabled(bool enabled) {
+    head_retention_centering_enabled_ = enabled;
+}
+
 void BodyController::clearLatchedFaults() {
     encoder_stall_fault_ = false;
     encoder_stall_elapsed_s_.fill(0.0f);
@@ -291,8 +295,8 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     }
 
     const float velocity_correction = constants::kTranslationalInputCoefficient * config_.actuator_time_constant_s;
-    const bool stationary_centering = head_retention_startup || high_level_command_zero;
-    const float x_centering_scale = (stationary_centering || std::fabs(desired_normalized.x) > 0.001f) ? 1.0f : 0.0f;
+    const bool stationary_centering = head_retention_centering_enabled_ && (head_retention_startup || high_level_command_zero);
+    const float x_centering_scale = stationary_centering || (head_retention_centering_enabled_ && std::fabs(desired_normalized.x) > 0.001f) ? 1.0f : 0.0f;
     const float y_centering_scale = stationary_centering ? 1.0f : 0.0f;
     Vec2 target_linear_velocity{
         reference_velocity_m_s_.x + torque_nm_.x * velocity_correction

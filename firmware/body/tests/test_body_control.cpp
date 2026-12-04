@@ -354,6 +354,12 @@ void test_head_retention_centering_is_axis_gated() {
     const ControlOutput pure_y_output = pure_y.update(makeFrame(5000, {}, tilted), 0.005f);
     expect(pure_y_output.target_wheel_speed_rad_s[0] == 0.0f, "pure y motion does not center x axis");
     expect(pure_y_output.target_wheel_speed_rad_s[1] == 0.0f, "pure y motion does not drive x wheels");
+
+    BodyController stopped(config);
+    stopped.setHeadRetentionCenteringEnabled(false);
+    const ControlOutput stopped_output = stopped.update(makeFrame(5000, {}, tilted), 0.005f);
+    expect(stopped_output.target_wheel_speed_rad_s[0] == 0.0f, "disabled centering does not drive x wheels");
+    expect(stopped_output.target_wheel_speed_rad_s[2] == 0.0f, "disabled centering does not drive y wheels");
 }
 
 void test_body_controller_uses_configured_wheel_limits() {

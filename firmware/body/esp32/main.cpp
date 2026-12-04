@@ -146,6 +146,7 @@ void handleSerialLine(char* line) {
         controller.stopMotion();
         const float velocity_x = static_cast<float>(std::atof(x_text));
         const float velocity_y = static_cast<float>(std::atof(y_text));
+        controller.setHeadRetentionCenteringEnabled(true);
         controller.setVelocityCommand({velocity_x, velocity_y});
         manual_velocity_active = std::fabs(velocity_x) > 0.001f || std::fabs(velocity_y) > 0.001f;
         last_manual_velocity_ms = millis();
@@ -166,6 +167,7 @@ void handleSerialLine(char* line) {
         const char* duration_text = std::strtok(nullptr, " \t");
         if (intensity_text != nullptr) motion.intensity = static_cast<float>(std::atof(intensity_text));
         if (duration_text != nullptr) motion.duration_ms = static_cast<std::uint32_t>(std::strtoul(duration_text, nullptr, 10));
+        controller.setHeadRetentionCenteringEnabled(true);
         controller.setVelocityCommand({});
         manual_velocity_active = false;
         if (!controller.startMotion(motion, micros())) {
@@ -176,11 +178,17 @@ void handleSerialLine(char* line) {
         return;
     }
 
-    if (std::strcmp(command, "stop") == 0 || std::strcmp(command, "estop") == 0) {
+    if (std::strcmp(command, "stop") == 0) {
+        stopMotion();
+        return;
+    }
+    if (std::strcmp(command, "estop") == 0) {
+        controller.setHeadRetentionCenteringEnabled(false);
         stopMotion();
         return;
     }
     if (std::strcmp(command, "reset") == 0) {
+        controller.setHeadRetentionCenteringEnabled(true);
         controller.stopMotion();
         controller.setVelocityCommand({});
         controller.clearLatchedFaults();
