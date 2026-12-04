@@ -256,14 +256,15 @@ class Drive3DSimulator:
         anchor = chassis_xyz + chassis_rotation @ anchor_local
         radial = head_xyz - shell_xyz
         center_distance = float(np.linalg.norm(radial))
-        toward_anchor = anchor - head_xyz
+        head_face = head_xyz + head_rotation @ np.array([0.0, 0.0, -self.params.head_magnet_face_below_com_m])
+        toward_anchor = anchor - head_face
         anchor_distance = float(np.linalg.norm(toward_anchor))
         if anchor_distance < 1e-9:
             force_direction = np.array([0.0, 0.0, -1.0])
         else:
             force_direction = toward_anchor / anchor_distance
         chassis_z_axis = chassis_rotation @ np.array([0.0, 0.0, 1.0])
-        anchor_to_head = head_xyz - anchor
+        anchor_to_head = head_face - anchor
         magnet_normal_distance = float(np.dot(anchor_to_head, chassis_z_axis))
         lateral_vector = anchor_to_head - magnet_normal_distance * chassis_z_axis
         lateral = float(np.linalg.norm(lateral_vector))
@@ -273,7 +274,7 @@ class Drive3DSimulator:
             force = 0.0
         else:
             lateral_scale = math.exp(-lateral / max(self.params.magnet_lateral_decay_m, 1e-6))
-            magnet_gap = max(0.0, magnet_normal_distance - self.params.head_magnet_face_below_com_m)
+            magnet_gap = max(0.0, magnet_normal_distance)
             spec = self.params.magnet_spec
             gap_scale = (
                 (spec.thickness_m + self.params.magnet_nominal_gap_m)
@@ -296,7 +297,6 @@ class Drive3DSimulator:
         force_head = -normal_force * chassis_z_axis - shear_ratio * normal_force * lateral_direction
         force_chassis = -force_head
         torque_chassis = np.cross(anchor - chassis_xyz, force_chassis)
-        head_face = head_xyz + head_rotation @ np.array([0.0, 0.0, -self.params.head_magnet_face_below_com_m])
         torque_head = np.cross(head_face - head_xyz, force_head)
         return force_head, force_chassis, torque_chassis, torque_head, lateral, gap, force
 
