@@ -54,8 +54,11 @@ class ParticipantMemoryStore:
             },
         }
         tmp_path = self.memory_path.with_suffix(self.memory_path.suffix + ".tmp")
-        tmp_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        fd = os.open(tmp_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as file:
+            json.dump(payload, file, ensure_ascii=False, indent=2)
         os.replace(tmp_path, self.memory_path)
+        os.chmod(self.memory_path, 0o600)
 
     def upsert_profile(self, profile: ParticipantProfile) -> MemoryRecord | None:
         """プロフィールを反映する。同意がなければ既存メモリも消す。"""
