@@ -316,11 +316,6 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     if (config_.head_retention_speed_limit_m_s > 0.0f) {
         control_speed_limit = std::min(control_speed_limit, config_.head_retention_speed_limit_m_s);
     }
-    target_linear_velocity = clamped(
-        target_linear_velocity,
-        -control_speed_limit,
-        control_speed_limit
-    );
     const float target_speed = norm(target_linear_velocity);
     if (target_speed > control_speed_limit) {
         target_linear_velocity = target_linear_velocity * (control_speed_limit / target_speed);
