@@ -336,7 +336,10 @@ class Drive3DSimulator:
         shell_torque_total = (
             chassis_y_axis * x_axis_torque + chassis_x_axis * y_axis_torque
         ) * self.params.traction_effectiveness
-        chassis_torque_total = -(chassis_y_axis * x_axis_torque + chassis_x_axis * y_axis_torque)
+        # MuJoCo's joint actuators already apply the equal and opposite motor
+        # reaction to the chassis; only the ground-reaction shell torque needs
+        # the reduced-order traction proxy.
+        chassis_torque_total = np.zeros(3)
         mean_axis = chassis_x_axis + chassis_y_axis
         traction = np.zeros(12)
         traction[3:6] = shell_torque_total
