@@ -44,11 +44,11 @@ def sweep_cases(base: Drive3DParameters) -> list[tuple[str, Drive3DParameters, t
     ]
     for value in (0.0, 0.04, 0.12):
         cases.append((f"motor_delay_{value:.2f}", base.with_overrides(motor_time_constant_s=value), (0.5, 0.0), 10 + int(value * 100)))
-    for value in (0.0, 1.0, 2.0, 4.0):
+    for value in (0.0, 0.5, 1.0, 2.0):
         cases.append(
             (
-                f"magnet_{value:.1f}",
-                base.with_overrides(magnet_nominal_force_n=value),
+                f"magnet_scale_{value:.1f}",
+                base.with_overrides(magnet_force_scale=value),
                 (0.5, 0.0),
                 20 + int(value),
             )
@@ -69,6 +69,25 @@ def sweep_cases(base: Drive3DParameters) -> list[tuple[str, Drive3DParameters, t
         cases.append((f"omni_axial_friction_{value:.2f}", base.with_overrides(omni_axial_friction=value, wheel_friction=value), (0.5, 0.0), 40 + int(value * 100)))
     for value in (1.0, 3.0, 6.0):
         cases.append((f"traction_effectiveness_{value:.1f}", base.with_overrides(traction_effectiveness=value), (0.5, 0.0), 60 + int(value)))
+    for value in (0.2, 0.3, 0.4):
+        cases.append((f"magnet_lateral_scale_{value:.1f}", base.with_overrides(magnet_lateral_force_scale=value), (0.5, 0.0), 80 + int(value * 100)))
+    for value in (0.10, 0.15, 0.20):
+        cases.append((f"ptfe_friction_{value:.2f}", base.with_overrides(head_shell_friction=value), (0.5, 0.0), 90 + int(value * 100)))
+    for label, total_mass, ballast in (("steel_ballast", 0.522, 0.122), ("lead_ballast", 0.577, 0.177)):
+        for acceleration in (0.03, 0.06, 0.12, 0.18):
+            cases.append(
+                (
+                    f"{label}_accel_{acceleration:.2f}",
+                    base.with_overrides(
+                        chassis_mass_kg=total_mass,
+                        keel_ballast_mass_kg=ballast,
+                        controller_normal_acceleration_m_s2=acceleration,
+                        controller_head_retention_acceleration_limit_m_s2=acceleration,
+                    ),
+                    (0.5, 0.0),
+                    70 + int(total_mass * 1000) + int(acceleration * 100),
+                )
+            )
     cases.append(("encoder_stall_protection", base.with_overrides(encoder_stall_fault_enabled=True, encoder_traction_fraction=0.0, simulated_encoder_stall=True), (0.5, 0.0), 50))
     return cases
 
@@ -79,6 +98,20 @@ def main() -> int:
     parser.add_argument("--gpu", action="store_true", help="use MJX CUDA stepping on the NVIDIA GPU")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--velocity-x", type=float, default=0.0)
+    parser.add_argument("--magnet-option", choices=("b15x3", "a20x5"), default="b15x3")
+    parser.add_argument("--controller-acceleration", type=float, default=None)
+    parser.add_argument("--head-retention-startup-time", type=float, default=None)
+    parser.add_argument("--head-retention-torque-ramp", type=float, default=None)
+    parser.add_argument("--head-retention-acceleration", type=float, default=None)
+    parser.add_argument("--head-retention-speed", type=float, default=None)
+    parser.add_argument("--head-retention-torque", type=float, default=None, help="equivalent planar torque limit in N m")
+    parser.add_argument("--head-retention-centering-x", type=float, default=None, help="x tilt-centering speed gain in m/s per rad")
+    parser.add_argument("--head-retention-centering-y", type=float, default=None, help="y tilt-centering speed gain in m/s per rad")
+    parser.add_argument("--head-retention-position-gain-scale", type=float, default=None)
+    parser.add_argument("--head-retention-velocity-gain-scale", type=float, default=None)
+    parser.add_argument("--head-retention-tilt-gain-scale", type=float, default=None)
+    parser.add_argument("--head-retention-tilt-rate-gain-scale", type=float, default=None)
+    parser.add_argument("--keel-ballast", type=float, default=0.0, help="low keel ballast mass in kg")
     parser.add_argument("--velocity-y", type=float, default=0.0)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--sweep", action="store_true", help="run the broad condition sweep")
@@ -88,7 +121,27 @@ def main() -> int:
 
     duration = 0.35 if args.fast else args.duration
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    base = DEFAULT_PARAMETERS
+    base = DEFAULT_PARAMETERS.with_overrides(magnet_option=args.magnet_option, keel_ballast_mass_kg=args.keel_ballast)
+    if args.keel_ballast:
+        base = base.with_overrides(chassis_mass_kg=base.chassis_mass_kg + args.keel_ballast)
+    if args.controller_acceleration is not None:
+        base = base.with_overrides(controller_normal_acceleration_m_s2=args.controller_acceleration)
+    retention_overrides = {
+        "controller_head_retention_startup_time_s": args.head_retention_startup_time,
+        "controller_head_retention_torque_ramp_s": args.head_retention_torque_ramp,
+        "controller_head_retention_acceleration_limit_m_s2": args.head_retention_acceleration,
+        "controller_head_retention_speed_limit_m_s": args.head_retention_speed,
+        "controller_head_retention_torque_limit_nm": args.head_retention_torque,
+        "controller_head_retention_centering_x_gain_m_s_per_rad": args.head_retention_centering_x,
+        "controller_head_retention_centering_y_gain_m_s_per_rad": args.head_retention_centering_y,
+        "controller_head_retention_position_gain_scale": args.head_retention_position_gain_scale,
+        "controller_head_retention_velocity_gain_scale": args.head_retention_velocity_gain_scale,
+        "controller_head_retention_tilt_gain_scale": args.head_retention_tilt_gain_scale,
+        "controller_head_retention_tilt_rate_gain_scale": args.head_retention_tilt_rate_gain_scale,
+    }
+    retention_overrides = {key: value for key, value in retention_overrides.items() if value is not None}
+    if retention_overrides:
+        base = base.with_overrides(**retention_overrides)
 
     if not args.sweep:
         log, metrics, paths = run_case(

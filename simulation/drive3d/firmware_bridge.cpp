@@ -20,12 +20,67 @@ BodyController* asController(void* handle) {
 
 extern "C" {
 
-void* aida_body_controller_create() {
-    return new BodyController();
+void* aida_body_controller_create(
+    float max_speed_m_s,
+    float normal_acceleration_m_s2,
+    float head_retention_startup_time_s,
+    float head_retention_torque_ramp_s,
+    float head_retention_acceleration_limit_m_s2,
+    float head_retention_speed_limit_m_s,
+    float head_retention_torque_limit_nm,
+    float head_retention_position_gain_scale,
+    float head_retention_velocity_gain_scale,
+    float head_retention_tilt_gain_scale,
+    float head_retention_tilt_rate_gain_scale,
+    float head_retention_centering_x_gain_m_s_per_rad,
+    float head_retention_centering_y_gain_m_s_per_rad
+) {
+    aida::body::BodyControllerConfig config;
+    config.max_speed_m_s = max_speed_m_s;
+    config.normal_acceleration_m_s2 = normal_acceleration_m_s2;
+    config.head_retention_startup_time_s = head_retention_startup_time_s;
+    config.head_retention_torque_ramp_s = head_retention_torque_ramp_s;
+    config.head_retention_acceleration_limit_m_s2 = head_retention_acceleration_limit_m_s2;
+    config.head_retention_speed_limit_m_s = head_retention_speed_limit_m_s;
+    config.head_retention_torque_limit_nm = head_retention_torque_limit_nm;
+    config.head_retention_position_gain_scale = head_retention_position_gain_scale;
+    config.head_retention_velocity_gain_scale = head_retention_velocity_gain_scale;
+    config.head_retention_tilt_gain_scale = head_retention_tilt_gain_scale;
+    config.head_retention_tilt_rate_gain_scale = head_retention_tilt_rate_gain_scale;
+    config.head_retention_centering_x_gain_m_s_per_rad = head_retention_centering_x_gain_m_s_per_rad;
+    config.head_retention_centering_y_gain_m_s_per_rad = head_retention_centering_y_gain_m_s_per_rad;
+    return new BodyController(config);
 }
 
-void* aida_body_controller_create_without_encoder_stall_fault() {
+void* aida_body_controller_create_without_encoder_stall_fault(
+    float max_speed_m_s,
+    float normal_acceleration_m_s2,
+    float head_retention_startup_time_s,
+    float head_retention_torque_ramp_s,
+    float head_retention_acceleration_limit_m_s2,
+    float head_retention_speed_limit_m_s,
+    float head_retention_torque_limit_nm,
+    float head_retention_position_gain_scale,
+    float head_retention_velocity_gain_scale,
+    float head_retention_tilt_gain_scale,
+    float head_retention_tilt_rate_gain_scale,
+    float head_retention_centering_x_gain_m_s_per_rad,
+    float head_retention_centering_y_gain_m_s_per_rad
+) {
     aida::body::BodyControllerConfig config;
+    config.max_speed_m_s = max_speed_m_s;
+    config.normal_acceleration_m_s2 = normal_acceleration_m_s2;
+    config.head_retention_startup_time_s = head_retention_startup_time_s;
+    config.head_retention_torque_ramp_s = head_retention_torque_ramp_s;
+    config.head_retention_acceleration_limit_m_s2 = head_retention_acceleration_limit_m_s2;
+    config.head_retention_speed_limit_m_s = head_retention_speed_limit_m_s;
+    config.head_retention_torque_limit_nm = head_retention_torque_limit_nm;
+    config.head_retention_position_gain_scale = head_retention_position_gain_scale;
+    config.head_retention_velocity_gain_scale = head_retention_velocity_gain_scale;
+    config.head_retention_tilt_gain_scale = head_retention_tilt_gain_scale;
+    config.head_retention_tilt_rate_gain_scale = head_retention_tilt_rate_gain_scale;
+    config.head_retention_centering_x_gain_m_s_per_rad = head_retention_centering_x_gain_m_s_per_rad;
+    config.head_retention_centering_y_gain_m_s_per_rad = head_retention_centering_y_gain_m_s_per_rad;
     config.encoder_stall_fault_time_s = 1.0e9f;
     return new BodyController(config);
 }

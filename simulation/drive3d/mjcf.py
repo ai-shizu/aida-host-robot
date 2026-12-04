@@ -37,6 +37,22 @@ def fibonacci_directions(count: int) -> list[np.ndarray]:
     return points
 
 
+def head_pad_geometry(params: Drive3DParameters) -> list[tuple[np.ndarray, np.ndarray]]:
+    """CAD PTFE pad positions as contact-sphere centers relative to head COM."""
+    shell_radius = params.sphere_radius_m
+    head_center = np.array([0.0, 0.0, shell_radius + params.head_com_above_shell_top_m])
+    pads: list[tuple[np.ndarray, np.ndarray]] = []
+    for x, y in params.ptfe_pad_positions_xy_m:
+        xy_norm_sq = x * x + y * y
+        surface_z = math.sqrt(max(shell_radius * shell_radius - xy_norm_sq, 0.0))
+        surface = np.array([x, y, surface_z])
+        normal = surface / shell_radius
+        contact_radius = params.ptfe_pad_contact_sphere_radius_m
+        center = surface + normal * (contact_radius - params.ptfe_pad_compression_m)
+        pads.append((center - head_center, normal))
+    return pads
+
+
 def wheel_geometry(params: Drive3DParameters) -> list[dict[str, object]]:
     beta = math.radians(params.contact_elevation_deg)
     center_radius = params.inner_radius_m - params.wheel_radius_m + params.wheel_preload_m
@@ -47,10 +63,13 @@ def wheel_geometry(params: Drive3DParameters) -> list[dict[str, object]]:
         phi = math.radians(angle_deg)
         radial = np.array([math.cos(phi), math.sin(phi), 0.0])
         # Firmware wheel signs are defined in drive axes: a same-sign command on
-        # opposite wheels is translation, not counter-rotation.  Physical motor
-        # mirroring/wiring absorbs the mounting flip, so the simulated positive
-        # hinge axes stay parallel within each opposing pair.
-        axle = np.array([0.0, 1.0, 0.0]) if index < 2 else np.array([1.0, 0.0, 0.0])
+        # opposite wheels is translation, not counter-rotation.  Model the
+        # mirrored negative-side motor wiring explicitly so positive encoder
+        # speed has the same drive-axis meaning on both wheels of each pair.
+        if index < 2:
+            axle = np.array([0.0, 1.0 if index == 0 else -1.0, 0.0])
+        else:
+            axle = np.array([1.0 if index == 2 else -1.0, 0.0, 0.0])
         sphere_relative = np.array(
             [horizontal_radius * radial[0], horizontal_radius * radial[1], sphere_relative_z]
         )
@@ -84,9 +103,25 @@ def generate_mjcf(params: Drive3DParameters) -> str:
         )
 
     shell_inertia = (2.0 / 3.0) * params.shell_mass_kg * radius * radius
-    head_inertia = 0.4 * params.head_mass_kg * params.head_collision_radius_m**2
-    chassis_inertia_xy = 0.0008 * (params.chassis_mass_kg / 0.42)
-    chassis_inertia_z = 0.0005 * (params.chassis_mass_kg / 0.42)
+    head_inertia_xy = (params.head_mass_kg / 12.0) * (3.0 * params.head_radius_m**2 + params.head_height_m**2)
+    head_inertia_z = 0.5 * params.head_mass_kg * params.head_radius_m**2
+    base_chassis_mass = max(params.chassis_mass_kg - params.keel_ballast_mass_kg, 1e-9)
+    ballast_mass = params.keel_ballast_mass_kg
+    ballast_z = -params.keel_ballast_center_below_chassis_origin_m
+    total_chassis_mass = base_chassis_mass + ballast_mass
+    chassis_com_z = params.chassis_com_local_z_m
+    base_inertia_xy = 0.0008 * (base_chassis_mass / 0.42)
+    chassis_inertia_z = 0.0005 * (base_chassis_mass / 0.42)
+    ballast_inertia_roll = ballast_mass * (0.0240**2 + 0.0110**2) / 12.0
+    ballast_inertia_pitch = ballast_mass * (0.0520**2 + 0.0110**2) / 12.0
+    ballast_inertia_z = ballast_mass * (0.0520**2 + 0.0240**2) / 12.0
+    parallel_axis = (
+        base_chassis_mass * chassis_com_z**2
+        + ballast_mass * (ballast_z - chassis_com_z) ** 2
+    )
+    chassis_inertia_x = base_inertia_xy + ballast_inertia_roll + parallel_axis
+    chassis_inertia_y = base_inertia_xy + ballast_inertia_pitch + parallel_axis
+    chassis_inertia_z += ballast_inertia_z
     wheel_axial_inertia = 0.5 * params.wheel_mass_kg * params.wheel_radius_m**2
     wheel_radial_inertia = (params.wheel_mass_kg / 12.0) * (
         3.0 * params.wheel_radius_m**2 + (2.0 * params.wheel_half_width_m) ** 2
@@ -115,10 +150,38 @@ def generate_mjcf(params: Drive3DParameters) -> str:
         )
 
     chassis_initial_z = radius - params.chassis_com_below_center_m
-    head_initial_z = 2.0 * radius + params.head_collision_radius_m + 0.0002
+    head_initial_z = 2.0 * radius + params.head_com_above_shell_top_m
+
+    spec = params.magnet_spec
+    cap_center_z = spec.cap_top_above_sphere_center_m + params.chassis_com_below_center_m - spec.cap_height_m / 2.0
+    cap_center_half_x = max(0.0, (spec.cap_length_m - spec.cap_width_m) / 2.0)
+    cap_end_half_x = spec.cap_width_m / 4.0
+    cap_half_y = spec.cap_width_m * 0.39
+    cap_half_z = spec.cap_height_m / 2.0
+    cap_end_offset_x = cap_center_half_x + cap_end_half_x
+
+    pad_xml: list[str] = []
+    pad_pairs: list[str] = []
+    for pad_index, (pad_position, pad_normal) in enumerate(head_pad_geometry(params)):
+        pad_quat = quat_z_to(pad_normal)
+        pad_xml.append(
+            f'<geom name="head_ptfe_pad_{pad_index}" type="sphere" '
+            f'size="{params.ptfe_pad_contact_sphere_radius_m:.8f}" '
+            f'pos="{pad_position[0]:.8f} {pad_position[1]:.8f} {pad_position[2]:.8f}" '
+            f'quat="{pad_quat[0]:.9f} {pad_quat[1]:.9f} {pad_quat[2]:.9f} {pad_quat[3]:.9f}" '
+            f'contype="32" conaffinity="2" friction="{params.head_shell_friction:.4f} 0.002 0.0001" '
+            'rgba="1.0 0.76 0.18 0.95"/>'
+        )
+        pad_pairs.append(
+            f'<pair geom1="shell_outer" geom2="head_ptfe_pad_{pad_index}" '
+            f'friction="{params.head_shell_friction:.4f} {params.head_shell_friction:.4f} 0.002 0.0001 0.0001"/>'
+        )
+
     beads = "\n    ".join(bead_xml)
     wheel_xml = "\n    ".join(wheel_bodies)
     actuator_xml = "\n  ".join(actuators)
+    pads = "\n      ".join(pad_xml)
+    head_contact_pairs = "\n    ".join(pad_pairs)
     return f'''<mujoco model="aida_drive3d">
   <compiler angle="radian"/>
   <option timestep="{params.physics_dt_s:.8f}" solver="Newton" iterations="100" ls_iterations="20" gravity="0 0 {-params.gravity_m_s2:.8f}" integrator="implicitfast"/>
@@ -140,24 +203,25 @@ def generate_mjcf(params: Drive3DParameters) -> str:
 
     <body name="chassis" pos="0 0 {chassis_initial_z:.8f}">
       <freejoint name="chassis_free"/>
-      <inertial mass="{params.chassis_mass_kg:.8f}" pos="0 0 0" diaginertia="{chassis_inertia_xy:.10f} {chassis_inertia_xy:.10f} {chassis_inertia_z:.10f}"/>
+      <inertial mass="{total_chassis_mass:.8f}" pos="0 0 {chassis_com_z:.8f}" diaginertia="{chassis_inertia_x:.10f} {chassis_inertia_y:.10f} {chassis_inertia_z:.10f}"/>
       <geom name="keel" type="box" size="0.045 0.021 0.0094" pos="0 0 -0.025" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.95 0.45 0.08 0.88"/>
       <geom name="mast_column" type="cylinder" size="0.0044 0.0324" pos="0 0 0.0574" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
-      <geom name="mast_cap_center" type="box" size="0.00825 0.009 0.0024" pos="0 0 0.092218" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
-      <geom name="mast_cap_xpos" type="box" size="0.0045 0.007 0.0024" pos="0.01275 0 0.092218" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
-      <geom name="mast_cap_xneg" type="box" size="0.0045 0.007 0.0024" pos="-0.01275 0 0.092218" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
+      <geom name="mast_cap_center" type="box" size="{cap_center_half_x:.8f} {cap_half_y:.8f} {cap_half_z:.8f}" pos="0 0 {cap_center_z:.8f}" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
+      <geom name="mast_cap_xpos" type="box" size="{cap_end_half_x:.8f} {cap_half_y:.8f} {cap_half_z:.8f}" pos="{cap_end_offset_x:.8f} 0 {cap_center_z:.8f}" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
+      <geom name="mast_cap_xneg" type="box" size="{cap_end_half_x:.8f} {cap_half_y:.8f} {cap_half_z:.8f}" pos="{-cap_end_offset_x:.8f} 0 {cap_center_z:.8f}" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
       {wheel_xml}
     </body>
 
     <body name="head" pos="0 0 {head_initial_z:.8f}">
       <freejoint name="head_free"/>
-      <inertial mass="{params.head_mass_kg:.8f}" pos="0 0 0" diaginertia="{head_inertia:.10f} {head_inertia:.10f} {head_inertia:.10f}"/>
-      <geom name="head_contact" type="sphere" size="{params.head_collision_radius_m:.8f}" contype="32" conaffinity="2" friction="{params.head_shell_friction:.4f} 0.002 0.0001" rgba="1.0 0.76 0.18 0.95"/>
+      <inertial mass="{params.head_mass_kg:.8f}" pos="0 0 0" diaginertia="{head_inertia_xy:.10f} {head_inertia_xy:.10f} {head_inertia_z:.10f}"/>
+      <geom name="head_visual" type="cylinder" size="{params.head_radius_m:.8f} {params.head_height_m / 2.0:.8f}" contype="0" conaffinity="0" rgba="0.92 0.92 0.95 0.55"/>
+      {pads}
     </body>
   </worldbody>
   <contact>
     <pair geom1="floor" geom2="shell_outer" friction="{params.shell_friction:.4f} 0.01 0.001"/>
-    <pair geom1="shell_outer" geom2="head_contact" friction="{params.head_shell_friction:.4f} 0.002 0.0001"/>
+    {head_contact_pairs}
   </contact>
   <actuator>
   {actuator_xml}

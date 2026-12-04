@@ -71,4 +71,16 @@ inline constexpr std::uint32_t kControlPeriodUs = 5000;
 inline constexpr std::uint32_t kTelemetryPeriodMs = 100;
 inline constexpr float kEncoderCountsPerOutputRevolution = 1400.0f;
 
+inline constexpr float kHeadRetentionStartupTimeS = 10.0f;
+inline constexpr float kHeadRetentionTorqueRampS = 10.0f;
+inline constexpr float kHeadRetentionAccelerationLimitMps2 = 0.002f;
+inline constexpr float kHeadRetentionSpeedLimitMps = 0.01f;
+inline constexpr float kHeadRetentionTorqueLimitNm = 0.0005f;
+inline constexpr float kHeadRetentionPositionGainScale = 0.0f;
+inline constexpr float kHeadRetentionVelocityGainScale = 0.0f;
+inline constexpr float kHeadRetentionTiltGainScale = 0.05f;
+inline constexpr float kHeadRetentionTiltRateGainScale = 0.05f;
+inline constexpr float kHeadRetentionCenteringXGainMpsPerRad = 0.1f;
+inline constexpr float kHeadRetentionCenteringYGainMpsPerRad = 0.1f;
+
 }  // namespace aida::body::board
