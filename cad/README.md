@@ -26,7 +26,7 @@ PYOPENGL_PLATFORM=egl python3 cad/generate_head_concepts.py
 - `output/aida_drive_unit_assembly.3dm` / `aida_*head*_assembly.3dm`: Rhino用メッシュアセンブリ
 - `output/validation.json` / `head_validation.json`: watertight、単一ソリッド、球内クリアランス、参照部品との干渉検証
 - `renders/aida_*.png`: 組立レンダリング
-- `output/concepts/aida_head_concept_*.stl` / `.step`: 頭部外装コンセプト4案
+- `output/concepts/aida_head_concept_*_{front,rear}.stl` / `.step`: 頭部外装コンセプト4案のfront/rear分割印刷部品
 - `output/concepts/head_concept_validation.json`: 各案のwatertight、推定質量、既存コア・参照部品との干渉検証
 - `renders/concepts/aida_head_concept_comparison.png`: オーナー選択用の4案比較画像
 - `drive_unit_notes.md` / `head_notes.md`: 主要寸法、印刷・組立注意、検証結果(再生成で上書き)

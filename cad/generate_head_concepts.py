@@ -12,7 +12,7 @@ import json
 import math
 import os
 import sys
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 
 os.environ.setdefault("PYOPENGL_PLATFORM", "egl")
@@ -38,7 +38,6 @@ from generate_head_parts import (  # noqa: E402
     make_reference_meshes,
     radial_direction,
     radial_point,
-    torus_z,
 )
 
 CONCEPT_OUT = OUT / "concepts"
@@ -243,15 +242,15 @@ def make_concept_shell(spec: ConceptSpec):
     shell = shell.cut(
         cyl_y(
             MAIN_OPEN_RADIUS,
-            70.0,
-            (P.display_center_x, -15.0, P.display_center_z),
+            55.0,
+            (P.display_center_x, -22.5, P.display_center_z),
         )
     )
     shell = shell.cut(
         cyl_y(
             CAMERA_OPEN_RADIUS,
-            70.0,
-            (P.camera_center_x, -15.0, P.camera_center_z),
+            55.0,
+            (P.camera_center_x, -22.5, P.camera_center_z),
         )
     )
 
@@ -274,7 +273,7 @@ def make_concept_shell(spec: ConceptSpec):
         shell = shell.cut(
             cylinder_along_vector(
                 P.screw_clearance_m2 / 2.0,
-                8.0,
+                14.0,
                 radial_direction(angle),
                 center,
             )
@@ -282,14 +281,30 @@ def make_concept_shell(spec: ConceptSpec):
     return shell
 
 
-def export_concept(shell, spec: ConceptSpec):
-    stem = f"aida_head_concept_{spec.key}_shell"
-    shape = shell.val() if isinstance(shell, cq.Workplane) else shell
+def split_concept_shell(shell):
+    ysplit = P.cosmetic_split_y
+    front_cutter = box((120.0, 90.0, 100.0), (0, ysplit - 45.0, 20.0))
+    rear_cutter = box((120.0, 90.0, 100.0), (0, ysplit + 45.0, 20.0))
+    return shell.intersect(front_cutter), shell.intersect(rear_cutter)
+
+
+def export_shape_mesh(shape, stem):
     step_path = CONCEPT_OUT / f"{stem}.step"
     shape.exportStep(str(step_path))
     mesh = gmsh_surface_mesh(step_path, min_size=0.25, max_size=1.4)
     mesh.export(CONCEPT_OUT / f"{stem}.stl")
-    return stem, mesh
+    return mesh
+
+
+def export_concept(shell, spec: ConceptSpec):
+    stem = f"aida_head_concept_{spec.key}_shell"
+    front, rear = split_concept_shell(shell)
+    meshes = {}
+    for part_name, part in (("front", front), ("rear", rear)):
+        shape = part.val() if isinstance(part, cq.Workplane) else part
+        meshes[part_name] = export_shape_mesh(shape, f"{stem}_{part_name}")
+    combined = trimesh.util.concatenate([meshes["front"], meshes["rear"]])
+    return stem, combined, meshes
 
 
 def load_core_meshes():
@@ -311,12 +326,30 @@ def reference_info():
     }
 
 
-def validate_concept(spec: ConceptSpec, mesh, core_mesh, cover_mesh, references):
-    processed = mesh.copy()
-    processed.process()
+def screw_probe_mesh(spec: ConceptSpec, angle):
+    direction = np.array(radial_direction(angle), dtype=float)
+    direction /= np.linalg.norm(direction)
+    probe = trimesh.creation.cylinder(
+        radius=P.screw_clearance_m2 * 0.45,
+        height=13.5,
+        sections=32,
+    )
+    probe.apply_transform(trimesh.geometry.align_vectors([0, 0, 1], direction))
+    probe.apply_translation(radial_point(spec.neck_radius - 1.0, angle, -2.0))
+    return probe
+
+
+def validate_concept(spec: ConceptSpec, meshes, core_mesh, cover_mesh, references):
+    processed = {}
+    for part_name, mesh in meshes.items():
+        part = mesh.copy()
+        part.process()
+        processed[part_name] = part
+
     checks = []
     for part_name, part_mesh in (("core", core_mesh), ("rear_cover", cover_mesh)):
-        volume = intersection_volume_mm3(processed, part_mesh)
+        volumes = [intersection_volume_mm3(shell_part, part_mesh) for shell_part in processed.values()]
+        volume = None if any(value is None for value in volumes) else sum(volumes)
         checks.append(
             {
                 "part": part_name,
@@ -325,7 +358,8 @@ def validate_concept(spec: ConceptSpec, mesh, core_mesh, cover_mesh, references)
             }
         )
     for ref_name, ref_mesh in references:
-        volume = intersection_volume_mm3(processed, ref_mesh)
+        volumes = [intersection_volume_mm3(shell_part, ref_mesh) for shell_part in processed.values()]
+        volume = None if any(value is None for value in volumes) else sum(volumes)
         checks.append(
             {
                 "part": ref_name,
@@ -334,14 +368,35 @@ def validate_concept(spec: ConceptSpec, mesh, core_mesh, cover_mesh, references)
             }
         )
 
-    volume_mm3 = float(processed.volume) if processed.is_watertight else None
+    screw_intersection = 0.0
+    screw_probe_failed = False
+    for shell_part in processed.values():
+        for angle in (45, 135, 225, 315):
+            volume = intersection_volume_mm3(shell_part, screw_probe_mesh(spec, angle))
+            if volume is None:
+                screw_probe_failed = True
+            else:
+                screw_intersection += volume
+    checks.append(
+        {
+            "part": "m2_screw_clearance",
+            "intersection_volume_mm3": None if screw_probe_failed else round(screw_intersection, 3),
+            "pass": None if screw_probe_failed else screw_intersection < 0.5,
+        }
+    )
+
+    watertight_parts = {part_name: bool(part.is_watertight) for part_name, part in processed.items()}
+    all_watertight = all(watertight_parts.values())
+    volume_mm3 = sum(float(part.volume) for part in processed.values()) if all_watertight else None
     shell_mass = estimate_cosmetic_shell_mass(volume_mm3 or 0.0)
     total_mass = FIXED_NON_SHELL_MASS_G + shell_mass
-    bounds = processed.bounds
+    vertices = np.vstack([part.vertices for part in processed.values()])
+    bounds = np.array([vertices.min(axis=0), vertices.max(axis=0)])
     return {
         "title": spec.title,
         "description": spec.description,
-        "stl_watertight": bool(processed.is_watertight),
+        "stl_watertight": all_watertight,
+        "part_stl_watertight": watertight_parts,
         "shell_volume_mm3": None if volume_mm3 is None else round(volume_mm3, 1),
         "shell_mass_estimate_g": round(shell_mass, 2),
         "total_head_mass_estimate_g": round(total_mass, 2),
@@ -353,7 +408,7 @@ def validate_concept(spec: ConceptSpec, mesh, core_mesh, cover_mesh, references)
         },
         "interference": checks,
         "pass": bool(
-            processed.is_watertight
+            all_watertight
             and total_mass <= 60.0
             and all(row["pass"] is True for row in checks)
         ),
@@ -366,16 +421,12 @@ def paint_colors(mesh, spec: ConceptSpec):
     orange = np.array([224, 104, 31, 255], dtype=np.uint8)
     deep_orange = np.array([195, 82, 24, 255], dtype=np.uint8)
     gray = np.array([139, 146, 148, 255], dtype=np.uint8)
-    dark_gray = np.array([65, 70, 72, 255], dtype=np.uint8)
 
     x = centers[:, 0]
     y = centers[:, 1]
     z = centers[:, 2]
     azimuth = np.degrees(np.arctan2(x, -y))
     abs_az = np.abs(azimuth)
-    eye_dist = np.hypot(x - P.display_center_x, z - P.display_center_z)
-    cam_dist = np.hypot(x - P.camera_center_x, z - P.camera_center_z)
-
     if spec.paint_style == "faithful":
         mask = (z >= 11.0) & (z <= 20.0) & (abs_az >= 48.0) & (abs_az <= 122.0)
         colors[mask] = orange
@@ -737,17 +788,22 @@ def main():
     }
     iso_render_paths = {}
     output_rows = {}
+    for pattern in ("aida_head_concept_*_shell*.step", "aida_head_concept_*_shell*.stl"):
+        for stale_path in CONCEPT_OUT.glob(pattern):
+            stale_path.unlink()
 
     for spec in CONCEPTS:
         shell = make_concept_shell(spec)
-        stem, mesh = export_concept(shell, spec)
-        validation["concepts"][spec.key] = validate_concept(spec, mesh, core_mesh, cover_mesh, references)
+        stem, mesh, part_meshes = export_concept(shell, spec)
+        validation["concepts"][spec.key] = validate_concept(spec, part_meshes, core_mesh, cover_mesh, references)
         for view in ("iso", "front", "side"):
             render_concept(spec, mesh, view)
         iso_render_paths[spec.key] = CONCEPT_RENDERS / f"aida_head_concept_{spec.key}_iso.png"
         output_rows[spec.key] = {
-            "step": str(CONCEPT_OUT / f"{stem}.step"),
-            "stl": str(CONCEPT_OUT / f"{stem}.stl"),
+            "front_step": str(CONCEPT_OUT / f"{stem}_front.step"),
+            "front_stl": str(CONCEPT_OUT / f"{stem}_front.stl"),
+            "rear_step": str(CONCEPT_OUT / f"{stem}_rear.step"),
+            "rear_stl": str(CONCEPT_OUT / f"{stem}_rear.stl"),
             "mass_g": validation["concepts"][spec.key]["total_head_mass_estimate_g"],
             "pass": validation["concepts"][spec.key]["pass"],
         }

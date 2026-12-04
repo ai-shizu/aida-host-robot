@@ -23,9 +23,13 @@
       "title": "A. 劇中ドーム",
       "description": "半球・短円筒・逆円錐の三段構成。2本アンテナと橙リングを本物寄りに配置。",
       "stl_watertight": true,
-      "shell_volume_mm3": 15276.7,
-      "shell_mass_estimate_g": 9.17,
-      "total_head_mass_estimate_g": 56.9,
+      "part_stl_watertight": {
+        "front": true,
+        "rear": true
+      },
+      "shell_volume_mm3": 15326.2,
+      "shell_mass_estimate_g": 9.2,
+      "total_head_mass_estimate_g": 56.93,
       "mass_target_pass": true,
       "bounds_mm": {
         "x": [
@@ -76,6 +80,11 @@
           "part": "reference_ptfe_contact_pads",
           "intersection_volume_mm3": 0.0,
           "pass": true
+        },
+        {
+          "part": "m2_screw_clearance",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
         }
       ],
       "pass": true
@@ -84,9 +93,13 @@
       "title": "B. まん丸コンパクト",
       "description": "一回り小さく、目の比率を大きく見せる最も愛嬌寄りの案。装飾は最小限。",
       "stl_watertight": true,
-      "shell_volume_mm3": 12638.4,
-      "shell_mass_estimate_g": 7.58,
-      "total_head_mass_estimate_g": 55.31,
+      "part_stl_watertight": {
+        "front": true,
+        "rear": true
+      },
+      "shell_volume_mm3": 13116.9,
+      "shell_mass_estimate_g": 7.87,
+      "total_head_mass_estimate_g": 55.6,
       "mass_target_pass": true,
       "bounds_mm": {
         "x": [
@@ -137,6 +150,11 @@
           "part": "reference_ptfe_contact_pads",
           "intersection_volume_mm3": 0.0,
           "pass": true
+        },
+        {
+          "part": "m2_screw_clearance",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
         }
       ],
       "pass": true
@@ -145,9 +163,13 @@
       "title": "C. ワイド低頭",
       "description": "扁平な球冠で幅広・低重心に見せる案。太い橙のアイラインを正面に巻く。",
       "stl_watertight": true,
-      "shell_volume_mm3": 15144.5,
-      "shell_mass_estimate_g": 9.09,
-      "total_head_mass_estimate_g": 56.82,
+      "part_stl_watertight": {
+        "front": true,
+        "rear": true
+      },
+      "shell_volume_mm3": 15421.0,
+      "shell_mass_estimate_g": 9.25,
+      "total_head_mass_estimate_g": 56.98,
       "mass_target_pass": true,
       "bounds_mm": {
         "x": [
@@ -198,6 +220,11 @@
           "part": "reference_ptfe_contact_pads",
           "intersection_volume_mm3": 0.0,
           "pass": true
+        },
+        {
+          "part": "m2_screw_clearance",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
         }
       ],
       "pass": true
@@ -206,9 +233,13 @@
       "title": "D. シャープメカ",
       "description": "細高シルエットと灰パネルでメカ感を強めた案。橙は細いピンラインに抑制。",
       "stl_watertight": true,
-      "shell_volume_mm3": 14228.2,
-      "shell_mass_estimate_g": 8.54,
-      "total_head_mass_estimate_g": 56.27,
+      "part_stl_watertight": {
+        "front": true,
+        "rear": true
+      },
+      "shell_volume_mm3": 14368.8,
+      "shell_mass_estimate_g": 8.62,
+      "total_head_mass_estimate_g": 56.35,
       "mass_target_pass": true,
       "bounds_mm": {
         "x": [
@@ -257,6 +288,11 @@
         },
         {
           "part": "reference_ptfe_contact_pads",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "m2_screw_clearance",
           "intersection_volume_mm3": 0.0,
           "pass": true
         }
