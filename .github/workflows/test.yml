@@ -39,3 +39,5 @@ jobs:
         run: python3 scripts/sync_body_control_constants.py --check
       - name: Run body firmware host tests
         run: make -C firmware/body test
+      - name: Run sanitized body firmware host tests
+        run: make -C firmware/body test-sanitized
