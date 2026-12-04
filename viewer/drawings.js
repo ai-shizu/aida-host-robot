@@ -23,7 +23,7 @@ export function mechanicalDrawing(diameter=140){
     <path d="M${cx-30},${245+23*k*d.scale} L${cx-24},${top+15} H${cx+24} L${cx+30},${245+23*k*d.scale}" fill="none" stroke="#a7b5bf" stroke-width="4"/>
     <rect x="${cx-27}" y="${top+6}" width="15" height="7" fill="#d6a269" stroke="${ink}"/><rect x="${cx+12}" y="${top+6}" width="15" height="7" fill="#d6a269" stroke="${ink}"/>
     ${[-1,1].map(s=>`<g transform="translate(${cx+s*d.wheelOffset*k},${245-d.wheelY*k})"><circle r="${d.wheelRadius*k}" fill="#668893" stroke="${ink}"/><circle r="${(d.wheelRadius-3*d.scale)*k}" fill="none" stroke="#bfd1d5" stroke-dasharray="3 3"/><circle r="${3*d.scale}" fill="#c2b386" stroke="${ink}"/></g>`).join('')}
-    ${txt(cx,bottom+47,side?'B — 側面断面（概念）':'A — 正面断面（概念）','font-size="14" text-anchor="middle" font-weight="600"')}
+    ${txt(cx,417,side?'B — 側面断面（概念）':'A — 正面断面（概念）','font-size="14" text-anchor="middle" font-weight="600"')}
   </g>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 800" role="img" aria-label="AIDA 正面・側面・平面寸法図。すべてミリメートル。仮寸法は未確定。">
     <defs><marker id="arr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M10 0 L0 5 L10 10" fill="none" stroke="${blue}" stroke-width="1.3"/></marker></defs>
