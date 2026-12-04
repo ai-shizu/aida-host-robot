@@ -267,7 +267,11 @@ class Drive3DSimulator:
             force = 0.0
         else:
             lateral_scale = math.exp(-lateral / max(self.params.magnet_lateral_decay_m, 1e-6))
-            gap_scale = math.exp(-gap / max(self.params.magnet_gap_decay_m, 1e-6))
+            chassis_z_axis = chassis_rotation @ np.array([0.0, 0.0, 1.0])
+            magnet_normal_distance = float(np.dot(head_xyz - anchor, chassis_z_axis))
+            magnet_gap = max(0.0, magnet_normal_distance - self.params.head_magnet_face_below_com_m)
+            excess_magnet_gap = max(0.0, magnet_gap - self.params.magnet_nominal_gap_m)
+            gap_scale = math.exp(-excess_magnet_gap / max(self.params.magnet_gap_decay_m, 1e-6))
             force = self.params.magnet_nominal_force_n * lateral_scale * gap_scale
         if lateral > self.params.head_detach_lateral_m or gap > 0.020:
             self.head_detached_latch = True
