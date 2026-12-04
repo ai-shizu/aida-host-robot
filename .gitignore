@@ -16,3 +16,4 @@ build/
 var/
 .pio/
 firmware/head/secrets.env
+.venv-cad/
