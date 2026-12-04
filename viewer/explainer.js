@@ -694,52 +694,9 @@ function update(t) {
 
 let readyResolve;
 window.__sceneReady = new Promise(resolve => { readyResolve = resolve; });
-window.__setFrame = frame => {
-  update(clamp(frame / EXPLAINER_FPS, 0, EXPLAINER_DURATION - 1 / EXPLAINER_FPS));
+window.__setFrame = (frame, fps = EXPLAINER_FPS) => {
+  update(clamp(frame / fps, 0, EXPLAINER_DURATION - 1 / fps));
   return true;
-};
-window.__recordExplainer = async (duration = EXPLAINER_DURATION, fps = EXPLAINER_FPS, bitrate = 4_500_000) => {
-  if (!renderer.domElement.captureStream || typeof MediaRecorder === 'undefined') {
-    throw new Error('MediaRecorder canvas capture is not available');
-  }
-  const mimeType = [
-    'video/webm;codecs=vp9',
-    'video/webm;codecs=vp8',
-    'video/webm',
-  ].find(type => MediaRecorder.isTypeSupported(type));
-  if (!mimeType) throw new Error('No supported WebM MediaRecorder codec');
-  const stream = renderer.domElement.captureStream(0);
-  const track = stream.getVideoTracks()[0];
-  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: bitrate });
-  const chunks = [];
-  recorder.addEventListener('dataavailable', event => {
-    if (event.data.size) chunks.push(event.data);
-  });
-  const stopped = new Promise(resolve => recorder.addEventListener('stop', resolve, { once: true }));
-  recorder.start(250);
-  const totalFrames = Math.round(duration * fps);
-  let renderedFrames = 0;
-  await new Promise(resolve => {
-    const step = () => {
-      update(Math.min(renderedFrames / fps, EXPLAINER_DURATION - 1 / EXPLAINER_FPS));
-      track.requestFrame();
-      renderedFrames += 1;
-      if (renderedFrames < totalFrames) setTimeout(step, 1000 / fps);
-      else resolve();
-    };
-    step();
-  });
-  recorder.stop();
-  await stopped;
-  for (const track of stream.getTracks()) track.stop();
-  const blob = new Blob(chunks, { type: mimeType });
-  const dataUrl = await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.addEventListener('load', () => resolve(reader.result));
-    reader.addEventListener('error', () => reject(reader.error));
-    reader.readAsDataURL(blob);
-  });
-  return { base64: dataUrl.split(',', 2)[1], mimeType, bytes: blob.size, frames: renderedFrames };
 };
 window.__explainerMeta = { duration: EXPLAINER_DURATION, fps: EXPLAINER_FPS, frames: EXPLAINER_DURATION * EXPLAINER_FPS };
 
