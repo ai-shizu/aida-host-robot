@@ -49,12 +49,23 @@ class BodyControllerBridge:
         encoder_stall_fault: bool = True,
         max_speed_m_s: float = 0.20,
         normal_acceleration_m_s2: float = 0.12,
+        head_retention_startup_time_s: float = 10.0,
+        head_retention_torque_ramp_s: float = 10.0,
+        head_retention_acceleration_limit_m_s2: float = 0.002,
+        head_retention_speed_limit_m_s: float = 0.01,
+        head_retention_torque_limit_nm: float = 0.0005,
+        head_retention_position_gain_scale: float = 0.0,
+        head_retention_velocity_gain_scale: float = 0.0,
+        head_retention_tilt_gain_scale: float = 0.05,
+        head_retention_tilt_rate_gain_scale: float = 0.05,
+        head_retention_centering_x_gain_m_s_per_rad: float = 0.1,
+        head_retention_centering_y_gain_m_s_per_rad: float = 0.1,
     ) -> None:
         library_path = build_firmware_bridge()
         self._lib = ctypes.CDLL(str(library_path))
-        self._lib.aida_body_controller_create.argtypes = [ctypes.c_float, ctypes.c_float]
+        self._lib.aida_body_controller_create.argtypes = [ctypes.c_float] * 13
         self._lib.aida_body_controller_create.restype = ctypes.c_void_p
-        self._lib.aida_body_controller_create_without_encoder_stall_fault.argtypes = [ctypes.c_float, ctypes.c_float]
+        self._lib.aida_body_controller_create_without_encoder_stall_fault.argtypes = [ctypes.c_float] * 13
         self._lib.aida_body_controller_create_without_encoder_stall_fault.restype = ctypes.c_void_p
         self._lib.aida_body_controller_destroy.argtypes = [ctypes.c_void_p]
         self._lib.aida_body_controller_reset.argtypes = [ctypes.c_void_p]
@@ -95,7 +106,21 @@ class BodyControllerBridge:
             if encoder_stall_fault
             else self._lib.aida_body_controller_create_without_encoder_stall_fault
         )
-        self._handle = create(max_speed_m_s, normal_acceleration_m_s2)
+        self._handle = create(
+            max_speed_m_s,
+            normal_acceleration_m_s2,
+            head_retention_startup_time_s,
+            head_retention_torque_ramp_s,
+            head_retention_acceleration_limit_m_s2,
+            head_retention_speed_limit_m_s,
+            head_retention_torque_limit_nm,
+            head_retention_position_gain_scale,
+            head_retention_velocity_gain_scale,
+            head_retention_tilt_gain_scale,
+            head_retention_tilt_rate_gain_scale,
+            head_retention_centering_x_gain_m_s_per_rad,
+            head_retention_centering_y_gain_m_s_per_rad,
+        )
         if not self._handle:
             raise RuntimeError("failed to allocate body controller")
 
