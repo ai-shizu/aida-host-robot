@@ -264,6 +264,8 @@ void test_body_controller_edge_overrides_manual_motion() {
         output = controller.update(frame, 0.005f);
     }
     expect_near(output.reference_velocity_m_s.x, 0.0f, 0.01f, "edge braking removes velocity reference");
+    expect(output.target_wheel_speed_rad_s[0] <= 0.001f, "edge braking does not command forward x-positive wheel speed");
+    expect(output.target_wheel_speed_rad_s[1] <= 0.001f, "edge braking does not command forward x-negative wheel speed");
     expect(output.brake_requested, "brake is requested once stopped at edge");
 
     for (int step = 251; step <= 430; ++step) {

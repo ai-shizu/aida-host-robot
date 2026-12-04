@@ -55,6 +55,8 @@ void BodyController::stopMotion() {
 }
 
 ControlOutput BodyController::makeFaultOutput() {
+    reference_position_m_ = {};
+    estimated_position_m_ = {};
     reference_velocity_m_s_ = {};
     torque_nm_ = {};
     manual_command_ = {};
@@ -178,6 +180,9 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     }
 
     advanceReference(desired_normalized, dt_s, safety_override);
+    if (safety_override) {
+        reference_position_m_ = estimated_position_m_;
+    }
 
     const float position_error_x = clamp(
         estimated_position_m_.x - reference_position_m_.x,
