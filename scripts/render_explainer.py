@@ -102,6 +102,10 @@ class CdpClient:
             return message.get("result", {})
 
 
+def set_frame_expression(frame: int) -> str:
+    return f"(async()=>{{window.__setFrame({frame});await new Promise(requestAnimationFrame);return true}})()"
+
+
 async def render_frames(args: argparse.Namespace, page_url: str) -> None:
     endpoint = args.cdp.rstrip("/")
     request = urllib.request.Request(f"{endpoint}/json/new?about:blank", method="PUT")
@@ -159,7 +163,7 @@ async def render_frames(args: argparse.Namespace, page_url: str) -> None:
                 for frame, name in still_frames.items():
                     await cdp.command(
                         "Runtime.evaluate",
-                        {"expression": f"window.__setFrame({frame})", "returnByValue": True},
+                        {"expression": set_frame_expression(frame), "awaitPromise": True, "returnByValue": True},
                     )
                     png = await cdp.command("Page.captureScreenshot", {"format": "png"})
                     (args.outdir / f"aida_still_{name}.png").write_bytes(base64.b64decode(png["data"]))
@@ -170,7 +174,7 @@ async def render_frames(args: argparse.Namespace, page_url: str) -> None:
             for frame in range(total):
                 await cdp.command(
                     "Runtime.evaluate",
-                    {"expression": f"window.__setFrame({frame})", "returnByValue": True},
+                    {"expression": set_frame_expression(frame), "awaitPromise": True, "returnByValue": True},
                 )
                 jpeg = await cdp.command("Page.captureScreenshot", {"format": "jpeg", "quality": 92})
                 (frames_dir / f"frame_{frame:05d}.jpg").write_bytes(base64.b64decode(jpeg["data"]))
@@ -226,7 +230,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--port", type=int, default=5173)
     parser.add_argument("--cdp", default=os.environ.get("CDP_URL", "http://localhost:29229"))
     parser.add_argument("--keep-frames", action="store_true")
-    parser.add_argument("--deterministic", action="store_true", help="capture every frame through CDP instead of realtime MediaRecorder")
+    parser.add_argument("--deterministic", dest="deterministic", action="store_true", default=True, help="capture every frame through CDP (default)")
+    parser.add_argument("--realtime", dest="deterministic", action="store_false", help="use realtime MediaRecorder canvas capture; HTML overlays are not included")
     args = parser.parse_args()
     args.frames = round(args.duration * args.fps)
     args.outdir = args.outdir.resolve()
