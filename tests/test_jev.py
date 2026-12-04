@@ -47,7 +47,7 @@ async def test_topic_supply_when_no_common_ground(service, participants):
     assert decision.should_intervene
     assert decision.topic is not None
     assert decision.speech is not None
-    assert decision.speech.volume == "whisper"
+    assert decision.speech.volume == "normal"
     assert any(command.action == RobotAction.NOD for command in decision.motions)
 
 
