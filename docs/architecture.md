@@ -1,12 +1,12 @@
 # AIDA アーキテクチャ
 
-この文書は `main` にマージ済みのコードと資料だけを対象にする。現行 `main` にはロボット側通信クライアントはまだないが、球側本体ファームウェア、頭部ファームウェア、サーバー判断層API、BB-8球体駆動の制御シミュレーション、頭部無線給電シミュレーション、内部駆動ユニットCAD生成、AIDA Design Studioは実行できるコードとして入っている。アーキテクチャの根拠は次の9種類に分かれる。
+この文書は `main` にマージ済みのコードと資料だけを対象にする。現行 `main` にはロボット側通信クライアントはまだないが、球側本体ファームウェア、頭部ファームウェア、サーバー判断層API、BB-8球体駆動の制御シミュレーション、頭部無線給電シミュレーション、内部駆動ユニットCAD生成、AIDA Design Studio、mechanism explainer rendererは実行できるコードとして入っている。アーキテクチャの根拠は次の9種類に分かれる。
 
 1. **実行できる資料生成系**: `make_diagram2.py` と `build_pdf.py`
 2. **実行できるサーバー判断層**: `src/aida_server/` のFastAPI HTTP/WebSocket API、Facilitator、Jev、LLM fallback、参加者メモリ、BB-8動作コマンド契約
 3. **実行できるシミュレーション**: `simulate_bb8.py`、`simulate_wireless_power.py` と `simulation/`
 4. **実行できるCAD生成系**: `cad/generate_drive_unit.py` と `cad/generate_head_parts.py`
-5. **実行できる設計ビューア**: `viewer/` と `index.html` のAIDA Design Studio
+5. **実行できる設計ビューアと説明アニメーション**: `viewer/`、`index.html` のAIDA Design Studio、`explainer.html` のmechanism explainer
 6. **提出資料に書かれたシステム設計**: BB-8式球体、磁気結合ヘッド、Wi-Fi/BLEリンク
 7. **2026-12 部品表のインターフェースたたき台**: 球側 ESP32-S3、DRV8833、エンコーダ、IMU、ToF、ESP-NOW、電源分離
 8. **実行できる頭部ファームウェア**: `firmware/head/` のdisplay node、camera node、wire protocol、ESP-NOW transport
@@ -257,15 +257,15 @@ flowchart TB
 
 ### 6.1 内部駆動ユニットCAD
 
-`cad/generate_drive_unit.py` はCadQueryで内部駆動ユニットをパラメトリック生成する。モーターフレーム、4個のモーターポッド、電池トレイ、φ20/φ15マストをSTL/STEPへ出力し、組立STEP/3DM、レンダリング、watertight・球内クリアランス・参照部品干渉の`validation.json`を生成する。
+`cad/generate_drive_unit.py` はCadQueryで内部駆動ユニットをパラメトリック生成する。モーターフレーム、4個のモーターポッド、電池トレイと低重心バラストキャビティ、磁石を追加12mm沈めたφ20/φ15マストをSTL/STEPへ出力し、組立STEP/3DM、レンダリング、watertight・球内クリアランス・参照部品干渉の`validation.json`を生成する。
 
 ```mermaid
 flowchart TB
   DP["DP: DriveParams<br/>球殻・ホイール・モーター・電池・磁石寸法"]
   FRAME["FRAME: make_motor_frame"]
   POD["POD: make_motor_pod ×4<br/>ストラップスロット + ±2mm調整"]
-  KEEL["KEEL: make_keel_battery_tray<br/>2S電池ボックス横挿し"]
-  MAST["MAST: make_mast<br/>φ20×5 / φ15×3 2磁石マスト"]
+  KEEL["KEEL: make_keel_battery_tray<br/>2S電池ボックス + ballast cavity"]
+  MAST["MAST: make_mast<br/>2磁石マスト + 12mm追加recess"]
   EXPORT["EXPORT: export_shape<br/>個別STL/STEP"]
   ASM["ASM: assembly<br/>frame + pod×4 + keel + mast20"]
   VALID["VALID: validate_meshes / validate_interferences<br/>watertight・クリアランス・干渉"]
@@ -296,7 +296,7 @@ flowchart TB
 
 ### 6.2 磁気ヘッドシェルCAD
 
-`cad/generate_head_parts.py` は、磁気ヘッドの印刷部品をCadQueryで生成する。φ20×5/φ15×3ダミー頭部とバラスト室、量産機能インナーコア、リアカバー、交換式BB-8風front/rearコスメティックシェルを出力し、Waveshare表示器・XIAO Sense・502030 LiPoの簡略envelopeと球殻参照に対して干渉を検証する。
+`cad/generate_head_parts.py` は、磁気ヘッドの印刷部品をCadQueryで生成する。φ20×5/φ15×3ダミー頭部とバラスト室、量産機能インナーコア、リアカバー、交換式BB-8風front/rearコスメティックシェルを出力し、総磁石面間ギャップ約18mmの保持条件に合わせ、Waveshare表示器・XIAO Sense・502030 LiPoの簡略envelopeと球殻参照に対して干渉を検証する。
 
 ```mermaid
 flowchart TB
@@ -333,7 +333,9 @@ flowchart TB
 
 
 
-## 7. AIDA Design Studio（実装済み設計ビューア）
+## 7. Web可視化（実装済み）
+
+### 7.1 AIDA Design Studio
 
 `viewer/` と `index.html` は、ブラウザだけで動く3D機構ビューア・3面寸法図・システム構成図・設計レビューである。確定CADや制御コードではなく、原案寸法と仮寸法を明示しながら設計検討を見るための静的Webアプリであり、外部CDNやサーバーAPIへ依存しない。
 
@@ -363,6 +365,37 @@ flowchart LR
   TESTJS -.->|寸法・停止距離・図面同期を検証| MODELJS
   TESTJS -.->|図面ラベルと安全停止を検証| DRAWJS
   MAINJS --> BUILD
+```
+
+
+
+### 7.2 mechanism explainer renderer
+
+`explainer.html` と `viewer/explainer.js` は、CadQuery出力STLと低ポリ化した頭部shellを使う30秒のThree.js説明アニメーションである。`scripts/render_explainer.py` はVite dev serverを起動または再利用し、Chrome DevTools Protocol経由で`window.__setFrame`を決定的に進め、JPEG frameをffmpegでMP4へ、代表frameをPNG stillsへ出力する。
+
+```mermaid
+flowchart LR
+  EXHTML["EXHTML: explainer.html<br/>Vite explainer entry"]
+  EXJS["EXJS: viewer/explainer.js<br/>Three.js scene / chapter keyframes"]
+  CADASSET["CADASSET: CadQuery STL + lowpoly head STL<br/>frame/pod/keel/mast/shell"]
+  VITE["VITE: vite.config.js<br/>index + explainer multi-entry"]
+  RENDER["RENDER: scripts/render_explainer.py<br/>server起動・CDP capture"]
+  CDP["CDP: Chrome DevTools Protocol<br/>__sceneReady / __setFrame / screenshot"]
+  FF["FF: ffmpeg<br/>JPEG frame sequence → MP4"]
+  ART["ART: artifacts/explainer<br/>MP4 + representative PNG stills"]
+  USER["USER: viewer / reviewer"]
+
+  CADASSET -->|STL URL import| EXJS
+  EXHTML --> EXJS
+  VITE --> EXHTML
+  RENDER -->|起動または再利用| VITE
+  RENDER --> CDP
+  CDP -->|deterministic frame指定| EXJS
+  EXJS -->|scene screenshot| CDP
+  CDP -->|JPEG/PNG frames| RENDER
+  RENDER --> FF
+  FF --> ART
+  USER --> EXHTML
 ```
 
 
@@ -678,6 +711,25 @@ sequenceDiagram
 | `MAINJS --> USER` | [`download` / `toast`](../viewer/main.js#L72-L86) |
 | `TESTJS -.-> MODELJS/DRAWJS` | [`node:test` の検証](../viewer/model.test.js#L6-L40) |
 | `MAINJS --> BUILD` | [`vite build`](../package.json#L5-L10) |
+
+
+### mechanism explainer renderer
+
+| 図の要素 | `main` 上の根拠 |
+| --- | --- |
+| `EXHTML` | [`explainer.html`](../explainer.html) |
+| `EXJS` | [`viewer/explainer.js`](../viewer/explainer.js)、[`shots`](../viewer/explainer.js#L58-L115)、[`loadCad`](../viewer/explainer.js#L367-L395)、[`window.__setFrame`](../viewer/explainer.js#L533-L540) |
+| `CADASSET` | [`viewer/explainer.js`のSTL import](../viewer/explainer.js#L4-L9) と [`viewer/assets`](../viewer/assets) |
+| `VITE` | [`vite.config.js`](../vite.config.js) |
+| `RENDER` | [`main`](../scripts/render_explainer.py#L222-L242)、[`start_vite`](../scripts/render_explainer.py#L59-L79) |
+| `CDP` | [`CdpClient`](../scripts/render_explainer.py#L94-L117)、[`render_frames`](../scripts/render_explainer.py#L120-L176) |
+| `FF` | [`encode_video`](../scripts/render_explainer.py#L179-L202) |
+| `ART` | [`STILLS`](../scripts/render_explainer.py#L25-L31) と [`artifacts/explainer`出力](../scripts/render_explainer.py#L222-L242) |
+| `CADASSET --> EXJS` | STL URL import（[`explainer.js`](../viewer/explainer.js#L4-L9)） |
+| `EXHTML/VITE --> EXJS` | [`explainer.html`](../explainer.html) のscript読み込みと [`vite.config.js`](../vite.config.js) のmulti-entry input |
+| `RENDER --> VITE/CDP` | Vite起動・再利用とCDP target作成（[`render_explainer.py`](../scripts/render_explainer.py#L59-L176)） |
+| `CDP <--> EXJS` | `__sceneReady`待機、`__setFrame`実行、screenshot capture（[`render_explainer.py`](../scripts/render_explainer.py#L120-L176)、[`explainer.js`](../viewer/explainer.js#L532-L540)） |
+| `RENDER --> FF --> ART` | frame列のffmpeg encodeとMP4/still出力（[`encode_video`](../scripts/render_explainer.py#L179-L202)、[`main`](../scripts/render_explainer.py#L222-L242)） |
 
 ### 球体本体ファームウェア
 
