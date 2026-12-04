@@ -1,6 +1,6 @@
 # AIDA本体 ESP32制御ファームウェア
 
-BB-8式球体駆動の本体側制御です。対象はESP32-S3-DevKitC-1、クロス型4輪N20エンコーダ付きギアモーター、DRV8833×2、6軸IMU、VL53L4CD ToF×3です。BB-8再現を最優先に、静かで短い身体動作と転がり安定化をサーバー判断層の高水準コマンドへ接続します。
+BB-8式球体駆動の本体側制御です。対象はESP32-S3-DevKitC-1、クロス型4輪N20エンコーダ付きギアモーター、DRV8833×2、6軸IMU、VL53L4CD ToF×3です。BB-8再現を最優先に、静かで短い身体動作と転がり安定化の制御コアを実装します。現状のコマンド入力はUSBシリアルのbench interfaceで、サーバー判断層や頭部ファームウェアとの無線統合はまだ含まれていません。
 
 ## 構成
 
@@ -53,7 +53,7 @@ ToFセンサー値が無効な場合も縁検知として扱います。テー�
 
 ## ビルドとホスト検証
 
-制御コアは実機なしで検証できます。
+制御コアは実機なしで検証できます。ホスト検証にはmakeとC++17対応g++、生成定数checkにはPythonのnumpy/scipyが必要です。numpy/scipyが未導入の場合は`python3 -m pip install numpy scipy`で入れられます。
 
 ```sh
 cd firmware/body
@@ -61,7 +61,7 @@ make test
 make check-generated
 ```
 
-`make test`は、g++で`-Wall -Wextra -Werror -pedantic`付きビルドし、LQRゲイン/飽和、クロス駆動配分、IMU重力分離、ToFヒステリシス、無効ToF fail-safe、滑り検知、プリミティブ正味変位、速度PI飽和、エンコーダ換算、統合制御、fault stop、HAL配線、設定反映の14件を実行します。
+`make test`は、g++で`-Wall -Wextra -Werror -pedantic`付きビルドし、LQRゲイン/飽和、クロス駆動配分、IMU重力分離、ToFヒステリシス、無効ToF fail-safe、滑り検知、プリミティブ正味変位、速度PI飽和、エンコーダ換算、統合制御、fault stop、HAL配線、設定反映など19件のtest caseを実行します。CIでは`make test-sanitized`によるAddressSanitizer/UndefinedBehaviorSanitizer付き実行も行います。
 
 ESP32向けビルドはPlatformIOを使います。CIでも同じ`esp32-s3-devkitc-1`環境をコンパイルします。
 
@@ -78,6 +78,7 @@ USBシリアルのbenchコマンドは次の通りです。速度は-1〜1正規
 VEL <x> <y>
 ACTION <nod|deny|joy|prompt|retreat|approach|hold|turn_to> [intensity] [duration_ms]
 STOP
+ESTOP
 RESET
 STATUS
 ```

@@ -1,8 +1,8 @@
 # aida-host-robot
 
-自主プロジェクト演習2026「AIDA」の設計資料、調達資料、BB-8安定化制御シミュレーション、内部駆動ユニットCAD、サーバー判断層、AIDA Design Studioを管理するリポジトリです。AIDAは、初対面の二人のテーブルを転がるBB-8式ホストロボット(クロス型4輪駆動+磁気結合ヘッド)の企画です。
+自主プロジェクト演習2026「AIDA」の設計資料、調達資料、BB-8安定化制御シミュレーション、頭部無線給電シミュレーション、内部駆動ユニットCAD、ESP32本体/頭部ファームウェア、サーバー判断層、AIDA Design Studioを管理するリポジトリです。AIDAは、初対面の二人のテーブルを転がるBB-8式ホストロボット(クロス型4輪駆動+磁気結合ヘッド)の企画です。
 
-現在のmainには、ドキュメント生成スクリプトとその入力・出力・参考資料、2026年12月の部品表・発注リスト、BB-8式球体駆動の安定化制御シミュレーション、ESP32本体ファームウェア、頭部ファームウェアの初期実装、内部駆動ユニットの3DプリントCAD、LLMファシリテーター/Jevのサーバー判断層、ブラウザで動くDesign Studioが入っています。実測ログはまだ含まれていません。
+現在のmainには、ドキュメント生成スクリプトとその入力・出力・参考資料、2026年12月の部品表・発注リスト、BB-8式球体駆動の安定化制御シミュレーション、頭部無線給電シミュレーション、ESP32本体ファームウェア、頭部ファームウェアの初期実装、内部駆動ユニットの3DプリントCAD、LLMファシリテーター/Jevのサーバー判断層、ブラウザで動くDesign Studioが入っています。実測ログはまだ含まれていません。
 
 ## リポジトリ構成
 
@@ -12,7 +12,7 @@
 | `src/aida_server/` | LLMファシリテーターと高速判断層Jevのサーバー実装。FastAPI HTTP/WebSocket API、話題供給、共通点ハンター、参加者メモリ、BB-8動作コマンド、ベンチマークを含む |
 | `docs/server-decision-layer.md` | 判断層のセットアップ、API、レイテンシ計測、BB-8動作コマンド契約、プライバシー方針 |
 | `firmware/head/` | Waveshare丸液晶の顔表示ノードとXIAO ESP32S3 SenseカメラノードのPlatformIOファームウェア。ESP-NOW protocol、native test、wire format documentを含む |
-| `tests/` | 判断層のpytestとBB-8シミュレーションのunittestベースのテスト |
+| `tests/` | 判断層のpytestとBB-8/無線給電シミュレーションのunittestベースのテスト |
 | `pyproject.toml`, `setup.py` | サーバー実装の依存関係、CLI entry point、pytest/Ruff設定とeditable install互換shim |
 | `.env.example` | サーバー判断層の環境変数例 |
 | `.github/workflows/test.yml` | Python 3.10〜3.12でRuff、pytest、ベンチマークsmoke test、viewerのnpm test/build、本体ファームウェアのホストテスト・生成定数チェック・ESP32ビルド、頭部ファームウェアのnative test・2種類のembedded buildを実行するCI |
@@ -20,9 +20,11 @@
 | `make_diagram2.py` | 使用シーン、内部構造・ハードウェア、サーバー(判断層)、デモ内容を1枚に描いたシステム構成図を生成するスクリプト |
 | `docs/bom-order-2026-12.md` | 2026年12月の部品表・発注リスト。12/14の転がり実測と12/21の頭部保持実測に向けた購入方針、候補部品、納期リスク、到着後確認、電源構成、球側/頭部インターフェースのたたき台を記載 |
 | `simulate_bb8.py` | BB-8式球体駆動の安定化制御シミュレーションを実行し、時系列図・GIF・メトリクスを生成するスクリプト |
-| `simulation/` | 球体転がりモデル、LQRコントローラ、シナリオ、可視化のPythonパッケージ |
-| `simulation/results/` | `simulate_bb8.py`が生成するシミュレーション例の出力 |
+| `simulation/` | 球体転がりモデル、LQRコントローラ、無線給電の磁気/回路モデル、シナリオ、可視化のPythonパッケージ |
+| `simulation/results/` | `simulate_bb8.py`と`simulate_wireless_power.py`が生成するシミュレーション例の出力 |
 | `tests/test_bb8_simulation.py` | 安定性、ウェイポイント追従、外乱応答、パラメータ誤差、アクチュエータ余裕を確認する自動テスト |
+| `simulate_wireless_power.py`, `tests/test_wireless_power.py` | 頭部無線給電のシナリオ評価、レポート/図/メトリクス再生成、ソルバ・電力予算・コイル形状・容量結合の自動テスト |
+| `docs/wireless-power-2026-12.md` | `simulate_wireless_power.py`が再生成する頭部無線給電レポート。実現条件、推奨コイル/周波数/電力設計、横ずれ・静磁界・容量結合比較を記載 |
 | `firmware/body/` | ESP32-S3本体制御ファームウェア。ホスト検証可能なC++制御コア、LQR定数生成、ToF縁検知、IMU滑り検出、BB-8動作プリミティブ、ESP32 HALを含む |
 | `cad/generate_drive_unit.py` | 内部駆動ユニットのパラメトリックCADを生成するCadQueryスクリプト。印刷用STL、部品/組立STEP、Rhino用3DM、検証JSON、レンダリング、`cad/drive_unit_notes.md`を出力する |
 | `cad/README.md`, `cad/drive_unit_notes.md` | CADの再生成手順、寸法根拠、印刷・組立注意 |
@@ -154,9 +156,26 @@ python3 simulate_bb8.py --skip-animation --skip-robustness
 
 このモデルは実機の確定仕様ではなく、12月の転がり実測前に制御方針の成立性を確認するための近似です。x/y間の力学結合、駆動輪の接触位置による力の分布、オムニホイールの滑り、球殻変形、モーター電気特性、磁気ヘッドの滑り・剥離は入っていません。磁気ヘッドは60gの並進ペイロードとして扱い、必要せん断力の目安だけを出力します。実機への反映前に、重心位置・内部慣性・摩擦・モーター応答を実測してパラメータを更新してください。
 
+## 頭部無線給電シミュレーション
+
+`simulate_wireless_power.py`は、アクリル球殻を挟んで磁気結合ヘッドへバッテリーなしで給電する方式を評価します。軸対称磁気準静解析、コイル相互インダクタンス、磁石渦電流損、直列–直列共振回路、横ずれ、容量結合との比較を計算し、`docs/wireless-power-2026-12.md`、`simulation/results/wireless_power/`の図、`wireless_power_metrics.json`を再生成します。現在のレポートでは、曲面追従コイル・フェライト裏打ち・110kHz級・頭部平均0.5〜1W/短時間2Wという条件付きで実現可能としています。
+
+```sh
+python3 simulate_wireless_power.py
+python3 -m unittest tests.test_wireless_power -v
+```
+
+既定ではレポートと`simulation/results/wireless_power/`を上書きします。検証だけなら出力先を分けられます。
+
+```sh
+python3 simulate_wireless_power.py --outdir /tmp/wireless_power_check --report /tmp/wireless-power-check.md
+```
+
+モデル仮定、推奨寸法、測定項目、容量結合を採用しない理由は[docs/wireless-power-2026-12.md](docs/wireless-power-2026-12.md)を参照してください。
+
 ## ESP32本体ファームウェア
 
-`firmware/body/`には、クロス型4輪N20速度制御、6軸IMUを使った滑り検知と姿勢フィードバック、本体側で独立動作するToF縁検知減速停止、頷く/否定/喜び/催促/退避のBB-8動作プリミティブを実装しています。制御ロジックはArduino非依存のC++17コアで、LQRゲインと物理定数は`simulation/`から`scripts/sync_body_control_constants.py`で生成します。ESP32-S3/DRV8833/ICM-42688/VL53L4CDへの依存はHALとピン設定へ分離し、Hard Bot側の最終BOM確定後に差し替えられます。
+`firmware/body/`には、クロス型4輪N20速度制御、6軸IMUを使った滑り検知と姿勢フィードバック、本体側で独立動作するToF縁検知減速停止、頷く/否定/喜び/催促/退避のBB-8動作プリミティブを実装しています。制御ロジックはArduino非依存のC++17コアで、LQRゲインと物理定数は`simulation/`から`scripts/sync_body_control_constants.py`で生成します。ESP32-S3/DRV8833/ICM-42688/VL53L4CDへの依存はHALとピン設定へ分離し、Hard Bot側の最終BOM確定後に差し替えられます。サーバー判断層や頭部ファームウェアとの無線統合はまだなく、現在のコマンド入力はUSBシリアルのbench interfaceです。
 
 ホスト検証はリポジトリルートから次で実行できます。
 
@@ -165,7 +184,21 @@ python3 scripts/sync_body_control_constants.py --check
 make -C firmware/body test
 ```
 
-実機向けPlatformIOビルド、ピン割当、初回実測手順は[firmware/body/README.md](firmware/body/README.md)を参照してください。
+実機向けPlatformIOビルド、flash、USBシリアルのbenchコマンド、ピン割当、初回実測手順は[firmware/body/README.md](firmware/body/README.md)を参照してください。
+
+## 頭部ファームウェア
+
+`firmware/head/`には、Waveshare ESP32-S3-Touch-LCD-1.28の顔表示ノードとSeeed XIAO ESP32S3 Senseのカメラノードがあります。ESP-NOW wire protocol、暗号化pairing、カメラframe分割、GC9A01A顔表示、QMI8658 IMU telemetry、native unit testを含みます。本体側モーター制御は`firmware/body/`に分かれています。
+
+PlatformIO Core 6.2以降でnative testを実行できます。embedded buildには`AIDA_ESP_NOW_PMK`と`AIDA_ESP_NOW_LMK`が必要です。
+
+```sh
+python3 -m venv ~/.platformio-venv
+~/.platformio-venv/bin/pip install platformio
+~/.platformio-venv/bin/pio test -d firmware/head -e native
+```
+
+ESP-NOW key設定、Waveshare/XIAO向けbuild・flash・monitorコマンド、pairing、camera設定、表示状態、未検証事項、wire formatは[firmware/head/README.md](firmware/head/README.md)と[firmware/head/docs/wire-protocol.md](firmware/head/docs/wire-protocol.md)を参照してください。
 
 ## 内部駆動ユニットCAD
 
@@ -188,21 +221,25 @@ python3 cad/generate_drive_unit.py
 
 `build_pdf.py`は`03260259-石津敦貴.pdf`を保存します。実行中は各文章ブロックや表の終端位置を表示します。`OVERFLOW`を含む行が出た場合は様式や表からはみ出しているのでPDFを確認してください。警告が出てもスクリプトは最後まで実行され、PDFは保存されます。
 
-判断層とシミュレーションには`pytest`から実行できる自動テストとGitHub ActionsのCIがあります。CIはPython 3.10〜3.12で`ruff check src tests scripts`、`pytest -q`、`aida-jev-benchmark --iterations 3 --mock-llm-latency-ms 1`を実行し、viewerでは`npm ci`後に`npm test`と`npm run build`を実行します。本体・頭部ファームウェアのテストとembedded buildも実行します。再生成後は次を確認してください。
+判断層とシミュレーションには`pytest`から実行できる自動テストとGitHub ActionsのCIがあります。CIはPython 3.10〜3.12で`ruff check src tests scripts`、`pytest -q`、`aida-jev-benchmark --iterations 3 --mock-llm-latency-ms 1`を実行し、viewerでは`npm ci`後に`npm test`と`npm run build`を実行します。本体ファームウェアでは生成定数check、host test、sanitized host test、ESP32 buildを実行し、頭部ファームウェアではnative testと2種類のembedded buildを実行します。再生成後は次を確認してください。
 
 1. `ruff check src tests scripts`と`pytest -q`が成功すること
 2. `npm test`と`npm run build`が成功すること
-3. `make_diagram2.py`が`all fit`を表示したこと
-4. `build_pdf.py`の出力に`OVERFLOW`がないこと
-5. `png/system_diagram.png`と`03260259-石津敦貴.pdf`を開き、表示崩れがないこと
-6. CADを再生成した場合は、`cad/output/validation.json`で`printed_stl`の`watertight`がすべてtrueかつ`solid_count`がすべて1、`printed_reference_interference`の`pass`がすべてtrueになっていること、`cad/renders/`の組立図に欠けた部品や意図しない重なりが見えないこと
+3. `python3 scripts/sync_body_control_constants.py --check`と`make -C firmware/body test`が成功すること(本体ファームウェアを変更した場合は`make -C firmware/body test-sanitized`も)
+4. `~/.platformio-venv/bin/pio test -d firmware/head -e native`が成功すること(頭部ファームウェアを変更した場合は2種類のembedded buildも)
+5. `make_diagram2.py`が`all fit`を表示したこと
+6. `build_pdf.py`の出力に`OVERFLOW`がないこと
+7. `png/system_diagram.png`と`03260259-石津敦貴.pdf`を開き、表示崩れがないこと
+8. 無線給電シミュレーションを再生成した場合は、`docs/wireless-power-2026-12.md`の表と`simulation/results/wireless_power/`の図が同じ実行で更新されていること
+9. CADを再生成した場合は、`cad/output/validation.json`で`printed_stl`の`watertight`がすべてtrueかつ`solid_count`がすべて1、`printed_reference_interference`の`pass`がすべてtrueになっていること、`cad/renders/`の組立図に欠けた部品や意図しない重なりが見えないこと
 
 ## 編集時の注意
 
-提出文、スケジュール、部品表は`build_pdf.py`内の文字列と配列に直接書かれています。構成図の図形、ラベル、注記は`make_diagram2.py`に書かれています。PDFやPNGを手で編集するのではなく、スクリプトを編集して再生成します。CADの形状・寸法は`cad/generate_drive_unit.py`に書かれています。
+提出文、スケジュール、部品表は`build_pdf.py`内の文字列と配列に直接書かれています。構成図の図形、ラベル、注記は`make_diagram2.py`に書かれています。PDFやPNGを手で編集するのではなく、スクリプトを編集して再生成します。CADの形状・寸法は`cad/generate_drive_unit.py`、無線給電レポートと図は`simulate_wireless_power.py`に書かれています。
 
-`png/system_diagram.png`、`03260259-石津敦貴.pdf`、`simulation/results/`、`cad/output/`、`cad/renders/`、`cad/drive_unit_notes.md`は生成物ですがgit管理下にあります。PDFは内容が同じでも再生成のたびにバイト列が変わり、git上で差分として出ることがあります。CADのSTEP/3DMも再生成でバイト列が変わることがあります。
+`png/system_diagram.png`、`03260259-石津敦貴.pdf`、`docs/wireless-power-2026-12.md`、`simulation/results/`、`cad/output/`、`cad/renders/`、`cad/drive_unit_notes.md`は生成物ですがgit管理下にあります。PDFは内容が同じでも再生成のたびにバイト列が変わり、git上で差分として出ることがあります。CADのSTEP/3DMも再生成でバイト列が変わることがあります。
 
 ## 調達・実測準備
 
 - [2026-12 部品表・発注リスト](docs/bom-order-2026-12.md): 12/14転がり実測、12/21頭部保持実測に向けた購入方針・候補部品・納期リスク。電源構成と球側/頭部インターフェースのたたき台も含む
+- [頭部無線給電シミュレーション](docs/wireless-power-2026-12.md): 頭部バッテリーレス化の成立条件、推奨コイル/周波数/電力設計、12/21保持試験と同時に測る項目を含む
