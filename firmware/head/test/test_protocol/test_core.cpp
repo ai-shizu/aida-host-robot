@@ -6,10 +6,12 @@
 
 #include "aida/camera_stream.h"
 #include "aida/crc.h"
+#include "aida/face_model.h"
 #include "aida/protocol.h"
 
 using namespace aida;
 using namespace aida::camera;
+using namespace aida::face;
 using namespace aida::protocol;
 
 namespace {
@@ -385,6 +387,107 @@ void test_camera_chunk_decoder_rejects_malformed_payloads() {
     TEST_ASSERT_FALSE(decode_camera_chunk_payload(malformed.data(), malformed.size(), &chunk));
 }
 
+
+void test_face_model_interpolates_command_transition() {
+    FaceModel model;
+    FaceCommandPayload command;
+    command.state = FaceState::kHappy;
+    command.intensity_percent = 100;
+    command.brightness = 200;
+    command.transition_ms = 100;
+    model.apply_command(command, 0);
+
+    const FaceVisual halfway = model.update(50);
+    TEST_ASSERT_EQUAL(FaceState::kHappy, halfway.state);
+    TEST_ASSERT_FLOAT_WITHIN(0.01F, 0.5F, halfway.transition_progress);
+    TEST_ASSERT_FLOAT_WITHIN(0.01F, 0.5F, halfway.eye_curve);
+    TEST_ASSERT_FLOAT_WITHIN(0.01F, 0.45F, halfway.mouth_smile);
+    TEST_ASSERT_EQUAL_UINT8(200, halfway.brightness);
+
+    const FaceVisual complete = model.update(100);
+    TEST_ASSERT_FLOAT_WITHIN(0.01F, 1.0F, complete.transition_progress);
+    TEST_ASSERT_FLOAT_WITHIN(0.01F, 1.0F, complete.eye_curve);
+    TEST_ASSERT_FLOAT_WITHIN(0.01F, 0.9F, complete.mouth_smile);
+    TEST_ASSERT_FLOAT_WITHIN(0.01F, 0.85F, complete.eye_openness);
+}
+
+void test_face_model_temporary_expression_returns_to_neutral() {
+    FaceModel model;
+    FaceCommandPayload command;
+    command.state = FaceState::kAttentive;
+    command.duration_ms = 300;
+    command.transition_ms = 50;
+    command.brightness = 180;
+    model.apply_command(command, 1000);
+
+    TEST_ASSERT_EQUAL(FaceState::kAttentive, model.update(1299).state);
+    const FaceVisual expiring = model.update(1300);
+    TEST_ASSERT_EQUAL(FaceState::kNeutral, expiring.state);
+    TEST_ASSERT_FLOAT_WITHIN(0.01F, 0.0F, expiring.transition_progress);
+
+    const FaceVisual settled = model.update(1550);
+    TEST_ASSERT_EQUAL(FaceState::kNeutral, settled.state);
+    TEST_ASSERT_FLOAT_WITHIN(0.01F, 1.0F, settled.transition_progress);
+    TEST_ASSERT_FLOAT_WITHIN(0.01F, 0.0F, settled.eye_curve);
+}
+
+void test_face_model_sleepy_state_dims_brightness() {
+    FaceModel model;
+    FaceCommandPayload command;
+    command.state = FaceState::kSleepy;
+    command.brightness = 200;
+    command.transition_ms = 0;
+    model.apply_command(command, 0);
+
+    const FaceVisual visual = model.update(1);
+    TEST_ASSERT_EQUAL(FaceState::kSleepy, visual.state);
+    TEST_ASSERT_EQUAL_UINT8(110, visual.brightness);
+    TEST_ASSERT_FLOAT_WITHIN(0.01F, 0.38F, visual.eye_openness);
+}
+
+void test_face_model_blinks_deterministically_and_can_disable_blinking() {
+    FaceModel blinking_model;
+    FaceCommandPayload command;
+    command.state = FaceState::kNeutral;
+    command.transition_ms = 0;
+    command.blink_enabled = true;
+    blinking_model.apply_command(command, 0);
+
+    const FaceVisual blink = blinking_model.update(2070);
+    TEST_ASSERT_TRUE(blink.blinking);
+    TEST_ASSERT_FLOAT_WITHIN(0.01F, 0.05F, blink.eye_openness);
+
+    const FaceVisual open = blinking_model.update(2140);
+    TEST_ASSERT_FALSE(open.blinking);
+    TEST_ASSERT_FLOAT_WITHIN(0.01F, 1.0F, open.eye_openness);
+
+    FaceModel steady_model;
+    command.blink_enabled = false;
+    steady_model.apply_command(command, 0);
+    const FaceVisual steady = steady_model.update(2070);
+    TEST_ASSERT_FALSE(steady.blinking);
+    TEST_ASSERT_FLOAT_WITHIN(0.01F, 1.0F, steady.eye_openness);
+}
+
+void test_motion_cues_map_to_face_commands() {
+    MotionCuePayload cue;
+    cue.command_id = 33;
+    cue.intensity_percent = 70;
+    cue.duration_ms = 650;
+
+    cue.cue = MotionCue::kJoy;
+    FaceCommandPayload happy = face_command_for_motion_cue(cue);
+    TEST_ASSERT_EQUAL(FaceState::kHappy, happy.state);
+    TEST_ASSERT_EQUAL_UINT16(33, happy.command_id);
+    TEST_ASSERT_EQUAL_UINT8(70, happy.intensity_percent);
+    TEST_ASSERT_EQUAL_UINT16(650, happy.duration_ms);
+
+    cue.cue = MotionCue::kPrompt;
+    TEST_ASSERT_EQUAL(FaceState::kAttentive, face_command_for_motion_cue(cue).state);
+    cue.cue = MotionCue::kDeny;
+    TEST_ASSERT_EQUAL(FaceState::kConcerned, face_command_for_motion_cue(cue).state);
+}
+
 void run_protocol_tests() {
     RUN_TEST(test_crc_vectors);
     RUN_TEST(test_packet_roundtrip_preserves_fields);
@@ -403,6 +506,11 @@ void run_protocol_tests() {
     RUN_TEST(test_reassembler_detects_overlapping_chunks);
     RUN_TEST(test_reassembler_rejects_frame_with_bad_checksum);
     RUN_TEST(test_camera_chunk_decoder_rejects_malformed_payloads);
+    RUN_TEST(test_face_model_interpolates_command_transition);
+    RUN_TEST(test_face_model_temporary_expression_returns_to_neutral);
+    RUN_TEST(test_face_model_sleepy_state_dims_brightness);
+    RUN_TEST(test_face_model_blinks_deterministically_and_can_disable_blinking);
+    RUN_TEST(test_motion_cues_map_to_face_commands);
 }
 
 }  // namespace
