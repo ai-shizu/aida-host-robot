@@ -72,8 +72,8 @@
       "pocket_depth": 3.3,
       "magnet_face_z": 0.3479833062196377,
       "centre_external_gap": 0.8031142674990747,
-      "mast_total_magnetic_gap": 5.211125284715379,
-      "estimated_total_magnet_gap": 6.014239552214454
+      "mast_total_magnetic_gap": 11.21112528471538,
+      "estimated_total_magnet_gap": 12.014239552214454
     },
     "dummy_m20": {
       "spacing": 22.0,
@@ -81,8 +81,8 @@
       "pocket_depth": 5.3,
       "magnet_face_z": 0.3457332119634685,
       "centre_external_gap": 1.156785247997837,
-      "mast_total_magnetic_gap": 6.3404149024442376,
-      "estimated_total_magnet_gap": 7.497200150442074
+      "mast_total_magnetic_gap": 12.340414902444238,
+      "estimated_total_magnet_gap": 13.497200150442074
     },
     "dummy_m15": {
       "spacing": 16.5,
@@ -90,8 +90,8 @@
       "pocket_depth": 3.3,
       "magnet_face_z": 0.3479833062196377,
       "centre_external_gap": 0.8031142674990747,
-      "mast_total_magnetic_gap": 5.211125284715379,
-      "estimated_total_magnet_gap": 6.014239552214454
+      "mast_total_magnetic_gap": 11.21112528471538,
+      "estimated_total_magnet_gap": 12.014239552214454
     }
   },
   "dummy_ballast": {
