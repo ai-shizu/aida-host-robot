@@ -14,11 +14,21 @@
 #define AIDA_ESP_NOW_PHY_RATE WIFI_PHY_RATE_11M_L
 #endif
 
+#ifndef AIDA_ESP_NOW_PMK
+#define AIDA_ESP_NOW_PMK ""
+#endif
+
+#ifndef AIDA_ESP_NOW_LMK
+#define AIDA_ESP_NOW_LMK ""
+#endif
+
 namespace aida::embedded {
 namespace {
 
 constexpr std::size_t kReceiveQueueLength = 8;
 constexpr std::uint32_t kPairingIntervalMs = 2000;
+constexpr std::size_t kEspNowKeyLength = 16;
+constexpr std::size_t kEspNowKeyHexLength = 32;
 
 struct QueueItem {
     std::array<std::uint8_t, 6> mac{};
@@ -43,6 +53,23 @@ int hex_value(char character) {
 
 std::array<std::uint8_t, 6> broadcast_mac() {
     return {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+}
+
+bool parse_key(const char* text, std::array<std::uint8_t, kEspNowKeyLength>* out) {
+    if (text == nullptr || out == nullptr || std::strlen(text) != kEspNowKeyHexLength) {
+        return false;
+    }
+    std::array<std::uint8_t, kEspNowKeyLength> parsed{};
+    for (std::size_t index = 0; index < parsed.size(); ++index) {
+        const int high = hex_value(text[index * 2]);
+        const int low = hex_value(text[index * 2 + 1]);
+        if (high < 0 || low < 0) {
+            return false;
+        }
+        parsed[index] = static_cast<std::uint8_t>((high << 4) | low);
+    }
+    *out = parsed;
+    return true;
 }
 
 }  // namespace
@@ -91,6 +118,14 @@ bool EspNowLink::begin() {
     WiFi.disconnect();
     esp_wifi_set_channel(AIDA_ESP_NOW_CHANNEL, WIFI_SECOND_CHAN_NONE);
     if (esp_now_init() != ESP_OK) {
+        return false;
+    }
+    std::array<std::uint8_t, kEspNowKeyLength> primary_master_key{};
+    if (!parse_key(AIDA_ESP_NOW_PMK, &primary_master_key) ||
+        !parse_key(AIDA_ESP_NOW_LMK, &local_master_key_)) {
+        return false;
+    }
+    if (esp_now_set_pmk(primary_master_key.data()) != ESP_OK) {
         return false;
     }
     if (esp_wifi_config_espnow_rate(WIFI_IF_STA, AIDA_ESP_NOW_PHY_RATE) != ESP_OK) {
@@ -196,12 +231,19 @@ bool EspNowLink::add_peer(const std::array<std::uint8_t, 6>& mac) {
     std::memcpy(peer.peer_addr, mac.data(), mac.size());
     peer.channel = 0;
     peer.ifidx = WIFI_IF_STA;
-    peer.encrypt = false;
+    peer.encrypt = mac != broadcast_mac();
+    if (peer.encrypt) {
+        std::memcpy(peer.lmk, local_master_key_.data(), local_master_key_.size());
+    }
     return esp_now_add_peer(&peer) == ESP_OK;
 }
 
 void EspNowLink::latch_body_peer(const std::array<std::uint8_t, 6>& mac) {
-    if (mac == broadcast_mac() || mac == own_mac_) {
+    if (body_peer_latched_ || mac == broadcast_mac() || mac == own_mac_) {
+        return;
+    }
+    std::array<std::uint8_t, 6> configured_body{};
+    if (parse_mac(AIDA_BODY_MAC, &configured_body) && mac != configured_body) {
         return;
     }
     if (!add_peer(mac)) {

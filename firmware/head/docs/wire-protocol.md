@@ -180,7 +180,9 @@ The message is diagnostic text, not a stable machine schema. Use severity, origi
 | 5 | 6 | sender MAC address |
 | 11 | 4 | random nonce |
 
-A head node broadcasts this message every 2 seconds until it receives any valid version 1 packet from a body role sender. It then adds that sender as the unicast body peer. When `AIDA_BODY_MAC` is configured, the head preloads that peer and sends heartbeats to it immediately. Broadcast remains the fallback path when no body peer is known.
+A head node broadcasts this message every 2 seconds until it receives any valid version 1 packet from a body role sender. It then adds that sender as the encrypted unicast body peer and does not replace the peer until reboot. When `AIDA_BODY_MAC` is configured, only that MAC can latch as the body peer. Broadcast remains the fallback path when no body peer is known.
+
+Unicast peers use ESP-NOW encryption. The build supplies a 16-byte PMK as `AIDA_ESP_NOW_PMK` and a 16-byte LMK as `AIDA_ESP_NOW_LMK`, each as 32 hexadecimal characters. Broadcast pairing announcements cannot be encrypted, so deployments should configure `AIDA_BODY_MAC` when the body MAC is known.
 
 ## Compatibility rules
 

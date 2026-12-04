@@ -65,6 +65,7 @@ private:
     bool body_peer_latched_ = false;
     std::array<std::uint8_t, 6> body_mac_{};
     std::array<std::uint8_t, 6> own_mac_{};
+    std::array<std::uint8_t, 16> local_master_key_{};
     std::uint32_t last_pairing_ms_ = 0;
     std::uint32_t dropped_receive_count_ = 0;
     void* receive_queue_ = nullptr;

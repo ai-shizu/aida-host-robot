@@ -25,6 +25,8 @@ python3 -m venv ~/.platformio-venv
 ~/.platformio-venv/bin/pip install platformio
 
 ~/.platformio-venv/bin/pio test -d firmware/head -e native
+
+# embedded buildの前に、下記のESP-NOW keysを設定してください
 ~/.platformio-venv/bin/pio run -d firmware/head -e waveshare_display
 ~/.platformio-venv/bin/pio run -d firmware/head -e xiao_camera
 ```
@@ -39,9 +41,20 @@ Flashするときは、ボードを接続してupload portを指定します。
 
 Port名は環境に合わせます。
 
+## ESP-NOW keys
+
+ESP-NOWのunicast peer encryptionには16 byteのPMKとLMKが必要です。両方のembedded buildで`AIDA_ESP_NOW_PMK`と`AIDA_ESP_NOW_LMK`が必要で、値は32桁のhex文字列です。`firmware/head/secrets.env`はgitignore済みで、commitしないでください。
+
+```sh
+cp firmware/head/secrets.env.example firmware/head/secrets.env
+openssl rand -hex 16
+```
+
+`secrets.env`へ2つの値を設定します。build environmentに同名の環境変数があるときは、環境変数が`secrets.env`より優先されます。body側にも同じPMK/LMKが必要です。broadcast pairing packetは暗号化できないため、実機では`AIDA_BODY_MAC`を固定することを推奨します。
+
 ## ESP-NOW pairing and configuration
 
-Defaultでは`AIDA_BODY_MAC`は空です。各head nodeはbody peerを持たない間、2秒ごとに`PairingAnnounce`をbroadcastします。bodyからversion 1のvalid packetが届くと、送信元MACをbody peerとして登録し、以後のheartbeat、telemetry、ack、camera frameをunicastします。body側もheadの`PairingAnnounce`かheartbeatの送信元MACをlatchできます。
+Defaultでは`AIDA_BODY_MAC`は空です。各head nodeはbody peerを持たない間、2秒ごとに`PairingAnnounce`をbroadcastします。bodyからversion 1のvalid packetが届くと、送信元MACをbody peerとして登録し、以後のheartbeat、telemetry、ack、camera frameを暗号化unicastで送ります。登録後のbody peerは再起動まで上書きしません。body側もheadの`PairingAnnounce`かheartbeatの送信元MACをlatchできます。
 
 Body MACが固定なら、`platformio.ini`の両方のembedded environmentで次のbuild flagを変更します。
 
