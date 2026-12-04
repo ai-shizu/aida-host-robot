@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import os
 import time
+from collections.abc import AsyncIterator
 from pathlib import Path
 
 from .asr import DEFAULT_KEYWORD_ALIASES, KeywordSpotter
@@ -23,6 +24,7 @@ from .models import (
     DecisionRequest,
     EventType,
     InterventionMode,
+    NonverbalReaction,
     ParticipantProfile,
     RobotAction,
     SessionCreateRequest,
@@ -118,15 +120,25 @@ class Facilitator:
                 self.state.face_directions[participant_id] = float(event.payload.get("angle_deg", 0.0))
             return
 
-    async def decide(self, request: DecisionRequest) -> Decision:
-        decision = await self.jev.decide(
+    async def stream_decide(self, request: DecisionRequest) -> AsyncIterator[NonverbalReaction | Decision]:
+        async for item in self.jev.stream_decide(
             self.state,
             trigger=request.trigger,
             silence_seconds=request.silence_seconds,
             force=request.force,
-        )
-        self._apply_decision(decision)
-        return decision
+        ):
+            if isinstance(item, Decision):
+                self._apply_decision(item)
+            yield item
+
+    async def decide(self, request: DecisionRequest) -> Decision:
+        final_decision: Decision | None = None
+        async for item in self.stream_decide(request):
+            if isinstance(item, Decision):
+                final_decision = item
+        if final_decision is None:
+            raise RuntimeError("decision stream ended without a final decision")
+        return final_decision
 
     def _apply_decision(self, decision: Decision) -> None:
         if not decision.should_intervene:
@@ -171,7 +183,6 @@ class FacilitatorService:
         self.topic_engine = TopicEngine.default()
         effective_memory_path = memory_path if memory_path is not None else os.getenv("AIDA_MEMORY_PATH") or None
         self.memory_store = ParticipantMemoryStore(effective_memory_path)
-        self.keyword_spotter = build_keyword_spotter(self.topic_engine)
         self.llm_client = llm_client or client_from_env()
         common_ground_hunter = CommonGroundHunter(self.memory_store)
         self.jev = JevDecisionEngine(
@@ -204,7 +215,7 @@ class FacilitatorService:
                 raise ValueError("session already exists")
             for profile in request.participants:
                 state.participants[profile.participant_id] = profile
-            facilitator = Facilitator(state, self.jev, self.keyword_spotter, self.memory_store)
+            facilitator = Facilitator(state, self.jev, build_keyword_spotter(self.topic_engine), self.memory_store)
             self._facilitators[state.session_id] = facilitator
             self._locks[state.session_id] = asyncio.Lock()
         return state.model_copy(deep=True)
@@ -227,12 +238,28 @@ class FacilitatorService:
             facilitator.ingest_event(event)
             return facilitator.state.model_copy(deep=True)
 
-    async def decide(self, session_id: str, request: DecisionRequest) -> Decision:
+    async def stream_decision(
+        self, session_id: str, request: DecisionRequest
+    ) -> AsyncIterator[NonverbalReaction | Decision]:
         async with self._locks[session_id]:
             facilitator = self.facilitator(session_id)
-            decision = await facilitator.decide(request)
-            self.latency_tracker.record(decision.trace.total_ms, decision.trace.stage_ms)
-            return decision
+            async for item in facilitator.stream_decide(request):
+                if isinstance(item, Decision):
+                    self.latency_tracker.record(
+                        item.trace.total_ms,
+                        item.trace.stage_ms,
+                        reaction_ready_ms=item.trace.reaction_ready_ms,
+                    )
+                yield item
+
+    async def decide(self, session_id: str, request: DecisionRequest) -> Decision:
+        final_decision: Decision | None = None
+        async for item in self.stream_decision(session_id, request):
+            if isinstance(item, Decision):
+                final_decision = item
+        if final_decision is None:
+            raise RuntimeError("decision stream ended without a final decision")
+        return final_decision
 
     async def state(self, session_id: str) -> ConversationState:
         async with self._locks[session_id]:

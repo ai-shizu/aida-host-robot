@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import asyncio
 import time
+import uuid
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Any
 
@@ -22,6 +24,7 @@ from .models import (
     Decision,
     InterventionMode,
     LatencyTrace,
+    NonverbalReaction,
     SpeechPlan,
     TopicCandidate,
 )
@@ -57,15 +60,16 @@ class JevDecisionEngine:
         self.tts_planner = tts_planner or WhisperTTSPlanner()
         self.latency_budget_ms = latency_budget_ms
 
-    async def decide(
+    async def stream_decide(
         self,
         state: ConversationState,
         trigger: str = "manual",
         silence_seconds: float | None = None,
         force: bool = False,
-    ) -> Decision:
+    ) -> AsyncIterator[NonverbalReaction | Decision]:
         timer = StageTimer()
         budget = LatencyBudget(total_ms=self.latency_budget_ms)
+        decision_id = uuid.uuid4().hex
         working = state.model_copy(deep=True)
         if silence_seconds is not None:
             working.silence_seconds = silence_seconds
@@ -81,8 +85,9 @@ class JevDecisionEngine:
                 context=self._topic_context(working, trigger),
                 limit=5,
             )
-        with timer.stage("llm_judgment"):
-            judgment, judgment_ms, judgment_used, judgment_timed_out = await self._judge_mode(
+
+        judgment_task = asyncio.create_task(
+            self._judge_mode(
                 working,
                 signals,
                 common_grounds,
@@ -91,98 +96,151 @@ class JevDecisionEngine:
                 force,
                 budget,
             )
-        with timer.stage("mode"):
-            mode, priority, reasons = self._select_mode(
-                working, signals, common_grounds, topic_candidates, trigger, force
-            )
+        )
+        try:
+            with timer.stage("mode"):
+                heuristic_mode, heuristic_priority, reasons = self._select_mode(
+                    working, signals, common_grounds, topic_candidates, trigger, force
+                )
+
+            target_participant_id = self._target_participant(working)
+            with timer.stage("reaction"):
+                immediate_motion = self.motion_planner.immediate_reaction(
+                    heuristic_mode,
+                    target_participant_id=target_participant_id,
+                    priority=heuristic_priority,
+                    shared_laughter=bool(signals["shared_laughter_recent"]),
+                )
+                ready_ms = round(timer.total_ms, 2)
+                reaction = NonverbalReaction(
+                    decision_id=decision_id,
+                    session_id=working.session_id,
+                    mode=heuristic_mode,
+                    motions=[immediate_motion],
+                    priority=round(heuristic_priority, 3),
+                    ready_ms=ready_ms,
+                )
+            yield reaction
+
+            judgment, judgment_ms, judgment_used, judgment_timed_out = await judgment_task
+            timer.stage_ms["llm_judgment"] = judgment_ms
+            mode = heuristic_mode
+            priority = heuristic_priority
             if judgment is not None:
-                mode, priority, reasons = self._apply_llm_judgment(
+                with timer.stage("mode_adjust"):
+                    mode, priority, reasons = self._apply_llm_judgment(
+                        mode,
+                        priority,
+                        reasons,
+                        judgment,
+                        signals,
+                        common_grounds,
+                        trigger,
+                        force,
+                    )
+
+            if mode not in {InterventionMode.OBSERVE, InterventionMode.RETREAT} and priority < 0.35:
+                reasons.append("判断信頼度が低いため介入を保留")
+                mode = InterventionMode.OBSERVE
+
+            topic = topic_candidates[0] if topic_candidates else None
+            if judgment and judgment.topic_id and mode in {InterventionMode.TOPIC_SUPPLY, InterventionMode.LOW_PRESSURE}:
+                selected = next(
+                    (candidate for candidate in topic_candidates if candidate.topic_id == judgment.topic_id), None
+                )
+                if selected is not None:
+                    if topic is not None and selected.topic_id != topic.topic_id:
+                        reasons.append(f"Jev LLMが話題を{selected.topic_id}へ選択")
+                    topic = selected
+            common_ground = common_grounds[0] if common_grounds else None
+            should_intervene = mode not in {InterventionMode.OBSERVE, InterventionMode.RETREAT} and priority >= 0.35
+            if mode == InterventionMode.RETREAT:
+                should_intervene = True
+
+            speech: SpeechPlan | None = None
+            llm_ms = judgment_ms
+            llm_used = judgment_used
+            llm_timed_out = judgment_timed_out
+            fallback_used = False
+            if mode in {
+                InterventionMode.TOPIC_SUPPLY,
+                InterventionMode.COMMON_GROUND,
+                InterventionMode.LOW_PRESSURE,
+                InterventionMode.MESSAGE_RELAY,
+            }:
+                with timer.stage("speech"):
+                    (
+                        speech,
+                        speech_llm_ms,
+                        speech_llm_used,
+                        speech_llm_timed_out,
+                        fallback_used,
+                    ) = await self._compose_speech(
+                        working,
+                        mode,
+                        topic,
+                        common_ground,
+                        budget,
+                    )
+                    llm_ms += speech_llm_ms
+                    llm_used = llm_used or speech_llm_used
+                    llm_timed_out = llm_timed_out or speech_llm_timed_out
+
+            with timer.stage("motion"):
+                motions = self.motion_planner.plan(
                     mode,
-                    priority,
-                    reasons,
-                    judgment,
-                    signals,
-                    common_grounds,
-                    trigger,
-                    force,
+                    target_participant_id=target_participant_id,
+                    priority=priority,
+                    shared_laughter=bool(signals["shared_laughter_recent"]),
                 )
 
-        if mode not in {InterventionMode.OBSERVE, InterventionMode.RETREAT} and priority < 0.35:
-            reasons.append("判断信頼度が低いため介入を保留")
-            mode = InterventionMode.OBSERVE
-
-        topic = topic_candidates[0] if topic_candidates else None
-        if judgment and judgment.topic_id and mode in {InterventionMode.TOPIC_SUPPLY, InterventionMode.LOW_PRESSURE}:
-            selected = next(
-                (candidate for candidate in topic_candidates if candidate.topic_id == judgment.topic_id), None
+            trace = LatencyTrace(
+                stage_ms={name: round(value, 2) for name, value in timer.stage_ms.items()},
+                llm_ms=round(llm_ms, 2),
+                total_ms=round(timer.total_ms, 2),
+                reaction_ready_ms=ready_ms,
+                llm_used=llm_used,
+                llm_timed_out=llm_timed_out,
+                fallback_used=fallback_used,
             )
-            if selected is not None:
-                if topic is not None and selected.topic_id != topic.topic_id:
-                    reasons.append(f"Jev LLMが話題を{selected.topic_id}へ選択")
-                topic = selected
-        common_ground = common_grounds[0] if common_grounds else None
-        should_intervene = mode not in {InterventionMode.OBSERVE, InterventionMode.RETREAT} and priority >= 0.35
-        if mode == InterventionMode.RETREAT:
-            should_intervene = True
-
-        target_participant_id = self._target_participant(working)
-        speech: SpeechPlan | None = None
-        llm_ms = judgment_ms
-        llm_used = judgment_used
-        llm_timed_out = judgment_timed_out
-        fallback_used = False
-        if mode in {
-            InterventionMode.TOPIC_SUPPLY,
-            InterventionMode.COMMON_GROUND,
-            InterventionMode.LOW_PRESSURE,
-            InterventionMode.MESSAGE_RELAY,
-        }:
-            with timer.stage("speech"):
-                (
-                    speech,
-                    speech_llm_ms,
-                    speech_llm_used,
-                    speech_llm_timed_out,
-                    fallback_used,
-                ) = await self._compose_speech(
-                    working,
-                    mode,
-                    topic,
-                    common_ground,
-                    budget,
-                )
-                llm_ms += speech_llm_ms
-                llm_used = llm_used or speech_llm_used
-                llm_timed_out = llm_timed_out or speech_llm_timed_out
-
-        with timer.stage("motion"):
-            motions = self.motion_planner.plan(
-                mode,
-                target_participant_id=target_participant_id,
-                priority=priority,
-                shared_laughter=bool(signals["shared_laughter_recent"]),
+            yield Decision(
+                decision_id=decision_id,
+                session_id=working.session_id,
+                mode=mode,
+                should_intervene=should_intervene,
+                priority=round(priority, 3),
+                speech=speech,
+                tts=self.tts_planner.to_command(speech) if speech else None,
+                motions=motions,
+                topic=topic if mode in {InterventionMode.TOPIC_SUPPLY, InterventionMode.LOW_PRESSURE} else None,
+                common_ground=common_ground if mode == InterventionMode.COMMON_GROUND else None,
+                reasons=reasons,
+                trace=trace,
             )
+        finally:
+            if not judgment_task.done():
+                judgment_task.cancel()
+                await asyncio.gather(judgment_task, return_exceptions=True)
 
-        trace = LatencyTrace(
-            stage_ms={name: round(value, 2) for name, value in timer.stage_ms.items()},
-            llm_ms=round(llm_ms, 2),
-            total_ms=round(timer.total_ms, 2),
-            llm_used=llm_used,
-            llm_timed_out=llm_timed_out,
-            fallback_used=fallback_used,
-        )
-        return Decision(
-            session_id=working.session_id,
-            mode=mode,
-            should_intervene=should_intervene,
-            priority=round(priority, 3),
-            speech=speech,
-            motions=motions,
-            topic=topic if mode in {InterventionMode.TOPIC_SUPPLY, InterventionMode.LOW_PRESSURE} else None,
-            common_ground=common_ground if mode == InterventionMode.COMMON_GROUND else None,
-            reasons=reasons,
-            trace=trace,
-        )
+    async def decide(
+        self,
+        state: ConversationState,
+        trigger: str = "manual",
+        silence_seconds: float | None = None,
+        force: bool = False,
+    ) -> Decision:
+        final_decision: Decision | None = None
+        async for item in self.stream_decide(
+            state,
+            trigger=trigger,
+            silence_seconds=silence_seconds,
+            force=force,
+        ):
+            if isinstance(item, Decision):
+                final_decision = item
+        if final_decision is None:
+            raise RuntimeError("decision stream ended without a final decision")
+        return final_decision
 
     def _assess_signals(self, state: ConversationState) -> dict[str, float | bool]:
         now = time.time()

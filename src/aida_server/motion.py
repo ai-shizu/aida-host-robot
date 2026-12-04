@@ -12,6 +12,27 @@ class MotionPlanner:
     BB-8再現の中心なので、移動と頭 yaw を分けて出力する。
     """
 
+    def immediate_reaction(
+        self,
+        mode: InterventionMode,
+        target_participant_id: str | None = None,
+        priority: float = 0.0,
+        shared_laughter: bool = False,
+    ) -> MotionCommand:
+        command = self.plan(
+            mode,
+            target_participant_id=target_participant_id,
+            priority=priority,
+            shared_laughter=shared_laughter,
+        )[0]
+        return command.model_copy(
+            update={
+                "intensity": min(command.intensity, 0.35),
+                "duration_ms": min(command.duration_ms, 300),
+                "reason": f"発話生成を待たない先行反応: {command.reason}",
+            }
+        )
+
     def plan(
         self,
         mode: InterventionMode,
