@@ -760,6 +760,8 @@ def simulate_series_series_link(
     magnetic_loss = float(
         input_power - output_rectifier_input - tx_copper - rx_copper
     )
+    # In the first-order misalignment sweep, scale the two-coil field
+    # interaction with the same factor as the complex mutual impedance.
     magnet_eddy = float(
         abs(currents[0]) ** 2 * impedance.magnet_power_tx_w_at_1a
         + abs(currents[1]) ** 2 * impedance.magnet_power_rx_w_at_1a
@@ -768,6 +770,7 @@ def simulate_series_series_link(
             currents[0]
             * np.conj(currents[1])
             * impedance.magnet_power_cross_w_at_1a
+            * mutual_scale
         )
     )
 

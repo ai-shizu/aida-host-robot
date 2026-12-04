@@ -274,7 +274,7 @@
           "transmitter_copper_loss_w": 0.006937018297340026,
           "receiver_copper_loss_w": 0.05607729773346228,
           "magnetic_loss_w": 0.51429153439895,
-          "magnet_eddy_loss_w_estimate": 0.4265650638418092,
+          "magnet_eddy_loss_w_estimate": 0.4266589289547973,
           "series_capacitance_tx_f": 3.456629082272813e-08,
           "series_capacitance_rx_f": 3.517494294498102e-08
         }
@@ -293,7 +293,7 @@
           "transmitter_copper_loss_w": 0.007388382557485705,
           "receiver_copper_loss_w": 0.056077297733462254,
           "magnetic_loss_w": 0.517917101620429,
-          "magnet_eddy_loss_w_estimate": 0.429045555221299,
+          "magnet_eddy_loss_w_estimate": 0.42963192096419744,
           "series_capacitance_tx_f": 3.456629082272813e-08,
           "series_capacitance_rx_f": 3.517494294498102e-08
         }
@@ -312,7 +312,7 @@
           "transmitter_copper_loss_w": 0.009240959464698025,
           "receiver_copper_loss_w": 0.056077297733462254,
           "magnetic_loss_w": 0.5327978591440521,
-          "magnet_eddy_loss_w_estimate": 0.43936902546129764,
+          "magnet_eddy_loss_w_estimate": 0.4418342524916522,
           "series_capacitance_tx_f": 3.456629082272813e-08,
           "series_capacitance_rx_f": 3.517494294498102e-08
         }
@@ -331,7 +331,7 @@
           "transmitter_copper_loss_w": 0.014015479899438887,
           "receiver_copper_loss_w": 0.056077297733462254,
           "magnetic_loss_w": 0.5711490231925501,
-          "magnet_eddy_loss_w_estimate": 0.46670707022140406,
+          "magnet_eddy_loss_w_estimate": 0.47328249142980405,
           "series_capacitance_tx_f": 3.456629082272813e-08,
           "series_capacitance_rx_f": 3.517494294498102e-08
         }
@@ -371,7 +371,7 @@
           "transmitter_copper_loss_w": 0.023160573081841534,
           "receiver_copper_loss_w": 0.05607729773346227,
           "magnetic_loss_w": 0.3546736617030302,
-          "magnet_eddy_loss_w_estimate": 0.314817793636434,
+          "magnet_eddy_loss_w_estimate": 0.31496423147924574,
           "series_capacitance_tx_f": 6.418077470625549e-08,
           "series_capacitance_rx_f": 6.578911597923465e-08
         }
@@ -390,7 +390,7 @@
           "transmitter_copper_loss_w": 0.025042221193183764,
           "receiver_copper_loss_w": 0.056077297733462254,
           "magnetic_loss_w": 0.3633819776305265,
-          "magnet_eddy_loss_w_estimate": 0.3217400210281138,
+          "magnet_eddy_loss_w_estimate": 0.3226542928166883,
           "series_capacitance_tx_f": 6.418077470625549e-08,
           "series_capacitance_rx_f": 6.578911597923465e-08
         }
@@ -409,7 +409,7 @@
           "transmitter_copper_loss_w": 0.032996944462999375,
           "receiver_copper_loss_w": 0.05607729773346227,
           "magnetic_loss_w": 0.4001966418240044,
-          "magnet_eddy_loss_w_estimate": 0.3512853314342551,
+          "magnet_eddy_loss_w_estimate": 0.3551642554917118,
           "series_capacitance_tx_f": 6.418077470625549e-08,
           "series_capacitance_rx_f": 6.578911597923465e-08
         }
@@ -428,7 +428,7 @@
           "transmitter_copper_loss_w": 0.0517242062889583,
           "receiver_copper_loss_w": 0.05607729773346228,
           "magnetic_loss_w": 0.48686689193843813,
-          "magnet_eddy_loss_w_estimate": 0.4220221834988209,
+          "magnet_eddy_loss_w_estimate": 0.4317002407569074,
           "series_capacitance_tx_f": 6.418077470625549e-08,
           "series_capacitance_rx_f": 6.578911597923465e-08
         }
@@ -468,7 +468,7 @@
           "transmitter_copper_loss_w": 0.040264949881273465,
           "receiver_copper_loss_w": 0.05607729773346227,
           "magnetic_loss_w": 0.5064390079678138,
-          "magnet_eddy_loss_w_estimate": 0.5060947156528062,
+          "magnet_eddy_loss_w_estimate": 0.506418905396537,
           "series_capacitance_tx_f": 7.572288029172697e-08,
           "series_capacitance_rx_f": 7.601992659168398e-08
         }
@@ -487,7 +487,7 @@
           "transmitter_copper_loss_w": 0.04288483043138425,
           "receiver_copper_loss_w": 0.05607729773346227,
           "magnetic_loss_w": 0.5215610004811357,
-          "magnet_eddy_loss_w_estimate": 0.5195150676670749,
+          "magnet_eddy_loss_w_estimate": 0.5215402477778885,
           "series_capacitance_tx_f": 7.572288029172697e-08,
           "series_capacitance_rx_f": 7.601992659168398e-08
         }
@@ -506,7 +506,7 @@
           "transmitter_copper_loss_w": 0.05363785328973698,
           "receiver_copper_loss_w": 0.056077297733462254,
           "magnetic_loss_w": 0.5836276207141564,
-          "magnet_eddy_loss_w_estimate": 0.5750898400839558,
+          "magnet_eddy_loss_w_estimate": 0.5836041996129353,
           "series_capacitance_tx_f": 7.572288029172697e-08,
           "series_capacitance_rx_f": 7.601992659168398e-08
         }
@@ -525,7 +525,7 @@
           "transmitter_copper_loss_w": 0.08135088758945518,
           "receiver_copper_loss_w": 0.05607729773346228,
           "magnetic_loss_w": 0.7435876987353053,
-          "magnet_eddy_loss_w_estimate": 0.7208473217115076,
+          "magnet_eddy_loss_w_estimate": 0.7435574005535125,
           "series_capacitance_tx_f": 7.572288029172697e-08,
           "series_capacitance_rx_f": 7.601992659168398e-08
         }
@@ -565,7 +565,7 @@
           "transmitter_copper_loss_w": 0.04385318500904264,
           "receiver_copper_loss_w": 0.05607729773346227,
           "magnetic_loss_w": 0.721716248588647,
-          "magnet_eddy_loss_w_estimate": 0.6841002122154023,
+          "magnet_eddy_loss_w_estimate": 0.6845639781716791,
           "series_capacitance_tx_f": 4.603479128887165e-08,
           "series_capacitance_rx_f": 4.650534165500551e-08
         }
@@ -584,7 +584,7 @@
           "transmitter_copper_loss_w": 0.04617566425262448,
           "receiver_copper_loss_w": 0.05607729773346227,
           "magnetic_loss_w": 0.7402316411646672,
-          "magnet_eddy_loss_w_estimate": 0.6992251104400754,
+          "magnet_eddy_loss_w_estimate": 0.7021532447866876,
           "series_capacitance_tx_f": 4.603479128887165e-08,
           "series_capacitance_rx_f": 4.650534165500551e-08
         }
@@ -603,7 +603,7 @@
           "transmitter_copper_loss_w": 0.05541651173455461,
           "receiver_copper_loss_w": 0.05607729773346227,
           "magnetic_loss_w": 0.8139020170510762,
-          "magnet_eddy_loss_w_estimate": 0.7599712144155762,
+          "magnet_eddy_loss_w_estimate": 0.7721386840785465,
           "series_capacitance_tx_f": 4.603479128887165e-08,
           "series_capacitance_rx_f": 4.650534165500551e-08
         }
@@ -622,7 +622,7 @@
           "transmitter_copper_loss_w": 0.07481163271159601,
           "receiver_copper_loss_w": 0.05607729773346227,
           "magnetic_loss_w": 0.9685248322782567,
-          "magnet_eddy_loss_w_estimate": 0.889702064646572,
+          "magnet_eddy_loss_w_estimate": 0.9190273827992264,
           "series_capacitance_tx_f": 4.603479128887165e-08,
           "series_capacitance_rx_f": 4.650534165500551e-08
         }
