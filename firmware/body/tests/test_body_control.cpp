@@ -1,0 +1,366 @@
+#include <cmath>
+#include <cstdint>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+
+#include "body_controller.h"
+#include "body_firmware.h"
+#include "control_constants.h"
+#include "cross_drive_kinematics.h"
+#include "encoder_odometry.h"
+#include "lqr_stabilizer.h"
+#include "motion_primitives.h"
+#include "slip_monitor.h"
+#include "tof_safety.h"
+#include "wheel_velocity_controller.h"
+
+namespace {
+
+using namespace aida::body;
+
+void expect(bool condition, const std::string& message) {
+    if (!condition) {
+        throw std::runtime_error(message);
+    }
+}
+
+void expect_near(float actual, float expected, float tolerance, const std::string& message) {
+    if (std::fabs(actual - expected) > tolerance) {
+        throw std::runtime_error(
+            message + ": expected " + std::to_string(expected) + ", got " + std::to_string(actual)
+        );
+    }
+}
+
+SensorFrame makeFrame(
+    std::uint32_t time_us,
+    WheelArray<float> wheel_speeds = {},
+    const ImuSample& imu = {{0.0f, 0.0f, 9.81f}, {0.0f, 0.0f, 0.0f}, true},
+    std::uint16_t tof_mm = 55
+) {
+    SensorFrame frame;
+    frame.timestamp_us = time_us;
+    frame.imu = imu;
+    frame.tof.fill({tof_mm, true});
+    frame.wheel_speed_rad_s = wheel_speeds;
+    frame.encoders_valid = true;
+    return frame;
+}
+
+void test_lqr_uses_simulation_gains_and_saturation() {
+    LqrStabilizer stabilizer;
+    expect_near(stabilizer.axisTorqueNm({}, {}), 0.0f, 1e-7f, "zero error torque");
+
+    const float torque_from_velocity = stabilizer.axisTorqueNm({0.0f, 0.001f, 0.0f, 0.0f}, {});
+    expect_near(
+        torque_from_velocity,
+        -constants::kLqrVelocityGain * 0.001f,
+        1e-6f,
+        "velocity error uses simulation gain"
+    );
+
+    const float torque_from_tilt = stabilizer.axisTorqueNm({0.0f, 0.0f, 0.001f, 0.0f}, {});
+    expect_near(
+        torque_from_tilt,
+        -constants::kLqrTiltGain * 0.001f,
+        1e-6f,
+        "tilt error uses simulation gain"
+    );
+
+    expect_near(
+        stabilizer.axisTorqueNm({1.0f, 1.0f, 1.0f, 1.0f}, {}),
+        -constants::kTorqueLimitNm,
+        1e-7f,
+        "large positive error saturates negative"
+    );
+}
+
+void test_cross_drive_maps_axes_to_wheel_pairs() {
+    CrossDriveKinematics kinematics;
+    const WheelArray<float> speeds = kinematics.bodyToWheelSpeeds({0.038f, 0.0f}, 0.0f);
+    expect_near(speeds[0], 2.0f, 1e-5f, "positive x wheel speed");
+    expect_near(speeds[1], 2.0f, 1e-5f, "negative x wheel speed");
+    expect_near(speeds[2], 0.0f, 1e-7f, "positive y wheel idle");
+    expect_near(speeds[3], 0.0f, 1e-7f, "negative y wheel idle");
+
+    const Vec2 body = kinematics.wheelToBodyVelocity(speeds);
+    expect_near(body.x, 0.038f, 1e-5f, "x odometry round trip");
+    expect_near(body.y, 0.0f, 1e-7f, "y odometry round trip");
+}
+
+void test_attitude_removes_gravity_for_static_tilt() {
+    AttitudeEstimator estimator;
+    constexpr float tilt = 0.1f;
+    const ImuSample sample{
+        {-9.81f * std::sin(tilt), 0.0f, 9.81f * std::cos(tilt)},
+        {0.0f, 0.0f, 0.0f},
+        true,
+    };
+    estimator.update(sample, 0.005f);
+    const Vec3 linear = estimator.linearAcceleration(sample);
+    expect_near(estimator.pitchRad(), tilt, 1e-4f, "pitch estimate from gravity");
+    expect_near(linear.x, 0.0f, 1e-3f, "static x acceleration removed");
+    expect_near(linear.y, 0.0f, 1e-3f, "static y acceleration removed");
+    expect_near(linear.z, 0.0f, 1e-3f, "static z acceleration removed");
+}
+
+void test_tof_edge_braking_has_hysteresis() {
+    TofSafety safety;
+    TofArray<TofSample> table{};
+    table.fill({55, true});
+    expect(!safety.update(table, 0.02f).override_active, "solid table starts clear");
+
+    TofArray<TofSample> edge = table;
+    edge[1] = {300, true};
+    const TofSafetyStatus braking = safety.update(edge, 0.02f);
+    expect(braking.edge_detected, "long range is treated as edge");
+    expect(braking.state == TofSafetyState::Braking, "edge enters braking");
+    expect(braking.override_active, "edge overrides commands");
+
+    TofSafetyStatus status = braking;
+    for (int index = 0; index < 15; ++index) {
+        status = safety.update(table, 0.02f);
+    }
+    expect(status.state == TofSafetyState::Hold, "safety hold continues after edge clears");
+    expect(status.override_active, "hold still suppresses motion");
+
+    for (int index = 0; index < 25; ++index) {
+        status = safety.update(table, 0.02f);
+    }
+    expect(status.state == TofSafetyState::Clear, "stable table clears safety hold");
+    expect(!status.override_active, "clear restores command authority");
+}
+
+void test_invalid_tof_is_fail_safe() {
+    TofSafety safety;
+    TofArray<TofSample> samples{};
+    samples.fill({55, true});
+    samples[2].valid = false;
+    expect(safety.update(samples, 0.02f).override_active, "invalid ToF triggers edge braking");
+}
+
+void test_slip_monitor_limits_traction_on_accel_mismatch() {
+    SlipMonitor monitor;
+    SlipStatus status;
+    float velocity = 0.0f;
+    for (int step = 0; step < 80; ++step) {
+        velocity += 1.8f * 0.005f;
+        status = monitor.update({velocity, 0.0f}, {0.0f, 0.0f}, 0.005f);
+    }
+    expect(status.traction_limited, "encoder acceleration without IMU acceleration is slip");
+    expect(status.torque_scale < 1.0f, "slip reduces torque authority");
+    expect(status.severity > 0.4f, "slip severity is reported");
+}
+
+void test_motion_primitives_have_expected_net_motion() {
+    constexpr float dt_ms = 5.0f;
+
+    auto integrate = [&](RobotAction action, float duration_ms, Vec2 linear = {}) {
+        MotionPrimitiveSequencer sequencer;
+        MotionCommand command;
+        command.action = action;
+        command.duration_ms = static_cast<std::uint32_t>(duration_ms);
+        command.intensity = 0.8f;
+        command.linear = linear;
+        expect(sequencer.start(command, 0), "primitive starts");
+        Vec2 displacement;
+        for (float now = 0.0f; now < duration_ms; now += dt_ms) {
+            const PrimitiveOutput output = sequencer.sample(static_cast<std::uint32_t>(now));
+            displacement = displacement + output.normalized_velocity * (dt_ms / 1000.0f);
+        }
+        return displacement;
+    };
+
+    const Vec2 nod = integrate(RobotAction::Nod, 1000.0f);
+    expect_near(nod.x, 0.0f, 0.002f, "nod returns to origin");
+    expect_near(nod.y, 0.0f, 0.002f, "nod has no lateral drift");
+
+    const Vec2 deny = integrate(RobotAction::Deny, 1000.0f);
+    expect_near(deny.x, 0.0f, 0.002f, "deny has no forward drift");
+    expect_near(deny.y, 0.0f, 0.002f, "deny returns to origin");
+
+    const Vec2 joy = integrate(RobotAction::Joy, 1000.0f);
+    expect_near(joy.x, 0.0f, 0.002f, "joy returns to origin");
+
+    const Vec2 prompt = integrate(RobotAction::Prompt, 700.0f);
+    expect(prompt.x > 0.03f, "prompt moves forward");
+    expect_near(prompt.y, 0.0f, 0.002f, "prompt stays laterally centered");
+
+    const Vec2 retreat = integrate(RobotAction::Retreat, 1400.0f, {-0.24f, 0.0f});
+    expect(retreat.x < -0.08f, "retreat moves backward");
+    expect_near(retreat.y, 0.0f, 0.002f, "retreat stays laterally centered");
+}
+
+void test_wheel_velocity_controller_tracks_and_limits_output() {
+    WheelVelocityController controller;
+    const float duty = controller.update(4.0f, 0.0f, 0.005f);
+    expect(duty > 0.0f, "positive speed error produces positive duty");
+    expect(controller.slewedTargetRadS() < 4.0f, "target speed is slew limited");
+
+    controller.reset();
+    float saturated = 0.0f;
+    for (int step = 0; step < 200; ++step) {
+        saturated = controller.update(100.0f, 0.0f, 0.005f);
+    }
+    expect_near(saturated, 0.75f, 1e-6f, "duty saturates at quiet 6V limit");
+
+    controller.reset();
+    float reverse = 0.0f;
+    for (int step = 0; step < 200; ++step) {
+        reverse = controller.update(-100.0f, 0.0f, 0.005f);
+    }
+    expect_near(reverse, -0.75f, 1e-6f, "reverse duty saturates symmetrically");
+}
+
+void test_encoder_odometry_converts_counts_to_output_shaft_speed() {
+    EncoderOdometry odometry;
+    WheelArray<std::int64_t> counts{};
+    WheelArray<float> speeds{};
+    expect(!odometry.update(counts, 0.1f, speeds), "first encoder sample initializes only");
+    counts[0] = 1400;
+    expect(odometry.update(counts, 0.1f, speeds), "second encoder sample is valid");
+    expect_near(speeds[0], 2.0f * kPi * 10.0f, 1e-3f, "1400 quadrature counts is one output revolution");
+}
+
+void test_body_controller_velocity_command_produces_wheel_output() {
+    BodyController controller;
+    controller.setVelocityCommand({1.0f, 0.0f});
+
+    ControlOutput output;
+    for (int step = 1; step <= 200; ++step) {
+        output = controller.update(makeFrame(step * 5000), 0.005f);
+    }
+
+    expect(output.drive_state == DriveState::ManualVelocity, "manual command is active");
+    expect(output.reference_velocity_m_s.x > 0.08f, "reference ramps toward commanded speed");
+    expect_near(output.reference_velocity_m_s.y, 0.0f, 1e-5f, "no lateral command");
+    expect(output.target_wheel_speed_rad_s[0] > 1.0f, "x-positive wheel receives forward target");
+    expect(output.target_wheel_speed_rad_s[1] > 1.0f, "x-negative wheel receives forward target");
+    expect(output.motor_duty[0] > 0.0f, "x-positive motor receives positive duty");
+    expect(output.motor_duty[1] > 0.0f, "x-negative motor receives positive duty");
+}
+
+void test_body_controller_edge_overrides_manual_motion() {
+    BodyController controller;
+    controller.setVelocityCommand({1.0f, 0.0f});
+
+    ControlOutput output;
+    for (int step = 1; step <= 100; ++step) {
+        output = controller.update(makeFrame(step * 5000), 0.005f);
+    }
+    const float before_edge = output.reference_velocity_m_s.x;
+    expect(before_edge > 0.03f, "motion is underway before edge");
+
+    SensorFrame edge_frame = makeFrame(101 * 5000);
+    edge_frame.tof[0] = {500, true};
+    output = controller.update(edge_frame, 0.005f);
+    expect(output.drive_state == DriveState::EdgeBraking, "edge enters braking state");
+    expect(output.tof.override_active, "edge safety override is active");
+
+    for (int step = 102; step <= 250; ++step) {
+        SensorFrame frame = makeFrame(step * 5000);
+        frame.tof[0] = {500, true};
+        output = controller.update(frame, 0.005f);
+    }
+    expect_near(output.reference_velocity_m_s.x, 0.0f, 0.01f, "edge braking removes velocity reference");
+    expect(output.brake_requested, "brake is requested once stopped at edge");
+}
+
+void test_body_controller_fault_stops_when_imu_is_lost() {
+    BodyController controller;
+    controller.setVelocityCommand({1.0f, 0.0f});
+    ControlOutput output = controller.update(makeFrame(5000), 0.005f);
+    expect(output.drive_state != DriveState::FaultStopped, "valid IMU starts outside fault");
+
+    const ImuSample invalid_imu{{}, {}, false};
+    for (int step = 1; step <= 60; ++step) {
+        output = controller.update(makeFrame((step + 1) * 5000, {}, invalid_imu), 0.005f);
+    }
+    expect(output.drive_state == DriveState::FaultStopped, "persistent IMU loss fault-stops body");
+    expect(output.brake_requested, "fault requests brake");
+    for (float duty : output.motor_duty) {
+        expect_near(duty, 0.0f, 1e-7f, "fault output duty is zero");
+    }
+}
+
+class FakeHal final : public BoardHal {
+  public:
+    bool begin() override { return true; }
+    std::uint32_t micros() override {
+        now_us += 5000;
+        return now_us;
+    }
+    bool readEncoderCounts(WheelArray<std::int64_t>& counts) override {
+        counts = this->counts;
+        this->counts[0] += 7;
+        this->counts[1] += 7;
+        return true;
+    }
+    bool readImu(ImuSample& sample) override {
+        sample = {{0.0f, 0.0f, 9.81f}, {0.0f, 0.0f, 0.0f}, true};
+        return true;
+    }
+    bool readTof(TofArray<TofSample>& samples) override {
+        samples.fill({55, true});
+        return true;
+    }
+    void writeMotorDuty(const WheelArray<float>& duty) override {
+        last_duty = duty;
+        writes += 1;
+    }
+    void writeMotorBrake() override {
+        brake_writes += 1;
+    }
+
+    WheelArray<std::int64_t> counts{};
+    WheelArray<float> last_duty{};
+    std::uint32_t now_us = 0;
+    int writes = 0;
+    int brake_writes = 0;
+};
+
+void test_body_firmware_wires_hal_to_controller() {
+    FakeHal hal;
+    BodyController controller;
+    controller.setVelocityCommand({0.4f, 0.0f});
+    BodyFirmware firmware(hal, controller);
+    expect(firmware.begin(), "firmware HAL begins");
+
+    firmware.update();
+    const ControlOutput output = firmware.update();
+    expect(hal.writes == 2, "firmware writes motor duty every cycle");
+    expect(output.target_wheel_speed_rad_s[0] != 0.0f, "firmware produces wheel targets");
+    expect(output.drive_state != DriveState::FaultStopped, "valid fake sensors avoid fault");
+}
+
+using TestFn = void (*)();
+
+void run(const std::string& name, TestFn fn) {
+    fn();
+    std::cout << "PASS " << name << '\n';
+}
+
+}  // namespace
+
+int main() {
+    try {
+        run("lqr uses simulation gains and saturation", test_lqr_uses_simulation_gains_and_saturation);
+        run("cross drive maps axes to wheel pairs", test_cross_drive_maps_axes_to_wheel_pairs);
+        run("attitude removes gravity for static tilt", test_attitude_removes_gravity_for_static_tilt);
+        run("tof edge braking has hysteresis", test_tof_edge_braking_has_hysteresis);
+        run("invalid tof is fail safe", test_invalid_tof_is_fail_safe);
+        run("slip monitor limits traction on accel mismatch", test_slip_monitor_limits_traction_on_accel_mismatch);
+        run("motion primitives have expected net motion", test_motion_primitives_have_expected_net_motion);
+        run("wheel velocity controller tracks and limits output", test_wheel_velocity_controller_tracks_and_limits_output);
+        run("encoder odometry converts counts", test_encoder_odometry_converts_counts_to_output_shaft_speed);
+        run("body controller velocity command produces wheel output", test_body_controller_velocity_command_produces_wheel_output);
+        run("body controller edge overrides manual motion", test_body_controller_edge_overrides_manual_motion);
+        run("body controller fault stops when imu is lost", test_body_controller_fault_stops_when_imu_is_lost);
+        run("body firmware wires hal to controller", test_body_firmware_wires_hal_to_controller);
+    } catch (const std::exception& error) {
+        std::cerr << "FAIL: " << error.what() << '\n';
+        return 1;
+    }
+    return 0;
+}

@@ -1,0 +1,250 @@
+#include "body_controller.h"
+
+#include "control_constants.h"
+
+namespace aida::body {
+
+BodyController::BodyController(BodyControllerConfig config)
+    : config_(config),
+      attitude_(config.attitude),
+      kinematics_(config.drive),
+      stabilizer_(config.lqr),
+      slip_monitor_(config.slip),
+      tof_safety_(config.tof) {}
+
+void BodyController::reset() {
+    attitude_.reset();
+    slip_monitor_.reset();
+    tof_safety_.reset();
+    primitives_.stop();
+    for (WheelVelocityController& controller : wheel_controllers_) {
+        controller.reset();
+    }
+    manual_command_ = {};
+    reference_position_m_ = {};
+    reference_velocity_m_s_ = {};
+    estimated_position_m_ = {};
+    estimated_velocity_m_s_ = {};
+    torque_nm_ = {};
+    latest_linear_accel_m_s2_ = {};
+    slip_status_ = {};
+    tof_status_ = {};
+    last_output_ = {};
+    imu_invalid_elapsed_s_ = 0.0f;
+    encoder_invalid_elapsed_s_ = 0.0f;
+    imu_recover_elapsed_s_ = 0.0f;
+    encoder_recover_elapsed_s_ = 0.0f;
+    imu_fault_ = false;
+    encoder_fault_ = false;
+}
+
+void BodyController::setVelocityCommand(Vec2 normalized_velocity) {
+    manual_command_ = clamped(normalized_velocity, -1.0f, 1.0f);
+}
+
+bool BodyController::startMotion(const MotionCommand& command, std::uint32_t now_ms) {
+    return primitives_.start(command, now_ms);
+}
+
+void BodyController::stopMotion() {
+    primitives_.stop();
+}
+
+ControlOutput BodyController::makeFaultOutput() {
+    reference_velocity_m_s_ = {};
+    torque_nm_ = {};
+    for (WheelVelocityController& controller : wheel_controllers_) {
+        controller.reset();
+    }
+
+    ControlOutput output;
+    output.reference_position_m = reference_position_m_;
+    output.reference_velocity_m_s = reference_velocity_m_s_;
+    output.estimated_position_m = estimated_position_m_;
+    output.estimated_velocity_m_s = estimated_velocity_m_s_;
+    output.torque_nm = torque_nm_;
+    output.roll_rad = attitude_.rollRad();
+    output.pitch_rad = attitude_.pitchRad();
+    output.slip_severity = slip_status_.severity;
+    output.drive_state = DriveState::FaultStopped;
+    output.tof = tof_status_;
+    output.motion_active = primitives_.active();
+    output.brake_requested = true;
+    last_output_ = output;
+    return output;
+}
+
+void BodyController::advanceReference(Vec2 desired_normalized, float dt_s, bool emergency) {
+    const float acceleration_limit = emergency
+        ? config_.emergency_acceleration_m_s2
+        : config_.normal_acceleration_m_s2 * slip_status_.torque_scale;
+    const Vec2 desired_velocity = clamped(desired_normalized, -1.0f, 1.0f) * config_.max_speed_m_s;
+    const float max_delta = acceleration_limit * dt_s;
+    reference_velocity_m_s_.x = approach(reference_velocity_m_s_.x, desired_velocity.x, max_delta);
+    reference_velocity_m_s_.y = approach(reference_velocity_m_s_.y, desired_velocity.y, max_delta);
+    reference_position_m_ = reference_position_m_ + reference_velocity_m_s_ * dt_s;
+}
+
+ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
+    if (dt_s <= 0.0f) {
+        return last_output_;
+    }
+    dt_s = clamp(dt_s, 0.0005f, 0.05f);
+    const std::uint32_t now_ms = frame.timestamp_us / 1000U;
+
+    if (frame.imu.valid) {
+        imu_invalid_elapsed_s_ = 0.0f;
+        imu_recover_elapsed_s_ += dt_s;
+        if (imu_fault_ && imu_recover_elapsed_s_ >= config_.sensor_recover_time_s) {
+            imu_fault_ = false;
+        }
+        attitude_.update(frame.imu, dt_s);
+    } else {
+        imu_invalid_elapsed_s_ += dt_s;
+        imu_recover_elapsed_s_ = 0.0f;
+        if (imu_invalid_elapsed_s_ >= config_.imu_fault_timeout_s) {
+            imu_fault_ = true;
+        }
+    }
+
+    if (frame.encoders_valid) {
+        encoder_invalid_elapsed_s_ = 0.0f;
+        encoder_recover_elapsed_s_ += dt_s;
+        if (encoder_fault_ && encoder_recover_elapsed_s_ >= config_.sensor_recover_time_s) {
+            encoder_fault_ = false;
+        }
+        estimated_velocity_m_s_ = kinematics_.wheelToBodyVelocity(frame.wheel_speed_rad_s);
+    } else {
+        encoder_invalid_elapsed_s_ += dt_s;
+        encoder_recover_elapsed_s_ = 0.0f;
+        estimated_velocity_m_s_ = {};
+        if (encoder_invalid_elapsed_s_ >= config_.encoder_fault_timeout_s) {
+            encoder_fault_ = true;
+        }
+    }
+    estimated_position_m_ = estimated_position_m_ + estimated_velocity_m_s_ * dt_s;
+
+    if (frame.imu.valid) {
+        const Vec3 linear_acceleration = attitude_.linearAcceleration(frame.imu);
+        latest_linear_accel_m_s2_ = {linear_acceleration.x, linear_acceleration.y};
+        slip_status_ = slip_monitor_.update(
+            estimated_velocity_m_s_,
+            latest_linear_accel_m_s2_,
+            dt_s
+        );
+    }
+
+    tof_status_ = tof_safety_.update(frame.tof, dt_s);
+    if (imu_fault_ || encoder_fault_) {
+        return makeFaultOutput();
+    }
+
+    Vec2 desired_normalized = manual_command_;
+    float yaw_rate_dps = 0.0f;
+    const PrimitiveOutput primitive = primitives_.sample(now_ms);
+    if (primitive.active) {
+        desired_normalized = primitive.normalized_velocity;
+        yaw_rate_dps = primitive.yaw_rate_dps;
+    }
+
+    const bool safety_override = tof_status_.override_active;
+    if (safety_override) {
+        desired_normalized = {};
+        yaw_rate_dps = 0.0f;
+    }
+
+    advanceReference(desired_normalized, dt_s, safety_override);
+
+    const float position_error_x = clamp(
+        estimated_position_m_.x - reference_position_m_.x,
+        -config_.max_position_error_m,
+        config_.max_position_error_m
+    );
+    const float position_error_y = clamp(
+        estimated_position_m_.y - reference_position_m_.y,
+        -config_.max_position_error_m,
+        config_.max_position_error_m
+    );
+
+    const PlanarAxisState x_state{
+        reference_position_m_.x + position_error_x,
+        estimated_velocity_m_s_.x,
+        config_.x_tilt_sign * attitude_.pitchRad(),
+        config_.x_tilt_rate_sign * attitude_.pitchRateRadS(),
+    };
+    const PlanarAxisState y_state{
+        reference_position_m_.y + position_error_y,
+        estimated_velocity_m_s_.y,
+        config_.y_tilt_sign * attitude_.rollRad(),
+        config_.y_tilt_rate_sign * attitude_.rollRateRadS(),
+    };
+    const PlanarAxisReference x_reference{reference_position_m_.x, reference_velocity_m_s_.x};
+    const PlanarAxisReference y_reference{reference_position_m_.y, reference_velocity_m_s_.y};
+
+    torque_nm_ = {
+        stabilizer_.axisTorqueNm(x_state, x_reference) * slip_status_.torque_scale,
+        stabilizer_.axisTorqueNm(y_state, y_reference) * slip_status_.torque_scale,
+    };
+
+    const float velocity_correction = constants::kTranslationalInputCoefficient * config_.actuator_time_constant_s;
+    Vec2 target_linear_velocity{
+        reference_velocity_m_s_.x + torque_nm_.x * velocity_correction,
+        reference_velocity_m_s_.y + torque_nm_.y * velocity_correction,
+    };
+    target_linear_velocity = clamped(
+        target_linear_velocity,
+        -config_.max_control_speed_m_s,
+        config_.max_control_speed_m_s
+    );
+
+    const float yaw_rate_rad_s = radians(clamp(
+        yaw_rate_dps,
+        -config_.max_yaw_rate_dps,
+        config_.max_yaw_rate_dps
+    ));
+    const WheelArray<float> target_wheel_speeds = kinematics_.bodyToWheelSpeeds(target_linear_velocity, yaw_rate_rad_s);
+
+    ControlOutput output;
+    output.target_wheel_speed_rad_s = target_wheel_speeds;
+    for (std::size_t index = 0; index < kWheelCount; ++index) {
+        output.motor_duty[index] = wheel_controllers_[index].update(
+            target_wheel_speeds[index],
+            frame.wheel_speed_rad_s[index],
+            dt_s
+        );
+    }
+
+    output.reference_position_m = reference_position_m_;
+    output.reference_velocity_m_s = reference_velocity_m_s_;
+    output.estimated_position_m = estimated_position_m_;
+    output.estimated_velocity_m_s = estimated_velocity_m_s_;
+    output.torque_nm = torque_nm_;
+    output.roll_rad = attitude_.rollRad();
+    output.pitch_rad = attitude_.pitchRad();
+    output.slip_severity = slip_status_.severity;
+    output.tof = tof_status_;
+    output.motion_active = primitive.active;
+
+    if (tof_status_.state == TofSafetyState::Braking) {
+        output.drive_state = DriveState::EdgeBraking;
+    } else if (tof_status_.state == TofSafetyState::Hold) {
+        output.drive_state = DriveState::EdgeHold;
+    } else if (slip_status_.traction_limited) {
+        output.drive_state = DriveState::TractionLimited;
+    } else if (primitive.active) {
+        output.drive_state = DriveState::MotionPrimitive;
+    } else if (norm(manual_command_) > 0.001f) {
+        output.drive_state = DriveState::ManualVelocity;
+    } else {
+        output.drive_state = DriveState::Ready;
+    }
+
+    output.brake_requested = tof_status_.override_active
+        && norm(reference_velocity_m_s_) < config_.stopped_speed_epsilon_m_s
+        && norm(estimated_velocity_m_s_) < config_.stopped_speed_epsilon_m_s;
+
+    last_output_ = output;
+    return output;
+}
+
+}  // namespace aida::body
