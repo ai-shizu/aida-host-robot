@@ -297,15 +297,17 @@ def make_keel_battery_tray(p: DriveParams):
     # clearance around the 42 mm wide battery box.
     parts.append(box((30.0, 45.0, 2.0), (0, 0, -51.0)))
 
-    # End stops.  Their inner faces define the 90.8 mm bay length; they are
-    # deliberately narrow in y so their lower corners remain inside the shell.
+    # Fixed locating stop at -X.  The +X end stays open so the rigid 90 mm
+    # battery box can be inserted horizontally before the tray is bolted under
+    # the frame; a fixed flange above the bay makes vertical insertion impossible.
+    # The stop is deliberately narrow in y so its lower corners remain inside
+    # the shell.
     bay_half = (p.battery_box_length + p.battery_clearance) / 2.0
     end_thick = 2.5
     end_h = 16.5
     end_z0 = -51.0
-    for sign in (-1, 1):
-        x = sign * (bay_half + end_thick / 2.0)
-        parts.append(box((end_thick, 28.0, end_h), (x, 0, end_z0 + end_h / 2.0)))
+    x = -(bay_half + end_thick / 2.0)
+    parts.append(box((end_thick, 28.0, end_h), (x, 0, end_z0 + end_h / 2.0)))
 
     tray = union_all(parts)
 
@@ -629,7 +631,7 @@ NUOLUX 15cm球で初回実測する場合は、到着後に実測内径から `s
 | ホイール中心 | 半径{p.wheel_center_radius:.2f}、水平半径{p.wheel_horizontal_radius:.2f}、z={p.wheel_center_z:.2f} |
 | ホイール押し当て調整 | 放射方向±{p.radial_adjustment_mm:.1f}（スロット、実質は接触法線方向近似） |
 | モータークレードル内寸 | 幅10.6、モーター有効長{(p.motor_body_length + 0.3):.1f}、奥側は低いストッパーと上部開放 |
-| 電池ボックス収納内寸 | 長さ{(p.battery_box_length + p.battery_clearance):.1f}、幅44.0、上面開放 |
+| 電池ボックス収納内寸 | 長さ{(p.battery_box_length + p.battery_clearance):.1f}、幅44.0、-X端固定ストッパー/+X端開放 |
 | 電池ボックス上面 / ホイール下端 | z={(-50 + p.battery_box_height):.2f} / z={(p.wheel_center_z - p.wheel_radius):.2f}（隙間{(p.wheel_center_z - p.wheel_radius) - (-50 + p.battery_box_height):.2f}） |
 | マストスピゴット / ソケット | φ9.8 / φ10.2（径隙0.4）、M3クロスピン |
 | φ20磁石マスト | 間隔{mast20['spacing']:.1f}、キャップ{mast20['cap_length']:.1f}×{mast20['cap_width']:.1f}、磁石位置での総隙間{mast20['magnet_total_magnetic_gap']:.2f} |
@@ -646,7 +648,7 @@ NUOLUX 15cm球で初回実測する場合は、到着後に実測内径から `s
 - 推奨材料はPETG。ホイールポッドとキールは100%に近い高密度、マストは40%以上を目安にする。
 - モーターはエンコーダコネクタと配線が球殻側へ出ない向きに入れ、ケーブルは奥で内側へ曲げる。各ポッドの2組の側壁スロットへ細い結束バンドまたはベルクロを通し、ギアボックスを床面へ押さえて保持する（車輪反力で浮かないようにする）。
 - ホイールポッドは球殻へ軽く当たるまで外側へ送り、M3タッピングねじ（またはなければM3小ねじを下穴に軽くねじ込む）で固定する。モーター下面にナットを入れる余白はないため、ポッド側はφ2.5の下穴で床面手前に止めてある。初回は0.5〜1.0mm相当のプリロードを目安にする。
-- キールの電池ボックスは上面開放なので、ベルクロまたは結束バンドで側壁スロット越しに固定する。
+- キールの電池ボックスは、キールをフレームへ取り付ける前に+X端の開口から横滑りさせて入れ、-X端ストッパーへ押し付ける。上部フランジがあるため上からは入らない。底板へ貼ったベルクロと、側壁スロットへ通したベルクロまたは結束バンドの両方で前後・上下が動かないよう固定する。
 - `aida_keel_battery_tray` は一体印刷を前提にしている。分割印刷に変える場合はCAD側で側壁と底板を分ける。
 
 ## 検証結果
