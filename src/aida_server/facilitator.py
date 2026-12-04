@@ -62,12 +62,15 @@ class Facilitator:
     def ingest_utterance(self, utterance: Utterance) -> list[str]:
         keywords = self.keyword_spotter.extract(utterance.text)
         stored = utterance.model_copy(update={"keywords": keywords})
-        self.state.transcript.append(stored)
-        if len(self.state.transcript) > 200:
-            self.state.transcript = self.state.transcript[-200:]
         self.state.last_utterance_at = stored.timestamp
         self.state.last_speaker_id = stored.speaker_id
         self.state.silence_seconds = 0.0
+        if not stored.is_final:
+            return keywords
+
+        self.state.transcript.append(stored)
+        if len(self.state.transcript) > 200:
+            self.state.transcript = self.state.transcript[-200:]
 
         observed = self.state.observed_keywords.setdefault(stored.speaker_id, [])
         for keyword in keywords:
