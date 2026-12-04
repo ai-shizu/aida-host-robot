@@ -305,6 +305,7 @@ for (const x of [-21, 21]) {
 }
 
 const electronicsMeshes = {};
+const tofEntries = driveLayout.electronics.filter(entry => entry.kind === 'tof');
 const partAnchors = {};
 
 function cadCenter(entry) {
@@ -354,7 +355,7 @@ function addElectronics() {
   addPartAnchor('esp32', electronicsMeshes.esp32_s3_devkitc.position.clone());
   addPartAnchor('drivers', electronicsMeshes.drv8833_1.position.clone().lerp(electronicsMeshes.drv8833_2.position, 0.5));
   addPartAnchor('imu', electronicsMeshes.icm42688_imu.position.clone());
-  addPartAnchor('tof', electronicsMeshes.vl53l4cd_300.position.clone());
+  if (tofEntries.length) addPartAnchor('tof', electronicsMeshes[tofEntries[tofEntries.length - 1].name].position.clone());
 }
 addElectronics();
 addPartAnchor('battery', new THREE.Vector3(0, -40.5, 0));
@@ -374,10 +375,10 @@ function addWiring() {
   makeWire([[-2, -38.2, 31], [23, -32, 22], [23, -31, -22], [4, -34, -32.5]], materials.wireBlack, 0.3);
   makeWire([[24, -35.5, -32], [18, -28, -19], [7, -26.2, -3]], materials.wireBlue, 0.28);
   makeWire([[22, -36.2, -32], [15, -29, -18], [4, -26.2, 2]], materials.wireGreen, 0.28);
-  for (const entryName of ['vl53l4cd_45', 'vl53l4cd_150', 'vl53l4cd_300']) {
-    const pos = electronicsMeshes[entryName].position;
-    makeWire([[20, -34, -30], [pos.x * 0.45, -25.5, pos.z * 0.45], [pos.x, pos.y + 1, pos.z]], entryName.endsWith('45') ? materials.wireBlue : materials.wireGreen, 0.24);
-  }
+  tofEntries.forEach((entry, index) => {
+    const pos = electronicsMeshes[entry.name].position;
+    makeWire([[20, -34, -30], [pos.x * 0.45, -25.5, pos.z * 0.45], [pos.x, pos.y + 1, pos.z]], index === 0 ? materials.wireBlue : materials.wireGreen, 0.24);
+  });
   const motorEnds = [
     [42, -14, 0],
     [0, -14, -42],
