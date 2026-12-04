@@ -2,7 +2,7 @@
 
 自主プロジェクト演習2026「AIDA」の設計資料、調達資料、BB-8安定化制御シミュレーション、内部駆動ユニットCAD、サーバー判断層、AIDA Design Studioを管理するリポジトリです。AIDAは、初対面の二人のテーブルを転がるBB-8式ホストロボット(クロス型4輪駆動+磁気結合ヘッド)の企画です。
 
-現在のmainには、ドキュメント生成スクリプトとその入力・出力・参考資料、2026年12月の部品表・発注リスト、BB-8式球体駆動の安定化制御シミュレーション、ESP32本体ファームウェア、内部駆動ユニットの3DプリントCAD、LLMファシリテーターとJevのサーバー判断層、ブラウザで動くDesign Studioが入っています。実測ログはまだ含まれていません。
+現在のmainには、ドキュメント生成スクリプトとその入力・出力・参考資料、2026年12月の部品表・発注リスト、BB-8式球体駆動の安定化制御シミュレーション、ESP32本体ファームウェア、頭部ファームウェアの初期実装、内部駆動ユニットの3DプリントCAD、LLMファシリテーター/Jevのサーバー判断層、ブラウザで動くDesign Studioが入っています。実測ログはまだ含まれていません。
 
 ## リポジトリ構成
 
@@ -11,10 +11,11 @@
 | `viewer/`, `index.html`, `package.json`, `package-lock.json` | AIDA Design Studioのソースとnpm/Vite設定。3D機構ビューア、3面寸法図、システム構成図、設計レビューを提供する |
 | `src/aida_server/` | LLMファシリテーターと高速判断層Jevのサーバー実装。FastAPI HTTP/WebSocket API、話題供給、共通点ハンター、参加者メモリ、BB-8動作コマンド、ベンチマークを含む |
 | `docs/server-decision-layer.md` | 判断層のセットアップ、API、レイテンシ計測、BB-8動作コマンド契約、プライバシー方針 |
+| `firmware/head/` | Waveshare丸液晶の顔表示ノードとXIAO ESP32S3 SenseカメラノードのPlatformIOファームウェア。ESP-NOW protocol、native test、wire format documentを含む |
 | `tests/` | 判断層のpytestとBB-8シミュレーションのunittestベースのテスト |
 | `pyproject.toml`, `setup.py` | サーバー実装の依存関係、CLI entry point、pytest/Ruff設定とeditable install互換shim |
 | `.env.example` | サーバー判断層の環境変数例 |
-| `.github/workflows/test.yml` | Python 3.10〜3.12でRuff、pytest、ベンチマークsmoke test、viewerのnpm test/build、本体ファームウェアのホストテスト・生成定数チェック・ESP32ビルドを実行するCI |
+| `.github/workflows/test.yml` | Python 3.10〜3.12でRuff、pytest、ベンチマークsmoke test、viewerのnpm test/build、本体ファームウェアのホストテスト・生成定数チェック・ESP32ビルド、頭部ファームウェアのnative test・2種類のembedded buildを実行するCI |
 | `build_pdf.py` | 提出用PDFを組み立てるスクリプト。`jishupro-Scketch2026-ALL.pdf`の3〜4ページ(詳細スケッチ様式)を出力の1〜2ページにコピーして記入し、`png/system_diagram.png`を2ページ目に貼り込み、3ページ目に詳細な部品表を追加する |
 | `make_diagram2.py` | 使用シーン、内部構造・ハードウェア、サーバー(判断層)、デモ内容を1枚に描いたシステム構成図を生成するスクリプト |
 | `docs/bom-order-2026-12.md` | 2026年12月の部品表・発注リスト。12/14の転がり実測と12/21の頭部保持実測に向けた購入方針、候補部品、納期リスク、到着後確認、電源構成、球側/頭部インターフェースのたたき台を記載 |
@@ -187,9 +188,9 @@ python3 cad/generate_drive_unit.py
 
 `build_pdf.py`は`03260259-石津敦貴.pdf`を保存します。実行中は各文章ブロックや表の終端位置を表示します。`OVERFLOW`を含む行が出た場合は様式や表からはみ出しているのでPDFを確認してください。警告が出てもスクリプトは最後まで実行され、PDFは保存されます。
 
-判断層とシミュレーションには`pytest`から実行できる自動テストとGitHub ActionsのCIがあります。CIはPython 3.10〜3.12で`ruff check src tests`、`pytest -q`、`aida-jev-benchmark --iterations 3 --mock-llm-latency-ms 1`を実行し、viewerでは`npm ci`後に`npm test`と`npm run build`を実行します。再生成後は次を確認してください。
+判断層とシミュレーションには`pytest`から実行できる自動テストとGitHub ActionsのCIがあります。CIはPython 3.10〜3.12で`ruff check src tests scripts`、`pytest -q`、`aida-jev-benchmark --iterations 3 --mock-llm-latency-ms 1`を実行し、viewerでは`npm ci`後に`npm test`と`npm run build`を実行します。本体・頭部ファームウェアのテストとembedded buildも実行します。再生成後は次を確認してください。
 
-1. `ruff check src tests`と`pytest -q`が成功すること
+1. `ruff check src tests scripts`と`pytest -q`が成功すること
 2. `npm test`と`npm run build`が成功すること
 3. `make_diagram2.py`が`all fit`を表示したこと
 4. `build_pdf.py`の出力に`OVERFLOW`がないこと

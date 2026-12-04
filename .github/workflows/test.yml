@@ -74,3 +74,23 @@ jobs:
         run: python -m pip install platformio
       - name: Build ESP32 body firmware
         run: pio run --project-dir firmware/body
+
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PlatformIO
+        run: python -m pip install platformio
+      - name: Generate CI-only ESP-NOW keys
+        run: |
+          echo "AIDA_ESP_NOW_PMK=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+          echo "AIDA_ESP_NOW_LMK=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+      - name: Run native firmware tests
+        run: pio test -d firmware/head -e native
+      - name: Build Waveshare display firmware
+        run: pio run -d firmware/head -e waveshare_display
+      - name: Build XIAO camera firmware
+        run: pio run -d firmware/head -e xiao_camera
