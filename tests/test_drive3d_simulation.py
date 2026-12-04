@@ -16,9 +16,12 @@ def test_drive3d_model_loads_with_production_geometry() -> None:
     model = mujoco.MjModel.from_xml_string(generate_mjcf(DEFAULT_PARAMETERS))
     assert model.nbody == 8
     assert model.nu == 4
-    assert model.npair == 0
+    assert model.npair == 2
     wheels = wheel_geometry(DEFAULT_PARAMETERS)
     assert len(wheels) == 4
+    assert np.allclose(wheels[0]["axle"], wheels[1]["axle"])
+    assert np.allclose(wheels[2]["axle"], wheels[3]["axle"])
+    assert np.isclose(float(np.dot(wheels[0]["axle"], wheels[2]["axle"])), 0.0)
     assert np.isclose(DEFAULT_PARAMETERS.inner_radius_m, 0.0725)
     assert np.isclose(abs(float(wheels[0]["sphere_relative"][2])), 0.00928, atol=0.0002)
 
