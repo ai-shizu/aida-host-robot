@@ -152,6 +152,10 @@ def generate_mjcf(params: Drive3DParameters) -> str:
       <geom name="head_contact" type="sphere" size="{params.head_collision_radius_m:.8f}" contype="32" conaffinity="2" friction="{params.head_shell_friction:.4f} 0.002 0.0001" rgba="1.0 0.76 0.18 0.95"/>
     </body>
   </worldbody>
+  <contact>
+    <pair geom1="floor" geom2="shell_outer" friction="{params.shell_friction:.4f} 0.01 0.001"/>
+    <pair geom1="shell_outer" geom2="head_contact" friction="{params.head_shell_friction:.4f} 0.002 0.0001"/>
+  </contact>
   <actuator>
   {actuator_xml}
   </actuator>
