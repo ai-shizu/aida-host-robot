@@ -4,10 +4,12 @@
 #include <cstring>
 #include <vector>
 
+#include "aida/camera_stream.h"
 #include "aida/crc.h"
 #include "aida/protocol.h"
 
 using namespace aida;
+using namespace aida::camera;
 using namespace aida::protocol;
 
 namespace {
@@ -221,6 +223,168 @@ void test_error_event_truncates_message_to_packet_budget() {
     TEST_ASSERT_EQUAL_MEMORY("camera init", small.data() + 5, 11);
 }
 
+
+std::vector<std::uint8_t> patterned_bytes(std::size_t length) {
+    std::vector<std::uint8_t> data(length);
+    for (std::size_t i = 0; i < length; ++i) {
+        data[i] = static_cast<std::uint8_t>((i * 37 + 11) % 251);
+    }
+    return data;
+}
+
+void test_fragment_frame_produces_decodable_chunks() {
+    const std::vector<std::uint8_t> frame = patterned_bytes(500);
+    FragmentedFrame fragmented;
+    TEST_ASSERT_EQUAL(FragmentStatus::kOk, fragment_frame(frame.data(), frame.size(), 77, 100, &fragmented));
+    TEST_ASSERT_EQUAL_UINT16(5, fragmented.total_chunks);
+    TEST_ASSERT_EQUAL_size_t(5, fragmented.chunks.size());
+
+    std::uint32_t expected_offset = 0;
+    for (std::size_t index = 0; index < fragmented.chunks.size(); ++index) {
+        CameraChunkView chunk;
+        TEST_ASSERT_TRUE(decode_camera_chunk_payload(fragmented.chunks[index].data(), fragmented.chunks[index].size(), &chunk));
+        TEST_ASSERT_EQUAL_UINT16(77, chunk.frame_id);
+        TEST_ASSERT_EQUAL_UINT16(index, chunk.chunk_index);
+        TEST_ASSERT_EQUAL_UINT16(5, chunk.total_chunks);
+        TEST_ASSERT_EQUAL_UINT32(expected_offset, chunk.chunk_offset);
+        TEST_ASSERT_EQUAL_UINT32(frame.size(), chunk.total_size_bytes);
+        TEST_ASSERT_EQUAL_UINT32(fragmented.crc32, chunk.frame_crc32);
+        TEST_ASSERT_EQUAL_size_t(100, chunk.data_length);
+        expected_offset += 100;
+    }
+}
+
+void test_fragment_frame_rejects_unusable_sizes() {
+    const std::vector<std::uint8_t> frame = patterned_bytes(10);
+    FragmentedFrame fragmented;
+    TEST_ASSERT_EQUAL(FragmentStatus::kEmptyFrame, fragment_frame(nullptr, 0, 1, 100, &fragmented));
+    TEST_ASSERT_EQUAL(FragmentStatus::kInvalidChunkSize, fragment_frame(frame.data(), frame.size(), 1, 0, &fragmented));
+    TEST_ASSERT_EQUAL(FragmentStatus::kInvalidChunkSize, fragment_frame(frame.data(), frame.size(), 1, kMaxChunkDataSize + 1, &fragmented));
+}
+
+void test_reassembler_accepts_out_of_order_chunks_and_returns_frame() {
+    const std::vector<std::uint8_t> frame = patterned_bytes(503);
+    FragmentedFrame fragmented;
+    TEST_ASSERT_EQUAL(FragmentStatus::kOk, fragment_frame(frame.data(), frame.size(), 23, 100, &fragmented));
+
+    CameraFrameReassembler reassembler;
+    IngestResult result;
+    for (std::size_t reverse_index = fragmented.chunks.size(); reverse_index > 1; --reverse_index) {
+        const std::size_t index = reverse_index - 1;
+        result = reassembler.ingest(fragmented.chunks[index].data(), fragmented.chunks[index].size(), 1000 + index);
+        TEST_ASSERT_EQUAL(IngestStatus::kAccepted, result.status);
+        TEST_ASSERT_FALSE(result.frame_ready);
+    }
+
+    result = reassembler.ingest(fragmented.chunks[0].data(), fragmented.chunks[0].size(), 2000);
+    TEST_ASSERT_EQUAL(IngestStatus::kCompleted, result.status);
+    TEST_ASSERT_TRUE(result.frame_ready);
+
+    ReceivedFrame received;
+    TEST_ASSERT_TRUE(reassembler.take_frame(&received));
+    TEST_ASSERT_EQUAL_UINT16(23, received.frame_id);
+    TEST_ASSERT_EQUAL_UINT32(fragmented.crc32, received.crc32);
+    TEST_ASSERT_EQUAL_size_t(frame.size(), received.data.size());
+    TEST_ASSERT_EQUAL_MEMORY(frame.data(), received.data.data(), frame.size());
+    TEST_ASSERT_FALSE(reassembler.active());
+}
+
+void test_reassembler_ignores_duplicate_chunks() {
+    const std::vector<std::uint8_t> frame = patterned_bytes(150);
+    FragmentedFrame fragmented;
+    TEST_ASSERT_EQUAL(FragmentStatus::kOk, fragment_frame(frame.data(), frame.size(), 4, 100, &fragmented));
+
+    CameraFrameReassembler reassembler;
+    IngestResult result = reassembler.ingest(fragmented.chunks[0].data(), fragmented.chunks[0].size(), 10);
+    TEST_ASSERT_EQUAL(IngestStatus::kAccepted, result.status);
+    result = reassembler.ingest(fragmented.chunks[0].data(), fragmented.chunks[0].size(), 11);
+    TEST_ASSERT_EQUAL(IngestStatus::kDuplicate, result.status);
+    TEST_ASSERT_FALSE(result.frame_ready);
+}
+
+void test_reassembler_expires_incomplete_frame_after_loss() {
+    const std::vector<std::uint8_t> frame = patterned_bytes(150);
+    FragmentedFrame fragmented;
+    TEST_ASSERT_EQUAL(FragmentStatus::kOk, fragment_frame(frame.data(), frame.size(), 4, 100, &fragmented));
+
+    CameraFrameReassembler::Config config;
+    config.timeout_ms = 100;
+    CameraFrameReassembler reassembler(config);
+    TEST_ASSERT_EQUAL(IngestStatus::kAccepted,
+                      reassembler.ingest(fragmented.chunks[0].data(), fragmented.chunks[0].size(), 1000).status);
+    TEST_ASSERT_TRUE(reassembler.active());
+    TEST_ASSERT_FALSE(reassembler.expire_incomplete(1100));
+    TEST_ASSERT_TRUE(reassembler.expire_incomplete(1101));
+    TEST_ASSERT_FALSE(reassembler.active());
+
+    ReceivedFrame received;
+    TEST_ASSERT_FALSE(reassembler.take_frame(&received));
+}
+
+void test_reassembler_rejects_inconsistent_frame_parameters() {
+    const std::vector<std::uint8_t> frame = patterned_bytes(150);
+    FragmentedFrame fragmented;
+    TEST_ASSERT_EQUAL(FragmentStatus::kOk, fragment_frame(frame.data(), frame.size(), 4, 100, &fragmented));
+
+    CameraFrameReassembler reassembler;
+    TEST_ASSERT_EQUAL(IngestStatus::kAccepted,
+                      reassembler.ingest(fragmented.chunks[0].data(), fragmented.chunks[0].size(), 0).status);
+
+    std::vector<std::uint8_t> inconsistent = fragmented.chunks[1];
+    inconsistent[12] ^= 0x01;
+    TEST_ASSERT_EQUAL(IngestStatus::kInconsistent,
+                      reassembler.ingest(inconsistent.data(), inconsistent.size(), 1).status);
+}
+
+void test_reassembler_detects_overlapping_chunks() {
+    const std::vector<std::uint8_t> frame = patterned_bytes(200);
+    const std::uint32_t crc = crc32_ieee(frame.data(), frame.size());
+    std::array<std::uint8_t, kChunkHeaderSize + 100> first{};
+    std::array<std::uint8_t, kChunkHeaderSize + 100> second{};
+    TEST_ASSERT_TRUE(encode_camera_chunk_payload(9, CameraFrameFormat::kJpeg, 0, 2, 0, 200, crc,
+                                                 frame.data(), 100, first.data(), first.size()));
+    TEST_ASSERT_TRUE(encode_camera_chunk_payload(9, CameraFrameFormat::kJpeg, 1, 2, 0, 200, crc,
+                                                 frame.data() + 100, 100, second.data(), second.size()));
+
+    CameraFrameReassembler reassembler;
+    TEST_ASSERT_EQUAL(IngestStatus::kAccepted, reassembler.ingest(first.data(), first.size(), 0).status);
+    TEST_ASSERT_EQUAL(IngestStatus::kInconsistent, reassembler.ingest(second.data(), second.size(), 1).status);
+}
+
+void test_reassembler_rejects_frame_with_bad_checksum() {
+    std::vector<std::uint8_t> frame = patterned_bytes(150);
+    FragmentedFrame fragmented;
+    TEST_ASSERT_EQUAL(FragmentStatus::kOk, fragment_frame(frame.data(), frame.size(), 4, 100, &fragmented));
+    fragmented.chunks[1][kChunkHeaderSize] ^= 0xFF;
+
+    CameraFrameReassembler reassembler;
+    TEST_ASSERT_EQUAL(IngestStatus::kAccepted,
+                      reassembler.ingest(fragmented.chunks[0].data(), fragmented.chunks[0].size(), 0).status);
+    const IngestResult result = reassembler.ingest(fragmented.chunks[1].data(), fragmented.chunks[1].size(), 1);
+    TEST_ASSERT_EQUAL(IngestStatus::kChecksumFailed, result.status);
+    TEST_ASSERT_FALSE(result.frame_ready);
+
+    ReceivedFrame received;
+    TEST_ASSERT_FALSE(reassembler.take_frame(&received));
+}
+
+void test_camera_chunk_decoder_rejects_malformed_payloads() {
+    CameraChunkView chunk;
+    const std::array<std::uint8_t, kChunkHeaderSize> too_short{};
+    TEST_ASSERT_FALSE(decode_camera_chunk_payload(too_short.data(), too_short.size(), &chunk));
+
+    const std::vector<std::uint8_t> frame = patterned_bytes(10);
+    FragmentedFrame fragmented;
+    TEST_ASSERT_EQUAL(FragmentStatus::kOk, fragment_frame(frame.data(), frame.size(), 1, 100, &fragmented));
+    std::vector<std::uint8_t> malformed = fragmented.chunks[0];
+    malformed[2] = 0;
+    TEST_ASSERT_FALSE(decode_camera_chunk_payload(malformed.data(), malformed.size(), &chunk));
+
+    malformed = fragmented.chunks[0];
+    malformed[5] = 2;
+    TEST_ASSERT_FALSE(decode_camera_chunk_payload(malformed.data(), malformed.size(), &chunk));
+}
+
 void run_protocol_tests() {
     RUN_TEST(test_crc_vectors);
     RUN_TEST(test_packet_roundtrip_preserves_fields);
@@ -230,6 +394,15 @@ void run_protocol_tests() {
     RUN_TEST(test_command_and_telemetry_payload_roundtrips);
     RUN_TEST(test_camera_metadata_and_pairing_roundtrips);
     RUN_TEST(test_error_event_truncates_message_to_packet_budget);
+    RUN_TEST(test_fragment_frame_produces_decodable_chunks);
+    RUN_TEST(test_fragment_frame_rejects_unusable_sizes);
+    RUN_TEST(test_reassembler_accepts_out_of_order_chunks_and_returns_frame);
+    RUN_TEST(test_reassembler_ignores_duplicate_chunks);
+    RUN_TEST(test_reassembler_expires_incomplete_frame_after_loss);
+    RUN_TEST(test_reassembler_rejects_inconsistent_frame_parameters);
+    RUN_TEST(test_reassembler_detects_overlapping_chunks);
+    RUN_TEST(test_reassembler_rejects_frame_with_bad_checksum);
+    RUN_TEST(test_camera_chunk_decoder_rejects_malformed_payloads);
 }
 
 }  // namespace
