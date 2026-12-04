@@ -5,7 +5,7 @@
 1. **実行できる資料生成系**: `make_diagram2.py` と `build_pdf.py`
 2. **実行できるサーバー判断層**: `src/aida_server/` のFastAPI HTTP/WebSocket API、Facilitator、Jev、LLM fallback、参加者メモリ、BB-8動作コマンド契約
 3. **実行できるシミュレーション**: `simulate_bb8.py`、`simulate_wireless_power.py` と `simulation/`
-4. **実行できるCAD生成系**: `cad/generate_drive_unit.py`
+4. **実行できるCAD生成系**: `cad/generate_drive_unit.py` と `cad/generate_head_parts.py`
 5. **実行できる設計ビューア**: `viewer/` と `index.html` のAIDA Design Studio
 6. **提出資料に書かれたシステム設計**: BB-8式球体、磁気結合ヘッド、Wi-Fi/BLEリンク
 7. **2026-12 部品表のインターフェースたたき台**: 球側 ESP32-S3、DRV8833、エンコーダ、IMU、ToF、ESP-NOW、電源分離
@@ -253,7 +253,9 @@ flowchart TB
 - VL53L4CDは3個とも既定I2Cアドレスが同じなので、XSHUTで1個ずつ起動してアドレスを振り直す。
 - 上記GPIOはたたき台であり、DevKitCの実ピン配置とstrapping pin、特にGPIO35以降の実装可否を確認して確定する。
 
-## 6. 内部駆動ユニットCAD（実装済み）
+## 6. メカニカルCAD（実装済み）
+
+### 6.1 内部駆動ユニットCAD
 
 `cad/generate_drive_unit.py` はCadQueryで内部駆動ユニットをパラメトリック生成する。モーターフレーム、4個のモーターポッド、電池トレイ、φ20/φ15マストをSTL/STEPへ出力し、組立STEP/3DM、レンダリング、watertight・球内クリアランス・参照部品干渉の`validation.json`を生成する。
 
@@ -290,6 +292,45 @@ flowchart TB
   ASM --> RENDER
   RENDER --> CADPNG
 ```
+
+
+### 6.2 磁気ヘッドシェルCAD
+
+`cad/generate_head_parts.py` は、磁気ヘッドの印刷部品をCadQueryで生成する。φ20×5/φ15×3ダミー頭部とバラスト室、量産機能インナーコア、リアカバー、交換式BB-8風front/rearコスメティックシェルを出力し、Waveshare表示器・XIAO Sense・502030 LiPoの簡略envelopeと球殻参照に対して干渉を検証する。
+
+```mermaid
+flowchart TB
+  HP["HP: HeadParams<br/>磁石・球・core/shell・電装envelope寸法"]
+  DUMMY["DUMMY: make_dummy_head<br/>m20/m15保持試験頭部 + ballast lid"]
+  CORECAD["CORECAD: make_core_front + rear_cover<br/>機能インナーコア"]
+  SHELLCAD["SHELLCAD: cosmetic shell front/rear<br/>交換式BB-8風外装"]
+  REFCAD["REFCAD: reference meshes + sphere<br/>Waveshare/XIAO/LiPo/球殻"]
+  HEXPORT["HEXPORT: export_shape<br/>STL/STEP/3DM"]
+  HVALID["HVALID: validate_stls + interference<br/>watertight・交差体積・重量概算"]
+  HRENDER["HRENDER: render_views"]
+  HOUT["HOUT: cad/output<br/>head STL/STEP/3DM/head_validation.json"]
+  HPNG["HPNG: cad/renders<br/>head assembly PNG"]
+  HNOTES["HNOTES: cad/head_notes.md<br/>寸法・重量budget・組立注意"]
+
+  HP --> DUMMY
+  HP --> CORECAD
+  HP --> SHELLCAD
+  HP --> REFCAD
+  DUMMY --> HEXPORT
+  CORECAD --> HEXPORT
+  SHELLCAD --> HEXPORT
+  DUMMY --> HVALID
+  CORECAD --> HVALID
+  SHELLCAD --> HVALID
+  REFCAD --> HVALID
+  HEXPORT --> HOUT
+  HVALID -->|head_validation.json| HOUT
+  CORECAD --> HRENDER
+  SHELLCAD --> HRENDER
+  HRENDER --> HPNG
+  HVALID --> HNOTES
+```
+
 
 
 ## 7. AIDA Design Studio（実装済み設計ビューア）
@@ -596,6 +637,26 @@ sequenceDiagram
 | `FRAME/POD/KEEL/MAST --> EXPORT/ASM` | [`main()` のshape生成・export・assembly構築](../cad/generate_drive_unit.py#L674-L699) |
 | `ASM --> VALID/RENDER` | [`mesh_items` からvalidation/renderを生成](../cad/generate_drive_unit.py#L701-L756) |
 | `VALID --> CADOUT` / `RENDER --> CADPNG` | [`validation.json` とrender出力](../cad/generate_drive_unit.py#L735-L756) |
+
+
+### 磁気ヘッドシェルCAD
+
+| 図の要素 | `main` 上の根拠 |
+| --- | --- |
+| `HP` | [`HeadParams`](../cad/generate_head_parts.py#L60-L128) |
+| `DUMMY` | [`make_dummy_head`](../cad/generate_head_parts.py#L297-L338) |
+| `CORECAD` | [`make_core_front`](../cad/generate_head_parts.py#L341-L498) と [`make_rear_cover`](../cad/generate_head_parts.py#L501-L513) |
+| `SHELLCAD` | [`make_cosmetic_shell_whole`](../cad/generate_head_parts.py#L522-L634) と [`split_cosmetic_shell`](../cad/generate_head_parts.py#L637-L643) |
+| `REFCAD` | [`make_reference_meshes`](../cad/generate_head_parts.py#L646-L692) と [`make_sphere_reference`](../cad/generate_head_parts.py#L695-L698) |
+| `HEXPORT` / `HOUT` | [`export_shape`](../cad/generate_head_parts.py#L288-L294) と [`cad/output`](../cad/README.md#L17-L22) |
+| `HVALID` | [`validate_stls`](../cad/generate_head_parts.py#L701-L715)、[`interference_checks`](../cad/generate_head_parts.py#L718-L736)、[`head_validation.json`](../cad/output/head_validation.json) |
+| `HRENDER` / `HPNG` | [`render_views`](../cad/generate_head_parts.py#L763-L803) |
+| `HNOTES` | [`write_notes`](../cad/generate_head_parts.py#L816-L885) と [`head_notes.md`](../cad/head_notes.md) |
+| `HP --> DUMMY/CORECAD/SHELLCAD/REFCAD` | 共通寸法を使う部品生成（[`generate_head_parts.py`](../cad/generate_head_parts.py#L60-L128)） |
+| `DUMMY/CORECAD/SHELLCAD --> HEXPORT/HVALID` | [`main()` の生成・export・validationシーケンス](../cad/generate_head_parts.py#L888-L1050) |
+| `REFCAD --> HVALID` | 参照部品との交差体積検査（[`interference_checks`](../cad/generate_head_parts.py#L718-L736)） |
+| `CORECAD/SHELLCAD --> HRENDER` | production head render生成（[`render_views`](../cad/generate_head_parts.py#L763-L803)） |
+| `HVALID --> HNOTES` | 検証値を含むnotes再生成（[`write_notes`](../cad/generate_head_parts.py#L816-L885)） |
 
 ### AIDA Design Studio
 
