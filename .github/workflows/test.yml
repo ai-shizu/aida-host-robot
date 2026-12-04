@@ -25,3 +25,18 @@ jobs:
         run: pytest -q
       - name: Run latency benchmark smoke test
         run: aida-jev-benchmark --iterations 3 --mock-llm-latency-ms 1
+
+  viewer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install viewer dependencies
+        run: npm ci
+      - name: Run viewer tests
+        run: npm test
+      - name: Build viewer
+        run: npm run build
