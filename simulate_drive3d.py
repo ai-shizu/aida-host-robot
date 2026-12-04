@@ -35,6 +35,16 @@ def run_case(
     return log, metrics, paths
 
 
+def resolve_duration_s(duration_arg: float | None, *, sweep: bool, fast: bool, startup_time_s: float) -> float:
+    if fast:
+        return 0.35
+    if duration_arg is not None:
+        return duration_arg
+    if sweep:
+        return startup_time_s + 2.0
+    return 2.0
+
+
 def sweep_cases(base: Drive3DParameters) -> list[tuple[str, Drive3DParameters, tuple[float, float], int]]:
     cases: list[tuple[str, Drive3DParameters, tuple[float, float], int]] = [
         ("hold_nominal", base, (0.0, 0.0), 0),
@@ -94,7 +104,7 @@ def sweep_cases(base: Drive3DParameters) -> list[tuple[str, Drive3DParameters, t
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--duration", type=float, default=2.0)
+    parser.add_argument("--duration", type=float, default=None, help="run duration; defaults to 2 s, or startup time plus 2 s for sweeps")
     parser.add_argument("--gpu", action="store_true", help="use MJX CUDA stepping on the NVIDIA GPU")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--velocity-x", type=float, default=0.0)
@@ -119,7 +129,6 @@ def main() -> int:
     parser.add_argument("--render", action="store_true", help="render the baseline trajectory as an mp4")
     args = parser.parse_args()
 
-    duration = 0.35 if args.fast else args.duration
     args.output_dir.mkdir(parents=True, exist_ok=True)
     base = DEFAULT_PARAMETERS.with_overrides(magnet_option=args.magnet_option, keel_ballast_mass_kg=args.keel_ballast)
     if args.keel_ballast:
@@ -142,6 +151,12 @@ def main() -> int:
     retention_overrides = {key: value for key, value in retention_overrides.items() if value is not None}
     if retention_overrides:
         base = base.with_overrides(**retention_overrides)
+    duration = resolve_duration_s(
+        args.duration,
+        sweep=args.sweep,
+        fast=args.fast,
+        startup_time_s=base.controller_head_retention_startup_time_s,
+    )
 
     if not args.sweep:
         log, metrics, paths = run_case(

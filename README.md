@@ -177,13 +177,13 @@ python3 simulate_bb8.py --skip-animation --skip-robustness
 ```sh
 pip install -e '.[dev,drive3d]'
 python3 simulate_drive3d.py --fast
-python3 simulate_drive3d.py --gpu --duration 2.0 --velocity-x 0.5
-python3 simulate_drive3d.py --gpu --magnet-option a20x5 --controller-acceleration 0.03 --duration 1.0
-python3 simulate_drive3d.py --gpu --sweep --duration 1.0
+python3 simulate_drive3d.py --gpu --duration 12.0 --velocity-x 0.5
+python3 simulate_drive3d.py --gpu --magnet-option a20x5 --controller-acceleration 0.03 --duration 12.0
+python3 simulate_drive3d.py --gpu --sweep
 python3 -m pytest tests/test_drive3d_simulation.py -q
 ```
 
-出力は`simulation/results/drive3d/`に保存されます。`baseline_trajectory.npz`は制御周期ごとの一般化座標を含み、`baseline_timeseries.png`は位置・傾き・車輪速度・duty・磁気ヘッド偏移を表示します。`--sweep`ではモーター遅れ、磁石吸引力、IMUノイズ、オムニホイール軸方向摩擦、磁気せん断上限、PTFE摩擦、鋼/鉛キールバラストと指令加速度、エンコーダ stall 保護の条件をまとめて`sweep/sweep_summary.json`へ書きます。
+出力は`simulation/results/drive3d/`に保存されます。`baseline_trajectory.npz`は制御周期ごとの一般化座標を含み、`baseline_timeseries.png`は位置・傾き・車輪速度・duty・磁気ヘッド偏移を表示します。`--sweep`ではモーター遅れ、磁石吸引力、IMUノイズ、オムニホイール軸方向摩擦、磁気せん断上限、PTFE摩擦、鋼/鉛キールバラストと指令加速度、エンコーダ stall 保護の条件をまとめて`sweep/sweep_summary.json`へ書きます。sweep既定時間は起動入力停止時間+2秒なので、各走行ケースに指令後の区間が入ります。`--fast`は起動中だけを見る短いsmoke用です。
 
 球殻内面は球殻全体へFibonacci配置した768個の球要素で近似し、オムニホイールは接触幅を絞った3つの円筒ストリップで表します。磁気マストはφ20×5とφ15×3の2案を`MagnetSpec` registryとして持ち、CADのキャップ寸法・磁石面の沈み代・中心間隔・樹脂/球殻を含む総磁気ギャップ・カタログ零ギャップ保持力を入れてあります。実効吸力はHard Bot更新値の同極性φ15ペア・18.01mm実効ギャップ・中心1.01Nを既定にし、横方向復元力は0/5/10/15/20mmで0/0.19/0.30/0.34/0.36Nの補間表を使います。法線力のギャップ指数と横力スケールは12/21の滑り・剥離力実測で置き換えられるようパラメータ化してあります。頭部は56〜59gの機能コア質量、3箇所の1mm厚PTFEパッド、PTFE/アクリル摩擦0.15を既定にします。GPU backendとの一致を優先してパッド接触は小さい点接触球で近似し、平らなパッドの回転抵抗を入れない保守側モデルです。鋼122g/鉛177gのキールバラストは総質量だけでなく、低いキャビティ位置によるchassis重心下移動と慣性変化として入れてあります。磁気反力はballast込み重心まわりのトルクとしてchassisへ加え、駆動モーター反トルクはMuJoCoのjoint actuatorが両側へ掛けるため追加しません。MuJoCo/MJXの接触摩擦は等方性なので、ストリップ摩擦はローラーの軸方向損失として扱い、駆動方向のけん引は車輪モーター応答から換算した低次トルクを球殻へ与えて近似します。エンコーダも同じ rolling 制約近似から球体速度へ換算して合成します。`traction_effectiveness`、磁気吸力-ずれ特性、PTFE摩擦、キール質量/プリロード、head retention制御の上限/ランプ/センタリングゲインは実機校正が必要な主要パラメータです。内面をbeadで近似しているため、平滑なマストキャップ/球殻接触の粗さも長時間の保持予測に効く保守側近似です。
 

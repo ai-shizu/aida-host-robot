@@ -6,10 +6,19 @@ import mujoco
 import numpy as np
 import pytest
 
+from simulate_drive3d import resolve_duration_s
 from simulation.drive3d.config import DEFAULT_PARAMETERS, MAGNET_SPECS, magnet_gap_force_scale
 from simulation.drive3d.firmware import BodyControllerBridge
 from simulation.drive3d.mjcf import generate_mjcf, wheel_geometry
 from simulation.drive3d.runtime import Drive3DSimulator
+
+
+def test_standard_sweep_duration_includes_post_startup_travel() -> None:
+    startup_s = DEFAULT_PARAMETERS.controller_head_retention_startup_time_s
+    assert resolve_duration_s(None, sweep=True, fast=False, startup_time_s=startup_s) == pytest.approx(startup_s + 2.0)
+    assert resolve_duration_s(None, sweep=False, fast=False, startup_time_s=startup_s) == pytest.approx(2.0)
+    assert resolve_duration_s(1.0, sweep=True, fast=False, startup_time_s=startup_s) == pytest.approx(1.0)
+    assert resolve_duration_s(None, sweep=True, fast=True, startup_time_s=startup_s) == pytest.approx(0.35)
 
 
 def test_drive3d_model_loads_with_production_geometry() -> None:
