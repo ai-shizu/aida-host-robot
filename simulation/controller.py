@@ -151,11 +151,6 @@ class DecoupledLQRController:
         if self.gain.shape != (4,):
             raise ValueError("unexpected LQR gain shape")
 
-        # First-row inverse of the linearized translational equation.  It is an
-        # approximate feedforward term because the zero-tilt coupling is ignored.
-        self.velocity_damping_coefficient = float(a_matrix[1, 1])
-        self.acceleration_input_coefficient = float(b_matrix[1, 0])
-
         closed_loop = a_matrix - b_matrix @ self.gain.reshape(1, 4)
         self.closed_loop_eigenvalues = eigvals(closed_loop)
         if np.max(np.real(self.closed_loop_eigenvalues)) >= 0:
@@ -169,7 +164,6 @@ class DecoupledLQRController:
         omega: float,
         reference_position: float,
         reference_velocity: float,
-        reference_acceleration: float = 0.0,
     ) -> float:
         error = np.array(
             [
@@ -180,11 +174,12 @@ class DecoupledLQRController:
             ],
             dtype=float,
         )
-        feedforward = (
-            reference_acceleration
-            - self.velocity_damping_coefficient * reference_velocity
-        ) / self.acceleration_input_coefficient
-        torque = feedforward - float(self.gain @ error)
+        # Acceleration feedforward through the translational input coefficient is
+        # fragile here: for physically plausible inertia/COM combinations that
+        # coefficient approaches zero even though the tilted internal mass still
+        # makes the axis controllable.  The smooth reference and full-state
+        # feedback provide the needed anticipation without that singular inverse.
+        torque = -float(self.gain @ error)
         return float(
             np.clip(torque, -self.params.torque_limit_nm, self.params.torque_limit_nm)
         )
@@ -192,10 +187,10 @@ class DecoupledLQRController:
     def command(self, state: np.ndarray, reference: Reference2D) -> ControlCommand:
         x, vx, theta_x, omega_x, y, vy, theta_y, omega_y = np.asarray(state, dtype=float)
         torque_x = self.axis_torque_nm(
-            x, vx, theta_x, omega_x, reference.x, reference.vx, reference.ax
+            x, vx, theta_x, omega_x, reference.x, reference.vx
         )
         torque_y = self.axis_torque_nm(
-            y, vy, theta_y, omega_y, reference.y, reference.vy, reference.ay
+            y, vy, theta_y, omega_y, reference.y, reference.vy
         )
         return ControlCommand(
             torque_x_nm=torque_x,

@@ -1,5 +1,6 @@
 import json
 import unittest
+from dataclasses import replace
 
 import numpy as np
 
@@ -36,6 +37,29 @@ class BB8SimulationTest(unittest.TestCase):
 
         self.assertGreater(derivative[1], 0.0)
         self.assertGreater(derivative[3], 0.0)
+
+    def test_zero_translational_input_coefficient_still_tracks_waypoint(self):
+        singular_inertia = (
+            self.params.internal_mass_kg
+            * self.params.com_offset_m
+            * (self.params.radius_m - self.params.com_offset_m)
+        )
+        singular_params = replace(self.params, internal_inertia_kgm2=singular_inertia)
+        _, b_matrix = linearized_plant(singular_params)
+        self.assertEqual(float(b_matrix[1, 0]), 0.0)
+
+        controller = DecoupledLQRController(singular_params)
+        result = run_waypoint_scenario(
+            singular_params,
+            controller,
+            duration_s=5.0,
+            sample_rate_hz=200.0,
+        )
+        metrics = evaluate_result(result)
+
+        self.assertTrue(metrics.finite)
+        self.assertLess(metrics.final_position_error_mm, 1.0)
+        self.assertLess(metrics.max_total_tilt_deg, 5.0)
 
     def test_waypoint_tracks_and_stays_stable(self):
         result = run_waypoint_scenario(
