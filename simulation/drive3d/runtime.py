@@ -297,6 +297,8 @@ class Drive3DSimulator:
         else:
             lateral_direction = np.zeros(3)
             shear_force = 0.0
+        if force == 0.0:
+            shear_force = 0.0
         force_head = -normal_force * chassis_z_axis - shear_force * lateral_direction
         force_chassis = -force_head
         chassis_com = chassis_xyz + chassis_rotation @ np.array([0.0, 0.0, self.params.chassis_com_local_z_m])
