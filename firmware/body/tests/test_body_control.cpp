@@ -151,6 +151,10 @@ void test_slip_monitor_limits_traction_on_accel_mismatch() {
     expect(status.traction_limited, "encoder acceleration without IMU acceleration is slip");
     expect(status.torque_scale < 1.0f, "slip reduces torque authority");
     expect(status.severity > 0.4f, "slip severity is reported");
+
+    SlipMonitor initialized_while_moving;
+    const SlipStatus first = initialized_while_moving.update({0.2f, 0.0f}, {0.0f, 0.0f}, 0.005f);
+    expect(!first.traction_limited, "first sample while already moving is not treated as slip");
 }
 
 void test_motion_primitives_have_expected_net_motion() {
