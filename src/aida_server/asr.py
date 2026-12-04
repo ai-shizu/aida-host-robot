@@ -21,6 +21,31 @@ def normalize_term(term: str) -> str:
     return normalize_text(term.strip())
 
 
+_NEGATIVE_MARKERS = (
+    "苦手",
+    "嫌い",
+    "好きじゃない",
+    "好きではない",
+    "興味ない",
+    "興味がない",
+    "飲めない",
+    "食べられない",
+)
+
+
+def term_has_negative_context(normalized_text: str, normalized_term: str) -> bool:
+    """語の直後に否定表現がある簡易判定。誤って好み扱いしないための保守的な除去。"""
+    start = 0
+    while True:
+        index = normalized_text.find(normalized_term, start)
+        if index < 0:
+            return False
+        context = normalized_text[index + len(normalized_term) : index + len(normalized_term) + 18]
+        if any(marker in context for marker in _NEGATIVE_MARKERS):
+            return True
+        start = index + len(normalized_term)
+
+
 @dataclass
 class KeywordSpotter:
     aliases: dict[str, list[str]] = field(default_factory=dict)
@@ -49,8 +74,9 @@ class KeywordSpotter:
             return []
         found: list[str] = []
         for canonical, variants in self.aliases.items():
-            needles = [canonical, *variants]
-            if any(normalize_term(needle) and normalize_term(needle) in haystack for needle in needles):
+            needles = [normalize_term(needle) for needle in [canonical, *variants]]
+            matched = next((needle for needle in needles if needle and needle in haystack), None)
+            if matched and not term_has_negative_context(haystack, matched):
                 found.append(canonical)
         return found
 
