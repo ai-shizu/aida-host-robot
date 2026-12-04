@@ -128,6 +128,7 @@ export class AidaScene {
     this.groups.head.position.y=this.diameter/2+3+75*v;
     this.groups.magnet.position.y=28*v;this.groups.electronics.position.z=65*v;
     this.groups.keel.position.y=-26*v;this.groups.drive.position.x=-25*v;
+    this.frame();
   }
   select(id){
     this.selected=id;
@@ -136,10 +137,29 @@ export class AidaScene {
   }
   view(name){
     const pos={iso:[240,190,290],front:[0,100,390],side:[390,100,0],top:[0,470,.01]};
-    this.controls.target.set(0,this.diameter/2+20+(this.explode/100)*25,0);
-    this.camera.position.set(...pos[name]);this.controls.update();
+    this.controls.target.set(0,this.diameter/2+20,0);
+    this.camera.position.set(...pos[name]);this.frame();
   }
-  resize(){const w=this.container.clientWidth,h=this.container.clientHeight;if(w<1||h<1)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h);}
+  frame(){
+    if(!this.groups)return;
+    this.root.updateMatrixWorld(true);
+    const box=new THREE.Box3().setFromObject(this.root),center=box.getCenter(new THREE.Vector3());
+    const direction=this.camera.position.clone().sub(this.controls.target).normalize();
+    if(direction.lengthSq()===0)direction.set(1,.5,1).normalize();
+    const right=new THREE.Vector3().crossVectors(this.camera.up,direction).normalize();
+    const up=new THREE.Vector3().crossVectors(direction,right).normalize();
+    const tan=Math.tan(THREE.MathUtils.degToRad(this.camera.fov/2));
+    let distance=0;
+    for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){
+      const p=new THREE.Vector3(x,y,z).sub(center),depth=p.dot(direction);
+      distance=Math.max(distance,Math.abs(p.dot(right))/(tan*this.camera.aspect)+depth,Math.abs(p.dot(up))/tan+depth);
+    }
+    this.controls.target.copy(center);
+    this.camera.position.copy(center).addScaledVector(direction,distance*1.28);
+    this.controls.maxDistance=Math.max(900,distance*2);
+    this.controls.update();
+  }
+  resize(){const w=this.container.clientWidth,h=this.container.clientHeight;if(w<1||h<1)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h);this.frame();}
   animate(){
     requestAnimationFrame(()=>this.animate());
     if(this.container.clientWidth===0)return;
