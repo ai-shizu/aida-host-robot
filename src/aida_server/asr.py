@@ -46,6 +46,21 @@ def term_has_negative_context(normalized_text: str, normalized_term: str) -> boo
         start = index + len(normalized_term)
 
 
+_POSITIVE_MARKERS = ("好きです", "好きだ", "大好き", "お気に入り", "よく飲", "よく食", "趣味")
+
+
+def term_has_positive_context(normalized_text: str, normalized_term: str) -> bool:
+    start = 0
+    while True:
+        index = normalized_text.find(normalized_term, start)
+        if index < 0:
+            return False
+        context = normalized_text[index + len(normalized_term) : index + len(normalized_term) + 18]
+        if any(marker in context for marker in _POSITIVE_MARKERS):
+            return True
+        start = index + len(normalized_term)
+
+
 @dataclass
 class KeywordSpotter:
     aliases: dict[str, list[str]] = field(default_factory=dict)
@@ -69,14 +84,26 @@ class KeywordSpotter:
             self.add_term(term)
 
     def extract(self, text: str) -> list[str]:
-        haystack = normalize_text(text)
-        if not haystack:
+        clauses = [normalize_text(part) for part in re.split(r"[。、,.!?！？\n]+", text)]
+        clauses = [clause for clause in clauses if clause]
+        if not clauses:
             return []
         found: list[str] = []
         for canonical, variants in self.aliases.items():
             needles = [normalize_term(needle) for needle in [canonical, *variants]]
-            matched = next((needle for needle in needles if needle and needle in haystack), None)
-            if matched and not term_has_negative_context(haystack, matched):
+            negative = False
+            positive = False
+            neutral = False
+            for clause in clauses:
+                matched = next((needle for needle in needles if needle and needle in clause), None)
+                if not matched:
+                    continue
+                is_negative = term_has_negative_context(clause, matched)
+                is_positive = term_has_positive_context(clause, matched)
+                negative = negative or is_negative
+                positive = positive or is_positive
+                neutral = neutral or (not is_negative and not is_positive)
+            if positive or (neutral and not negative):
                 found.append(canonical)
         return found
 
