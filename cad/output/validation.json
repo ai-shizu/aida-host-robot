@@ -1,0 +1,680 @@
+{
+  "params": {
+    "sphere_outer_diameter": 150.0,
+    "shell_thickness": 2.5,
+    "shell_edge_clearance": 0.8,
+    "wheel_diameter": 38.1,
+    "wheel_width": 23.4,
+    "contact_elevation_deg": -10.0,
+    "radial_adjustment_mm": 2.0,
+    "motor_body_length": 23.0,
+    "motor_body_width": 10.0,
+    "motor_body_height": 12.2,
+    "motor_shaft_length": 10.0,
+    "motor_shaft_diameter": 3.0,
+    "battery_box_length": 90.0,
+    "battery_box_width": 42.0,
+    "battery_box_height": 18.8,
+    "battery_clearance": 0.8,
+    "magnet_spacing": null,
+    "magnet_cap_wall": 1.5,
+    "screw_clearance": 3.4,
+    "screw_pilot": 2.5
+  },
+  "derived": {
+    "inner_radius": 72.5,
+    "wheel_center_radius": 53.45,
+    "wheel_horizontal_radius": 52.63797439850252,
+    "wheel_center_z": -9.281495096297427,
+    "frame_bottom_z": -22.181495096297425
+  },
+  "mast_m20x5": {
+    "spacing": 22.0,
+    "half_len": 22.5,
+    "half_width": 11.5,
+    "cap_length": 45.0,
+    "cap_width": 23.0,
+    "cap_top": 68.12024376045112,
+    "cap_bottom": 61.32024376045112,
+    "cap_height": 6.8,
+    "pocket_depth": 5.3,
+    "centre_internal_gap": 4.3797562395488825,
+    "centre_total_magnetic_gap": 6.8797562395488825,
+    "magnet_recess": 0.2999999999999998,
+    "magnet_internal_gap": 3.8404149024442376,
+    "magnet_total_magnetic_gap": 6.3404149024442376
+  },
+  "mast_m15x3": {
+    "spacing": 16.5,
+    "half_len": 17.25,
+    "half_width": 9.0,
+    "cap_length": 34.5,
+    "cap_width": 18.0,
+    "cap_top": 69.617948706278,
+    "cap_bottom": 64.817948706278,
+    "cap_height": 4.8,
+    "pocket_depth": 3.3,
+    "centre_internal_gap": 2.882051293722,
+    "centre_total_magnetic_gap": 5.382051293722,
+    "magnet_recess": 0.2999999999999998,
+    "magnet_internal_gap": 2.7111252847153793,
+    "magnet_total_magnetic_gap": 5.211125284715379
+  },
+  "printed_stl": {
+    "aida_motor_frame": {
+      "watertight": true,
+      "solid_count": 1,
+      "volume_mm3": 19903.3,
+      "bounds_mm": {
+        "x": [
+          -59.64,
+          59.64
+        ],
+        "y": [
+          -59.64,
+          59.64
+        ],
+        "z": [
+          -22.18,
+          0.0
+        ]
+      }
+    },
+    "aida_motor_pod": {
+      "watertight": true,
+      "solid_count": 1,
+      "volume_mm3": 2136.4,
+      "bounds_mm": {
+        "x": [
+          -8.0,
+          8.0
+        ],
+        "y": [
+          12.0,
+          38.0
+        ],
+        "z": [
+          -10.4,
+          5.5
+        ]
+      }
+    },
+    "aida_keel_battery_tray": {
+      "watertight": true,
+      "solid_count": 1,
+      "volume_mm3": 21779.5,
+      "bounds_mm": {
+        "x": [
+          -47.9,
+          45.5
+        ],
+        "y": [
+          -25.0,
+          25.0
+        ],
+        "z": [
+          -52.0,
+          -22.18
+        ]
+      }
+    },
+    "aida_mast_m20x5": {
+      "watertight": true,
+      "solid_count": 1,
+      "volume_mm3": 7659.7,
+      "bounds_mm": {
+        "x": [
+          -22.5,
+          22.5
+        ],
+        "y": [
+          -11.5,
+          11.5
+        ],
+        "z": [
+          -16.0,
+          68.12
+        ]
+      }
+    },
+    "aida_mast_m15x3": {
+      "watertight": true,
+      "solid_count": 1,
+      "volume_mm3": 6488.6,
+      "bounds_mm": {
+        "x": [
+          -17.25,
+          17.25
+        ],
+        "y": [
+          -9.0,
+          9.0
+        ],
+        "z": [
+          -16.0,
+          69.62
+        ]
+      }
+    }
+  },
+  "printed_part_max_radius": [
+    {
+      "name": "frame",
+      "max_radius_mm": 70.55,
+      "shell_clearance_mm": 1.95,
+      "min_z_mm": -22.18,
+      "max_z_mm": 0.0,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "pod_0",
+      "max_radius_mm": 69.9,
+      "shell_clearance_mm": 2.6,
+      "min_z_mm": -19.68,
+      "max_z_mm": -3.78,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "pod_90",
+      "max_radius_mm": 69.9,
+      "shell_clearance_mm": 2.6,
+      "min_z_mm": -19.68,
+      "max_z_mm": -3.78,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "pod_180",
+      "max_radius_mm": 69.9,
+      "shell_clearance_mm": 2.6,
+      "min_z_mm": -19.68,
+      "max_z_mm": -3.78,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "pod_270",
+      "max_radius_mm": 69.9,
+      "shell_clearance_mm": 2.6,
+      "min_z_mm": -19.68,
+      "max_z_mm": -3.78,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "keel",
+      "max_radius_mm": 71.4,
+      "shell_clearance_mm": 1.1,
+      "min_z_mm": -52.0,
+      "max_z_mm": -22.18,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "mast",
+      "max_radius_mm": 71.74,
+      "shell_clearance_mm": 0.76,
+      "min_z_mm": -16.0,
+      "max_z_mm": 68.12,
+      "inside_inner_shell": true
+    }
+  ],
+  "reference_part_max_radius": [
+    {
+      "name": "reference_wheel_0",
+      "max_radius_mm": 73.43,
+      "shell_clearance_mm": -0.93,
+      "min_z_mm": -28.33,
+      "max_z_mm": 9.77,
+      "inside_inner_shell": false
+    },
+    {
+      "name": "reference_motor_0",
+      "max_radius_mm": 69.52,
+      "shell_clearance_mm": 2.98,
+      "min_z_mm": -15.38,
+      "max_z_mm": -3.18,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_wheel_90",
+      "max_radius_mm": 73.43,
+      "shell_clearance_mm": -0.93,
+      "min_z_mm": -28.33,
+      "max_z_mm": 9.77,
+      "inside_inner_shell": false
+    },
+    {
+      "name": "reference_motor_90",
+      "max_radius_mm": 69.52,
+      "shell_clearance_mm": 2.98,
+      "min_z_mm": -15.38,
+      "max_z_mm": -3.18,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_wheel_180",
+      "max_radius_mm": 73.43,
+      "shell_clearance_mm": -0.93,
+      "min_z_mm": -28.33,
+      "max_z_mm": 9.77,
+      "inside_inner_shell": false
+    },
+    {
+      "name": "reference_motor_180",
+      "max_radius_mm": 69.52,
+      "shell_clearance_mm": 2.98,
+      "min_z_mm": -15.38,
+      "max_z_mm": -3.18,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_wheel_270",
+      "max_radius_mm": 73.43,
+      "shell_clearance_mm": -0.93,
+      "min_z_mm": -28.33,
+      "max_z_mm": 9.77,
+      "inside_inner_shell": false
+    },
+    {
+      "name": "reference_motor_270",
+      "max_radius_mm": 69.52,
+      "shell_clearance_mm": 2.98,
+      "min_z_mm": -15.38,
+      "max_z_mm": -3.18,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_battery_box",
+      "max_radius_mm": 70.47,
+      "shell_clearance_mm": 2.03,
+      "min_z_mm": -50.0,
+      "max_z_mm": -31.2,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_shell_outer",
+      "max_radius_mm": 75.0,
+      "shell_clearance_mm": -2.5,
+      "min_z_mm": -75.0,
+      "max_z_mm": 75.0,
+      "inside_inner_shell": false
+    }
+  ],
+  "printed_reference_interference": [
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_wheel_0",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_motor_0",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_wheel_90",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_motor_90",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_wheel_180",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_motor_180",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_wheel_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_motor_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_battery_box",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_0",
+      "reference_part": "reference_wheel_0",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_0",
+      "reference_part": "reference_motor_0",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_0",
+      "reference_part": "reference_wheel_90",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_0",
+      "reference_part": "reference_motor_90",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_0",
+      "reference_part": "reference_wheel_180",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_0",
+      "reference_part": "reference_motor_180",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_0",
+      "reference_part": "reference_wheel_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_0",
+      "reference_part": "reference_motor_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_0",
+      "reference_part": "reference_battery_box",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_90",
+      "reference_part": "reference_wheel_0",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_90",
+      "reference_part": "reference_motor_0",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_90",
+      "reference_part": "reference_wheel_90",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_90",
+      "reference_part": "reference_motor_90",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_90",
+      "reference_part": "reference_wheel_180",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_90",
+      "reference_part": "reference_motor_180",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_90",
+      "reference_part": "reference_wheel_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_90",
+      "reference_part": "reference_motor_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_90",
+      "reference_part": "reference_battery_box",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_180",
+      "reference_part": "reference_wheel_0",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_180",
+      "reference_part": "reference_motor_0",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_180",
+      "reference_part": "reference_wheel_90",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_180",
+      "reference_part": "reference_motor_90",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_180",
+      "reference_part": "reference_wheel_180",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_180",
+      "reference_part": "reference_motor_180",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_180",
+      "reference_part": "reference_wheel_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_180",
+      "reference_part": "reference_motor_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_180",
+      "reference_part": "reference_battery_box",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_270",
+      "reference_part": "reference_wheel_0",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_270",
+      "reference_part": "reference_motor_0",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_270",
+      "reference_part": "reference_wheel_90",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_270",
+      "reference_part": "reference_motor_90",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_270",
+      "reference_part": "reference_wheel_180",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_270",
+      "reference_part": "reference_motor_180",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_270",
+      "reference_part": "reference_wheel_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_270",
+      "reference_part": "reference_motor_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "pod_270",
+      "reference_part": "reference_battery_box",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "keel",
+      "reference_part": "reference_wheel_0",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "keel",
+      "reference_part": "reference_motor_0",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "keel",
+      "reference_part": "reference_wheel_90",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "keel",
+      "reference_part": "reference_motor_90",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "keel",
+      "reference_part": "reference_wheel_180",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "keel",
+      "reference_part": "reference_motor_180",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "keel",
+      "reference_part": "reference_wheel_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "keel",
+      "reference_part": "reference_motor_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "keel",
+      "reference_part": "reference_battery_box",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast",
+      "reference_part": "reference_wheel_0",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast",
+      "reference_part": "reference_motor_0",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast",
+      "reference_part": "reference_wheel_90",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast",
+      "reference_part": "reference_motor_90",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast",
+      "reference_part": "reference_wheel_180",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast",
+      "reference_part": "reference_motor_180",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast",
+      "reference_part": "reference_wheel_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast",
+      "reference_part": "reference_motor_270",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast",
+      "reference_part": "reference_battery_box",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    }
+  ]
+}
