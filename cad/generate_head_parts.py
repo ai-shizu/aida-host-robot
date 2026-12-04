@@ -109,8 +109,8 @@ class HeadParams:
     cosmetic_neck_outer_radius: float = 32.5
     cosmetic_neck_inner_radius: float = 31.5
     cosmetic_neck_bottom_z: float = -8.0
-    cosmetic_neck_top_z: float = -2.0
-    cosmetic_flare_top_z: float = 1.0
+    cosmetic_neck_top_z: float = 0.75
+    cosmetic_flare_top_z: float = 3.75
     cosmetic_dome_base_z: float = 6.0
     core_cosmetic_clearance: float = 0.5
     cosmetic_split_y: float = 2.0
@@ -124,6 +124,9 @@ class HeadParams:
     # Fasteners and print assumptions.
     screw_clearance_m2: float = 2.2
     screw_pilot_m2: float = 1.6
+    screw_head_diameter_m2: float = 3.5
+    shell_screw_z: float = -2.0
+    screw_head_insertion_clearance: float = 0.75
     screw_pilot_m3: float = 2.5
     petg_density_g_cm3: float = 1.24
     effective_print_fill: float = 0.48  # structural core: walls + sparse infill estimate
@@ -481,7 +484,7 @@ def make_core_front(magnet_diameter=15.0, magnet_thickness=3.0):
     # Four radial M2 pilot holes in the circular base for the cosmetic shell's
     # radial screws.  Angles avoid the magnet centreline and the three pads.
     for angle in (45, 135, 225, 315):
-        center = radial_point(P.base_radius - 3.2, angle, -2.0)
+        center = radial_point(P.base_radius - 3.2, angle, P.shell_screw_z)
         core = core.cut(cylinder_along_vector(P.screw_pilot_m2 / 2.0, 6.5, radial_direction(angle), center))
 
     # Reserve the hollow dome volume for the swappable shell.  This trims only
@@ -528,41 +531,40 @@ def make_cosmetic_shell_whole():
 
     # Production shell A ("劇中ドーム"): a true hemispherical BB-8 dome,
     # with a short cylindrical transition and compact neck underneath.  The
-    # stepped transition keeps the top half close to the movie silhouette
-    # while preserving the existing radial-screw attachment at the neck.
-    def contour(inner=False, extend_bottom=False):
-        radius = P.cosmetic_outer_radius - (wall if inner else 0.0)
-        neck_radius = P.cosmetic_neck_inner_radius if inner else P.cosmetic_neck_outer_radius
+    # neck is tall enough that an M2 screw head can be inserted below the
+    # flared collar instead of being blocked by that overhang.
+    def outer_contour():
+        radius = P.cosmetic_outer_radius
         base_z = P.cosmetic_dome_base_z
         sphere_radius_at_base = math.sqrt(max(0.0, radius * radius - (base_z - cz) ** 2))
-        transition_radius = max(neck_radius, min(radius, sphere_radius_at_base))
+        transition_radius = max(P.cosmetic_neck_outer_radius, min(radius, sphere_radius_at_base))
 
         dome = sphere(radius, (0, 0, cz))
         lower_cut = box((2.5 * radius, 2.5 * radius, 80.0), (0, 0, base_z - 40.0))
         dome = dome.cut(lower_cut)
-
         transition = cyl_z(
             transition_radius,
             base_z - P.cosmetic_flare_top_z,
             (0, 0, (base_z + P.cosmetic_flare_top_z) / 2.0),
         )
         flare = cone_z(
-            neck_radius,
+            P.cosmetic_neck_outer_radius,
             transition_radius,
             P.cosmetic_flare_top_z - P.cosmetic_neck_top_z,
             P.cosmetic_neck_top_z,
         )
-        neck_bottom = P.cosmetic_neck_bottom_z - (2.0 if extend_bottom else 0.0)
         neck = cyl_z(
-            neck_radius,
-            P.cosmetic_neck_top_z - neck_bottom,
-            (0, 0, (P.cosmetic_neck_top_z + neck_bottom) / 2.0),
+            P.cosmetic_neck_outer_radius,
+            P.cosmetic_neck_top_z - P.cosmetic_neck_bottom_z,
+            (0, 0, (P.cosmetic_neck_top_z + P.cosmetic_neck_bottom_z) / 2.0),
         )
         return union_all([dome, transition, flare, neck])
 
-    # A boolean inner contour is more robust than OCCT shelling for this
-    # stepped dome/cone contour and keeps the neck wall at the intended 1 mm.
-    shell = contour().cut(contour(inner=True, extend_bottom=True))
+    # Offset the complete outer contour as one CAD shell.  Unlike subtracting
+    # a horizontally inset copy, this preserves the nominal wall normal to the
+    # shallow flared collar, so the dome cannot separate from the neck in print.
+    # The lowest neck face is removed so the core can enter.
+    shell = outer_contour().faces("<Z").shell(-wall)
 
     # Keep the decorative lower rim clear of the rolling sphere.  The rim thus
     # follows the Ø150 mm curvature instead of becoming a second friction ring.
@@ -627,7 +629,7 @@ def make_cosmetic_shell_whole():
     # Four radial clearance holes in the cylindrical neck.  They line up with
     # M2 pilot holes in the circular core base.  Two holes land on each shell half.
     for angle in (45, 135, 225, 315):
-        center = radial_point(P.cosmetic_neck_outer_radius - 1.0, angle, -2.0)
+        center = radial_point(P.cosmetic_neck_outer_radius - 1.0, angle, P.shell_screw_z)
         shell = shell.cut(
             cylinder_along_vector(
                 P.screw_clearance_m2 / 2.0,
@@ -878,7 +880,7 @@ def write_notes(validation, mass_rows, magnetic_rows):
 - 推奨材料はコア/ダミーがPETG、コスメティックシェルがLW-PLA。コアは3 walls・15〜20% infill、シェルは0.4mmノズルで2〜3 walls・infill 0%を目安にする。重量 budget は実測で更新する。
 - 磁石はマストへ引かれる方向に抜けるため、ポケット内で必ずエポキシ接着する。ポケット深さには0.3mmの接着剤/位置決め代を入れてある。左右で同じ磁化向きにし、同じX位置のマスト側と頭部側も同じ磁化向きに入れる。接着前にマスト側と吸着向きを合わせて確認する。
 - コア底面の3箇所のランドに厚さ約1mmのPTFEドット/テープを貼る。ランドは球面半径75へ倣っている。
-- コスメティックシェルはfront/rearの2分割。ネック部の4つの径方向M2クリアランス穴をコア底のφ1.6パイロット穴へ合わせ、M2セルフタッピングねじで固定する。シームはBB-8のパネルラインとして扱う。周方向ラインと橙/灰パネルは印刷形状へ起こさず、塗装またはデカールで再現する。
+- コスメティックシェルはfront/rearの2分割。ネック部の4つの径方向M2クリアランス穴をコア底のφ1.6パイロット穴へ合わせ、M2セルフタッピングねじで固定する。フレア開始位置はねじ頭挿入のため1.0mm上空へ逃がしてある。シームはBB-8のパネルラインとして扱う。周方向ラインと橙/灰パネルは印刷形状へ起こさず、塗装またはデカールで再現する。シェル壁は水平オフセットではなく外形全体の法線方向シェルで作り、浅いフレアでも公称壁厚を確保する。
 - Waveshare基板はUSB-Cタブが+Xを向く向きで、前面からポケットへ入れて薄いfoam tapeまたはシリコン接着剤で固定する。顔表示の回転はファーム側で合わせる。充電/書込みはリアカバーを開けて行う。
 - XIAO SenseカメラはFPCを展開し、カメラモジュールだけを前面ポケットへ入れる。メイン基板/拡張基板はトレイ内に foam tape または薄いベルクロで固定する。
 - コスメティックシェルは見た目用であり、磁石・電装の保持はすべてインナーコア側に持たせている。外形を変えるときは `cosmetic_*` パラメータと bezel/antenna/panel 部分だけ変更すればよい。
@@ -995,7 +997,7 @@ def main():
             sections=32,
         )
         probe.apply_transform(trimesh.geometry.align_vectors([0, 0, 1], direction))
-        probe.apply_translation(radial_point(P.cosmetic_neck_outer_radius - 1.0, angle, -2.0))
+        probe.apply_translation(radial_point(P.cosmetic_neck_outer_radius - 1.0, angle, P.shell_screw_z))
         return probe
 
     screw_intersection = 0.0
@@ -1012,6 +1014,13 @@ def main():
         "part": "m2_screw_clearance",
         "intersection_volume_mm3": None if screw_probe_failed else round(screw_intersection, 3),
         "pass": None if screw_probe_failed else screw_intersection < 0.5,
+    }
+    screw_head_clearance = P.cosmetic_neck_top_z - (P.shell_screw_z + P.screw_head_diameter_m2 / 2.0)
+    screw_head_insertion_check = {
+        "part": "m2_screw_head_insertion",
+        "clearance_below_flare_mm": round(screw_head_clearance, 3),
+        "required_clearance_mm": P.screw_head_insertion_clearance,
+        "pass": screw_head_clearance >= P.screw_head_insertion_clearance,
     }
 
     printed_mass = {
@@ -1039,6 +1048,7 @@ def main():
         "component_interference": interference,
         "printed_part_interference": printed_pair_interference,
         "m2_screw_clearance": screw_clearance_check,
+        "m2_screw_head_insertion": screw_head_insertion_check,
     }
     (OUT / "head_validation.json").write_text(json.dumps(validation, indent=2, ensure_ascii=False), encoding="utf-8")
 

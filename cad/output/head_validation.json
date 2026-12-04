@@ -49,8 +49,8 @@
     "cosmetic_neck_outer_radius": 32.5,
     "cosmetic_neck_inner_radius": 31.5,
     "cosmetic_neck_bottom_z": -8.0,
-    "cosmetic_neck_top_z": -2.0,
-    "cosmetic_flare_top_z": 1.0,
+    "cosmetic_neck_top_z": 0.75,
+    "cosmetic_flare_top_z": 3.75,
     "cosmetic_dome_base_z": 6.0,
     "core_cosmetic_clearance": 0.5,
     "cosmetic_split_y": 2.0,
@@ -62,6 +62,9 @@
     "camera_bezel_depth": 11.0,
     "screw_clearance_m2": 2.2,
     "screw_pilot_m2": 1.6,
+    "screw_head_diameter_m2": 3.5,
+    "shell_screw_z": -2.0,
+    "screw_head_insertion_clearance": 0.75,
     "screw_pilot_m3": 2.5,
     "petg_density_g_cm3": 1.24,
     "effective_print_fill": 0.48,
@@ -211,7 +214,7 @@
     "aida_head_cosmetic_front": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 7786.4,
+      "volume_mm3": 8804.7,
       "bounds_mm": {
         "x": [
           -45.5,
@@ -230,7 +233,7 @@
     "aida_head_cosmetic_rear": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 7550.0,
+      "volume_mm3": 8617.0,
       "bounds_mm": {
         "x": [
           -45.46,
@@ -253,8 +256,8 @@
     "aida_dummy_ballast_lid": 1.91,
     "aida_head_core_m15x3": 14.15,
     "aida_head_core_rear_cover": 0.88,
-    "aida_head_cosmetic_front": 4.67,
-    "aida_head_cosmetic_rear": 4.53
+    "aida_head_cosmetic_front": 5.28,
+    "aida_head_cosmetic_rear": 5.17
   },
   "component_interference": [
     {
@@ -439,6 +442,12 @@
   "m2_screw_clearance": {
     "part": "m2_screw_clearance",
     "intersection_volume_mm3": 0.0,
+    "pass": true
+  },
+  "m2_screw_head_insertion": {
+    "part": "m2_screw_head_insertion",
+    "clearance_below_flare_mm": 1.0,
+    "required_clearance_mm": 0.75,
     "pass": true
   }
 }
