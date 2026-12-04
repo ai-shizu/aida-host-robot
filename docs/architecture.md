@@ -1,15 +1,16 @@
 # AIDA アーキテクチャ
 
-この文書は `main` にマージ済みのコードと資料だけを対象にする。現行 `main` には球側本体ファームウェアとロボット側通信クライアントはまだないが、頭部ファームウェア、サーバー判断層API、BB-8球体駆動の制御シミュレーション、内部駆動ユニットCAD生成、AIDA Design Studioは実行できるコードとして入っている。アーキテクチャの根拠は次の8種類に分かれる。
+この文書は `main` にマージ済みのコードと資料だけを対象にする。現行 `main` にはロボット側通信クライアントはまだないが、球側本体ファームウェア、頭部ファームウェア、サーバー判断層API、BB-8球体駆動の制御シミュレーション、頭部無線給電シミュレーション、内部駆動ユニットCAD生成、AIDA Design Studioは実行できるコードとして入っている。アーキテクチャの根拠は次の9種類に分かれる。
 
 1. **実行できる資料生成系**: `make_diagram2.py` と `build_pdf.py`
 2. **実行できるサーバー判断層**: `src/aida_server/` のFastAPI HTTP/WebSocket API、Facilitator、Jev、LLM fallback、参加者メモリ、BB-8動作コマンド契約
-3. **実行できる制御シミュレーション**: `simulate_bb8.py` と `simulation/`
-4. **実行できるCAD生成系**: `cad/generate_drive_unit.py`
+3. **実行できるシミュレーション**: `simulate_bb8.py`、`simulate_wireless_power.py` と `simulation/`
+4. **実行できるCAD生成系**: `cad/generate_drive_unit.py` と `cad/generate_head_parts.py`
 5. **実行できる設計ビューア**: `viewer/` と `index.html` のAIDA Design Studio
 6. **提出資料に書かれたシステム設計**: BB-8式球体、磁気結合ヘッド、Wi-Fi/BLEリンク
 7. **2026-12 部品表のインターフェースたたき台**: 球側 ESP32-S3、DRV8833、エンコーダ、IMU、ToF、ESP-NOW、電源分離
 8. **実行できる頭部ファームウェア**: `firmware/head/` のdisplay node、camera node、wire protocol、ESP-NOW transport
+9. **実行できる球側本体ファームウェア**: `firmware/body/` の制御コア、ESP32 hardware adapter、安全停止、serial velocity commands
 
 したがって図も「実装済み」「設計」「たたき台」を分けて示す。部品表のほうが提出資料より具体的な部品を示す箇所では部品表を優先する。ピン割当はたたき台であり、ファームウェア実装時に変わり得る。未マージの実装予定や、根拠のない配線・プロトコルは図に含めない。各ノードと矢印の根拠は末尾の[トレーサビリティ](#トレーサビリティ)に対応づけている。
 
@@ -43,7 +44,9 @@ flowchart LR
   PDFBUILD -->|doc.save| PDF
 ```
 
-## 2. BB-8制御シミュレーション（実装済み）
+## 2. 制御・給電シミュレーション（実装済み）
+
+### 2.1 BB-8制御シミュレーション
 
 `simulate_bb8.py` は、BOM由来の物理パラメータと連続時間LQRコントローラを使い、x/yの2平面に分解した転がり球モデルを積分する。結果はメトリクスJSON・時系列PNG・アニメーションGIF・ロバスト性PNGとして出力し、`tests/test_bb8_simulation.py` が安定性・追従・外乱応答・パラメータ誤差・アクチュエータ余裕を検証する。
 
@@ -78,6 +81,38 @@ flowchart LR
   TEST -.->|検証| CTRL
   TEST -.->|検証| SCEN
 ```
+
+
+### 2.2 頭部無線給電シミュレーション
+
+`simulate_wireless_power.py` は、球側マストから磁気結合ヘッドへバッテリーなしで給電する方式を評価する。`simulation/wireless_power.py` のシナリオモデル、軸対称磁気準静解析、フィラメント相互インダクタンス、直列–直列共振回路を使い、磁石径・コイル形状・フェライト有無、周波数、負荷、横ずれ、容量結合代替案を比較する。出力は`simulation/results/wireless_power/`のPNG・metrics JSONと、`docs/wireless-power-2026-12.md`のレポートである。
+
+```mermaid
+flowchart LR
+  WCLI["WCLI: simulate_wireless_power.py<br/>scenario評価・plot・report生成"]
+  WSCEN["WSCEN: make_scenarios<br/>shell/magnet/coil/ferrite 4案"]
+  WPHYS["WPHYS: AxisymmetricSolver + filament inductance<br/>磁気準静解析・相互/自己インダクタンス"]
+  WCIR["WCIR: simulate_series_series_link<br/>共振link・rectifier/load"]
+  SWEEP["SWEEP: frequency / load / misalignment<br/>capacitive alternative"]
+  WSTATIC["WSTATIC: magnet static field<br/>フェライト磁界・形状プロット"]
+  WOUT["WOUT: wireless_power metrics + PNG<br/>scenario/frequency/misalignment等"]
+  WREPORT["WREPORT: wireless-power-2026-12.md<br/>結論と成立条件"]
+  WTEST["WTEST: test_wireless_power.py<br/>solver・結合・シナリオ検証"]
+
+  WCLI --> WSCEN
+  WSCEN --> WPHYS
+  WPHYS --> WCIR
+  WCIR --> SWEEP
+  WSCEN --> WSTATIC
+  SWEEP --> WOUT
+  WSTATIC --> WOUT
+  WOUT --> WREPORT
+  WCLI -->|write_report| WREPORT
+  WTEST -.->|解析解との inductance 比較| WPHYS
+  WTEST -.->|曲面/平面と磁石径の結合を検証| WSCEN
+```
+
+レポートの結論は条件付きで実現可能という解析結果であり、無線給電ハードウェアが実装済みという意味ではない。推奨案はφ15磁石・球面追従コイル・フェライト裏打ち・110kHz級で、5V/2W出力時の計算値は入力2.85W、効率70%、磁石渦電流損0.43Wである。実機採用には平均0.5〜1W・短時間2W級への頭部電力削減、コイル実装、発熱と効率の実測が必要である。
 
 
 ## 3. サーバー判断層アーキテクチャ（実装済み）
@@ -155,9 +190,9 @@ flowchart LR
 
 読み方:
 
-- `ESP-NOW wire protocol` は部品表の内部無線案を頭部ファームウェアが実装したものである。pairing announceはbroadcast、pairing後のheartbeat・telemetry・ack・camera frameは暗号化unicastである。球側body実装はまだない。
+- `ESP-NOW wire protocol` は部品表の内部無線案を頭部ファームウェアが実装したものである。pairing announceはbroadcast、pairing後のheartbeat・telemetry・ack・camera frameは暗号化unicastである。球側body制御は実装済みだが、ESP-NOW peer側はまだない。
 - `Wi-Fi/BLE設計` は提出用システム構成図が描くロボット全体とサーバー間のリンクである。どちら側のESP32が終端になるかは未確定なので、この図ではロボット全体を終端にする。
-- サーバー内部は実装済みで、詳細は[サーバー判断層アーキテクチャ](#3-サーバー判断層アーキテクチャ実装済み)に示す。未実装なのはロボット側のHTTP/WebSocketクライアントと球側bodyファームウェアである。
+- サーバー内部は実装済みで、詳細は[サーバー判断層アーキテクチャ](#3-サーバー判断層アーキテクチャ実装済み)に示す。未実装なのはロボット側のHTTP/WebSocketクライアントと、body firmwareをserver/headへ接続する通信bridgeである。
 
 ### 設計ソース間の差異
 
@@ -218,7 +253,9 @@ flowchart TB
 - VL53L4CDは3個とも既定I2Cアドレスが同じなので、XSHUTで1個ずつ起動してアドレスを振り直す。
 - 上記GPIOはたたき台であり、DevKitCの実ピン配置とstrapping pin、特にGPIO35以降の実装可否を確認して確定する。
 
-## 6. 内部駆動ユニットCAD（実装済み）
+## 6. メカニカルCAD（実装済み）
+
+### 6.1 内部駆動ユニットCAD
 
 `cad/generate_drive_unit.py` はCadQueryで内部駆動ユニットをパラメトリック生成する。モーターフレーム、4個のモーターポッド、電池トレイ、φ20/φ15マストをSTL/STEPへ出力し、組立STEP/3DM、レンダリング、watertight・球内クリアランス・参照部品干渉の`validation.json`を生成する。
 
@@ -255,6 +292,45 @@ flowchart TB
   ASM --> RENDER
   RENDER --> CADPNG
 ```
+
+
+### 6.2 磁気ヘッドシェルCAD
+
+`cad/generate_head_parts.py` は、磁気ヘッドの印刷部品をCadQueryで生成する。φ20×5/φ15×3ダミー頭部とバラスト室、量産機能インナーコア、リアカバー、交換式BB-8風front/rearコスメティックシェルを出力し、Waveshare表示器・XIAO Sense・502030 LiPoの簡略envelopeと球殻参照に対して干渉を検証する。
+
+```mermaid
+flowchart TB
+  HP["HP: HeadParams<br/>磁石・球・core/shell・電装envelope寸法"]
+  DUMMY["DUMMY: make_dummy_head<br/>m20/m15保持試験頭部 + ballast lid"]
+  CORECAD["CORECAD: make_core_front + rear_cover<br/>機能インナーコア"]
+  SHELLCAD["SHELLCAD: cosmetic shell front/rear<br/>交換式BB-8風外装"]
+  REFCAD["REFCAD: reference meshes + sphere<br/>Waveshare/XIAO/LiPo/球殻"]
+  HEXPORT["HEXPORT: export_shape<br/>STL/STEP/3DM"]
+  HVALID["HVALID: validate_stls + interference<br/>watertight・交差体積・重量概算"]
+  HRENDER["HRENDER: render_views"]
+  HOUT["HOUT: cad/output<br/>head STL/STEP/3DM/head_validation.json"]
+  HPNG["HPNG: cad/renders<br/>head assembly PNG"]
+  HNOTES["HNOTES: cad/head_notes.md<br/>寸法・重量budget・組立注意"]
+
+  HP --> DUMMY
+  HP --> CORECAD
+  HP --> SHELLCAD
+  HP --> REFCAD
+  DUMMY --> HEXPORT
+  CORECAD --> HEXPORT
+  SHELLCAD --> HEXPORT
+  DUMMY --> HVALID
+  CORECAD --> HVALID
+  SHELLCAD --> HVALID
+  REFCAD --> HVALID
+  HEXPORT --> HOUT
+  HVALID -->|head_validation.json| HOUT
+  CORECAD --> HRENDER
+  SHELLCAD --> HRENDER
+  HRENDER --> HPNG
+  HVALID --> HNOTES
+```
+
 
 
 ## 7. AIDA Design Studio（実装済み設計ビューア）
@@ -294,11 +370,11 @@ flowchart LR
 
 ### 8.1 頭部ファームウェア（実装済み）
 
-`firmware/head/` は、Waveshare display nodeとXIAO camera nodeを1つのPlatformIO projectでビルドする。ESP32非依存のwire protocolとcamera fragmentation、face modelを`aida_core`へ置き、ESP-NOW transportとboard pin profileを`aida_embedded`、display/IMU driverを`aida_display`へ分ける。球側body firmwareは未実装だが、head nodeはbody peerをpairingし、暗号化unicastでheartbeat・ack・telemetry・camera frameを送る設計である。
+`firmware/head/` は、Waveshare display nodeとXIAO camera nodeを1つのPlatformIO projectでビルドする。ESP32非依存のwire protocolとcamera fragmentation、face modelを`aida_core`へ置き、ESP-NOW transportとboard pin profileを`aida_embedded`、display/IMU driverを`aida_display`へ分ける。球側body制御は実装済みだがESP-NOW peerは未実装である。head nodeはbody peerをpairingし、暗号化unicastでheartbeat・ack・telemetry・camera frameを送る設計である。
 
 ```mermaid
 flowchart LR
-  BODY["BODY: 球側制御（未実装）<br/>command送信・telemetry受信側"]
+  BODY["BODY: 球側制御 + 通信bridge<br/>body制御は実装済み、通信peerは未実装"]
   CAMAPP["CAMAPP: camera_node<br/>capture/control/heartbeat"]
   DISPAPP["DISPAPP: display_node<br/>face/IMU/heartbeat"]
   CORE["CORE: aida_core<br/>wire protocol / fragmentation / face model"]
@@ -340,7 +416,47 @@ flowchart LR
 
 頭部インターフェースでは、XIAOは画像取得・圧縮・送信に集中させ、実装済みcamera nodeがbody peerへESP-NOWでJPEG frameを送る。I2S音声はWaveshare側に寄せる候補で、マイクとアンプがBCLK/LRCを共有できるかはファームウェアで確認する。音声経路と詳細な頭部内配線は未確定なため、矢印は点線のままにする。
 
-## 9. AIDA データフロー（実装済みAPI契約 + ロボット側設計）
+頭部無線給電シミュレーションは、このLiPo候補とは別に、球側マストからバッテリーなしで給電する解析案を示す。ただしコイル、インバータ、整流、発熱、効率は未実測なので、現時点では配線たたき台のLiPo候補を置き換えない。
+
+## 9. 球体本体ファームウェア（実装済み）
+
+`firmware/body/` は、BB-8式球体駆動の本体側制御である。Arduino非依存のC++17制御コアと、ESP32・DRV8833・エンコーダ・IMU・ToFへ接続する`BoardHal`実装を分ける。サーバー契約の高水準`MotionCommand`とUSB serialの`VEL`/`ACTION`を、加速度制限付き参照、simulationと同期したLQR、クロス駆動 kinematics、4輪速度PIへ変換する。ToF縁検知、IMU/encoder fault、滑り検知はコマンドより優先する。
+
+```mermaid
+flowchart LR
+  CMD["CMD: MotionCommand<br/>サーバー高水準動作契約"]
+  SERIAL["SERIAL: USB bench commands<br/>VEL / ACTION / STOP / RESET / STATUS"]
+  PRIM["PRIM: MotionPrimitiveSequencer<br/>nod/deny/joy/prompt/retreat等"]
+  REF["REF: acceleration-limited reference<br/>x/y position+velocity"]
+  LQR["LQR: LqrStabilizer<br/>simulation同期gain + torque saturation"]
+  MAP["MAP: torque-to-velocity map<br/>速度制御カスケード"]
+  KIN["KIN: CrossDriveKinematics<br/>x輪対/y輪対へ配分"]
+  WHEEL["WHEEL: WheelVelocityController×4<br/>feedforward+PI + slew/初期PWM上限"]
+  HAL["HAL: BoardHal / ESP32 adapter<br/>PWM / encoder / IMU / ToF"]
+  SAFE["SAFE: TofSafety / fault / slip<br/>edge/fault stopを最優先"]
+  SYNC["SYNC: sync_body_control_constants.py<br/>simulation定数を生成"]
+  BTEST["BTEST: test_body_control<br/>host C++ tests"]
+
+  CMD -->|action| PRIM
+  CMD -->|manual velocity| REF
+  SERIAL --> CMD
+  PRIM --> REF
+  REF --> LQR
+  LQR --> MAP
+  MAP --> KIN
+  KIN --> WHEEL
+  WHEEL --> HAL
+  HAL -->|encoder/IMU/ToF feedback| WHEEL
+  HAL -->|attitude/odometry feedback| LQR
+  SAFE -->|edge/fault/slipで減速・brake・latch| WHEEL
+  HAL --> SAFE
+  SYNC -->|control_constants.h生成| LQR
+  BTEST -.->|LQR/kinematics/safety/primitives/HAL配線を検証| WHEEL
+```
+
+実機調整が必要なピン、符号、ToF閾値、滑り残差、yaw結合は`firmware/body/README.md`の初回持込み項目に残る。したがって制御構造は実装済みだが、実機パラメータは未同定である。
+
+## 10. AIDA データフロー（実装済みAPI契約 + ロボット側設計）
 
 観測から判断、先行する非言語反応、発話・身体動作への流れを示す。サーバー側の入力・判断・2段階応答モデルは実装済みAPI契約に合わせ、頭部内のcamera・face・ESP-NOWは実装済みファームウェアに合わせる。ロボットとサーバーをつなぐbody側bridgeとクライアントは未実装なので、`R -> S` / `S -> R` は実装済みのネットワークトラフィックではなく、実機が使う予定のAPI契約を表す。
 
@@ -416,6 +532,29 @@ sequenceDiagram
 | `RESULT --> MET/VIZ` | [`evaluate_result`・`plot_timeseries`・`make_animation`呼び出し](../simulate_bb8.py#L60-L83) |
 | `MET/VIZ --> OUT` | [`bb8_metrics.json`・PNG/GIF出力](../simulate_bb8.py#L85-L110) |
 | `TEST -.-> PARAMS/CTRL/SCEN` | [`tests/test_bb8_simulation.py` の各検証](../tests/test_bb8_simulation.py#L18-L172) |
+
+
+### 頭部無線給電シミュレーション
+
+| 図の要素 | `main` 上の根拠 |
+| --- | --- |
+| `WCLI` | [`simulate_wireless_power.py main()`](../simulate_wireless_power.py#L652-L801) |
+| `WSCEN` | [`make_scenarios`](../simulation/wireless_power.py#L908-L971) と [`LinkScenario`](../simulation/wireless_power.py#L163-L172) |
+| `WPHYS` | [`AxisymmetricSolver`](../simulation/wireless_power.py#L464-L512)、[`evaluate_link_impedance`](../simulation/wireless_power.py#L593-L688)、フィラメント相互インダクタンス（[`wireless_power.py`](../simulation/wireless_power.py#L213-L294)） |
+| `WCIR` | [`simulate_series_series_link`](../simulation/wireless_power.py#L711-L793) |
+| `SWEEP` | [`misalignment_sweep`](../simulate_wireless_power.py#L274-L310)、[`frequency_sweep`](../simulate_wireless_power.py#L360-L379)、[`load_sweep`](../simulate_wireless_power.py#L469-L481)、[`plot_capacitive_alternative`](../simulate_wireless_power.py#L426-L467) |
+| `WSTATIC` | [`combined_magnet_field`](../simulation/wireless_power.py#L853-L872) と [`plot_geometry_static_field`](../simulate_wireless_power.py#L64-L180) |
+| `WOUT` | [`wireless_power_metrics.json`](../simulation/results/wireless_power/wireless_power_metrics.json) と [`PNG出力`](../simulate_wireless_power.py#L704-L770) |
+| `WREPORT` | [`write_report`](../simulate_wireless_power.py#L483-L649) と生成済みの[`wireless-power-2026-12.md`](wireless-power-2026-12.md) |
+| `WTEST` | [`WirelessPowerTest`](../tests/test_wireless_power.py#L21-L127) |
+| `WCLI --> WSCEN/WPHYS/WREPORT` | [`main()` の評価・出力シーケンス](../simulate_wireless_power.py#L652-L801) |
+| `WSCEN --> WPHYS` | シナリオのshell/magnet/coil/ferriteを`evaluate_link_impedance`へ渡す処理（[`simulate_wireless_power.py`](../simulate_wireless_power.py#L212-L228)） |
+| `WPHYS --> WCIR` | link impedanceをseries-series回路計算へ渡す処理（[`simulate_wireless_power.py`](../simulate_wireless_power.py#L212-L228)） |
+| `WCIR --> SWEEP` | frequency/load/misalignmentで回路結果を再評価する処理（[`simulate_wireless_power.py`](../simulate_wireless_power.py#L274-L310)、[`simulate_wireless_power.py`](../simulate_wireless_power.py#L360-L379)、[`simulate_wireless_power.py`](../simulate_wireless_power.py#L469-L481)） |
+| `WSCEN --> WSTATIC` | 各シナリオの磁石配置を静磁界計算とgeometry plotへ渡す処理（[`combined_magnet_field`](../simulation/wireless_power.py#L853-L872)、[`plot_geometry_static_field`](../simulate_wireless_power.py#L64-L180)） |
+| `SWEEP/WSTATIC --> WOUT` | scenario・frequency・misalignment・geometry・capacitive PNGとmetrics JSONの出力（[`simulate_wireless_power.py`](../simulate_wireless_power.py#L683-L770)） |
+| `WOUT/WCLI --> WREPORT` | artifact linkと表を`write_report`へ渡す処理（[`simulate_wireless_power.py`](../simulate_wireless_power.py#L483-L649)） |
+| `WTEST -.-> WPHYS/WSCEN` | [`WirelessPowerTest`](../tests/test_wireless_power.py#L21-L127) |
 
 ### サーバー判断層
 
@@ -499,6 +638,26 @@ sequenceDiagram
 | `ASM --> VALID/RENDER` | [`mesh_items` からvalidation/renderを生成](../cad/generate_drive_unit.py#L701-L756) |
 | `VALID --> CADOUT` / `RENDER --> CADPNG` | [`validation.json` とrender出力](../cad/generate_drive_unit.py#L735-L756) |
 
+
+### 磁気ヘッドシェルCAD
+
+| 図の要素 | `main` 上の根拠 |
+| --- | --- |
+| `HP` | [`HeadParams`](../cad/generate_head_parts.py#L60-L128) |
+| `DUMMY` | [`make_dummy_head`](../cad/generate_head_parts.py#L297-L338) |
+| `CORECAD` | [`make_core_front`](../cad/generate_head_parts.py#L341-L498) と [`make_rear_cover`](../cad/generate_head_parts.py#L501-L513) |
+| `SHELLCAD` | [`make_cosmetic_shell_whole`](../cad/generate_head_parts.py#L522-L634) と [`split_cosmetic_shell`](../cad/generate_head_parts.py#L637-L643) |
+| `REFCAD` | [`make_reference_meshes`](../cad/generate_head_parts.py#L646-L692) と [`make_sphere_reference`](../cad/generate_head_parts.py#L695-L698) |
+| `HEXPORT` / `HOUT` | [`export_shape`](../cad/generate_head_parts.py#L288-L294) と [`cad/output`](../cad/README.md#L17-L22) |
+| `HVALID` | [`validate_stls`](../cad/generate_head_parts.py#L701-L715)、[`interference_checks`](../cad/generate_head_parts.py#L718-L736)、[`head_validation.json`](../cad/output/head_validation.json) |
+| `HRENDER` / `HPNG` | [`render_views`](../cad/generate_head_parts.py#L763-L803) |
+| `HNOTES` | [`write_notes`](../cad/generate_head_parts.py#L816-L885) と [`head_notes.md`](../cad/head_notes.md) |
+| `HP --> DUMMY/CORECAD/SHELLCAD/REFCAD` | 共通寸法を使う部品生成（[`generate_head_parts.py`](../cad/generate_head_parts.py#L60-L128)） |
+| `DUMMY/CORECAD/SHELLCAD --> HEXPORT/HVALID` | [`main()` の生成・export・validationシーケンス](../cad/generate_head_parts.py#L888-L1050) |
+| `REFCAD --> HVALID` | 参照部品との交差体積検査（[`interference_checks`](../cad/generate_head_parts.py#L718-L736)） |
+| `CORECAD/SHELLCAD --> HRENDER` | production head render生成（[`render_views`](../cad/generate_head_parts.py#L763-L803)） |
+| `HVALID --> HNOTES` | 検証値を含むnotes再生成（[`write_notes`](../cad/generate_head_parts.py#L816-L885)） |
+
 ### AIDA Design Studio
 
 | 図の要素 | `main` 上の根拠 |
@@ -520,11 +679,31 @@ sequenceDiagram
 | `TESTJS -.-> MODELJS/DRAWJS` | [`node:test` の検証](../viewer/model.test.js#L6-L40) |
 | `MAINJS --> BUILD` | [`vite build`](../package.json#L5-L10) |
 
+### 球体本体ファームウェア
+
+| 図の要素 | `main` 上の根拠 |
+| --- | --- |
+| `CMD` | [`MotionCommand`](../firmware/body/core/types.h#L82-L90) |
+| `SERIAL` | [`handleSerialLine`](../firmware/body/esp32/main.cpp#L119-L213) |
+| `PRIM` | [`MotionPrimitiveSequencer`](../firmware/body/core/motion_primitives.h#L11-L32) と実装（[`motion_primitives.cpp`](../firmware/body/core/motion_primitives.cpp#L17-L75)） |
+| `REF` | [`BodyController::advanceReference`](../firmware/body/core/body_controller.cpp#L109-L155) |
+| `LQR` | [`LqrStabilizer`](../firmware/body/core/lqr_stabilizer.h#L20-L34) |
+| `MAP` / `KIN` | [`CrossDriveKinematics`](../firmware/body/core/cross_drive_kinematics.h#L8-L25) と制御出力生成（[`body_controller.cpp`](../firmware/body/core/body_controller.cpp#L157-L322)） |
+| `WHEEL` | [`WheelVelocityController`](../firmware/body/core/wheel_velocity_controller.h#L7-L34) |
+| `HAL` | [`BoardHal`](../firmware/body/core/board_hal.h#L9-L22) と[`esp32_board_hal.cpp`](../firmware/body/esp32/esp32_board_hal.cpp) |
+| `SAFE` | [`TofSafety`](../firmware/body/core/tof_safety.h#L7-L31)、[`SlipMonitor`](../firmware/body/core/slip_monitor.h#L7-L43)、fault処理（[`body_controller.cpp`](../firmware/body/core/body_controller.cpp#L76-L107)） |
+| `SYNC` | [`sync_body_control_constants.py`](../scripts/sync_body_control_constants.py#L1-L83) |
+| `BTEST` | [`test_body_control.cpp`](../firmware/body/tests/test_body_control.cpp#L1-L540) |
+| `CMD/SERIAL --> PRIM/REF` | manual velocityとaction分岐（[`body_controller.cpp`](../firmware/body/core/body_controller.cpp#L52-L75)、[`main.cpp`](../firmware/body/esp32/main.cpp#L119-L213)） |
+| `REF --> LQR --> MAP --> KIN --> WHEEL` | 制御カスケードの説明と実装（[`firmware/body/README.md`](../firmware/body/README.md#L13-L31)、[`body_controller.cpp`](../firmware/body/core/body_controller.cpp#L157-L322)） |
+| `HAL --> WHEEL/LQR/SAFE` | sensor frame入力（[`body_firmware.cpp`](../firmware/body/core/body_firmware.cpp#L1-L55)） |
+| `SAFE --> WHEEL` | 安全優先順位（[`firmware/body/README.md`](../firmware/body/README.md#L24-L36)） |
+
 ### 頭部ファームウェア
 
 | 図の要素 | `main` 上の根拠 |
 | --- | --- |
-| `BODY` | 球側body firmwareは未実装。外部終端としての役割はwire protocolの[`Roles and message types`](../firmware/head/docs/wire-protocol.md#L23-L47) |
+| `BODY` | 球側body制御は実装済みだがESP-NOW peerは未実装。外部終端としての役割はwire protocolの[`Roles and message types`](../firmware/head/docs/wire-protocol.md#L23-L47) |
 | `CAMAPP` | [`camera_node/main.cpp`](../firmware/head/src/camera_node/main.cpp#L1-L387) |
 | `DISPAPP` | [`display_node/main.cpp`](../firmware/head/src/display_node/main.cpp#L1-L217) |
 | `CORE` | [`protocol.h`](../firmware/head/lib/aida_core/include/aida/protocol.h#L18-L257) と [`camera_stream.h`](../firmware/head/lib/aida_core/include/aida/camera_stream.h#L1-L132) |
