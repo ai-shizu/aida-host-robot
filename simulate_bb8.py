@@ -64,11 +64,11 @@ def main() -> int:
     plot_timeseries(waypoint, waypoint_metrics, outdir / "bb8_waypoint_timeseries.png")
 
     disturbance = run_disturbance_scenario(params, controller)
-    disturbance_metrics = evaluate_result(disturbance, reference_start_time_s=0.0)
+    disturbance_metrics = evaluate_result(disturbance)
     plot_timeseries(disturbance, disturbance_metrics, outdir / "bb8_disturbance_timeseries.png")
 
     passive = run_disturbance_scenario(params, controller, passive=True)
-    passive_metrics = evaluate_result(passive, reference_start_time_s=0.0)
+    passive_metrics = evaluate_result(passive)
 
     if not args.skip_animation:
         make_animation(waypoint, outdir / "bb8_waypoint_animation.gif")

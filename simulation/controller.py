@@ -16,8 +16,6 @@ class Reference2D:
     y: float
     vx: float
     vy: float
-    ax: float = 0.0
-    ay: float = 0.0
 
 
 class MinimumJerkReference2D:
@@ -44,26 +42,20 @@ class MinimumJerkReference2D:
         if elapsed <= 0:
             position = self.start
             velocity = np.zeros(2)
-            acceleration = np.zeros(2)
         elif elapsed >= self.duration_s:
             position = self.target
             velocity = np.zeros(2)
-            acceleration = np.zeros(2)
         else:
             u = elapsed / self.duration_s
             shape = 10.0 * u**3 - 15.0 * u**4 + 6.0 * u**5
             shape_velocity = (30.0 * u**2 - 60.0 * u**3 + 30.0 * u**4) / self.duration_s
-            shape_acceleration = (60.0 * u - 180.0 * u**2 + 120.0 * u**3) / self.duration_s**2
             position = self.start + delta * shape
             velocity = delta * shape_velocity
-            acceleration = delta * shape_acceleration
         return Reference2D(
             x=float(position[0]),
             y=float(position[1]),
             vx=float(velocity[0]),
             vy=float(velocity[1]),
-            ax=float(acceleration[0]),
-            ay=float(acceleration[1]),
         )
 
 
@@ -83,42 +75,6 @@ class StaticReference2D:
             y=float(self.target[1]),
             vx=0.0,
             vy=0.0,
-        )
-
-
-class FirstOrderReference2D:
-    """Simple exponential waypoint reference kept for comparison experiments."""
-
-    def __init__(
-        self,
-        target_xy: tuple[float, float],
-        start_time_s: float = 0.2,
-        time_constant_s: float = 0.8,
-        start_xy: tuple[float, float] = (0.0, 0.0),
-    ) -> None:
-        if time_constant_s <= 0:
-            raise ValueError("time_constant_s must be positive")
-        self.target = np.asarray(target_xy, dtype=float)
-        self.start = np.asarray(start_xy, dtype=float)
-        self.start_time_s = float(start_time_s)
-        self.time_constant_s = float(time_constant_s)
-        self.end_time_s = self.start_time_s + 5.0 * self.time_constant_s
-
-    def at(self, time_s: float) -> Reference2D:
-        elapsed = time_s - self.start_time_s
-        if elapsed <= 0:
-            position = self.start
-            velocity = np.zeros(2)
-        else:
-            decay = np.exp(-elapsed / self.time_constant_s)
-            delta = self.target - self.start
-            position = self.start + delta * (1.0 - decay)
-            velocity = delta * decay / self.time_constant_s
-        return Reference2D(
-            x=float(position[0]),
-            y=float(position[1]),
-            vx=float(velocity[0]),
-            vy=float(velocity[1]),
         )
 
 

@@ -362,7 +362,7 @@ sequenceDiagram
 | `CLI` | [`simulate_bb8.py main()`](../simulate_bb8.py#L43-L123) |
 | `PARAMS` | [`PhysicalParameters`](../simulation/model.py#L30-L113) |
 | `CTRL` | [`DecoupledLQRController`](../simulation/controller.py#L132-L199) |
-| `REF` | [`MinimumJerkReference2D`](../simulation/controller.py#L23-L67)、[`StaticReference2D`](../simulation/controller.py#L70-L86)、[`FirstOrderReference2D`](../simulation/controller.py#L89-L123) |
+| `REF` | [`MinimumJerkReference2D`](../simulation/controller.py#L23-L67)、[`StaticReference2D`](../simulation/controller.py#L70-L86) |
 | `SCEN` / `RESULT` | [`simulate_closed_loop`](../simulation/scenarios.py#L54-L118) と [`SimulationResult`](../simulation/scenarios.py#L20-L31) |
 | `DYN` | [`planar_dynamics`](../simulation/model.py#L116-L143) |
 | `MET` | [`evaluate_result`](../simulation/scenarios.py#L121-L177) と [`metrics_pass`](../simulation/scenarios.py#L287-L294) |
