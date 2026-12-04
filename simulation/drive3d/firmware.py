@@ -20,9 +20,10 @@ def build_firmware_bridge(force: bool = False) -> Path:
     """Compile the body-control core as a host shared library."""
     BUILD_DIR.mkdir(parents=True, exist_ok=True)
     sources = sorted(CORE_DIR.glob("*.cpp")) + [BRIDGE_CPP]
+    dependencies = sources + sorted(CORE_DIR.glob("*.h"))
     if LIB_PATH.exists() and not force:
         library_mtime = LIB_PATH.stat().st_mtime
-        if all(library_mtime >= source.stat().st_mtime for source in sources):
+        if all(library_mtime >= source.stat().st_mtime for source in dependencies):
             return LIB_PATH
     command = [
         "g++",
