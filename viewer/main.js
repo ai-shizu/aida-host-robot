@@ -3,9 +3,10 @@ import { AidaScene } from './scene.js';
 import { dimensions, parts, reviews, stoppingDistance } from './model.js';
 import { mechanicalDrawing, architectureDrawing } from './drawings.js';
 
-const icons={cube:'<path d="m12 3 9 5v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8"/>',drawing:'<path d="M4 3h16v18H4zM8 7h8M8 11h8M8 15h4"/>',flow:'<rect x="8" y="3" width="8" height="5" rx="1"/><rect x="2" y="16" width="8" height="5" rx="1"/><rect x="14" y="16" width="8" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',review:'<path d="m12 3 9 16H3zM12 9v4M12 16v1"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',reset:'<path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/>',arrow:'<path d="M5 12h14m-5-5 5 5-5 5"/>',plus:'<path d="M12 5v14M5 12h14"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>'};
+const icons={cube:'<path d="m12 3 9 5v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8"/>',drawing:'<path d="M4 3h16v18H4zM8 7h8M8 11h8M8 15h4"/>',flow:'<rect x="8" y="3" width="8" height="5" rx="1"/><rect x="2" y="16" width="8" height="5" rx="1"/><rect x="14" y="16" width="8" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',review:'<path d="m12 3 9 16H3zM12 9v4M12 16v1"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',reset:'<path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/>',arrow:'<path d="M5 12h14m-5-5 5 5-5 5"/>'};
 const icon=name=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
-let diameter=140,activeTab='model',scene,selected='head';
+let diameter=140,scene,selected='head';
+const initialDimensions=dimensions(diameter);
 const app=document.querySelector('#app');
 app.innerHTML=`
 <header class="topbar">
@@ -24,7 +25,7 @@ app.innerHTML=`
         <div class="panel-section component-section"><div class="section-heading">構成部品 <span>7 PARTS</span></div><div class="part-list">${parts.map(p=>`<button data-part="${p.id}" class="part-item ${p.id===selected?'active':''}" aria-pressed="${p.id===selected}"><span class="part-number">${p.no}</span><span class="part-dot" style="--part:${p.color}"></span><span>${p.name}</span><span class="part-chevron">›</span></button>`).join('')}</div></div>
       </aside>
       <div class="stage-wrap"><div class="stage-top"><span><i class="live-dot"></i> AIDA / ASSEMBLY</span><button id="reset" class="small-btn" title="初期状態に戻す">${icon('reset')}リセット</button></div><div id="stage"></div><div id="webgl-error" class="webgl-error" hidden><strong>3D表示を開始できませんでした</strong><p>WebGLが利用できるブラウザで開くか、詳細設計図タブをご覧ください。</p><button id="fallback-drawing">詳細設計図を開く</button></div><div class="stage-scale"><span></span>50 mm <small>参考スケール・遠近投影</small></div><div class="camera-controls" aria-label="視点">${[['iso','立体'],['front','正面'],['side','側面'],['top','上面']].map(([id,label])=>`<button data-view="${id}" class="${id==='iso'?'active':''}" aria-pressed="${id==='iso'}">${label}</button>`).join('')}</div><div class="stage-help"><span>ドラッグで回転</span><b>·</b><span>スクロールで拡大</span><b>·</b><span>部品を選択</span></div></div>
-      <aside class="right-panel"><div class="inspector-heading">COMPONENT INSPECTOR</div><div id="inspector" aria-live="polite"></div><div class="assembly-spec"><div class="section-heading">アセンブリ / 検討値</div><dl><div><dt>球殻外径</dt><dd id="spec-diameter">φ140 <small>mm</small></dd></div><div><dt>全高</dt><dd id="spec-height">173 <small>mm</small></dd></div><div><dt>ヘッド</dt><dd>φ60 × 30 <small>mm</small></dd></div><div><dt>球殻厚</dt><dd>2.5 <small>mm</small></dd></div></dl><p>原案の球径以外は仮寸法。実部品の収納・干渉を保証しません。</p></div><button id="snapshot" class="export-btn">${icon('download')}現在の3D画像を保存</button></aside>
+      <aside class="right-panel"><div class="inspector-heading">COMPONENT INSPECTOR</div><div id="inspector" aria-live="polite"></div><div class="assembly-spec"><div class="section-heading">アセンブリ / 検討値</div><dl><div><dt>球殻外径</dt><dd id="spec-diameter">φ140 <small>mm</small></dd></div><div><dt>全高</dt><dd id="spec-height">${initialDimensions.totalHeight} <small>mm</small></dd></div><div><dt>ヘッド</dt><dd>φ${initialDimensions.headDiameter} × ${initialDimensions.headHeight} <small>mm</small></dd></div><div><dt>球殻厚</dt><dd>${initialDimensions.shell} <small>mm</small></dd></div></dl><p>原案の球径以外は仮寸法。実部品の収納・干渉を保証しません。</p></div><button id="snapshot" class="export-btn">${icon('download')}現在の3D画像を保存</button></aside>
     </div>
     <div class="under-stage"><span class="info-mark">i</span><p>これは機構を理解するための概念モデルです。球殻以外の形状・配置・寸法は検討用で、製造用CADや動力学シミュレーションではありません。</p><button data-open-review>気になる設計ポイント ${icon('arrow')}</button></div>
   </section>
@@ -40,19 +41,24 @@ app.innerHTML=`
 function selectPart(id){
   selected=id;const p=parts.find(p=>p.id===id);
   document.querySelectorAll('[data-part]').forEach(el=>{el.classList.toggle('active',el.dataset.part===id);el.setAttribute('aria-pressed',el.dataset.part===id);});
-  document.querySelector('#inspector').innerHTML=`<div class="part-visual" style="--part:${p.color}"><span>${p.no}</span>${icon(p.id==='shell'?'cube':p.id==='electronics'?'flow':'cube')}</div><div class="component-kicker">PART ${p.no} / ${p.en}</div><h2>${p.name}</h2><div class="component-status">${p.status}</div><p class="component-spec">${p.spec}</p><p class="component-body">${p.body}</p><div class="inspector-note"><span>↳</span>${p.note}</div>`;
+  document.querySelector('#inspector').innerHTML=`<div class="part-visual" style="--part:${p.color}"><span>${p.no}</span>${icon(p.id==='electronics'?'flow':'cube')}</div><div class="component-kicker">PART ${p.no} / ${p.en}</div><h2>${p.name}</h2><div class="component-status">${p.status}</div><p class="component-spec">${p.spec}</p><p class="component-body">${p.body}</p><div class="inspector-note"><span>↳</span>${p.note}</div>`;
   scene?.select(id);
 }
-function setTab(tab){activeTab=tab;for(const id of ['model','drawing','architecture','review'])document.querySelector(`#${id}-panel`).hidden=id!==tab;
+function setTab(tab){for(const id of ['model','drawing','architecture','review'])document.querySelector(`#${id}-panel`).hidden=id!==tab;
   document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-pressed',b.dataset.tab===tab);});
   if(tab==='model')scene?.resize();
 }
+function setExplodeControl(value){
+  const amount=Number(value);
+  document.querySelector('#explode').value=amount;
+  document.querySelector('#explode-value').innerHTML=`${amount}<small> %</small>`;
+  scene?.setExplode(amount);
+}
 function setMode(mode){
   document.querySelectorAll('[data-mode]').forEach(b=>{b.classList.toggle('active',b.dataset.mode===mode);b.setAttribute('aria-pressed',b.dataset.mode===mode);});
-  if(mode!=='explode'){document.querySelector('#explode').value=0;document.querySelector('#explode-value').innerHTML='0<small> %</small>';scene?.setExplode(0);}
-  if(mode==='explode')scene?.setExplode(Math.max(65,scene.explode));
+  if(mode==='explode')setExplodeControl(Math.max(65,scene?.explode??65));
+  else setExplodeControl(0);
   scene?.setMode(mode);
-  if(mode==='explode'){document.querySelector('#explode').value=scene?.explode??65;document.querySelector('#explode-value').innerHTML=`${scene?.explode??65}<small> %</small>`;}
 }
 function setDiameter(value){
   diameter=Number(value);const d=dimensions(diameter);
@@ -71,10 +77,10 @@ document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',(
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{scene?.view(b.dataset.view);document.querySelectorAll('[data-view]').forEach(el=>{el.classList.toggle('active',el===b);el.setAttribute('aria-pressed',el===b);});}));
 document.querySelector('#diameter').addEventListener('input',e=>setDiameter(e.target.value));
 document.querySelector('#drawing-diameter').addEventListener('change',e=>setDiameter(e.target.value));
-document.querySelector('#explode').addEventListener('input',e=>{scene?.setExplode(e.target.value);document.querySelector('#explode-value').innerHTML=`${e.target.value}<small> %</small>`;});
+document.querySelector('#explode').addEventListener('input',e=>setExplodeControl(e.target.value));
 document.querySelector('#labels').addEventListener('change',e=>{if(scene)scene.labelsVisible=e.target.checked;});
 document.querySelector('#spin').addEventListener('change',e=>{if(scene)scene.spin=e.target.checked;});
-document.querySelector('#reset').addEventListener('click',()=>{document.querySelector('#explode').value=0;scene?.setExplode(0);setDiameter(140);setMode('xray');selectPart('head');if(scene){scene.spin=false;scene.labelsVisible=true;scene.view('iso');}document.querySelector('#spin').checked=false;document.querySelector('#labels').checked=true;document.querySelectorAll('[data-view]').forEach(b=>{b.classList.toggle('active',b.dataset.view==='iso');b.setAttribute('aria-pressed',b.dataset.view==='iso');});});
+document.querySelector('#reset').addEventListener('click',()=>{setExplodeControl(0);setDiameter(140);setMode('xray');selectPart('head');if(scene){scene.spin=false;scene.labelsVisible=true;scene.view('iso');}document.querySelector('#spin').checked=false;document.querySelector('#labels').checked=true;document.querySelectorAll('[data-view]').forEach(b=>{b.classList.toggle('active',b.dataset.view==='iso');b.setAttribute('aria-pressed',b.dataset.view==='iso');});});
 document.querySelector('[data-open-review]').addEventListener('click',()=>setTab('review'));
 document.querySelector('#fallback-drawing').addEventListener('click',()=>setTab('drawing'));
 document.querySelector('#snapshot').addEventListener('click',()=>{if(!scene)return;const a=document.createElement('a');a.href=scene.snapshot();a.download=`aida-3d-${diameter}mm.png`;a.click();toast('3D画像を保存しました');});

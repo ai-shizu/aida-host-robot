@@ -1,0 +1,509 @@
+# AIDA アーキテクチャ
+
+この文書は `main` にマージ済みのコードと資料だけを対象にする。現行 `main` には実機ファームウェアとロボット側通信クライアントはまだないが、サーバー判断層API、BB-8球体駆動の制御シミュレーション、内部駆動ユニットCAD生成、AIDA Design Studioは実行できるコードとして入っている。アーキテクチャの根拠は次の7種類に分かれる。
+
+1. **実行できる資料生成系**: `make_diagram2.py` と `build_pdf.py`
+2. **実行できるサーバー判断層**: `src/aida_server/` のFastAPI HTTP/WebSocket API、Facilitator、Jev、LLM fallback、参加者メモリ、BB-8動作コマンド契約
+3. **実行できる制御シミュレーション**: `simulate_bb8.py` と `simulation/`
+4. **実行できるCAD生成系**: `cad/generate_drive_unit.py`
+5. **実行できる設計ビューア**: `viewer/` と `index.html` のAIDA Design Studio
+6. **提出資料に書かれたシステム設計**: BB-8式球体、磁気結合ヘッド、Wi-Fi/BLEリンク
+7. **2026-12 部品表のインターフェースたたき台**: 球側 ESP32-S3、DRV8833、エンコーダ、IMU、ToF、ESP-NOW、電源分離
+
+したがって図も「実装済み」「設計」「たたき台」を分けて示す。部品表のほうが提出資料より具体的な部品を示す箇所では部品表を優先する。ピン割当はたたき台であり、ファームウェア実装時に変わり得る。未マージの実装予定や、根拠のない配線・プロトコルは図に含めない。各ノードと矢印の根拠は末尾の[トレーサビリティ](#トレーサビリティ)に対応づけている。
+
+## 1. 資料生成アーキテクチャ（実装済み）
+
+`make_diagram2.py` がシステム構成図 PNG を生成し、`build_pdf.py` が公式様式 PDF・その PNG・フォントを使って提出用 PDF を組み立てる。
+
+```mermaid
+flowchart LR
+  subgraph INPUTS["入力"]
+    TEMPLATE["TEMPLATE: jishupro-Scketch2026-ALL.pdf<br/>公式様式"]
+    PJPFONTS["PJPFONTS: fonts/NotoSansCJKjp-*.otf<br/>PNG描画用フォント"]
+    IPAFONT["IPAFONT: /usr/share/fonts/opentype/ipafont-gothic/ipag.ttf<br/>PDF埋め込みフォント"]
+  end
+
+  subgraph GENERATORS["生成スクリプト"]
+    DIAGRAM["DIAGRAM: make_diagram2.py<br/>構成図の描画と収まり検証"]
+    PDFBUILD["PDFBUILD: build_pdf.py<br/>様式への転記と部品表生成"]
+  end
+
+  subgraph OUTPUTS["出力"]
+    PNG["PNG: png/system_diagram.png<br/>AIDAシステム構成図"]
+    PDF["PDF: 03260259-石津敦貴.pdf<br/>提出用PDF"]
+  end
+
+  PJPFONTS -->|FontProperties| DIAGRAM
+  DIAGRAM -->|plt.savefig| PNG
+  TEMPLATE -->|insert_pdf| PDFBUILD
+  IPAFONT -->|insert_text用フォント| PDFBUILD
+  PNG -->|insert_image| PDFBUILD
+  PDFBUILD -->|doc.save| PDF
+```
+
+## 2. BB-8制御シミュレーション（実装済み）
+
+`simulate_bb8.py` は、BOM由来の物理パラメータと連続時間LQRコントローラを使い、x/yの2平面に分解した転がり球モデルを積分する。結果はメトリクスJSON・時系列PNG・アニメーションGIF・ロバスト性PNGとして出力し、`tests/test_bb8_simulation.py` が安定性・追従・外乱応答・パラメータ誤差・アクチュエータ余裕を検証する。
+
+```mermaid
+flowchart LR
+  CLI["CLI: simulate_bb8.py<br/>シナリオ実行と結果出力"]
+  PARAMS["PARAMS: PhysicalParameters<br/>質量・寸法・減衰・トルク上限"]
+  CTRL["CTRL: DecoupledLQRController<br/>連続時間LQR + トルク飽和"]
+  REF["REF: MinimumJerk / Static / FirstOrder<br/>位置・速度参照"]
+  SCEN["SCEN: simulate_closed_loop<br/>x/y平面をDOP853で積分"]
+  DYN["DYN: planar_dynamics<br/>球殻並進 + 内部振子"]
+  RESULT["RESULT: SimulationResult<br/>状態・参照・トルク時系列"]
+  MET["MET: evaluate_result / metrics_pass<br/>誤差・整定・傾き・トルク"]
+  VIZ["VIZ: visualize.py<br/>時系列・ロバスト性・アニメーション"]
+  OUT["OUT: simulation/results<br/>PNG / GIF / JSON"]
+  TEST["TEST: tests/test_bb8_simulation.py<br/>安定性・追従・外乱・ロバスト性"]
+
+  CLI --> PARAMS
+  CLI --> CTRL
+  CLI --> SCEN
+  PARAMS --> CTRL
+  PARAMS --> DYN
+  REF --> SCEN
+  CTRL -->|ControlCommand: axis/motor torque| SCEN
+  SCEN <-->|solve_ivpが状態と微分を反復評価| DYN
+  SCEN --> RESULT
+  RESULT --> MET
+  RESULT --> VIZ
+  MET -->|bb8_metrics.json| OUT
+  VIZ -->|PNG/GIF| OUT
+  TEST -.->|検証| PARAMS
+  TEST -.->|検証| CTRL
+  TEST -.->|検証| SCEN
+```
+
+
+## 3. サーバー判断層アーキテクチャ（実装済み）
+
+`src/aida_server/` は、ASR部分結果/確定結果・イベント・参加者プロフィールをHTTP/WebSocketで受け取り、Facilitatorが会話状態を更新し、Jevが介入/退避・発話・BB-8動作コマンドを返す判断層である。LLMはOpenAI互換APIへ接続し、未設定・失敗・遅延・不正形式ではdeterministic fallbackへ縮退する。参加者メモリは同意前提で、削除APIと任意のファイル永続化を持つ。
+
+```mermaid
+flowchart LR
+  ENTRY["ENTRY: __main__.py / benchmark.py<br/>server起動・latency benchmark"]
+  CLIENT["CLIENT: HTTP/WebSocketクライアント<br/>ロボット側クライアントは未実装"]
+  API["API: FastAPI create_app<br/>sessions / utterances / events / decision<br/>memory / metrics / ws"]
+  FSVC["FSVC: FacilitatorService<br/>セッション・ロック・共有リソース"]
+  FAC["FAC: Facilitator<br/>ConversationState・transcript・events"]
+  JEV["JEV: JevDecisionEngine<br/>signals → retrieve → mode → speech → motion"]
+  SPOT["SPOT: KeywordSpotter<br/>ASRキーワード正規化・文脈判定"]
+  TOPIC["TOPIC: TopicEngine + topics.json<br/>話題コーパス"]
+  CG["CG: CommonGroundHunter<br/>共通点候補"]
+  MEM["MEM: ParticipantMemoryStore<br/>同意・削除・任意永続化"]
+  LLM["LLM: OpenAICompatible / Mock / Disabled<br/>timeout/error時はfallback"]
+  TTS["TTS: WhisperTTSPlanner<br/>小声発話計画"]
+  MOTION["MOTION: MotionPlanner<br/>BB-8動作コマンド契約"]
+  DEC["DEC: Decision<br/>speech + motions + trace"]
+  LAT["LAT: LatencyTracker<br/>/v1/metrics/latency"]
+
+  ENTRY -->|uvicorn起動| API
+  ENTRY -->|latency benchmark| JEV
+  CLIENT -->|HTTP/WS JSON| API
+  API --> FSVC
+  FSVC --> FAC
+  FAC --> SPOT
+  FAC -->|utterance/eventで状態更新後に判断依頼| JEV
+  JEV --> TOPIC
+  JEV --> CG
+  FSVC --> MEM
+  CG --> MEM
+  JEV -->|短いJSONでmode/発話生成| LLM
+  LLM -->|mode/発話JSON または timeout/error| JEV
+  JEV --> TTS
+  JEV --> MOTION
+  JEV --> DEC
+  FSVC -->|Decision traceを記録| LAT
+  API -->|GET/DELETE memory| MEM
+```
+
+`decision`応答の`motions[]`は位置制御ではなく、`approach` / `retreat` / `turn_to` / `nod` / `deny` / `joy` / `prompt` / `dim_face` / `restore_face`の高水準プリミティブである。`linear_x` / `linear_y`は頭の向きと独立したテーブル座標の正規化速度、`head_yaw_rate_dps`は頭の舵取り速度であり、実機側ではToF縁検知と安全上限を常に優先する。
+
+
+## 4. AIDA システム構成（ロボット設計 + 実装済みサーバー）
+
+この図は、提出資料と部品表に定義されたロボット側設計と、実装済みサーバー判断層の関係である。部品表で具体化された球側制御・センサー・駆動・頭部音声は部品表の名称を使う。ロボット側ファームウェアと通信クライアントは未実装なので、ロボットとサーバーのリンクは設計上の終端関係として示す。
+
+```mermaid
+flowchart LR
+  ENV["ENV: 初対面の二人とテーブル環境"]
+
+  subgraph ROBOT["AIDAロボット"]
+    direction LR
+    BALL["BALL: 球体ユニット<br/>ESP32-S3-DevKitC-1<br/>DRV8833×2 + エンコーダ付きモーター×4<br/>ICM-42688-P / VL53L4CD×3<br/>2S 18650 + 5Vレギュレータ<br/>CAD: frame / pod×4 / keel / mast"]
+    HEAD["HEAD: 頭部ユニット<br/>Waveshare ESP32-S3-Touch-LCD-1.28<br/>XIAO ESP32S3 Sense<br/>I2Sマイク / I2Sアンプ<br/>頭部LiPo"]
+
+    BALL <-->|ESP-NOW優先（内部無線たたき台）| HEAD
+    BALL ---|球殻越しの磁気結合| HEAD
+  end
+
+  SERVER["SERVER: 判断層API（実装済み）<br/>FastAPI HTTP/WebSocket<br/>Facilitator / Jev<br/>LLM fallback / participant memory<br/>Decision: speech + motions"]
+
+  ENV <-->|観測・発話・表情・物理的接近/退避| ROBOT
+  ROBOT <-->|Wi-Fi/BLE設計: 音声・状態 ↔ Decision| SERVER
+```
+
+読み方:
+
+- `ESP-NOW優先` は部品表の球側ピン割当にある頭部との無線案である。Wi-Fi STAではなくESP-NOWを優先すると明記されている。
+- `Wi-Fi/BLE設計` は提出用システム構成図が描くロボット全体とサーバー間のリンクである。どちら側のESP32が終端になるかは未確定なので、この図ではロボット全体を終端にする。
+- サーバー内部は実装済みで、詳細は[サーバー判断層アーキテクチャ](#3-サーバー判断層アーキテクチャ実装済み)に示す。未実装なのはロボット側のHTTP/WebSocketクライアントと実機ファームウェアである。
+
+### 設計ソース間の差異
+
+- 提出資料は「N20ギアモーター」「6軸IMU」「ToFセンサー」と一般名で書く。2026-12部品表は、エンコーダ付きモーター、DRV8833、ICM-42688-P、VL53L4CD×3へ具体化しているため、図では部品表の本線部品を使う。
+- 提出資料には振動モーターがあるが、2026-12部品表には発注品もピン割当もない。現時点で配線できる確定要素ではないため、ハードウェア構成図には描かない。
+- 提出資料のWi-Fi/BLEはロボット全体とサーバー間の設計リンク、部品表のESP-NOWは頭部と球体間の内部無線案として扱う。
+
+## 5. 球側インターフェースと電源（たたき台）
+
+### 5.1 電源
+
+```mermaid
+flowchart LR
+  BATT["BATT: 2S 18650<br/>7.4V公称"]
+  SW["SW: スイッチ"]
+  MOTORPWR["MOTORPWR: DRV8833 VM×2"]
+  REG["REG: Pololu S9V11E2F5<br/>5V昇降圧"]
+  LOGIC["LOGIC: ESP32-S3 / IMU / ToF"]
+
+  BATT -->|直接| SW
+  SW -->|モーター電源| MOTORPWR
+  BATT -->|入力| REG
+  REG -->|5Vロジック電源| LOGIC
+```
+
+6V定格モーターに対しては、初期PWM上限70〜80%、大容量電解コンデンサ、S字ランプ加速が部品表で指示されている。18650セルは取り出して1本ずつ充電する運用で、直列パックのまま充電しない。
+
+### 5.2 制御・センサー配線
+
+```mermaid
+flowchart TB
+  ESP32["ESP32: ESP32-S3-DevKitC-1"]
+  HEADWAV["HEADWAV: 頭部Waveshare ESP32-S3"]
+  DRV1["DRV1: DRV8833 #1"]
+  DRV2["DRV2: DRV8833 #2"]
+  M12["M12: モーター1/2<br/>エンコーダ付き"]
+  M34["M34: モーター3/4<br/>エンコーダ付き"]
+  IMU42688["IMU42688: ICM-42688-P"]
+  TOF3["TOF3: VL53L4CD×3"]
+  USB["USB: USB-UARTデバッグ"]
+
+  ESP32 <-->|ESP-NOW優先| HEADWAV
+  ESP32 -->|M1: GPIO4/5, M2: GPIO6/7 PWM| DRV1
+  ESP32 -->|M3: GPIO15/16, M4: GPIO17/18 PWM| DRV2
+  DRV1 --> M12
+  DRV2 --> M34
+  M12 -->|M1: GPIO8/9, M2: GPIO10/11| ESP32
+  M34 -->|M3: GPIO12/13, M4: GPIO14/21| ESP32
+  IMU42688 <-->|SPI: SCK35 MISO37 MOSI36 CS38 INT39| ESP32
+  TOF3 <-->|I2C: SDA47 SCL48; XSHUT/INT GPIO40-45| ESP32
+  ESP32 ---|USB-UART| USB
+```
+
+注意:
+
+- DRV8833のPWMは20kHz以上で静音化しやすく、初期値25〜30kHzが提案されている。
+- IMUは高レート・低遅延のためSPI優先。I2Cでも動くが制御ループではSPIを使う案である。
+- VL53L4CDは3個とも既定I2Cアドレスが同じなので、XSHUTで1個ずつ起動してアドレスを振り直す。
+- 上記GPIOはたたき台であり、DevKitCの実ピン配置とstrapping pin、特にGPIO35以降の実装可否を確認して確定する。
+
+## 6. 内部駆動ユニットCAD（実装済み）
+
+`cad/generate_drive_unit.py` はCadQueryで内部駆動ユニットをパラメトリック生成する。モーターフレーム、4個のモーターポッド、電池トレイ、φ20/φ15マストをSTL/STEPへ出力し、組立STEP/3DM、レンダリング、watertight・球内クリアランス・参照部品干渉の`validation.json`を生成する。
+
+```mermaid
+flowchart TB
+  DP["DP: DriveParams<br/>球殻・ホイール・モーター・電池・磁石寸法"]
+  FRAME["FRAME: make_motor_frame"]
+  POD["POD: make_motor_pod ×4<br/>ストラップスロット + ±2mm調整"]
+  KEEL["KEEL: make_keel_battery_tray<br/>2S電池ボックス横挿し"]
+  MAST["MAST: make_mast<br/>φ20×5 / φ15×3 2磁石マスト"]
+  EXPORT["EXPORT: export_shape<br/>個別STL/STEP"]
+  ASM["ASM: assembly<br/>frame + pod×4 + keel + mast20"]
+  VALID["VALID: validate_meshes / validate_interferences<br/>watertight・クリアランス・干渉"]
+  RENDER["RENDER: render_views"]
+  CADOUT["CADOUT: cad/output<br/>STL / STEP / 3DM / validation.json"]
+  CADPNG["CADPNG: cad/renders<br/>組立PNG"]
+
+  DP --> FRAME
+  DP --> POD
+  DP --> KEEL
+  DP --> MAST
+  FRAME --> EXPORT
+  POD --> EXPORT
+  KEEL --> EXPORT
+  MAST --> EXPORT
+  FRAME --> ASM
+  POD -->|4回転配置| ASM
+  KEEL --> ASM
+  MAST --> ASM
+  EXPORT --> CADOUT
+  ASM --> CADOUT
+  ASM --> VALID
+  VALID -->|validation.json| CADOUT
+  ASM --> RENDER
+  RENDER --> CADPNG
+```
+
+
+## 7. AIDA Design Studio（実装済み設計ビューア）
+
+`viewer/` と `index.html` は、ブラウザだけで動く3D機構ビューア・3面寸法図・システム構成図・設計レビューである。確定CADや制御コードではなく、原案寸法と仮寸法を明示しながら設計検討を見るための静的Webアプリであり、外部CDNやサーバーAPIへ依存しない。
+
+```mermaid
+flowchart LR
+  USER["USER: 設計レビュー利用者"]
+  HTML["HTML: index.html<br/>Viteエントリ"]
+  MAINJS["MAINJS: viewer/main.js<br/>タブ・操作・選択・保存UI"]
+  MODELJS["MODELJS: viewer/model.js<br/>寸法・部品・レビュー・計算"]
+  SCENEJS["SCENEJS: viewer/scene.js<br/>Three.js 3D機構ビューア"]
+  DRAWJS["DRAWJS: viewer/drawings.js<br/>mechanicalDrawing / architectureDrawing"]
+  CANVAS["CANVAS: 3D表示<br/>外観/透過/断面/分解"]
+  SVGOUT["SVGOUT: 寸法図SVG・構成図SVG<br/>保存/印刷/PDF"]
+  TESTJS["TESTJS: viewer/model.test.js<br/>node --test"]
+  BUILD["BUILD: npm run build<br/>Vite静的配信物dist/"]
+
+  USER --> HTML
+  HTML --> MAINJS
+  MAINJS --> MODELJS
+  MAINJS --> SCENEJS
+  MAINJS --> DRAWJS
+  MODELJS --> SCENEJS
+  MODELJS --> DRAWJS
+  SCENEJS --> CANVAS
+  DRAWJS --> SVGOUT
+  MAINJS -->|SVG/PNG保存| USER
+  TESTJS -.->|寸法・停止距離・トルク・図面同期を検証| MODELJS
+  TESTJS -.->|図面ラベルと安全停止を検証| DRAWJS
+  MAINJS --> BUILD
+```
+
+
+## 8. 頭部インターフェース（たたき台）
+
+```mermaid
+flowchart LR
+  XIAO["XIAO: XIAO ESP32S3 Sense<br/>カメラ専用<br/>画像送信先は未確定"]
+  WAVE["WAVE: Waveshare ESP32-S3-Touch-LCD-1.28<br/>顔表示・頭部制御・IMU"]
+  MIC["MIC: INMP441 I2Sマイク"]
+  AMP["AMP: MAX98357A I2Sアンプ"]
+  SPK["SPK: 小型スピーカー<br/>頭部/球側は未決定"]
+  LIPO["LIPO: 502030 LiPo 200mAh<br/>頭部独立電源候補"]
+
+  MIC -.->|I2S: BCLK/LRC/DOUT + 3.3V| WAVE
+  WAVE -.->|I2S: BCLK/LRC/DIN + 5V| AMP
+  AMP --> SPK
+  LIPO -.->|独立電源候補| WAVE
+```
+
+頭部インターフェースでは、XIAOは画像取得・圧縮・送信に集中させる。I2S音声はWaveshare側に寄せる候補で、マイクとアンプがBCLK/LRCを共有できるかはファームウェアで確認する。XIAOの送信先や頭部内の詳細な通信トポロジはまだ定義されていないため、矢印は引かない。
+
+## 9. AIDA データフロー（実装済みAPI契約 + ロボット側設計）
+
+観測から判断、発話・身体動作への流れを示す。サーバー側の入力・判断・応答モデルは実装済みAPI契約に合わせ、ロボットとの物理リンクは提出資料のWi-Fi/BLE表現、頭部と球体の内部リンクは部品表のESP-NOW優先案を使う。ロボット側クライアントが未実装なので、`R -> S` / `S -> R` は実装済みのネットワークトラフィックではなく、実機が使う予定のAPI契約を表す。
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant P as 初対面の二人
+  participant R as AIDAロボット(頭部+球体)
+  participant S as サーバー判断層
+
+  P->>R: 発話・表情・位置などを観測される
+  R->>R: 頭部と球体が状態・観測データをESP-NOWで共有(たたき台)
+  R->>S: HTTP/WSでutterance/eventを送信するAPI契約
+  S->>S: FacilitatorがConversationStateを更新
+  S->>S: Jevが信号・話題・共通点・参加者メモリを評価
+  S->>S: LLM判断/発話生成、失敗時はdeterministic fallback
+
+  alt 介入が必要
+    S-->>R: Decision応答 speech + motions
+    R->>R: TTS計画とapproach/turn_to/nod等を頭部と球体へ配分
+    R->>P: TTSの小声・顔表示・非言語音を提示
+    R->>P: テーブル上の接近や退避を提示
+  else 盛り上がっている
+    S-->>R: retreat / dim_faceを含むDecision応答
+    R->>P: テーブルの脇へ退避して顔の明かりを落とす
+  end
+
+  R->>R: ToFが縁接近を検知したら本体側で減速停止
+```
+
+## トレーサビリティ
+
+### 資料生成アーキテクチャ
+
+| 図の要素 | `main` 上の根拠 |
+| --- | --- |
+| `INPUTS` / `GENERATORS` / `OUTPUTS` | 入力・生成スクリプト・出力を視覚的にまとめるグループ。個々の実体はこの表の下にある |
+| `TEMPLATE` | [`SRC = 'jishupro-Scketch2026-ALL.pdf'`](../build_pdf.py#L5) |
+| `PJPFONTS` | [`fonts/NotoSansCJKjp-Regular.otf` と `fonts/NotoSansCJKjp-Bold.otf` の読み込み](../make_diagram2.py#L9-L10) |
+| `IPAFONT` | [`REG` / `BOLD` の IPA Gothic パス](../build_pdf.py#L7-L8) |
+| `DIAGRAM` | [`make_diagram2.py` の描画処理](../make_diagram2.py#L1-L24) |
+| `PDFBUILD` | [`build_pdf.py` の PDF 組立処理](../build_pdf.py#L1-L12) |
+| `PNG` | [`png/system_diagram.png` への保存](../make_diagram2.py#L243-L244) |
+| `PDF` | [`OUT = '03260259-石津敦貴.pdf'`](../build_pdf.py#L6) と [`doc.save`](../build_pdf.py#L221-L223) |
+| `PJPFONTS --> DIAGRAM` | [`FontProperties` へのフォントファイル指定](../make_diagram2.py#L9-L10) |
+| `DIAGRAM --> PNG` | [`plt.savefig('png/system_diagram.png')`](../make_diagram2.py#L243) |
+| `TEMPLATE --> PDFBUILD` | [`doc.insert_pdf(src, from_page=2, to_page=3)`](../build_pdf.py#L58-L62) |
+| `IPAFONT --> PDFBUILD` | [`insert_text` へのフォント指定](../build_pdf.py#L37-L52) |
+| `PNG --> PDFBUILD` | [`p2.insert_image(..., filename='png/system_diagram.png')`](../build_pdf.py#L122) |
+| `PDFBUILD --> PDF` | [`doc.save(OUT, deflate=True, garbage=4)`](../build_pdf.py#L221-L223) |
+
+### BB-8制御シミュレーション
+
+| 図の要素 | `main` 上の根拠 |
+| --- | --- |
+| `CLI` | [`simulate_bb8.py main()`](../simulate_bb8.py#L43-L123) |
+| `PARAMS` | [`PhysicalParameters`](../simulation/model.py#L30-L113) |
+| `CTRL` | [`DecoupledLQRController`](../simulation/controller.py#L132-L199) |
+| `REF` | [`MinimumJerkReference2D`](../simulation/controller.py#L23-L67)、[`StaticReference2D`](../simulation/controller.py#L70-L86) |
+| `SCEN` / `RESULT` | [`simulate_closed_loop`](../simulation/scenarios.py#L54-L118) と [`SimulationResult`](../simulation/scenarios.py#L20-L31) |
+| `DYN` | [`planar_dynamics`](../simulation/model.py#L116-L143) |
+| `MET` | [`evaluate_result`](../simulation/scenarios.py#L121-L177) と [`metrics_pass`](../simulation/scenarios.py#L287-L294) |
+| `VIZ` | [`plot_timeseries`](../simulation/visualize.py#L60)、[`plot_robustness`](../simulation/visualize.py#L149)、[`make_animation`](../simulation/visualize.py#L185) |
+| `OUT` | [`simulation/results` へのPNG/GIF/JSON出力](../simulate_bb8.py#L60-L110) |
+| `TEST` | [`BB8SimulationTest`](../tests/test_bb8_simulation.py#L18-L172) |
+| `CLI --> PARAMS/CTRL/SCEN` | [`PhysicalParameters()`・`DecoupledLQRController`・各シナリオ呼び出し](../simulate_bb8.py#L54-L83) |
+| `PARAMS --> CTRL/DYN` | [`linearized_plant(params)`](../simulation/controller.py#L145-L149) と [`planar_dynamics(..., params)`](../simulation/scenarios.py#L69-L85) |
+| `REF --> SCEN` | [`reference.at(time_s)`](../simulation/scenarios.py#L68-L94) |
+| `CTRL --> SCEN` | [`controller.command` が `ControlCommand` を返す](../simulation/controller.py#L192-L199) |
+| `SCEN <--> DYN` | [`solve_ivp` の `rhs` と結果再計算](../simulation/scenarios.py#L67-L101) |
+| `SCEN --> RESULT` | [`SimulationResult` 生成](../simulation/scenarios.py#L103-L118) |
+| `RESULT --> MET/VIZ` | [`evaluate_result`・`plot_timeseries`・`make_animation`呼び出し](../simulate_bb8.py#L60-L83) |
+| `MET/VIZ --> OUT` | [`bb8_metrics.json`・PNG/GIF出力](../simulate_bb8.py#L85-L110) |
+| `TEST -.-> PARAMS/CTRL/SCEN` | [`tests/test_bb8_simulation.py` の各検証](../tests/test_bb8_simulation.py#L18-L172) |
+
+### サーバー判断層
+
+| 図の要素 | `main` 上の根拠 |
+| --- | --- |
+| `ENTRY` | [`__main__.py`](../src/aida_server/__main__.py#L11-L35) と [`benchmark.py`](../src/aida_server/benchmark.py#L28-L106) |
+| `CLIENT` / `API` | [`create_app`](../src/aida_server/api.py#L25-L157) と [`API仕様`](../docs/server-decision-layer.md#L89-L149) |
+| `FSVC` | [`FacilitatorService`](../src/aida_server/facilitator.py#L162-L245) |
+| `FAC` | [`Facilitator`](../src/aida_server/facilitator.py#L41-L160) |
+| `JEV` | [`JevDecisionEngine`](../src/aida_server/jev.py#L41-L514) |
+| `SPOT` | [`KeywordSpotter`](../src/aida_server/asr.py#L80-L143) |
+| `TOPIC` | [`TopicEngine`](../src/aida_server/topics.py#L40-L111) と [`topics.json`](../src/aida_server/data/topics.json) |
+| `CG` | [`CommonGroundHunter`](../src/aida_server/common_ground.py#L10-L58) |
+| `MEM` | [`ParticipantMemoryStore`](../src/aida_server/memory.py#L20-L132) と [`プライバシー`](../docs/server-decision-layer.md#L167-L173) |
+| `LLM` | [`OpenAICompatibleClient`](../src/aida_server/llm.py#L47-L148)、[`MockLLMClient`](../src/aida_server/llm.py#L150-L218)、[`DisabledLLMClient`](../src/aida_server/llm.py#L220-L243) |
+| `TTS` | [`WhisperTTSPlanner`](../src/aida_server/tts.py#L16-L38) |
+| `MOTION` | [`MotionPlanner`](../src/aida_server/motion.py#L8-L108) と [`BB-8動作コマンド契約`](../docs/server-decision-layer.md#L150-L165) |
+| `DEC` | [`Decision`](../src/aida_server/models.py#L175-L189) |
+| `LAT` | [`LatencyTracker`](../src/aida_server/latency.py#L54-L87) |
+| `CLIENT --> API` | HTTPエンドポイントとWebSocket受付（[`api.py`](../src/aida_server/api.py#L39-L156)） |
+| `API --> FSVC` | 各エンドポイントの `get_service()` 呼び出し（[`api.py`](../src/aida_server/api.py#L47-L156)） |
+| `FSVC --> FAC` | セッションごとの `Facilitator` 生成と利用（[`facilitator.py`](../src/aida_server/facilitator.py#L197-L235)） |
+| `FAC --> SPOT` | [`keyword_spotter.spot`](../src/aida_server/facilitator.py#L67-L88) |
+| `FAC --> JEV` | [`facilitator.decide` が `jev.decide` を呼ぶ](../src/aida_server/facilitator.py#L142-L160) |
+| `JEV --> TOPIC/CG/LLM/TTS/MOTION` | [`JevDecisionEngine` の依存と `decide` ステージ](../src/aida_server/jev.py#L41-L514) |
+| `FSVC/CG --> MEM` | [`ParticipantMemoryStore` 注入](../src/aida_server/facilitator.py#L173-L181) と [`CommonGroundHunter`](../src/aida_server/common_ground.py#L10-L58) |
+| `JEV --> DEC` | [`Decision` 生成](../src/aida_server/jev.py#L174-L185) |
+| `FSVC --> LAT` | [`latency_tracker.record`](../src/aida_server/facilitator.py#L230-L235) |
+| `API --> MEM` | [`GET/DELETE memory`](../src/aida_server/api.py#L89-L108) |
+
+### AIDA システム構成
+
+| 図の要素 | `main` 上の根拠 |
+| --- | --- |
+| `ENV` | [`使用シーン・外観` の描画](../make_diagram2.py#L44-L77) |
+| `HEAD` | [`頭部構成(分割)`](../build_pdf.py#L105)、[`統合・頭部・音声の発注品`](../docs/bom-order-2026-12.md#L65-L75)、[`頭部インターフェース`](../docs/bom-order-2026-12.md#L112-L118) |
+| `BALL` | [`球体駆動`](../build_pdf.py#L101-L104)、[`12/14転がり実測の発注品`](../docs/bom-order-2026-12.md#L25-L45)、[`球側インターフェース`](../docs/bom-order-2026-12.md#L86-L110) |
+| `ROBOT` | [`頭←→球間も無線`](../make_diagram2.py#L221-L224) |
+| `SERVER` | [`FastAPI判断層API`](../src/aida_server/api.py#L25-L157)、[`FacilitatorService`](../src/aida_server/facilitator.py#L162-L245)、[`JevDecisionEngine`](../src/aida_server/jev.py#L41-L514)、[`server-decision-layer`](../docs/server-decision-layer.md#L14-L27) |
+| `BALL <--> HEAD`（ESP-NOW） | [`無線 ESP-NOW` と `頭部ESP32-S3/丸液晶側とペアリング`](../docs/bom-order-2026-12.md#L102) |
+| `BALL --- HEAD`（磁気結合） | [`球殻(t=3)越しに頭を磁気結合`](../make_diagram2.py#L188) |
+| `ENV <--> ROBOT` | [`顔検出とマイクの方向`](../build_pdf.py#L111)、[`音声`](../build_pdf.py#L115)、[`接近・退避制御`](../build_pdf.py#L111) |
+| `ROBOT <--> SERVER` | [`Wi-Fi/BLE` の設計リンク](../make_diagram2.py#L221-L224) と実装済みの [`HTTP/WebSocket API契約`](../docs/server-decision-layer.md#L89-L149)。ロボット側クライアントは未実装 |
+
+### 球側インターフェースと電源
+
+| 図の要素 | `main` 上の根拠 |
+| --- | --- |
+| `BATT` / `SW` / `MOTORPWR` | [`モーター系`](../docs/bom-order-2026-12.md#L81) |
+| `REG` / `LOGIC` | [`ロジック系`](../docs/bom-order-2026-12.md#L82) |
+| `BATT --> SW --> MOTORPWR` | [`2S 18650 → スイッチ → DRV8833 VM`](../docs/bom-order-2026-12.md#L81) |
+| `BATT --> REG --> LOGIC` | [`2S 18650 → Pololu S9V11E2F5 → 5V`](../docs/bom-order-2026-12.md#L82) |
+| `ESP32 <--> HEADWAV` | [`ESP-NOW`](../docs/bom-order-2026-12.md#L102) |
+| `ESP32 --> DRV1` / `ESP32 --> DRV2` | [`モーター1〜4` のGPIO割当](../docs/bom-order-2026-12.md#L92-L95) |
+| `DRV1 --> M12` / `DRV2 --> M34` | [`DRV8833` 2枚で4ch](../docs/bom-order-2026-12.md#L37) |
+| `M12 --> ESP32` / `M34 --> ESP32` | [`エンコーダM1〜M4` のGPIO割当](../docs/bom-order-2026-12.md#L96-L99) |
+| `IMU42688 <--> ESP32` | [`ICM-42688-P` のSPI割当](../docs/bom-order-2026-12.md#L100) |
+| `TOF3 <--> ESP32` | [`VL53L4CD ×3` のI2C割当](../docs/bom-order-2026-12.md#L101) |
+| `ESP32 --- USB` | [`デバッグ USB-UART`](../docs/bom-order-2026-12.md#L103) |
+
+### 内部駆動ユニットCAD
+
+| 図の要素 | `main` 上の根拠 |
+| --- | --- |
+| `DP` | [`DriveParams`](../cad/generate_drive_unit.py#L37-L108) |
+| `FRAME` | [`make_motor_frame`](../cad/generate_drive_unit.py#L162-L208) |
+| `POD` | [`make_motor_pod`](../cad/generate_drive_unit.py#L209-L278) と [`ストラップスロット/縦溝`](../cad/drive_unit_notes.md#L34-L42) |
+| `KEEL` | [`make_keel_battery_tray`](../cad/generate_drive_unit.py#L279-L339) と [`電池ボックス横挿し`](../cad/drive_unit_notes.md#L34-L42) |
+| `MAST` | [`make_mast`](../cad/generate_drive_unit.py#L379-L407) |
+| `EXPORT` | [`export_shape`](../cad/generate_drive_unit.py#L408-L414) |
+| `ASM` | [`assembly.add` と4方向ポッド配置](../cad/generate_drive_unit.py#L689-L699) |
+| `VALID` | [`validate_meshes`](../cad/generate_drive_unit.py#L485-L501) と [`validate_interferences`](../cad/generate_drive_unit.py#L512-L531) |
+| `RENDER` | [`render_views`](../cad/generate_drive_unit.py#L578-L617) |
+| `CADOUT` | [`cad/output` へのSTL/STEP/3DM/validation.json出力](../cad/generate_drive_unit.py#L674-L756) |
+| `CADPNG` | [`renders/aida_drive_unit_*.png`](../cad/README.md#L5-L22) |
+| `DP --> FRAME/POD/KEEL/MAST` | 各生成関数が `DriveParams` を受け取る定義（[`frame`](../cad/generate_drive_unit.py#L162)、[`pod`](../cad/generate_drive_unit.py#L209)、[`keel`](../cad/generate_drive_unit.py#L279)、[`mast`](../cad/generate_drive_unit.py#L379)） |
+| `FRAME/POD/KEEL/MAST --> EXPORT/ASM` | [`main()` のshape生成・export・assembly構築](../cad/generate_drive_unit.py#L674-L699) |
+| `ASM --> VALID/RENDER` | [`mesh_items` からvalidation/renderを生成](../cad/generate_drive_unit.py#L701-L756) |
+| `VALID --> CADOUT` / `RENDER --> CADPNG` | [`validation.json` とrender出力](../cad/generate_drive_unit.py#L735-L756) |
+
+### AIDA Design Studio
+
+| 図の要素 | `main` 上の根拠 |
+| --- | --- |
+| `HTML` | [`index.html`](../index.html#L1-L12) |
+| `MAINJS` | [`viewer/main.js`](../viewer/main.js#L1-L90) |
+| `MODELJS` | [`dimensions` / `parts` / `reviews`](../viewer/model.js#L2-L37) |
+| `SCENEJS` | [`AidaScene`](../viewer/scene.js#L5-L181) |
+| `DRAWJS` | [`mechanicalDrawing`](../viewer/drawings.js#L10-L69) と [`architectureDrawing`](../viewer/drawings.js#L70-L90) |
+| `CANVAS` / `SVGOUT` | [`操作と保存`](../README.md#L18-L24) |
+| `TESTJS` | [`viewer/model.test.js`](../viewer/model.test.js#L1-L43) |
+| `BUILD` | [`package.json` scripts](../package.json#L5-L10) と [`dist/`](../README.md#L39-L48) |
+| `USER --> HTML --> MAINJS` | [`index.html`の`#app`と`viewer/main.js`読み込み](../index.html#L1-L12) |
+| `MAINJS --> MODELJS/SCENEJS/DRAWJS` | [`viewer/main.js`のimport](../viewer/main.js#L1-L4) |
+| `MODELJS --> SCENEJS/DRAWJS` | [`scene.js`](../viewer/scene.js#L3) と [`drawings.js`](../viewer/drawings.js#L1) の `dimensions` / `parts` import |
+| `SCENEJS --> CANVAS` | [`AidaScene`](../viewer/scene.js#L5-L181) |
+| `DRAWJS --> SVGOUT` | SVG文字列を返す [`mechanicalDrawing` / `architectureDrawing`](../viewer/drawings.js#L10-L90) |
+| `MAINJS --> USER` | [`download` / `toast`](../viewer/main.js#L66-L67) |
+| `TESTJS -.-> MODELJS/DRAWJS` | [`node:test` の検証](../viewer/model.test.js#L6-L43) |
+| `MAINJS --> BUILD` | [`vite build`](../package.json#L5-L10) |
+
+### 頭部インターフェース
+
+| 図の要素 | `main` 上の根拠 |
+| --- | --- |
+| `XIAO` | [`カメラ専用。画像取得/圧縮/送信に集中`](../docs/bom-order-2026-12.md#L114) |
+| `WAVE` | [`顔表示・頭部制御・IMU。I2S音声もこちらへ寄せる候補`](../docs/bom-order-2026-12.md#L115) |
+| `MIC` | [`I2Sマイク`](../docs/bom-order-2026-12.md#L116) |
+| `AMP` | [`I2Sアンプ`](../docs/bom-order-2026-12.md#L117) |
+| `SPK` | [`スピーカーは球側へ退避する案を残す`](../docs/bom-order-2026-12.md#L118) |
+| `LIPO` | [`頭部独立電源候補`](../docs/bom-order-2026-12.md#L71) |
+| `MIC -.-> WAVE` / `WAVE -.-> AMP` | [`I2Sマイク` / `I2Sアンプ`](../docs/bom-order-2026-12.md#L115-L117)。点線は候補・未確定であることを示す |
+| `AMP --> SPK` | [`音声出力`](../docs/bom-order-2026-12.md#L73) |
+| `LIPO -.-> WAVE` | [`LiPo充電回路内蔵`](../docs/bom-order-2026-12.md#L70) と [`頭部独立電源候補`](../docs/bom-order-2026-12.md#L71)。点線は候補であることを示す |
+
+### AIDA データフロー
+
+| 図の要素 | `main` 上の根拠 |
+| --- | --- |
+| `P` / `R` / `S` | [`使用シーン・外観`](../make_diagram2.py#L44-L77)、[`頭←→球間も無線`](../make_diagram2.py#L221-L224)、[`サーバー(判断層)`](../make_diagram2.py#L199-L210) |
+| 観測 `P -> R` | [`顔検出とマイクの方向`](../build_pdf.py#L111) |
+| 頭部と球体の共有 | [`ESP-NOW`](../docs/bom-order-2026-12.md#L102) と [`頭←→球間も無線`](../make_diagram2.py#L221-L224) |
+| 無線送信 `R -> S` | [`Wi-Fi/BLE` の設計リンク](../make_diagram2.py#L221-L224) と実装済みの [`utterance/event API`](../src/aida_server/api.py#L66-L87)。ロボット側クライアントは未実装 |
+| 会話状態の管理 | [`Facilitator`](../src/aida_server/facilitator.py#L41-L160) と [`ConversationState`](../src/aida_server/models.py#L93-L119) |
+| Jev の参照と高速判断 | [`JevDecisionEngine.decide`](../src/aida_server/jev.py#L60-L185) |
+| 介入時の発話・表情・動作 | [`発話と行動(近づく、向き直る、下がる)を決める`](../build_pdf.py#L112) と [`動作プリミティブ`](../build_pdf.py#L92-L98) |
+| 退避時の減光 | [`盛り上がったらテーブルの脇に下がって顔の明かりを落とす`](../build_pdf.py#L87) |
+| Decision応答 `S -->> R` | [`Decision`](../src/aida_server/models.py#L175-L189) の `speech` / `motions` と [`POST /decision`](../src/aida_server/api.py#L82-L87) |
+| ToF 安全経路 | [`本体側で独立動作`](../build_pdf.py#L104) と [`VL53L4CD ×3`](../docs/bom-order-2026-12.md#L41) |

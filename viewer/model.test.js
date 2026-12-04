@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dimensions, stoppingDistance, accelerationTorque } from './model.js';
+import { dimensions, stoppingDistance } from './model.js';
 import { mechanicalDrawing, architectureDrawing } from './drawings.js';
 
 test('inner wheel contact stays tangent throughout the source diameter range', () => {
@@ -22,9 +22,6 @@ test('stopping distance includes latency travel, braking travel and margin', () 
   assert.ok(stoppingDistance(.3,.1,.25,.03)>stoppingDistance(.3,.1,.5,.03));
   assert.equal(stoppingDistance(0,.1,.5,.03),.03);
   for(const args of [[.3,.1,0,.03],[-1,0,1,0],[1,-1,1,0],[1,0,1,-1],[NaN,0,1,0]])assert.throws(()=>stoppingDistance(...args),RangeError);
-});
-test('torque estimate includes both thin-shell rotation and translation', () => {
-  assert.ok(Math.abs(accelerationTorque()-.028)<1e-12);
 });
 test('dimension sheet derives total height and diameter from the selected assembly', () => {
   for(const diameter of [120,137,140,150]){

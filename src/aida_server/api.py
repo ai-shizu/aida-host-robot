@@ -16,6 +16,7 @@ from .models import (
     DecisionRequest,
     HealthResponse,
     MemoryRecord,
+    NonverbalReaction,
     SessionCreateRequest,
     Utterance,
     UtteranceIngestResponse,
@@ -35,6 +36,10 @@ def create_app(service: FacilitatorService | None = None) -> FastAPI:
 
     def get_service() -> FacilitatorService:
         return facilitator_service
+
+    def session_has_participant(session_id: str, participant_id: str) -> bool:
+        facilitator = get_service().facilitator(session_id)
+        return participant_id in facilitator.state.participants
 
     @app.get("/health", response_model=HealthResponse)
     async def health() -> HealthResponse:
@@ -90,10 +95,10 @@ def create_app(service: FacilitatorService | None = None) -> FastAPI:
     async def export_memory(session_id: str, participant_id: str) -> MemoryRecord:
         service = get_service()
         try:
-            service.facilitator(session_id)
+            participant_known = session_has_participant(session_id, participant_id)
         except KeyError:
             raise HTTPException(status_code=404, detail="session not found") from None
-        record = service.memory_store.get(participant_id)
+        record = service.memory_store.get(participant_id) if participant_known else None
         if not record:
             raise HTTPException(status_code=404, detail="memory not found or consent not given")
         return record
@@ -102,10 +107,12 @@ def create_app(service: FacilitatorService | None = None) -> FastAPI:
     async def delete_memory(session_id: str, participant_id: str) -> None:
         service = get_service()
         try:
-            service.forget_participant(session_id, participant_id)
+            participant_known = session_has_participant(session_id, participant_id)
         except KeyError:
             raise HTTPException(status_code=404, detail="session not found") from None
-        return None
+        if not participant_known:
+            raise HTTPException(status_code=404, detail="memory not found or participant not in session")
+        service.forget_participant(session_id, participant_id)
 
     @app.get("/v1/metrics/latency")
     async def latency_metrics():
@@ -142,8 +149,13 @@ def create_app(service: FacilitatorService | None = None) -> FastAPI:
                         await websocket.send_json({"type": "event.accepted", "state": state.model_dump(mode="json")})
                     elif message_type == "decision":
                         request = DecisionRequest.model_validate(payload)
-                        decision = await service.decide(session_id, request)
-                        await websocket.send_json({"type": "decision", "decision": decision.model_dump(mode="json")})
+                        async for item in service.stream_decision(session_id, request):
+                            if isinstance(item, NonverbalReaction):
+                                await websocket.send_json(
+                                    {"type": "decision.reaction", "reaction": item.model_dump(mode="json")}
+                                )
+                            else:
+                                await websocket.send_json({"type": "decision", "decision": item.model_dump(mode="json")})
                     else:
                         await websocket.send_json({"type": "error", "detail": "unknown message type"})
                 except ValidationError as exc:

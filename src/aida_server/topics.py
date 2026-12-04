@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from importlib import resources
-from pathlib import Path
 from typing import Any
 
 from .asr import normalize_term
@@ -42,11 +41,6 @@ class TopicEngine:
         if not entries:
             raise ValueError("topic corpus is empty")
         self.entries = entries
-
-    @classmethod
-    def from_json_path(cls, path: str | Path) -> TopicEngine:
-        raw = json.loads(Path(path).read_text(encoding="utf-8"))
-        return cls([TopicEntry.from_dict(item) for item in raw])
 
     @classmethod
     def default(cls) -> TopicEngine:
@@ -117,9 +111,3 @@ class TopicEngine:
             )
         candidates.sort(key=lambda candidate: (-candidate.score, candidate.topic_id))
         return candidates[:limit]
-
-    def entry(self, topic_id: str) -> TopicEntry | None:
-        for item in self.entries:
-            if item.topic_id == topic_id:
-                return item
-        return None
