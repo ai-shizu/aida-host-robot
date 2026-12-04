@@ -46,7 +46,11 @@ def wheel_geometry(params: Drive3DParameters) -> list[dict[str, object]]:
     for index, angle_deg in enumerate((0.0, 180.0, 90.0, 270.0)):
         phi = math.radians(angle_deg)
         radial = np.array([math.cos(phi), math.sin(phi), 0.0])
-        axle = np.array([-math.sin(phi), math.cos(phi), 0.0])
+        # Firmware wheel signs are defined in drive axes: a same-sign command on
+        # opposite wheels is translation, not counter-rotation.  Physical motor
+        # mirroring/wiring absorbs the mounting flip, so the simulated positive
+        # hinge axes stay parallel within each opposing pair.
+        axle = np.array([0.0, 1.0, 0.0]) if index < 2 else np.array([1.0, 0.0, 0.0])
         sphere_relative = np.array(
             [horizontal_radius * radial[0], horizontal_radius * radial[1], sphere_relative_z]
         )
