@@ -27,7 +27,7 @@ from .models import (
 
 async def run_benchmark(iterations: int, mock_latency_ms: float, live_llm: bool) -> dict[str, object]:
     llm_client = client_from_env() if live_llm else MockLLMClient(latency_ms=mock_latency_ms)
-    service = FacilitatorService(llm_client=llm_client)
+    service = FacilitatorService(llm_client=llm_client, memory_path="")
     modes: Counter[str] = Counter()
     fallback_count = 0
     started = time.perf_counter()
