@@ -59,7 +59,7 @@ class Drive3DParameters:
     # The production two-magnet gap is about 5.4-7.5 mm depending on the
     # magnet variant; nominal force is defined at the middle of that range.
     magnet_nominal_gap_m: float = 0.006
-    head_magnet_face_below_com_m: float = 0.019
+    head_magnet_face_below_com_m: float = 0.019382
     head_collision_radius_m: float = 0.020
     head_shell_friction: float = 0.25
     head_detach_lateral_m: float = 0.030
