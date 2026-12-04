@@ -151,7 +151,7 @@ def generate_mjcf(params: Drive3DParameters) -> str:
             f'size="{params.ptfe_pad_contact_sphere_radius_m:.8f}" '
             f'pos="{pad_position[0]:.8f} {pad_position[1]:.8f} {pad_position[2]:.8f}" '
             f'quat="{pad_quat[0]:.9f} {pad_quat[1]:.9f} {pad_quat[2]:.9f} {pad_quat[3]:.9f}" '
-            f'contype="32" conaffinity="2" friction="{params.head_shell_friction:.4f} {params.head_shell_friction:.4f} 0.002 0.0001 0.0001" '
+            f'contype="32" conaffinity="2" friction="{params.head_shell_friction:.4f} 0.002 0.0001" '
             'rgba="1.0 0.76 0.18 0.95"/>'
         )
         pad_pairs.append(
