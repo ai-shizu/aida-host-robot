@@ -97,7 +97,7 @@ flowchart LR
   CG["CG: CommonGroundHunter<br/>共通点候補"]
   MEM["MEM: ParticipantMemoryStore<br/>同意・削除・任意永続化"]
   LLM["LLM: OpenAICompatible / Mock / Disabled<br/>timeout/error時はfallback"]
-  TTS["TTS: WhisperTTSPlanner<br/>tts.speak whisperコマンド"]
+  TTS["TTS: TTSPlanner<br/>tts.speak normalコマンド"]
   MOTION["MOTION: MotionPlanner<br/>immediate / final / remaining motions"]
   REACT["REACT: NonverbalReaction<br/>provisional低振幅motion<br/>300ms目標"]
   DEC["DEC: Decision<br/>speech + tts + motions<br/>remaining_motions + trace"]
@@ -362,7 +362,7 @@ sequenceDiagram
   alt 介入が必要
     S-->>R: 最終decision応答 speech + tts.speak + remaining_motions
     R->>R: TTS計画とapproach/turn_to/nod等を頭部と球体へ配分
-    R->>P: TTSの小声・顔表示・非言語音を提示
+    R->>P: 通常声量TTS・顔表示・非言語音を提示
     R->>P: テーブル上の接近や退避を提示
   else 盛り上がっている
     S-->>R: retreat / dim_faceを含む最終decision応答
@@ -431,7 +431,7 @@ sequenceDiagram
 | `CG` | [`CommonGroundHunter`](../src/aida_server/common_ground.py#L10-L58) |
 | `MEM` | [`ParticipantMemoryStore`](../src/aida_server/memory.py#L20-L137) と [`プライバシー`](../docs/server-decision-layer.md#L183-L189) |
 | `LLM` | [`OpenAICompatibleClient`](../src/aida_server/llm.py#L47-L148)、[`MockLLMClient`](../src/aida_server/llm.py#L150-L218)、[`DisabledLLMClient`](../src/aida_server/llm.py#L220-L243) |
-| `TTS` | [`WhisperTTSPlanner.to_command`](../src/aida_server/tts.py#L25-L32) と [`TTSCommand`](../src/aida_server/models.py#L154-L163) |
+| `TTS` | [`TTSPlanner.to_command`](../src/aida_server/tts.py#L25-L32) と [`TTSCommand`](../src/aida_server/models.py#L154-L163) |
 | `MOTION` | [`MotionPlanner.immediate_reaction`](../src/aida_server/motion.py#L15-L35) と [`remaining_after_immediate`](../src/aida_server/motion.py#L37-L55) |
 | `REACT` | [`NonverbalReaction`](../src/aida_server/models.py#L191-L201) と先行`yield`（[`jev.py`](../src/aida_server/jev.py#L107-L123)） |
 | `DEC` | [`Decision`](../src/aida_server/models.py#L204-L219) と最終`yield`（[`jev.py`](../src/aida_server/jev.py#L198-L221)） |

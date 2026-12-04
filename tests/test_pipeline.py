@@ -72,7 +72,7 @@ async def test_reaction_continuation_completes_first_motion_without_repeating_it
     assert immediate.duration_ms + remaining_first.duration_ms == full_first.duration_ms
 
 
-async def test_decision_contains_whisper_tts_robot_command(service, participants):
+async def test_decision_contains_normal_volume_tts_robot_command(service, participants):
     state = await create_session(service, participants)
 
     decision = await service.decide(state.session_id, DecisionRequest(trigger="silence", silence_seconds=9.0))
@@ -81,9 +81,9 @@ async def test_decision_contains_whisper_tts_robot_command(service, participants
     assert decision.tts is not None
     assert decision.tts.type == "tts.speak"
     assert decision.tts.text == decision.speech.text
-    assert decision.tts.voice.volume == "whisper"
-    assert decision.tts.voice.gain == 0.32
-    assert decision.tts.voice.rate <= 0.95
+    assert decision.tts.voice.volume == "normal"
+    assert decision.tts.voice.gain == 0.8
+    assert decision.tts.voice.rate == 1.0
     assert decision.tts.voice.tone == "warm"
 
 

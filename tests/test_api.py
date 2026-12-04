@@ -28,7 +28,7 @@ def test_http_api_decision_and_latency_metrics(service, participants):
     assert decision_response.status_code == 200, decision_response.text
     decision = decision_response.json()
     assert decision["mode"] == "common_ground"
-    assert decision["speech"]["volume"] == "whisper"
+    assert decision["speech"]["volume"] == "normal"
     assert decision["trace"]["total_ms"] < 2000
 
     metrics_response = client.get("/v1/metrics/latency")

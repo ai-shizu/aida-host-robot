@@ -30,7 +30,7 @@ from .models import (
 )
 from .motion import MotionPlanner
 from .topics import TopicEngine
-from .tts import WhisperTTSPlanner
+from .tts import TTSPlanner
 
 
 @dataclass(frozen=True)
@@ -49,7 +49,7 @@ class JevDecisionEngine:
         common_ground_hunter: CommonGroundHunter,
         memory_store: ParticipantMemoryStore | None = None,
         motion_planner: MotionPlanner | None = None,
-        tts_planner: WhisperTTSPlanner | None = None,
+        tts_planner: TTSPlanner | None = None,
         latency_budget_ms: int = 1800,
     ) -> None:
         self.llm_client = llm_client
@@ -57,7 +57,7 @@ class JevDecisionEngine:
         self.common_ground_hunter = common_ground_hunter
         self.memory_store = memory_store
         self.motion_planner = motion_planner or MotionPlanner()
-        self.tts_planner = tts_planner or WhisperTTSPlanner()
+        self.tts_planner = tts_planner or TTSPlanner()
         self.latency_budget_ms = latency_budget_ms
 
     async def stream_decide(
@@ -515,14 +515,14 @@ class JevDecisionEngine:
                 "recent_keywords": sorted({term for terms in state.observed_keywords.values() for term in terms})[-12:],
                 "constraints": [
                     "90文字以内",
-                    "小声で温かい",
+                    "通常声量で温かい",
                     "ゲームにしない",
                     "質問攻めにしない",
                     "二人の会話を助ける",
                 ],
             }
             instructions = (
-                "AIDAが小声で言う一文だけを作る。二人のどちらにも負担をかけず、"
+                "AIDAが通常声量で言う一文だけを作る。二人のどちらにも負担をかけず、"
                 "共通点または話題をそっと置く。説明や前置きは不要。"
             )
             started = time.perf_counter()
@@ -551,8 +551,8 @@ class JevDecisionEngine:
         speech = SpeechPlan(
             text=text,
             target_participant_id=self._target_participant(state),
-            volume="whisper",
-            rate=0.88,
+            volume="normal",
+            rate=1.0,
             tone="warm",
             reason="LLM生成" if llm_used and not fallback_used else "deterministic fallback",
         )

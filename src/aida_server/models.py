@@ -138,16 +138,16 @@ class CommonGround(BaseModel):
 class SpeechPlan(BaseModel):
     text: str
     target_participant_id: str | None = None
-    volume: Literal["whisper", "quiet"] = "whisper"
-    rate: float = 0.9
+    volume: Literal["normal"] = "normal"
+    rate: float = 1.0
     tone: Literal["warm", "neutral", "playful"] = "warm"
     reason: str = ""
 
 
 class TTSVoice(BaseModel):
-    volume: Literal["whisper", "quiet"] = "whisper"
-    gain: float = Field(default=0.32, ge=0.0, le=1.0)
-    rate: float = 0.9
+    volume: Literal["normal"] = "normal"
+    gain: float = Field(default=0.8, ge=0.0, le=1.0)
+    rate: float = 1.0
     tone: Literal["warm", "neutral", "playful"] = "warm"
 
 
