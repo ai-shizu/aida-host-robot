@@ -245,6 +245,22 @@ void test_body_controller_velocity_command_produces_wheel_output() {
     expect(output.motor_duty[1] > 0.0f, "x-negative motor receives positive duty");
 }
 
+void test_body_controller_uses_configured_wheel_limits() {
+    BodyControllerConfig config;
+    config.wheel_pid.max_duty = 0.20f;
+    BodyController controller(config);
+    controller.setVelocityCommand({1.0f, 0.0f});
+
+    ControlOutput output;
+    for (int step = 1; step <= 300; ++step) {
+        output = controller.update(makeFrame(step * 5000), 0.005f);
+    }
+    for (float duty : output.motor_duty) {
+        expect(duty <= 0.200001f && duty >= -0.200001f, "configured wheel duty limit is applied");
+    }
+    expect(output.motor_duty[0] > 0.199f, "large command reaches configured duty cap");
+}
+
 void test_body_controller_edge_overrides_manual_motion() {
     BodyController controller;
     controller.setVelocityCommand({1.0f, 0.0f});
@@ -379,6 +395,7 @@ int main() {
         run("wheel velocity controller tracks and limits output", test_wheel_velocity_controller_tracks_and_limits_output);
         run("encoder odometry converts counts", test_encoder_odometry_converts_counts_to_output_shaft_speed);
         run("body controller velocity command produces wheel output", test_body_controller_velocity_command_produces_wheel_output);
+        run("body controller uses configured wheel limits", test_body_controller_uses_configured_wheel_limits);
         run("body controller edge overrides manual motion", test_body_controller_edge_overrides_manual_motion);
         run("body controller fault stops when imu is lost", test_body_controller_fault_stops_when_imu_is_lost);
         run("body firmware wires hal to controller", test_body_firmware_wires_hal_to_controller);

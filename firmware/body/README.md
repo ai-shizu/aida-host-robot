@@ -61,7 +61,7 @@ make test
 make check-generated
 ```
 
-`make test`は、g++で`-Wall -Wextra -Werror -pedantic`付きビルドし、LQRゲイン/飽和、クロス駆動配分、IMU重力分離、ToFヒステリシス、無効ToF fail-safe、滑り検知、プリミティブ正味変位、速度PI飽和、エンコーダ換算、統合制御、fault stop、HAL配線の13件を実行します。
+`make test`は、g++で`-Wall -Wextra -Werror -pedantic`付きビルドし、LQRゲイン/飽和、クロス駆動配分、IMU重力分離、ToFヒステリシス、無効ToF fail-safe、滑り検知、プリミティブ正味変位、速度PI飽和、エンコーダ換算、統合制御、fault stop、HAL配線、設定反映の14件を実行します。
 
 ESP32向けビルドはPlatformIOを使います。
 

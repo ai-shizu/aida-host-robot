@@ -12,7 +12,11 @@ BodyController::BodyController(BodyControllerConfig config)
       kinematics_(config.drive),
       stabilizer_(config.lqr),
       slip_monitor_(config.slip),
-      tof_safety_(config.tof) {}
+      tof_safety_(config.tof) {
+    for (WheelVelocityController& controller : wheel_controllers_) {
+        controller = WheelVelocityController(config.wheel_pid);
+    }
+}
 
 void BodyController::reset() {
     attitude_.reset();
