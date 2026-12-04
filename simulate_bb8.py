@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from dataclasses import asdict
 from pathlib import Path
 
@@ -29,7 +30,10 @@ def json_ready(value):
         return [json_ready(item) for item in value]
     if isinstance(value, np.ndarray):
         return json_ready(value.tolist())
-    if isinstance(value, (np.floating, np.integer)):
+    if isinstance(value, (float, np.floating)):
+        scalar = float(value)
+        return scalar if math.isfinite(scalar) else None
+    if isinstance(value, np.integer):
         return value.item()
     if isinstance(value, complex):
         return {"real": value.real, "imag": value.imag}

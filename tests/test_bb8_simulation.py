@@ -1,7 +1,9 @@
+import json
 import unittest
 
 import numpy as np
 
+from simulate_bb8 import json_ready
 from simulation.controller import DecoupledLQRController
 from simulation.model import PhysicalParameters, linearized_plant, motor_torques_nm, planar_dynamics
 from simulation.scenarios import (
@@ -59,6 +61,21 @@ class BB8SimulationTest(unittest.TestCase):
 
         self.assertLess(result.time_s[-1], result.reference_end_time_s)
         self.assertTrue(np.isnan(metrics.settling_time_s))
+
+    def test_json_ready_writes_nonfinite_numbers_as_null(self):
+        payload = json_ready(
+            {
+                "settling_time_s": float("nan"),
+                "positive_infinity": np.inf,
+                "finite": np.float64(1.25),
+            }
+        )
+        encoded = json.dumps(payload, allow_nan=False)
+        decoded = json.loads(encoded)
+
+        self.assertIsNone(decoded["settling_time_s"])
+        self.assertIsNone(decoded["positive_infinity"])
+        self.assertEqual(decoded["finite"], 1.25)
 
     def test_disturbance_is_actively_damped(self):
         active = run_disturbance_scenario(
