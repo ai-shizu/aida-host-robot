@@ -1,0 +1,152 @@
+[
+  {
+    "id": "small-joy",
+    "category": "日常",
+    "prompt": "最近あった、ささいな良いことをひとつ教えてもらえますか。",
+    "keywords": ["最近", "楽しみ", "嬉しかった", "日常"],
+    "interest_tags": ["日常", "休日"],
+    "followups": ["それはどのくらい前ですか", "誰かに話しましたか"],
+    "pressure": "low",
+    "contexts": ["startup", "silence"]
+  },
+  {
+    "id": "weekend-style",
+    "category": "休日",
+    "prompt": "休日は、出かける派ですか。それとも家で整える派ですか。",
+    "keywords": ["休日", "週末", "家", "出かける"],
+    "interest_tags": ["休日", "旅行", "カフェ", "読書"],
+    "followups": ["理想の週末はどんな一日ですか", "最近の週末はどうでしたか"],
+    "pressure": "low",
+    "contexts": ["silence", "startup"]
+  },
+  {
+    "id": "cafe-map",
+    "category": "カフェ",
+    "prompt": "好きなカフェや喫茶店があれば聞いてみたいです。居心地の決め手は何ですか。",
+    "keywords": ["カフェ", "コーヒー", "喫茶店", "紅茶"],
+    "interest_tags": ["カフェ", "コーヒー", "紅茶"],
+    "followups": ["コーヒー派ですか紅茶派ですか", "店内で過ごす派ですかテイクアウト派ですか"],
+    "pressure": "low",
+    "contexts": ["drink", "silence"]
+  },
+  {
+    "id": "favorite-drink",
+    "category": "飲み物",
+    "prompt": "今日の飲み物に限らず、いちばん落ち着く飲み物は何ですか。",
+    "keywords": ["飲み物", "コーヒー", "紅茶", "ビール", "日本酒", "ジュース"],
+    "interest_tags": ["コーヒー", "紅茶", "ビール", "日本酒"],
+    "followups": ["それを飲むのはどんな時間ですか", "おすすめの飲み方はありますか"],
+    "pressure": "low",
+    "contexts": ["drink", "startup"]
+  },
+  {
+    "id": "travel-again",
+    "category": "旅行",
+    "prompt": "また行きたい場所はありますか。思い出に残っている場所で構いません。",
+    "keywords": ["旅行", "旅", "温泉", "海", "山"],
+    "interest_tags": ["旅行", "温泉", "山", "海", "写真"],
+    "followups": ["そこで何がいちばん印象に残っていますか", "次は誰と行きたいですか"],
+    "pressure": "medium",
+    "contexts": ["silence"]
+  },
+  {
+    "id": "hometown-food",
+    "category": "出身",
+    "prompt": "地元で、人にすすめたくなる食べ物はありますか。",
+    "keywords": ["出身", "地元", "故郷", "料理", "食べ物"],
+    "interest_tags": ["出身", "料理"],
+    "followups": ["今も食べに帰りますか", "こちらでも食べられますか"],
+    "pressure": "medium",
+    "contexts": ["meal", "silence"]
+  },
+  {
+    "id": "movie-comfort",
+    "category": "映画",
+    "prompt": "疲れた日に戻りたくなる映画やドラマはありますか。",
+    "keywords": ["映画", "ドラマ", "アニメ", "配信"],
+    "interest_tags": ["映画", "読書"],
+    "followups": ["どの場面が好きですか", "誰かにおすすめしたことがありますか"],
+    "pressure": "low",
+    "contexts": ["silence"]
+  },
+  {
+    "id": "music-memory",
+    "category": "音楽",
+    "prompt": "最近よく聴く曲、または昔よく聴いていた曲はありますか。",
+    "keywords": ["音楽", "曲", "ライブ", "フェス"],
+    "interest_tags": ["音楽"],
+    "followups": ["その曲を聴くと何を思い出しますか", "ライブに行ったことはありますか"],
+    "pressure": "low",
+    "contexts": ["silence", "startup"]
+  },
+  {
+    "id": "animals",
+    "category": "動物",
+    "prompt": "猫派ですか犬派ですか。どちらでもなければ、好きな動物は何ですか。",
+    "keywords": ["猫", "犬", "動物", "ペット"],
+    "interest_tags": ["猫", "犬", "動物"],
+    "followups": ["実際に会った動物で印象に残っている子はいますか", "写真を見るのは好きですか"],
+    "pressure": "low",
+    "contexts": ["silence"]
+  },
+  {
+    "id": "cooking-or-eating",
+    "category": "料理",
+    "prompt": "料理は作る派ですか、食べる専門派ですか。",
+    "keywords": ["料理", "食べ物", "ごはん", "外食"],
+    "interest_tags": ["料理"],
+    "followups": ["最近食べて良かったものはありますか", "得意料理はありますか"],
+    "pressure": "low",
+    "contexts": ["meal", "silence"]
+  },
+  {
+    "id": "photo-moment",
+    "category": "写真",
+    "prompt": "思わず写真に撮りたくなるのは、どんな景色や瞬間ですか。",
+    "keywords": ["写真", "カメラ", "景色", "空"],
+    "interest_tags": ["写真", "旅行", "海", "山"],
+    "followups": ["スマホで撮る派ですかカメラ派ですか", "最近撮ったお気に入りはありますか"],
+    "pressure": "low",
+    "contexts": ["silence"]
+  },
+  {
+    "id": "morning-night",
+    "category": "生活",
+    "prompt": "朝型ですか夜型ですか。自分らしい時間はいつですか。",
+    "keywords": ["朝", "夜", "生活", "時間"],
+    "interest_tags": ["日常", "休日"],
+    "followups": ["その時間には何をしていますか", "逆の時間帯に苦手なことはありますか"],
+    "pressure": "low",
+    "contexts": ["startup", "silence"]
+  },
+  {
+    "id": "work-light",
+    "category": "仕事",
+    "prompt": "仕事の話にならない程度に、いまの生活で一番時間を使っていることは何ですか。",
+    "keywords": ["仕事", "生活", "時間", "趣味"],
+    "interest_tags": ["仕事", "日常"],
+    "followups": ["それは楽しい時間ですか", "もっと使いたい時間はありますか"],
+    "pressure": "medium",
+    "contexts": ["silence"]
+  },
+  {
+    "id": "seasonal-table",
+    "category": "季節",
+    "prompt": "この季節になると、食べたくなるものや見たくなる景色はありますか。",
+    "keywords": ["季節", "春", "夏", "秋", "冬", "食べ物", "景色"],
+    "interest_tags": ["料理", "旅行", "写真"],
+    "followups": ["子どもの頃から好きですか", "今年はもう見ましたか"],
+    "pressure": "low",
+    "contexts": ["meal", "startup"]
+  },
+  {
+    "id": "quiet-place",
+    "category": "場所",
+    "prompt": "落ち着く場所はどこですか。家の中でも外でも構いません。",
+    "keywords": ["場所", "家", "カフェ", "公園", "海"],
+    "interest_tags": ["カフェ", "海", "山", "日常"],
+    "followups": ["そこでは何をしていますか", "音がある場所と静かな場所、どちらが好きですか"],
+    "pressure": "low",
+    "contexts": ["silence"]
+  }
+]

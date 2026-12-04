@@ -1,0 +1,82 @@
+"""ASRキーワード検知。
+
+音声認識エンジンそのものではなく、ASR部分結果・確定結果から
+判断に必要な語だけを拾う軽量層。完全一致ではなく正規化後の包含で見る。
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from dataclasses import dataclass, field
+
+
+def normalize_text(text: str) -> str:
+    normalized = unicodedata.normalize("NFKC", text).lower()
+    normalized = re.sub(r"[\s、。,.!?！？・ー\-]+", "", normalized)
+    return normalized
+
+
+def normalize_term(term: str) -> str:
+    return normalize_text(term.strip())
+
+
+@dataclass
+class KeywordSpotter:
+    aliases: dict[str, list[str]] = field(default_factory=dict)
+
+    def __init__(self, terms: list[str] | None = None, aliases: dict[str, list[str]] | None = None) -> None:
+        self.aliases = dict(aliases or {})
+        for term in terms or []:
+            self.add_term(term)
+
+    def add_term(self, term: str, aliases: list[str] | None = None) -> None:
+        canonical = term.strip()
+        if not canonical:
+            return
+        values = self.aliases.setdefault(canonical, [])
+        for alias in aliases or []:
+            if alias.strip() and alias not in values:
+                values.append(alias.strip())
+
+    def add_terms(self, terms: list[str]) -> None:
+        for term in terms:
+            self.add_term(term)
+
+    def extract(self, text: str) -> list[str]:
+        haystack = normalize_text(text)
+        if not haystack:
+            return []
+        found: list[str] = []
+        for canonical, variants in self.aliases.items():
+            needles = [canonical, *variants]
+            if any(normalize_term(needle) and normalize_term(needle) in haystack for needle in needles):
+                found.append(canonical)
+        return found
+
+    def terms(self) -> list[str]:
+        return list(self.aliases)
+
+
+DEFAULT_KEYWORD_ALIASES: dict[str, list[str]] = {
+    "コーヒー": ["珈琲", "coffee", "カフェオレ", "カフェラテ"],
+    "紅茶": ["tea", "ティー"],
+    "日本酒": ["酒", "お酒", "sake"],
+    "ビール": ["beer"],
+    "旅行": ["旅", "travel"],
+    "温泉": ["hotspring", "hot spring"],
+    "映画": ["movie", "映画館"],
+    "音楽": ["music", "ライブ", "フェス"],
+    "料理": ["ごはん", "食べ物", "cooking"],
+    "カフェ": ["喫茶店"],
+    "山": ["登山", "ハイキング", "トレッキング"],
+    "海": ["ビーチ", "海水浴"],
+    "猫": ["ねこ", "ネコ", "cat"],
+    "猫派": ["猫好き"],
+    "犬": ["いぬ", "イヌ", "dog"],
+    "写真": ["カメラ", "photo", "photography"],
+    "読書": ["本", "小説", "漫画"],
+    "出身": ["故郷", "地元"],
+    "仕事": ["働く", "職場"],
+    "休日": ["週末", "休み"],
+}

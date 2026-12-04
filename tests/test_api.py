@@ -1,0 +1,73 @@
+from __future__ import annotations
+
+from fastapi.testclient import TestClient
+
+from aida_server.api import create_app
+
+
+def test_http_api_decision_and_latency_metrics(service, participants):
+    client = TestClient(create_app(service))
+    create_response = client.post(
+        "/v1/sessions",
+        json={"participants": [profile.model_dump(mode="json") for profile in participants]},
+    )
+    assert create_response.status_code == 201, create_response.text
+    session_id = create_response.json()["session_id"]
+
+    utterance_response = client.post(
+        f"/v1/sessions/{session_id}/utterances",
+        json={"speaker_id": "p1", "text": "コーヒーが好きです"},
+    )
+    assert utterance_response.status_code == 200
+    assert "コーヒー" in utterance_response.json()["keywords"]
+
+    decision_response = client.post(
+        f"/v1/sessions/{session_id}/decision",
+        json={"trigger": "silence", "silence_seconds": 8.0},
+    )
+    assert decision_response.status_code == 200, decision_response.text
+    decision = decision_response.json()
+    assert decision["mode"] == "common_ground"
+    assert decision["speech"]["volume"] == "whisper"
+    assert decision["trace"]["total_ms"] < 2000
+
+    metrics_response = client.get("/v1/metrics/latency")
+    assert metrics_response.status_code == 200
+    assert metrics_response.json()["total"]["count"] == 1
+
+
+def test_memory_export_and_delete_api(service, participants):
+    client = TestClient(create_app(service))
+    create_response = client.post(
+        "/v1/sessions",
+        json={"participants": [profile.model_dump(mode="json") for profile in participants]},
+    )
+    session_id = create_response.json()["session_id"]
+
+    memory_response = client.get(f"/v1/sessions/{session_id}/memory/p1")
+    assert memory_response.status_code == 200
+    assert "コーヒー" in memory_response.json()["interests"]
+
+    delete_response = client.delete(f"/v1/sessions/{session_id}/memory/p1")
+    assert delete_response.status_code == 204
+    assert client.get(f"/v1/sessions/{session_id}/memory/p1").status_code == 404
+
+
+def test_websocket_accepts_utterance_and_decision(service, participants):
+    client = TestClient(create_app(service))
+    create_response = client.post(
+        "/v1/sessions",
+        json={"participants": [profile.model_dump(mode="json") for profile in participants]},
+    )
+    session_id = create_response.json()["session_id"]
+
+    with client.websocket_connect(f"/v1/ws/{session_id}") as websocket:
+        websocket.send_json({"type": "utterance", "payload": {"speaker_id": "p1", "text": "旅行が好き"}})
+        accepted = websocket.receive_json()
+        assert accepted["type"] == "utterance.accepted"
+        assert "旅行" in accepted["keywords"]
+
+        websocket.send_json({"type": "decision", "payload": {"trigger": "silence", "silence_seconds": 9.0}})
+        message = websocket.receive_json()
+        assert message["type"] == "decision"
+        assert message["decision"]["trace"]["total_ms"] < 2000
