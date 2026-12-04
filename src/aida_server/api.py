@@ -48,7 +48,11 @@ def create_app(service: FacilitatorService | None = None) -> FastAPI:
     async def create_session(request: SessionCreateRequest):
         if len(request.participants) < 2:
             raise HTTPException(status_code=422, detail="at least two participants are required")
-        state = await get_service().create_session(request)
+        try:
+            state = await get_service().create_session(request)
+        except ValueError as exc:
+            status_code = 409 if str(exc) == "session already exists" else 422
+            raise HTTPException(status_code=status_code, detail=str(exc)) from None
         return state.model_dump(mode="json")
 
     @app.get("/v1/sessions/{session_id}")

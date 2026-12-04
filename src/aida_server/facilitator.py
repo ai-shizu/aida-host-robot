@@ -181,6 +181,7 @@ class FacilitatorService:
         self.latency_tracker = latency_tracker or LatencyTracker()
         self._facilitators: dict[str, Facilitator] = {}
         self._locks: dict[str, asyncio.Lock] = {}
+        self._sessions_lock = asyncio.Lock()
 
     @property
     def llm_configured(self) -> bool:
@@ -192,12 +193,18 @@ class FacilitatorService:
             await close()
 
     async def create_session(self, request: SessionCreateRequest) -> ConversationState:
+        participant_ids = [profile.participant_id for profile in request.participants]
+        if len(participant_ids) != len(set(participant_ids)):
+            raise ValueError("duplicate participant IDs")
         state = ConversationState(session_id=request.session_id or new_session_id())
-        for profile in request.participants:
-            state.participants[profile.participant_id] = profile
-        facilitator = Facilitator(state, self.jev, self.keyword_spotter, self.memory_store)
-        self._facilitators[state.session_id] = facilitator
-        self._locks[state.session_id] = asyncio.Lock()
+        async with self._sessions_lock:
+            if state.session_id in self._facilitators:
+                raise ValueError("session already exists")
+            for profile in request.participants:
+                state.participants[profile.participant_id] = profile
+            facilitator = Facilitator(state, self.jev, self.keyword_spotter, self.memory_store)
+            self._facilitators[state.session_id] = facilitator
+            self._locks[state.session_id] = asyncio.Lock()
         return state.model_copy(deep=True)
 
     def facilitator(self, session_id: str) -> Facilitator:
