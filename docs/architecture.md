@@ -257,7 +257,7 @@ flowchart TB
 
 ### 6.1 内部駆動ユニットCAD
 
-`cad/generate_drive_unit.py` はCadQueryで内部駆動ユニットをパラメトリック生成する。モーターフレーム、4個のモーターポッド、電池トレイと低重心バラストキャビティ、磁石を追加12mm沈めたφ20/φ15マストをSTL/STEPへ出力し、組立STEP/3DM、レンダリング、watertight・球内クリアランス・参照部品干渉の`validation.json`を生成する。
+`cad/generate_drive_unit.py` はCadQueryで内部駆動ユニットをパラメトリック生成する。モーターフレーム、4個のモーターポッド、電池トレイと低重心バラストキャビティ、磁石を追加12mm沈めたφ20/φ15マスト、側面キャリア上のESP32/DRV8833/5Vレギュレータ、中央IMU、3個のToF参照配置をSTL/STEPまたは`drive_layout.json`へ出力し、組立STEP/3DM、レンダリング、watertight・球内クリアランス・参照部品干渉の`validation.json`を生成する。
 
 ```mermaid
 flowchart TB
@@ -266,17 +266,24 @@ flowchart TB
   POD["POD: make_motor_pod ×4<br/>ストラップスロット + ±2mm調整"]
   KEEL["KEEL: make_keel_battery_tray<br/>2S電池ボックス + ballast cavity"]
   MAST["MAST: make_mast<br/>2磁石マスト + 12mm追加recess"]
+  ELEC["ELEC: electronics_layout<br/>ESP32/DRV8833/5V/IMU/ToF reference volumes"]
+  LAYOUT["LAYOUT: drive_layout.json<br/>viewer共用のCAD座標"]
   EXPORT["EXPORT: export_shape<br/>個別STL/STEP"]
   ASM["ASM: assembly<br/>frame + pod×4 + keel + mast20"]
   VALID["VALID: validate_meshes / validate_interferences<br/>watertight・クリアランス・干渉"]
   RENDER["RENDER: render_views"]
-  CADOUT["CADOUT: cad/output<br/>STL / STEP / 3DM / validation.json"]
+  CADOUT["CADOUT: cad/output<br/>STL / STEP / 3DM / validation + layout JSON"]
   CADPNG["CADPNG: cad/renders<br/>組立PNG"]
 
   DP --> FRAME
   DP --> POD
   DP --> KEEL
   DP --> MAST
+  DP --> ELEC
+  ELEC --> VALID
+  ELEC --> RENDER
+  ELEC --> LAYOUT
+  LAYOUT --> CADOUT
   FRAME --> EXPORT
   POD --> EXPORT
   KEEL --> EXPORT
@@ -371,13 +378,13 @@ flowchart LR
 
 ### 7.2 mechanism explainer renderer
 
-`explainer.html` と `viewer/explainer.js` は、CadQuery出力STLと低ポリ化した頭部shellを使う30秒のThree.js説明アニメーションである。`scripts/render_explainer.py` はVite dev serverを起動または再利用し、Chrome DevTools Protocol経由で`window.__setFrame`を決定的に進め、JPEG frameをffmpegでMP4へ、代表frameをPNG stillsへ出力する。
+`explainer.html` と `viewer/explainer.js` は、CadQuery出力STL、低ポリ化した頭部shell、`drive_layout.json`の電装配置を使う30秒のThree.js説明アニメーションである。ESP32/DRV8833/IMU/ToFの参照部品、配線overlay、part labelを同じCAD座標で表示する。`scripts/render_explainer.py` はVite dev serverを起動または再利用し、Chrome DevTools Protocol経由で`window.__setFrame`を決定的に進め、JPEG frameをffmpegでMP4へ、代表frameをPNG stillsへ出力する。
 
 ```mermaid
 flowchart LR
   EXHTML["EXHTML: explainer.html<br/>Vite explainer entry"]
-  EXJS["EXJS: viewer/explainer.js<br/>Three.js scene / chapter keyframes"]
-  CADASSET["CADASSET: CadQuery STL + lowpoly head STL<br/>frame/pod/keel/mast/shell"]
+  EXJS["EXJS: viewer/explainer.js<br/>Three.js scene / wiring overlay / keyframes"]
+  CADASSET["CADASSET: CadQuery STL + drive_layout.json<br/>frame/pod/keel/mast/shell/electronics"]
   VITE["VITE: vite.config.js<br/>index + explainer multi-entry"]
   RENDER["RENDER: scripts/render_explainer.py<br/>server起動・CDP capture"]
   CDP["CDP: Chrome DevTools Protocol<br/>__sceneReady / __setFrame / screenshot"]
@@ -385,7 +392,7 @@ flowchart LR
   ART["ART: artifacts/explainer<br/>MP4 + representative PNG stills"]
   USER["USER: viewer / reviewer"]
 
-  CADASSET -->|STL URL import| EXJS
+  CADASSET -->|STL/layout import| EXJS
   EXHTML --> EXJS
   VITE --> EXHTML
   RENDER -->|起動または再利用| VITE
@@ -655,21 +662,25 @@ sequenceDiagram
 
 | 図の要素 | `main` 上の根拠 |
 | --- | --- |
-| `DP` | [`DriveParams`](../cad/generate_drive_unit.py#L37-L108) |
-| `FRAME` | [`make_motor_frame`](../cad/generate_drive_unit.py#L162-L208) |
-| `POD` | [`make_motor_pod`](../cad/generate_drive_unit.py#L209-L278) と [`ストラップスロット/縦溝`](../cad/drive_unit_notes.md#L34-L42) |
-| `KEEL` | [`make_keel_battery_tray`](../cad/generate_drive_unit.py#L279-L339) と [`電池ボックス横挿し`](../cad/drive_unit_notes.md#L34-L42) |
-| `MAST` | [`make_mast`](../cad/generate_drive_unit.py#L379-L407) |
-| `EXPORT` | [`export_shape`](../cad/generate_drive_unit.py#L408-L414) |
-| `ASM` | [`assembly.add` と4方向ポッド配置](../cad/generate_drive_unit.py#L689-L699) |
-| `VALID` | [`validate_meshes`](../cad/generate_drive_unit.py#L485-L501) と [`validate_interferences`](../cad/generate_drive_unit.py#L512-L531) |
-| `RENDER` | [`render_views`](../cad/generate_drive_unit.py#L578-L617) |
-| `CADOUT` | [`cad/output` へのSTL/STEP/3DM/validation.json出力](../cad/generate_drive_unit.py#L674-L756) |
+| `DP` | [`DriveParams`](../cad/generate_drive_unit.py#L37-L138) |
+| `FRAME` | [`make_motor_frame`](../cad/generate_drive_unit.py#L200-L261) |
+| `POD` | [`make_motor_pod`](../cad/generate_drive_unit.py#L264-L331) |
+| `KEEL` | [`make_keel_battery_tray`](../cad/generate_drive_unit.py#L334-L450) |
+| `MAST` | [`make_mast`](../cad/generate_drive_unit.py#L492-L518) |
+| `ELEC` | [`electronics_layout`](../cad/generate_drive_unit.py#L549-L624) |
+| `LAYOUT` | [`drive_layout.json`](../cad/output/drive_layout.json) と書き出し処理（[`generate_drive_unit.py`](../cad/generate_drive_unit.py#L998-L1003)） |
+| `EXPORT` | [`export_shape`](../cad/generate_drive_unit.py#L521-L525) |
+| `ASM` | [`main()` のassembly構築](../cad/generate_drive_unit.py#L921-L1033) |
+| `VALID` | [`validate_meshes`](../cad/generate_drive_unit.py#L690-L704) と [`validate_interferences`](../cad/generate_drive_unit.py#L717-L734) |
+| `RENDER` | [`render_views`](../cad/generate_drive_unit.py#L805-L845) |
+| `CADOUT` | [`cad/output` へのSTL/STEP/3DM/validation/layout出力](../cad/generate_drive_unit.py#L921-L1033) |
 | `CADPNG` | [`renders/aida_drive_unit_*.png`](../cad/README.md#L5-L22) |
-| `DP --> FRAME/POD/KEEL/MAST` | 各生成関数が `DriveParams` を受け取る定義（[`frame`](../cad/generate_drive_unit.py#L162)、[`pod`](../cad/generate_drive_unit.py#L209)、[`keel`](../cad/generate_drive_unit.py#L279)、[`mast`](../cad/generate_drive_unit.py#L379)） |
-| `FRAME/POD/KEEL/MAST --> EXPORT/ASM` | [`main()` のshape生成・export・assembly構築](../cad/generate_drive_unit.py#L674-L699) |
-| `ASM --> VALID/RENDER` | [`mesh_items` からvalidation/renderを生成](../cad/generate_drive_unit.py#L701-L756) |
-| `VALID --> CADOUT` / `RENDER --> CADPNG` | [`validation.json` とrender出力](../cad/generate_drive_unit.py#L735-L756) |
+| `DP --> FRAME/POD/KEEL/MAST/ELEC` | 各生成関数とlayout関数が `DriveParams` を受け取る定義（[`frame`](../cad/generate_drive_unit.py#L200)、[`pod`](../cad/generate_drive_unit.py#L264)、[`keel`](../cad/generate_drive_unit.py#L334)、[`mast`](../cad/generate_drive_unit.py#L492)、[`electronics`](../cad/generate_drive_unit.py#L549)） |
+| `FRAME/POD/KEEL/MAST --> EXPORT/ASM` | [`main()` のshape生成・export・assembly構築](../cad/generate_drive_unit.py#L921-L1033) |
+| `ELEC --> VALID/RENDER` | 電装reference volumeをvalidation meshとrender itemへ追加する処理（[`generate_drive_unit.py`](../cad/generate_drive_unit.py#L674-L677)、[`generate_drive_unit.py`](../cad/generate_drive_unit.py#L1022-L1024)） |
+| `ELEC --> LAYOUT --> CADOUT` | [`drive_layout.json` 書き出し](../cad/generate_drive_unit.py#L998-L1003) |
+| `ASM --> VALID/RENDER` | [`main()` のvalidation/renderシーケンス](../cad/generate_drive_unit.py#L921-L1033) |
+| `VALID --> CADOUT` / `RENDER --> CADPNG` | [`validation.json` とrender出力](../cad/generate_drive_unit.py#L921-L1033) |
 
 
 ### 磁気ヘッドシェルCAD
@@ -718,18 +729,18 @@ sequenceDiagram
 | 図の要素 | `main` 上の根拠 |
 | --- | --- |
 | `EXHTML` | [`explainer.html`](../explainer.html) |
-| `EXJS` | [`viewer/explainer.js`](../viewer/explainer.js)、[`shots`](../viewer/explainer.js#L58-L115)、[`loadCad`](../viewer/explainer.js#L367-L395)、[`window.__setFrame`](../viewer/explainer.js#L533-L540) |
-| `CADASSET` | [`viewer/explainer.js`のSTL import](../viewer/explainer.js#L4-L9) と [`viewer/assets`](../viewer/assets) |
+| `EXJS` | [`viewer/explainer.js`](../viewer/explainer.js)、[`shots`](../viewer/explainer.js#L65-L150)、electronics/wiring overlay（[`explainer.js`](../viewer/explainer.js#L307-L391)）、[`window.__setFrame`](../viewer/explainer.js#L697-L704) |
+| `CADASSET` | [`viewer/explainer.js`のSTL/drive_layout import](../viewer/explainer.js#L4-L10)、[`viewer/assets`](../viewer/assets)、[`drive_layout.json`](../cad/output/drive_layout.json) |
 | `VITE` | [`vite.config.js`](../vite.config.js) |
-| `RENDER` | [`main`](../scripts/render_explainer.py#L222-L242)、[`start_vite`](../scripts/render_explainer.py#L59-L79) |
-| `CDP` | [`CdpClient`](../scripts/render_explainer.py#L94-L117)、[`render_frames`](../scripts/render_explainer.py#L120-L176) |
-| `FF` | [`encode_video`](../scripts/render_explainer.py#L179-L202) |
-| `ART` | [`STILLS`](../scripts/render_explainer.py#L25-L31) と [`artifacts/explainer`出力](../scripts/render_explainer.py#L222-L242) |
-| `CADASSET --> EXJS` | STL URL import（[`explainer.js`](../viewer/explainer.js#L4-L9)） |
+| `RENDER` | [`main`](../scripts/render_explainer.py#L228-L248)、[`start_vite`](../scripts/render_explainer.py#L61-L81) |
+| `CDP` | [`CdpClient`](../scripts/render_explainer.py#L96-L119)、[`render_frames`](../scripts/render_explainer.py#L126-L182) |
+| `FF` | [`encode_video`](../scripts/render_explainer.py#L185-L208) |
+| `ART` | [`STILLS`](../scripts/render_explainer.py#L25-L31) と [`artifacts/explainer`出力](../scripts/render_explainer.py#L228-L248) |
+| `CADASSET --> EXJS` | STL URLと`drive_layout.json` import（[`explainer.js`](../viewer/explainer.js#L4-L10)） |
 | `EXHTML/VITE --> EXJS` | [`explainer.html`](../explainer.html) のscript読み込みと [`vite.config.js`](../vite.config.js) のmulti-entry input |
-| `RENDER --> VITE/CDP` | Vite起動・再利用とCDP target作成（[`render_explainer.py`](../scripts/render_explainer.py#L59-L176)） |
-| `CDP <--> EXJS` | `__sceneReady`待機、`__setFrame`実行、screenshot capture（[`render_explainer.py`](../scripts/render_explainer.py#L120-L176)、[`explainer.js`](../viewer/explainer.js#L532-L540)） |
-| `RENDER --> FF --> ART` | frame列のffmpeg encodeとMP4/still出力（[`encode_video`](../scripts/render_explainer.py#L179-L202)、[`main`](../scripts/render_explainer.py#L222-L242)） |
+| `RENDER --> VITE/CDP` | Vite起動・再利用とCDP target作成（[`render_explainer.py`](../scripts/render_explainer.py#L61-L182)） |
+| `CDP <--> EXJS` | `__sceneReady`待機、`__setFrame`実行、screenshot capture（[`render_explainer.py`](../scripts/render_explainer.py#L126-L182)、[`explainer.js`](../viewer/explainer.js#L696-L704)） |
+| `RENDER --> FF --> ART` | frame列のffmpeg encodeとMP4/still出力（[`encode_video`](../scripts/render_explainer.py#L185-L208)、[`main`](../scripts/render_explainer.py#L228-L248)） |
 
 ### 球体本体ファームウェア
 
