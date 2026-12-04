@@ -265,6 +265,24 @@ void test_body_controller_edge_overrides_manual_motion() {
     }
     expect_near(output.reference_velocity_m_s.x, 0.0f, 0.01f, "edge braking removes velocity reference");
     expect(output.brake_requested, "brake is requested once stopped at edge");
+
+    for (int step = 251; step <= 430; ++step) {
+        output = controller.update(makeFrame(step * 5000), 0.005f);
+    }
+    expect(output.drive_state == DriveState::EdgeHold, "edge stop stays latched while forward command remains");
+    expect_near(output.reference_velocity_m_s.x, 0.0f, 0.01f, "latched edge stop does not resume motion");
+
+    controller.setVelocityCommand({0.0f, 0.0f});
+    for (int step = 431; step <= 520; ++step) {
+        output = controller.update(makeFrame(step * 5000), 0.005f);
+    }
+    expect(output.drive_state == DriveState::Ready, "zero command releases edge latch after clear hold");
+
+    controller.setVelocityCommand({-0.6f, 0.0f});
+    for (int step = 521; step <= 590; ++step) {
+        output = controller.update(makeFrame(step * 5000), 0.005f);
+    }
+    expect(output.reference_velocity_m_s.x < 0.0f, "reverse command moves away after release");
 }
 
 void test_body_controller_fault_stops_when_imu_is_lost() {

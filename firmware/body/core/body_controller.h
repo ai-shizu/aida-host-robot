@@ -22,6 +22,7 @@ struct BodyControllerConfig {
     float imu_fault_timeout_s = 0.25f;
     float encoder_fault_timeout_s = 0.25f;
     float sensor_recover_time_s = 0.20f;
+    float edge_command_release_time_s = 0.30f;
     float stopped_speed_epsilon_m_s = 0.02f;
     float x_tilt_sign = 1.0f;
     float x_tilt_rate_sign = 1.0f;
@@ -76,6 +77,8 @@ class BodyController {
     float encoder_recover_elapsed_s_ = 0.0f;
     bool imu_fault_ = false;
     bool encoder_fault_ = false;
+    bool edge_latched_ = false;
+    float edge_release_elapsed_s_ = 0.0f;
 };
 
 }  // namespace aida::body

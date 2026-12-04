@@ -2,6 +2,8 @@
 
 #include "control_constants.h"
 
+#include <cmath>
+
 namespace aida::body {
 
 BodyController::BodyController(BodyControllerConfig config)
@@ -36,6 +38,8 @@ void BodyController::reset() {
     encoder_recover_elapsed_s_ = 0.0f;
     imu_fault_ = false;
     encoder_fault_ = false;
+    edge_latched_ = false;
+    edge_release_elapsed_s_ = 0.0f;
 }
 
 void BodyController::setVelocityCommand(Vec2 normalized_velocity) {
@@ -53,6 +57,8 @@ void BodyController::stopMotion() {
 ControlOutput BodyController::makeFaultOutput() {
     reference_velocity_m_s_ = {};
     torque_nm_ = {};
+    manual_command_ = {};
+    primitives_.stop();
     for (WheelVelocityController& controller : wheel_controllers_) {
         controller.reset();
     }
@@ -147,10 +153,28 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
         yaw_rate_dps = primitive.yaw_rate_dps;
     }
 
-    const bool safety_override = tof_status_.override_active;
+    if (tof_status_.edge_detected) {
+        edge_latched_ = true;
+        edge_release_elapsed_s_ = 0.0f;
+    }
+
+    const bool high_level_command_zero = norm(desired_normalized) < 0.001f
+        && std::fabs(yaw_rate_dps) < 0.001f;
+    const bool safety_override = tof_status_.override_active || edge_latched_;
     if (safety_override) {
         desired_normalized = {};
         yaw_rate_dps = 0.0f;
+    }
+    if (edge_latched_) {
+        if (high_level_command_zero && tof_status_.state == TofSafetyState::Clear) {
+            edge_release_elapsed_s_ += dt_s;
+            if (edge_release_elapsed_s_ >= config_.edge_command_release_time_s) {
+                edge_latched_ = false;
+                edge_release_elapsed_s_ = 0.0f;
+            }
+        } else {
+            edge_release_elapsed_s_ = 0.0f;
+        }
     }
 
     advanceReference(desired_normalized, dt_s, safety_override);
@@ -227,7 +251,7 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
 
     if (tof_status_.state == TofSafetyState::Braking) {
         output.drive_state = DriveState::EdgeBraking;
-    } else if (tof_status_.state == TofSafetyState::Hold) {
+    } else if (tof_status_.state == TofSafetyState::Hold || edge_latched_) {
         output.drive_state = DriveState::EdgeHold;
     } else if (slip_status_.traction_limited) {
         output.drive_state = DriveState::TractionLimited;
@@ -239,7 +263,7 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
         output.drive_state = DriveState::Ready;
     }
 
-    output.brake_requested = tof_status_.override_active
+    output.brake_requested = (tof_status_.override_active || edge_latched_)
         && norm(reference_velocity_m_s_) < config_.stopped_speed_epsilon_m_s
         && norm(estimated_velocity_m_s_) < config_.stopped_speed_epsilon_m_s;
 
