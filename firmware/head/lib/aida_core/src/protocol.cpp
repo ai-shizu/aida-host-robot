@@ -191,7 +191,7 @@ DecodeError decode_packet(const std::uint8_t* data,
 }
 
 bool encode_face_command_payload(const FaceCommandPayload& value, std::uint8_t* out, std::size_t capacity) {
-    if (!exact_capacity(capacity, kFaceCommandPayloadSize) ||
+    if (out == nullptr || !exact_capacity(capacity, kFaceCommandPayloadSize) ||
         !valid_face_state(static_cast<std::uint8_t>(value.state)) ||
         value.intensity_percent > 100) {
         return false;
@@ -222,7 +222,7 @@ bool decode_face_command_payload(const std::uint8_t* data, std::size_t length, F
 }
 
 bool encode_motion_cue_payload(const MotionCuePayload& value, std::uint8_t* out, std::size_t capacity) {
-    if (!exact_capacity(capacity, kMotionCuePayloadSize) ||
+    if (out == nullptr || !exact_capacity(capacity, kMotionCuePayloadSize) ||
         !valid_motion_cue(static_cast<std::uint8_t>(value.cue)) ||
         value.intensity_percent > 100) {
         return false;
@@ -247,7 +247,7 @@ bool decode_motion_cue_payload(const std::uint8_t* data, std::size_t length, Mot
 }
 
 bool encode_camera_control_payload(const CameraControlPayload& value, std::uint8_t* out, std::size_t capacity) {
-    if (!exact_capacity(capacity, kCameraControlPayloadSize) ||
+    if (out == nullptr || !exact_capacity(capacity, kCameraControlPayloadSize) ||
         !valid_camera_action(static_cast<std::uint8_t>(value.action)) ||
         !valid_camera_frame_size(static_cast<std::uint8_t>(value.frame_size)) ||
         value.jpeg_quality > 63 || value.frames_per_second > 30 ||
@@ -279,7 +279,7 @@ bool decode_camera_control_payload(const std::uint8_t* data, std::size_t length,
 }
 
 bool encode_ack_payload(const AckPayload& value, std::uint8_t* out, std::size_t capacity) {
-    if (!exact_capacity(capacity, kAckPayloadSize) ||
+    if (out == nullptr || !exact_capacity(capacity, kAckPayloadSize) ||
         !known_message_type(static_cast<std::uint8_t>(value.acked_type)) ||
         !valid_ack_status(static_cast<std::uint8_t>(value.status))) {
         return false;
@@ -306,7 +306,7 @@ bool decode_ack_payload(const std::uint8_t* data, std::size_t length, AckPayload
 }
 
 bool encode_heartbeat_payload(const HeartbeatPayload& value, std::uint8_t* out, std::size_t capacity) {
-    if (!exact_capacity(capacity, kHeartbeatPayloadSize) ||
+    if (out == nullptr || !exact_capacity(capacity, kHeartbeatPayloadSize) ||
         !valid_node_state(static_cast<std::uint8_t>(value.node_state)) ||
         !valid_face_state(static_cast<std::uint8_t>(value.face_state))) {
         return false;
@@ -335,7 +335,7 @@ bool decode_heartbeat_payload(const std::uint8_t* data, std::size_t length, Hear
 }
 
 bool encode_imu_telemetry_payload(const ImuTelemetryPayload& value, std::uint8_t* out, std::size_t capacity) {
-    if (!exact_capacity(capacity, kImuTelemetryPayloadSize)) {
+    if (out == nullptr || !exact_capacity(capacity, kImuTelemetryPayloadSize)) {
         return false;
     }
     write_u16(out, static_cast<std::uint16_t>(value.accel_mg_x));
@@ -363,7 +363,7 @@ bool decode_imu_telemetry_payload(const std::uint8_t* data, std::size_t length, 
 }
 
 bool encode_camera_metadata_payload(const CameraMetadataPayload& value, std::uint8_t* out, std::size_t capacity) {
-    if (!exact_capacity(capacity, kCameraMetadataPayloadSize) ||
+    if (out == nullptr || !exact_capacity(capacity, kCameraMetadataPayloadSize) ||
         value.format != CameraFrameFormat::kJpeg || value.total_size_bytes == 0 ||
         value.total_chunks == 0 || value.frames_per_second > 30 || value.jpeg_quality > 63) {
         return false;
@@ -406,7 +406,7 @@ std::size_t encode_error_event_payload(ErrorSeverity severity,
                                        const char* message,
                                        std::uint8_t* out,
                                        std::size_t capacity) {
-    if (!known_role(static_cast<std::uint8_t>(origin)) ||
+    if (out == nullptr || !known_role(static_cast<std::uint8_t>(origin)) ||
         static_cast<std::uint8_t>(severity) > static_cast<std::uint8_t>(ErrorSeverity::kFatal) ||
         capacity < 5) {
         return 0;
@@ -431,7 +431,7 @@ std::size_t encode_error_event_payload(ErrorSeverity severity,
 bool decode_error_event_payload(const std::uint8_t* data, std::size_t length, ErrorEventPayload* out) {
     if (data == nullptr || out == nullptr || length < 5 || length > kMaxPayloadSize ||
         static_cast<std::uint8_t>(data[0]) > static_cast<std::uint8_t>(ErrorSeverity::kFatal) ||
-        !known_role(data[3]) || length != 5 + data[4]) {
+        !known_role(data[3]) || length != 5u + static_cast<std::size_t>(data[4])) {
         return false;
     }
     out->severity = static_cast<ErrorSeverity>(data[0]);
@@ -446,7 +446,7 @@ bool decode_error_event_payload(const std::uint8_t* data, std::size_t length, Er
 }
 
 bool encode_pairing_announce_payload(const PairingAnnouncePayload& value, std::uint8_t* out, std::size_t capacity) {
-    if (!exact_capacity(capacity, kPairingAnnouncePayloadSize) ||
+    if (out == nullptr || !exact_capacity(capacity, kPairingAnnouncePayloadSize) ||
         !known_role(static_cast<std::uint8_t>(value.role)) ||
         value.protocol_min > kVersion || value.protocol_max < kVersion) {
         return false;

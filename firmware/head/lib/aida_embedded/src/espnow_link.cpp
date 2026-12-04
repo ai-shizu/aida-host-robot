@@ -10,6 +10,10 @@
 
 #include <cstring>
 
+#ifndef AIDA_ESP_NOW_PHY_RATE
+#define AIDA_ESP_NOW_PHY_RATE WIFI_PHY_RATE_11M_L
+#endif
+
 namespace aida::embedded {
 namespace {
 
@@ -83,9 +87,13 @@ bool EspNowLink::begin() {
 
     WiFi.persistent(false);
     WiFi.mode(WIFI_STA);
+    WiFi.setSleep(false);
     WiFi.disconnect();
     esp_wifi_set_channel(AIDA_ESP_NOW_CHANNEL, WIFI_SECOND_CHAN_NONE);
     if (esp_now_init() != ESP_OK) {
+        return false;
+    }
+    if (esp_wifi_config_espnow_rate(WIFI_IF_STA, AIDA_ESP_NOW_PHY_RATE) != ESP_OK) {
         return false;
     }
     esp_now_register_recv_cb(espnow_receive_callback_bridge);

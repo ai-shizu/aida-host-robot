@@ -324,7 +324,7 @@ void service_transmission(std::uint32_t now_ms) {
 
 void update_status_led(std::uint32_t now_ms) {
     const bool on = camera_ready && (transmission.active || (now_ms / 1000) % 2 == 0);
-    digitalWrite(boards::xiao::kStatusLedPin, on ? HIGH : LOW);
+    digitalWrite(boards::xiao::kStatusLedPin, on ? LOW : HIGH);
 }
 
 }  // namespace
@@ -332,7 +332,7 @@ void update_status_led(std::uint32_t now_ms) {
 void setup() {
     Serial.begin(115200);
     pinMode(boards::xiao::kStatusLedPin, OUTPUT);
-    digitalWrite(boards::xiao::kStatusLedPin, LOW);
+    digitalWrite(boards::xiao::kStatusLedPin, HIGH);
 
     camera_ready = initialize_camera();
     camera_init_failed = !camera_ready;

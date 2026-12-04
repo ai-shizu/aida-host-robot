@@ -121,7 +121,7 @@ void handle_packet(const ReceivedPacket& received) {
 
 std::uint16_t battery_mv() {
     const std::uint32_t pin_mv = analogReadMilliVolts(boards::waveshare::kBatteryAdcPin);
-    return static_cast<std::uint16_t>(std::min<std::uint32_t>(pin_mv * 2, 65535));
+    return static_cast<std::uint16_t>(std::min<std::uint32_t>(pin_mv * 3, 65535));
 }
 
 void send_heartbeat(std::uint32_t now_ms) {

@@ -159,6 +159,7 @@ void test_face_command_payload_roundtrip_and_validation() {
 
     std::array<std::uint8_t, kFaceCommandPayloadSize> encoded{};
     TEST_ASSERT_TRUE(encode_face_command_payload(command, encoded.data(), encoded.size()));
+    TEST_ASSERT_FALSE(encode_face_command_payload(command, nullptr, encoded.size()));
 
     FaceCommandPayload decoded;
     TEST_ASSERT_TRUE(decode_face_command_payload(encoded.data(), encoded.size(), &decoded));

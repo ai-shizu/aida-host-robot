@@ -13,7 +13,7 @@ constexpr std::uint8_t kCtrl3 = 0x04;
 constexpr std::uint8_t kCtrl7 = 0x08;
 constexpr std::uint8_t kTempLow = 0x33;
 constexpr std::uint8_t kAccelerometerRange8gOdr = 0x23;
-constexpr std::uint8_t kGyroRange512dpsOdr = 0x43;
+constexpr std::uint8_t kGyroRange512dpsOdr896Hz = 0x53;
 constexpr std::uint8_t kEnableAccelerometerAndGyro = 0x03;
 constexpr std::int32_t kAccelerometerLsbPerG = 4096;
 constexpr std::int32_t kGyroLsbPerDps = 64;
@@ -40,7 +40,7 @@ bool Qmi8658::begin(TwoWire& wire, int sda_pin, int scl_pin, std::uint8_t prefer
     if (probe(preferred_address) || probe(fallback)) {
         available_ = write_register(kCtrl1, 0x60) &&
                      write_register(kCtrl2, kAccelerometerRange8gOdr) &&
-                     write_register(kCtrl3, kGyroRange512dpsOdr) &&
+                     write_register(kCtrl3, kGyroRange512dpsOdr896Hz) &&
                      write_register(kCtrl7, kEnableAccelerometerAndGyro);
         consecutive_failures_ = 0;
         delay(10);
