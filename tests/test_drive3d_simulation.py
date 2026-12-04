@@ -33,10 +33,34 @@ def test_phi15_magnetic_force_curve_matches_design_points() -> None:
     assert np.isclose(nominal * magnet_gap_force_scale(spec, 0.01801, power), 1.01, rtol=1e-6)
     assert nominal * magnet_gap_force_scale(spec, 0.01201, power) > nominal
     assert np.interp(
-        [0.005, 0.010, 0.015, 0.020],
+        [0.0, 0.005, 0.010, 0.015, 0.020],
         DEFAULT_PARAMETERS.magnet_lateral_offsets_m,
         DEFAULT_PARAMETERS.magnet_lateral_forces_n,
-    ).tolist() == [0.19, 0.30, 0.34, 0.36]
+    ).tolist() == [0.0, 0.19, 0.30, 0.34, 0.36]
+
+
+def test_small_head_offsets_have_continuous_magnetic_restoring_force() -> None:
+    params = DEFAULT_PARAMETERS
+    simulator = Drive3DSimulator(params, seed=6)
+    identity = np.array([1.0, 0.0, 0.0, 0.0])
+
+    def shear_at(offset_m: float) -> float:
+        anchor_z = params.mast_magnet_anchor_above_chassis_origin_m
+        head_xyz = np.array([offset_m, 0.0, anchor_z + params.head_magnet_face_below_com_m])
+        force_head, _force_chassis, _torque_chassis, _torque_head, lateral, _gap, force = simulator.magnetic_state(
+            np.zeros(3),
+            np.zeros(3),
+            identity,
+            head_xyz,
+            identity,
+        )
+        assert lateral == pytest.approx(offset_m)
+        assert force > 0.0
+        return -float(force_head[0])
+
+    small_offset_shear = shear_at(0.001)
+    assert small_offset_shear > 0.0
+    assert small_offset_shear < shear_at(0.005)
 
 
 def test_low_keel_ballast_shifts_chassis_com_downward() -> None:

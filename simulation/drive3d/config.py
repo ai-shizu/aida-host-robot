@@ -134,8 +134,8 @@ class Drive3DParameters:
     # Same-polarity φ15 pair lateral restoring force from Hard Bot's updated
     # magnetic calculation.  Scale/interpolate these calibration points when
     # the 12/21 bench measurements arrive.
-    magnet_lateral_offsets_m: tuple[float, ...] = (0.005, 0.010, 0.015, 0.020)
-    magnet_lateral_forces_n: tuple[float, ...] = (0.19, 0.30, 0.34, 0.36)
+    magnet_lateral_offsets_m: tuple[float, ...] = (0.0, 0.005, 0.010, 0.015, 0.020)
+    magnet_lateral_forces_n: tuple[float, ...] = (0.0, 0.19, 0.30, 0.34, 0.36)
     magnet_lateral_force_scale: float = 1.0
     magnet_detach_lateral_scale: float = 1.25
     # CAD recesses both magnet options 0.3 mm plus the added 12.0 mm below the
