@@ -245,6 +245,10 @@ bool EspNowLink::has_body_peer() const {
     return body_peer_latched_;
 }
 
+std::array<std::uint8_t, 6> EspNowLink::body_mac() const {
+    return body_mac_;
+}
+
 std::array<std::uint8_t, 6> EspNowLink::own_mac() const {
     return own_mac_;
 }

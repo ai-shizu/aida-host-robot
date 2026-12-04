@@ -134,13 +134,20 @@ bool initialize_camera() {
     config.ledc_timer = LEDC_TIMER_0;
     config.ledc_channel = LEDC_CHANNEL_0;
     config.pixel_format = PIXFORMAT_JPEG;
-    config.frame_size = to_framesize(settings.frame_size);
+    config.frame_size = FRAMESIZE_VGA;
     config.jpeg_quality = settings.jpeg_quality;
     config.fb_count = 2;
     config.fb_location = CAMERA_FB_IN_PSRAM;
     config.grab_mode = CAMERA_GRAB_LATEST;
 
-    return esp_camera_init(&config) == ESP_OK;
+    if (esp_camera_init(&config) != ESP_OK) {
+        return false;
+    }
+    if (!apply_sensor_settings()) {
+        esp_camera_deinit();
+        return false;
+    }
+    return true;
 }
 
 std::uint8_t camera_state() {
@@ -212,10 +219,19 @@ void handle_camera_control(const DecodedPacket& packet) {
     send_ack(packet, AckStatus::kOk, control.command_id);
 }
 
+bool from_body_peer(const ReceivedPacket& received) {
+    return espnow_link.has_body_peer() && received.mac == espnow_link.body_mac();
+}
+
 void handle_packet(const ReceivedPacket& received) {
     DecodedPacket packet;
     if (decode_packet(received.data.data(), received.length, &packet) != DecodeError::kNone) {
         send_error_event(ErrorSeverity::kWarning, 0x0200, "invalid packet");
+        return;
+    }
+    if ((packet.type == MessageType::kCameraControl || packet.type == MessageType::kFaceCommand ||
+         packet.type == MessageType::kMotionCue) &&
+        !from_body_peer(received)) {
         return;
     }
 

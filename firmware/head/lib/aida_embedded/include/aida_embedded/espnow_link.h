@@ -40,6 +40,7 @@ public:
                         std::uint8_t payload_length);
 
     bool has_body_peer() const;
+    std::array<std::uint8_t, 6> body_mac() const;
     std::array<std::uint8_t, 6> own_mac() const;
     std::uint32_t dropped_receive_count() const;
 

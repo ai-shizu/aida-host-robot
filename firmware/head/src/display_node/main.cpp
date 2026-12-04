@@ -91,10 +91,19 @@ void handle_motion_cue(const DecodedPacket& packet) {
     send_ack(packet, AckStatus::kOk, cue.command_id);
 }
 
+bool from_body_peer(const ReceivedPacket& received) {
+    return espnow_link.has_body_peer() && received.mac == espnow_link.body_mac();
+}
+
 void handle_packet(const ReceivedPacket& received) {
     DecodedPacket packet;
     if (decode_packet(received.data.data(), received.length, &packet) != DecodeError::kNone) {
         send_error_event(ErrorSeverity::kWarning, 0x0100, "invalid packet");
+        return;
+    }
+    if ((packet.type == MessageType::kFaceCommand || packet.type == MessageType::kMotionCue ||
+         packet.type == MessageType::kCameraControl) &&
+        !from_body_peer(received)) {
         return;
     }
 
@@ -186,16 +195,17 @@ void loop() {
         handle_packet(received);
     }
 
-    if (display_ready && static_cast<std::uint32_t>(now_ms - last_render_ms) >= kRenderIntervalMs) {
-        renderer.render(face_model.update(now_ms));
-        last_render_ms = now_ms;
+    const std::uint32_t loop_now_ms = millis();
+    if (display_ready && static_cast<std::uint32_t>(loop_now_ms - last_render_ms) >= kRenderIntervalMs) {
+        renderer.render(face_model.update(loop_now_ms));
+        last_render_ms = loop_now_ms;
     } else {
-        face_model.update(now_ms);
+        face_model.update(loop_now_ms);
     }
 
-    if (static_cast<std::uint32_t>(now_ms - last_heartbeat_ms) >= kHeartbeatIntervalMs) {
-        send_heartbeat(now_ms);
-        last_heartbeat_ms = now_ms;
+    if (static_cast<std::uint32_t>(loop_now_ms - last_heartbeat_ms) >= kHeartbeatIntervalMs) {
+        send_heartbeat(loop_now_ms);
+        last_heartbeat_ms = loop_now_ms;
     }
 
     if (imu.available() && static_cast<std::uint32_t>(now_ms - last_imu_ms) >= kImuIntervalMs) {
