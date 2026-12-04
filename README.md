@@ -1,6 +1,6 @@
 # aida-host-robot
 
-自主プロジェクト演習2026「AIDA」の設計資料、調達資料、BB-8安定化制御シミュレーション、内部駆動ユニットCAD、サーバー判断層、AIDA Design Studioを管理するリポジトリです。AIDAは、初対面の二人のテーブルを転がるBB-8式ホストロボット(クロス型4輪駆動+磁気結合ヘッド)の企画です。
+自主プロジェクト演習2026「AIDA」の設計資料、調達資料、BB-8安定化制御シミュレーション、内部駆動ユニットCAD、ESP32本体/頭部ファームウェア、サーバー判断層、AIDA Design Studioを管理するリポジトリです。AIDAは、初対面の二人のテーブルを転がるBB-8式ホストロボット(クロス型4輪駆動+磁気結合ヘッド)の企画です。
 
 現在のmainには、ドキュメント生成スクリプトとその入力・出力・参考資料、2026年12月の部品表・発注リスト、BB-8式球体駆動の安定化制御シミュレーション、ESP32本体ファームウェア、頭部ファームウェアの初期実装、内部駆動ユニットの3DプリントCAD、LLMファシリテーター/Jevのサーバー判断層、ブラウザで動くDesign Studioが入っています。実測ログはまだ含まれていません。
 
@@ -156,7 +156,7 @@ python3 simulate_bb8.py --skip-animation --skip-robustness
 
 ## ESP32本体ファームウェア
 
-`firmware/body/`には、クロス型4輪N20速度制御、6軸IMUを使った滑り検知と姿勢フィードバック、本体側で独立動作するToF縁検知減速停止、頷く/否定/喜び/催促/退避のBB-8動作プリミティブを実装しています。制御ロジックはArduino非依存のC++17コアで、LQRゲインと物理定数は`simulation/`から`scripts/sync_body_control_constants.py`で生成します。ESP32-S3/DRV8833/ICM-42688/VL53L4CDへの依存はHALとピン設定へ分離し、Hard Bot側の最終BOM確定後に差し替えられます。
+`firmware/body/`には、クロス型4輪N20速度制御、6軸IMUを使った滑り検知と姿勢フィードバック、本体側で独立動作するToF縁検知減速停止、頷く/否定/喜び/催促/退避のBB-8動作プリミティブを実装しています。制御ロジックはArduino非依存のC++17コアで、LQRゲインと物理定数は`simulation/`から`scripts/sync_body_control_constants.py`で生成します。ESP32-S3/DRV8833/ICM-42688/VL53L4CDへの依存はHALとピン設定へ分離し、Hard Bot側の最終BOM確定後に差し替えられます。サーバー判断層や頭部ファームウェアとの無線統合はまだなく、現在のコマンド入力はUSBシリアルのbench interfaceです。
 
 ホスト検証はリポジトリルートから次で実行できます。
 
@@ -165,7 +165,21 @@ python3 scripts/sync_body_control_constants.py --check
 make -C firmware/body test
 ```
 
-実機向けPlatformIOビルド、ピン割当、初回実測手順は[firmware/body/README.md](firmware/body/README.md)を参照してください。
+実機向けPlatformIOビルド、flash、USBシリアルのbenchコマンド、ピン割当、初回実測手順は[firmware/body/README.md](firmware/body/README.md)を参照してください。
+
+## 頭部ファームウェア
+
+`firmware/head/`には、Waveshare ESP32-S3-Touch-LCD-1.28の顔表示ノードとSeeed XIAO ESP32S3 Senseのカメラノードがあります。ESP-NOW wire protocol、暗号化pairing、カメラframe分割、GC9A01A顔表示、QMI8658 IMU telemetry、native unit testを含みます。本体側モーター制御は`firmware/body/`に分かれています。
+
+PlatformIO Core 6.2以降でnative testを実行できます。embedded buildには`AIDA_ESP_NOW_PMK`と`AIDA_ESP_NOW_LMK`が必要です。
+
+```sh
+python3 -m venv ~/.platformio-venv
+~/.platformio-venv/bin/pip install platformio
+~/.platformio-venv/bin/pio test -d firmware/head -e native
+```
+
+ESP-NOW key設定、Waveshare/XIAO向けbuild・flash・monitorコマンド、pairing、camera設定、表示状態、未検証事項、wire formatは[firmware/head/README.md](firmware/head/README.md)と[firmware/head/docs/wire-protocol.md](firmware/head/docs/wire-protocol.md)を参照してください。
 
 ## 内部駆動ユニットCAD
 
@@ -188,14 +202,16 @@ python3 cad/generate_drive_unit.py
 
 `build_pdf.py`は`03260259-石津敦貴.pdf`を保存します。実行中は各文章ブロックや表の終端位置を表示します。`OVERFLOW`を含む行が出た場合は様式や表からはみ出しているのでPDFを確認してください。警告が出てもスクリプトは最後まで実行され、PDFは保存されます。
 
-判断層とシミュレーションには`pytest`から実行できる自動テストとGitHub ActionsのCIがあります。CIはPython 3.10〜3.12で`ruff check src tests scripts`、`pytest -q`、`aida-jev-benchmark --iterations 3 --mock-llm-latency-ms 1`を実行し、viewerでは`npm ci`後に`npm test`と`npm run build`を実行します。本体・頭部ファームウェアのテストとembedded buildも実行します。再生成後は次を確認してください。
+判断層とシミュレーションには`pytest`から実行できる自動テストとGitHub ActionsのCIがあります。CIはPython 3.10〜3.12で`ruff check src tests scripts`、`pytest -q`、`aida-jev-benchmark --iterations 3 --mock-llm-latency-ms 1`を実行し、viewerでは`npm ci`後に`npm test`と`npm run build`を実行します。本体ファームウェアでは生成定数check、host test、sanitized host test、ESP32 buildを実行し、頭部ファームウェアではnative testと2種類のembedded buildを実行します。再生成後は次を確認してください。
 
 1. `ruff check src tests scripts`と`pytest -q`が成功すること
 2. `npm test`と`npm run build`が成功すること
-3. `make_diagram2.py`が`all fit`を表示したこと
-4. `build_pdf.py`の出力に`OVERFLOW`がないこと
-5. `png/system_diagram.png`と`03260259-石津敦貴.pdf`を開き、表示崩れがないこと
-6. CADを再生成した場合は、`cad/output/validation.json`で`printed_stl`の`watertight`がすべてtrueかつ`solid_count`がすべて1、`printed_reference_interference`の`pass`がすべてtrueになっていること、`cad/renders/`の組立図に欠けた部品や意図しない重なりが見えないこと
+3. `python3 scripts/sync_body_control_constants.py --check`と`make -C firmware/body test`が成功すること(本体ファームウェアを変更した場合は`make -C firmware/body test-sanitized`も)
+4. `~/.platformio-venv/bin/pio test -d firmware/head -e native`が成功すること(頭部ファームウェアを変更した場合は2種類のembedded buildも)
+5. `make_diagram2.py`が`all fit`を表示したこと
+6. `build_pdf.py`の出力に`OVERFLOW`がないこと
+7. `png/system_diagram.png`と`03260259-石津敦貴.pdf`を開き、表示崩れがないこと
+8. CADを再生成した場合は、`cad/output/validation.json`で`printed_stl`の`watertight`がすべてtrueかつ`solid_count`がすべて1、`printed_reference_interference`の`pass`がすべてtrueになっていること、`cad/renders/`の組立図に欠けた部品や意図しない重なりが見えないこと
 
 ## 編集時の注意
 
