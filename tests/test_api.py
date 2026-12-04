@@ -53,6 +53,22 @@ def test_memory_export_and_delete_api(service, participants):
     assert client.get(f"/v1/sessions/{session_id}/memory/p1").status_code == 404
 
 
+def test_duplicate_session_and_participant_ids_are_rejected(service, participants):
+    client = TestClient(create_app(service))
+    payload = {"participants": [profile.model_dump(mode="json") for profile in participants]}
+    first = client.post("/v1/sessions", json={**payload, "session_id": "fixed"})
+    assert first.status_code == 201
+    duplicate_session = client.post("/v1/sessions", json={**payload, "session_id": "fixed"})
+    assert duplicate_session.status_code == 409
+
+    duplicated_participant = payload["participants"][1] | {"participant_id": "p1"}
+    duplicate_participant = client.post(
+        "/v1/sessions",
+        json={"participants": [payload["participants"][0], duplicated_participant]},
+    )
+    assert duplicate_participant.status_code == 422
+
+
 def test_websocket_accepts_utterance_and_decision(service, participants):
     client = TestClient(create_app(service))
     create_response = client.post(

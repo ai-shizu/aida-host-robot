@@ -123,3 +123,43 @@ async def test_slow_llm_falls_back_inside_latency_budget(participants):
     assert decision.trace.llm_timed_out
     assert decision.trace.fallback_used
     assert decision.trace.total_ms < 2000
+
+
+async def test_disliked_shared_term_is_not_common_ground(service, participants):
+    participants[0].interests = []
+    participants[1].interests = []
+    state = await create_session(service, participants)
+    await service.ingest_utterance(state.session_id, Utterance(speaker_id="p1", text="コーヒーは苦手です"))
+    await service.ingest_utterance(state.session_id, Utterance(speaker_id="p2", text="私もコーヒーは苦手です"))
+
+    decision = await service.decide(state.session_id, DecisionRequest(trigger="silence", silence_seconds=9.0))
+
+    assert decision.mode.value != "common_ground"
+    assert decision.common_ground is None
+
+
+async def test_interim_asr_keywords_are_not_persisted(service, participants):
+    state = await create_session(service, participants)
+    _, keywords = await service.ingest_utterance(
+        state.session_id, Utterance(speaker_id="p1", text="猫が好き", is_final=False)
+    )
+
+    assert "猫" in keywords
+    assert "猫" not in service.memory_store.interests("p1")
+    assert "猫" not in service.facilitator(state.session_id).state.observed_keywords.get("p1", [])
+
+    await service.ingest_utterance(state.session_id, Utterance(speaker_id="p1", text="猫は少し苦手です"))
+    assert "猫" not in service.memory_store.interests("p1")
+
+
+async def test_reapproach_clears_retreated_state(service, participants):
+    state = await create_session(service, participants)
+    facilitator = service.facilitator(state.session_id)
+    facilitator.state.retreated = True
+
+    decision = await service.decide(
+        state.session_id, DecisionRequest(trigger="silence", silence_seconds=9.0, force=True)
+    )
+
+    assert any(command.action == RobotAction.APPROACH for command in decision.motions)
+    assert facilitator.state.retreated is False

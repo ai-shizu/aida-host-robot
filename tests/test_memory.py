@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import stat
+
 from aida_server.memory import ParticipantMemoryStore
 from aida_server.models import ParticipantProfile
 
@@ -19,6 +21,7 @@ def test_memory_requires_consent_and_can_be_deleted(tmp_path):
         participant_id="public", display_name="同意", consent_to_memory=True, interests=["旅行"]
     )
     assert store.upsert_profile(public) is not None
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
     assert store.observe_terms("public", ["コーヒー"])
     assert store.get("public") is not None
     assert set(store.interests("public")) == {"旅行", "コーヒー"}
