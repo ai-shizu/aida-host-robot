@@ -357,17 +357,19 @@ def material_matrices(
         for side in ("tx", "rx"):
             z_coil = coil.z_at_radius(scenario.shell, side, rr)
             in_radial_range = (rr >= coil.inner_radius_m) & (rr <= coil.outer_radius_m)
+            direction = -1.0 if side == "tx" else 1.0
+            z_ferrite_surface = z_coil + direction * coil.wire_radius_m
             if side == "tx":
                 side_mask = (
                     in_radial_range
-                    & (zz <= z_coil)
-                    & (zz >= z_coil - scenario.ferrite.thickness_m)
+                    & (zz <= z_ferrite_surface)
+                    & (zz >= z_ferrite_surface - scenario.ferrite.thickness_m)
                 )
             else:
                 side_mask = (
                     in_radial_range
-                    & (zz >= z_coil)
-                    & (zz <= z_coil + scenario.ferrite.thickness_m)
+                    & (zz >= z_ferrite_surface)
+                    & (zz <= z_ferrite_surface + scenario.ferrite.thickness_m)
                 )
             ferrite_mask |= side_mask
             masks[f"ferrite_{side}"] = side_mask
@@ -556,6 +558,22 @@ def volume_power_density_integral(
     return float(np.sum(density[mask] * volume[mask]))
 
 
+def volume_power_cross_integral(
+    grid: AxiGrid,
+    a_phi_first: np.ndarray,
+    a_phi_second: np.ndarray,
+    sigma: np.ndarray,
+    frequency_hz: float,
+    mask: np.ndarray,
+) -> complex:
+    """Cross-power coefficient for two one-ampere RMS field solutions."""
+    rr, _ = grid.coordinates()
+    omega = 2.0 * np.pi * frequency_hz
+    volume = 2.0 * np.pi * rr * grid.dr * grid.dz
+    density = sigma * omega**2 * a_phi_first * np.conj(a_phi_second)
+    return complex(np.sum(density[mask] * volume[mask]))
+
+
 @dataclass(frozen=True)
 class LinkImpedance:
     frequency_hz: float
@@ -569,6 +587,7 @@ class LinkImpedance:
     magnetic_loss_resistance_rx_ohm: float
     magnet_power_tx_w_at_1a: float
     magnet_power_rx_w_at_1a: float
+    magnet_power_cross_w_at_1a: complex
 
 
 def evaluate_link_impedance(
@@ -624,6 +643,7 @@ def evaluate_link_impedance(
 
     magnet_power_tx_excited = 0.0
     magnet_power_rx_excited = 0.0
+    magnet_power_cross = 0.0 + 0.0j
     for region in ("internal", "external"):
         mask = masks[f"magnet_{region}"]
         magnet_power_tx_excited += volume_power_density_integral(
@@ -635,6 +655,14 @@ def evaluate_link_impedance(
         )
         magnet_power_rx_excited += volume_power_density_integral(
             grid,
+            a_rx,
+            sigma,
+            frequency_hz,
+            mask,
+        )
+        magnet_power_cross += volume_power_cross_integral(
+            grid,
+            a_tx,
             a_rx,
             sigma,
             frequency_hz,
@@ -653,6 +681,7 @@ def evaluate_link_impedance(
         magnetic_loss_resistance_rx_ohm=magnetic_loss_rx,
         magnet_power_tx_w_at_1a=magnet_power_tx_excited,
         magnet_power_rx_w_at_1a=magnet_power_rx_excited,
+        magnet_power_cross_w_at_1a=magnet_power_cross,
     )
 
 
@@ -726,13 +755,20 @@ def simulate_series_series_link(
 
     tx_copper = float(abs(currents[0]) ** 2 * impedance.copper_resistance_tx_ohm)
     rx_copper = float(abs(currents[1]) ** 2 * impedance.copper_resistance_rx_ohm)
+    # Complex mutual inductance makes the mesh include cross-coupled magnetic
+    # loss, so the power-balance residual is the total ferrite/eddy loss.
     magnetic_loss = float(
-        abs(currents[0]) ** 2 * impedance.magnetic_loss_resistance_tx_ohm
-        + abs(currents[1]) ** 2 * impedance.magnetic_loss_resistance_rx_ohm
+        input_power - output_rectifier_input - tx_copper - rx_copper
     )
     magnet_eddy = float(
         abs(currents[0]) ** 2 * impedance.magnet_power_tx_w_at_1a
         + abs(currents[1]) ** 2 * impedance.magnet_power_rx_w_at_1a
+        + 2.0
+        * np.real(
+            currents[0]
+            * np.conj(currents[1])
+            * impedance.magnet_power_cross_w_at_1a
+        )
     )
 
     return CircuitResult(
