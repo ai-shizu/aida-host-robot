@@ -1,13 +1,17 @@
 # aida-host-robot
 
-自主プロジェクト演習2026「AIDA」の詳細スケッチ提出用PDFとシステム構成図を生成し、調達・実測準備の資料も管理するリポジトリです。AIDAは、初対面の二人のテーブルを転がるBB-8式ホストロボット(クロス型4輪駆動+磁気結合ヘッド)の企画です。
+自主プロジェクト演習2026「AIDA」の設計資料、調達資料、BB-8安定化制御シミュレーション、サーバー判断層を管理するリポジトリです。AIDAは、初対面の二人のテーブルを転がるBB-8式ホストロボット(クロス型4輪駆動+磁気結合ヘッド)の企画です。
 
-現在のmainには、ドキュメント生成スクリプトとその入力・出力・参考資料、2026年12月の部品表・発注リストに加えて、BB-8式球体駆動の安定化制御シミュレーションが入っています。実機ファームウェアと実測ログはまだ含まれていません。
+現在のmainには、ドキュメント生成スクリプトとその入力・出力・参考資料、2026年12月の部品表・発注リストに加えて、BB-8式球体駆動の安定化制御シミュレーションと、LLMファシリテーター/Jevのサーバー判断層が入っています。実機ファームウェアと実測ログはまだ含まれていません。
 
 ## リポジトリ構成
 
 | パス | 内容 |
 | --- | --- |
+| `src/aida_server/` | LLMファシリテーターと高速判断LLM Jevのサーバー実装 |
+| `docs/server-decision-layer.md` | 判断層のセットアップ、API、レイテンシ計測、BB-8動作コマンド契約、プライバシー方針 |
+| `tests/` | 判断層のpytest。HTTP/WebSocket API、共通点ハンター、話題供給、「引く」判断、メモリ削除、LLM timeout fallbackをカバー |
+| `pyproject.toml` | サーバー実装の依存関係、CLI entry point、pytest/Ruff設定 |
 | `build_pdf.py` | 提出用PDFを組み立てるスクリプト。`jishupro-Scketch2026-ALL.pdf`の3〜4ページ(詳細スケッチ様式)を出力の1〜2ページにコピーして記入し、`png/system_diagram.png`を2ページ目に貼り込み、3ページ目に詳細な部品表を追加する |
 | `make_diagram2.py` | 使用シーン、内部構造・ハードウェア、サーバー(判断層)、デモ内容を1枚に描いたシステム構成図を生成するスクリプト |
 | `docs/bom-order-2026-12.md` | 2026年12月の部品表・発注リスト。12/14の転がり実測と12/21の頭部保持実測に向けた購入方針、候補部品、納期リスク、到着後確認、電源構成、球側/頭部インターフェースのたたき台を記載 |
@@ -28,7 +32,28 @@
 - `ラフスケッチ.pdf`: zip収録時のファイル名で保管したラフスケッチ(`ラフスケッチ最終版.pdf`と同一内容)
 - `演習日程表2026-1006.pdf`: 演習日程表
 
-## 必要環境
+## サーバー判断層
+
+`src/aida_server/` に LLMファシリテーターと高速判断LLM Jev の初期実装があります。
+
+- 話題供給、共通点ハンター、盛り上がり時の「引く」判断
+- 応答2秒以内を目標にしたレイテンシ計測とベンチマーク
+- ASRキーワード検知入力、小声TTS向け発話計画
+- 顔の向きを保った接近・退避、その場旋回による頭の舵取りを表すBB-8動作コマンド
+- 同意前提・削除可能な参加者メモリ
+
+セットアップとAPIは [docs/server-decision-layer.md](docs/server-decision-layer.md) を参照してください。
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -e '.[dev]'
+pytest -q
+aida-server --port 8000
+aida-jev-benchmark --iterations 30
+```
+
+## 設計資料の必要環境
 
 - Python 3.10以降
 - Pythonパッケージ: PyMuPDF, matplotlib, numpy, scipy, Pillow
@@ -44,7 +69,7 @@ sudo apt-get install -y fonts-ipafont-gothic
 
 `build_pdf.py`はIPA Gothicのパスを`/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf`に固定して参照します。`make_diagram2.py`はリポジトリ内のNoto Sans CJK JPフォントを使います。
 
-## 生成方法
+## 設計資料の生成方法
 
 リポジトリのルートで実行します。
 
@@ -88,7 +113,7 @@ python3 simulate_bb8.py --skip-animation --skip-robustness
 
 `build_pdf.py`は`03260259-石津敦貴.pdf`を保存します。実行中は各文章ブロックや表の終端位置を表示します。`OVERFLOW`を含む行が出た場合は様式や表からはみ出しているのでPDFを確認してください。警告が出てもスクリプトは最後まで実行され、PDFは保存されます。
 
-シミュレーションには`unittest`の自動テストがありますが、CIはまだありません。ドキュメント生成後は次を手動で確認してください。
+判断層とシミュレーションにはpytestから実行できる自動テストとCIがあります。設計資料を変更した場合は、それらに加えて次を確認してください。
 
 1. `python3 -m unittest discover -s tests -v`が成功すること
 2. `make_diagram2.py`が`all fit`を表示したこと
