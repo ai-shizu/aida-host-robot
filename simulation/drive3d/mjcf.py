@@ -107,15 +107,17 @@ def generate_mjcf(params: Drive3DParameters) -> str:
     ballast_z = -params.keel_ballast_center_below_chassis_origin_m
     total_chassis_mass = base_chassis_mass + ballast_mass
     chassis_com_z = params.chassis_com_local_z_m
-    chassis_inertia_xy = 0.0008 * (base_chassis_mass / 0.42)
+    base_inertia_xy = 0.0008 * (base_chassis_mass / 0.42)
     chassis_inertia_z = 0.0005 * (base_chassis_mass / 0.42)
-    ballast_inertia_xy = ballast_mass * (0.0240**2 + 0.0110**2) / 12.0
+    ballast_inertia_roll = ballast_mass * (0.0240**2 + 0.0110**2) / 12.0
+    ballast_inertia_pitch = ballast_mass * (0.0520**2 + 0.0110**2) / 12.0
     ballast_inertia_z = ballast_mass * (0.0520**2 + 0.0240**2) / 12.0
-    chassis_inertia_xy += (
-        ballast_inertia_xy
-        + base_chassis_mass * chassis_com_z**2
+    parallel_axis = (
+        base_chassis_mass * chassis_com_z**2
         + ballast_mass * (ballast_z - chassis_com_z) ** 2
     )
+    chassis_inertia_x = base_inertia_xy + ballast_inertia_roll + parallel_axis
+    chassis_inertia_y = base_inertia_xy + ballast_inertia_pitch + parallel_axis
     chassis_inertia_z += ballast_inertia_z
     wheel_axial_inertia = 0.5 * params.wheel_mass_kg * params.wheel_radius_m**2
     wheel_radial_inertia = (params.wheel_mass_kg / 12.0) * (
@@ -198,7 +200,7 @@ def generate_mjcf(params: Drive3DParameters) -> str:
 
     <body name="chassis" pos="0 0 {chassis_initial_z:.8f}">
       <freejoint name="chassis_free"/>
-      <inertial mass="{total_chassis_mass:.8f}" pos="0 0 {chassis_com_z:.8f}" diaginertia="{chassis_inertia_xy:.10f} {chassis_inertia_xy:.10f} {chassis_inertia_z:.10f}"/>
+      <inertial mass="{total_chassis_mass:.8f}" pos="0 0 {chassis_com_z:.8f}" diaginertia="{chassis_inertia_x:.10f} {chassis_inertia_y:.10f} {chassis_inertia_z:.10f}"/>
       <geom name="keel" type="box" size="0.045 0.021 0.0094" pos="0 0 -0.025" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.95 0.45 0.08 0.88"/>
       <geom name="mast_column" type="cylinder" size="0.0044 0.0324" pos="0 0 0.0574" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
       <geom name="mast_cap_center" type="box" size="{cap_center_half_x:.8f} {cap_half_y:.8f} {cap_half_z:.8f}" pos="0 0 {cap_center_z:.8f}" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>

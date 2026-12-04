@@ -40,6 +40,7 @@ def test_low_keel_ballast_shifts_chassis_com_downward() -> None:
     chassis_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "chassis")
     assert model.body_mass[chassis_id] == pytest.approx(0.577)
     assert model.body_ipos[chassis_id][2] < -0.009
+    assert model.body_inertia[chassis_id][1] > model.body_inertia[chassis_id][0]
 
 
 def test_firmware_bridge_executes_production_controller() -> None:
