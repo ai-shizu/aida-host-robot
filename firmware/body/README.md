@@ -63,7 +63,7 @@ make check-generated
 
 `make test`は、g++で`-Wall -Wextra -Werror -pedantic`付きビルドし、LQRゲイン/飽和、クロス駆動配分、IMU重力分離、ToFヒステリシス、無効ToF fail-safe、滑り検知、プリミティブ正味変位、速度PI飽和、エンコーダ換算、統合制御、fault stop、HAL配線、設定反映の14件を実行します。
 
-ESP32向けビルドはPlatformIOを使います。
+ESP32向けビルドはPlatformIOを使います。CIでも同じ`esp32-s3-devkitc-1`環境をコンパイルします。
 
 ```sh
 cd firmware/body
@@ -72,6 +72,17 @@ pio run -t upload
 pio device monitor -b 115200
 ```
 
+USBシリアルのbenchコマンドは次の通りです。速度は-1〜1正規化で、ToF安全停止とfault stopはコマンドより優先されます。
+
+```text
+VEL <x> <y>
+ACTION <nod|deny|joy|prompt|retreat|approach|hold|turn_to> [intensity] [duration_ms]
+STOP
+STATUS
+```
+
+状態テレメトリは100ms周期で出ます。初回配線では、まず`VEL 0.2 0`を数秒だけ使い、各車輪の回転符号とエンコーダ符号を確認してください。
+
 ## ピンと調整箇所
 
 初期ピンは`docs/bom-order-2026-12.md`のたたき台です。実機配線に合わせる場所は`esp32/board_config.h`に集約します。
@@ -79,7 +90,7 @@ pio device monitor -b 115200
 - DRV8833 IN1/IN2: M1 GPIO4/5、M2 GPIO6/7、M3 GPIO15/16、M4 GPIO17/18
 - エンコーダA/B: M1 GPIO8/9、M2 GPIO10/11、M3 GPIO12/13、M4 GPIO14/21
 - ICM-42688 SPI: SCK GPIO35、MISO GPIO37、MOSI GPIO36、CS GPIO38、INT GPIO39
-- VL53L4CD I2C: SDA GPIO47、SCL GPIO48、XSHUT GPIO40〜42
+- VL53L4CD I2C: SDA GPIO47、SCL GPIO48、XSHUT GPIO40〜42。アドレスは0x30〜0x32へ順に振り替える
 - PWM: 25kHz、10bit想定、初期duty上限75%
 
 ESP32-S3-DevKitCの版によってGPIO35以降の露出やstrapping pinが変わる可能性があります。Hard Botの最終BOM確定後は、このファイルのピン表、モーター回転符号、IMU軸変換、ToF取付方向だけを更新する形にしてください。
@@ -88,7 +99,7 @@ ESP32-S3-DevKitCの版によってGPIO35以降の露出やstrapping pinが変わ
 
 1. モーター1個ずつ正転方向を確認し、`direction_sign`を決める
 2. エンコーダ1revあたりカウントを実測し、仕様上の1400counts/revとの差を記録する。低速時の量子化が大きい場合は`velocity_filter_time_s`を実測応答と一緒に調整する
-3. IMUをx前・y左・z上へ変換し、静止時のroll/pitchが0近傍になることを確認する
-4. ToFのテーブル上距離と縁距離を測り、`edge_trigger_mm`/`clear_mm`を決める
+3. IMUをx前・y左・z上へ変換し、静止時のroll/pitchが0近傍になることを確認する。MG12EのC1/C2出力回路が未確定なので、プルアップ要不要も実測で確認する
+4. ToFのテーブル上距離と縁距離を測り、`edge_trigger_mm`/`clear_mm`を決める。ESP32-S3のPCNTユニットは4基なので、他のPCNT利用を足さない
 5. 0.05m/s、0.1m/s、0.2m/sで滑り残差を記録し、`residual_trigger_m_s2`を調整する
 6. 磁気ヘッド装着時の加減速で横滑りしないことを確認してから速度上限を上げる

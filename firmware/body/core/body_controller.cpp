@@ -230,7 +230,7 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
         config_.max_control_speed_m_s
     );
 
-    const float yaw_rate_rad_s = radians(clamp(
+    const float yaw_rate_rad_s = degreesToRadians(clamp(
         yaw_rate_dps,
         -config_.max_yaw_rate_dps,
         config_.max_yaw_rate_dps

@@ -1,0 +1,74 @@
+#pragma once
+
+#include <cstdint>
+
+#include "../core/types.h"
+
+namespace aida::body::board {
+
+struct MotorPins {
+    std::uint8_t in1;
+    std::uint8_t in2;
+};
+
+struct EncoderPins {
+    std::uint8_t a;
+    std::uint8_t b;
+};
+
+inline constexpr WheelArray<MotorPins> kMotorPins{{
+    {4, 5},
+    {6, 7},
+    {15, 16},
+    {17, 18},
+}};
+
+inline constexpr WheelArray<EncoderPins> kEncoderPins{{
+    {8, 9},
+    {10, 11},
+    {12, 13},
+    {14, 21},
+}};
+
+inline constexpr WheelArray<float> kMotorDirectionSign{1.0f, 1.0f, 1.0f, 1.0f};
+inline constexpr WheelArray<float> kEncoderDirectionSign{1.0f, 1.0f, 1.0f, 1.0f};
+
+inline constexpr std::uint8_t kImuSckPin = 35;
+inline constexpr std::uint8_t kImuMisoPin = 37;
+inline constexpr std::uint8_t kImuMosiPin = 36;
+inline constexpr std::uint8_t kImuCsPin = 38;
+inline constexpr std::uint8_t kImuIntPin = 39;
+
+inline constexpr int kImuAccelAxisX = 0;
+inline constexpr int kImuAccelAxisY = 1;
+inline constexpr int kImuAccelAxisZ = 2;
+inline constexpr float kImuAccelSignX = 1.0f;
+inline constexpr float kImuAccelSignY = 1.0f;
+inline constexpr float kImuAccelSignZ = 1.0f;
+inline constexpr int kImuGyroAxisX = 0;
+inline constexpr int kImuGyroAxisY = 1;
+inline constexpr int kImuGyroAxisZ = 2;
+inline constexpr float kImuGyroSignX = 1.0f;
+inline constexpr float kImuGyroSignY = 1.0f;
+inline constexpr float kImuGyroSignZ = 1.0f;
+
+static_assert(kImuAccelAxisX >= 0 && kImuAccelAxisX < 3);
+static_assert(kImuAccelAxisY >= 0 && kImuAccelAxisY < 3);
+static_assert(kImuAccelAxisZ >= 0 && kImuAccelAxisZ < 3);
+static_assert(kImuGyroAxisX >= 0 && kImuGyroAxisX < 3);
+static_assert(kImuGyroAxisY >= 0 && kImuGyroAxisY < 3);
+static_assert(kImuGyroAxisZ >= 0 && kImuGyroAxisZ < 3);
+
+inline constexpr std::uint8_t kTofSdaPin = 47;
+inline constexpr std::uint8_t kTofSclPin = 48;
+inline constexpr TofArray<std::uint8_t> kTofXshutPins{40, 41, 42};
+inline constexpr TofArray<std::uint8_t> kTofAddresses{0x30, 0x31, 0x32};
+
+inline constexpr std::uint32_t kPwmFrequencyHz = 25000;
+inline constexpr std::uint8_t kPwmResolutionBits = 10;
+inline constexpr float kMaxDuty = 0.75f;
+inline constexpr std::uint32_t kControlPeriodUs = 5000;
+inline constexpr std::uint32_t kTelemetryPeriodMs = 100;
+inline constexpr float kEncoderCountsPerOutputRevolution = 1400.0f;
+
+}  // namespace aida::body::board

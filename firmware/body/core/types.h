@@ -64,7 +64,7 @@ float approach(float current, float target, float max_delta);
 
 constexpr float kPi = 3.14159265358979323846f;
 
-inline float radians(float degrees) {
+inline float degreesToRadians(float degrees) {
     return degrees * (kPi / 180.0f);
 }
 

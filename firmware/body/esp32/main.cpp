@@ -1,0 +1,230 @@
+#include <Arduino.h>
+
+#include <cctype>
+#include <cstdlib>
+#include <cstring>
+
+#include "../core/body_firmware.h"
+#include "board_config.h"
+#include "esp32_board_hal.h"
+
+namespace {
+
+using aida::body::BodyController;
+using aida::body::BodyControllerConfig;
+using aida::body::BodyFirmware;
+using aida::body::BodyFirmwareConfig;
+using aida::body::ControlOutput;
+using aida::body::DriveState;
+using aida::body::Esp32BoardHal;
+using aida::body::MotionCommand;
+using aida::body::RobotAction;
+using aida::body::board::kControlPeriodUs;
+using aida::body::board::kTelemetryPeriodMs;
+
+BodyControllerConfig makeControllerConfig() {
+    BodyControllerConfig config;
+    config.wheel_pid.max_duty = aida::body::board::kMaxDuty;
+    return config;
+}
+
+BodyFirmwareConfig makeFirmwareConfig() {
+    BodyFirmwareConfig config;
+    config.nominal_dt_s = static_cast<float>(kControlPeriodUs) * 1.0e-6f;
+    config.encoder.counts_per_output_revolution = aida::body::board::kEncoderCountsPerOutputRevolution;
+    config.encoder.direction_sign = aida::body::board::kEncoderDirectionSign;
+    return config;
+}
+
+Esp32BoardHal hal;
+BodyController controller(makeControllerConfig());
+BodyFirmware firmware(hal, controller, makeFirmwareConfig());
+ControlOutput latest_output;
+bool firmware_ready = false;
+std::uint32_t last_control_us = 0;
+std::uint32_t last_telemetry_ms = 0;
+char serial_line[96];
+std::size_t serial_length = 0;
+
+const char* driveStateName(DriveState state) {
+    switch (state) {
+        case DriveState::Ready: return "ready";
+        case DriveState::ManualVelocity: return "manual";
+        case DriveState::MotionPrimitive: return "primitive";
+        case DriveState::TractionLimited: return "traction";
+        case DriveState::EdgeBraking: return "edge_braking";
+        case DriveState::EdgeHold: return "edge_hold";
+        case DriveState::FaultStopped: return "fault";
+    }
+    return "unknown";
+}
+
+bool actionFromName(const char* name, RobotAction& action) {
+    if (std::strcmp(name, "hold") == 0) action = RobotAction::Hold;
+    else if (std::strcmp(name, "approach") == 0) action = RobotAction::Approach;
+    else if (std::strcmp(name, "turn_to") == 0) action = RobotAction::TurnTo;
+    else if (std::strcmp(name, "retreat") == 0) action = RobotAction::Retreat;
+    else if (std::strcmp(name, "nod") == 0) action = RobotAction::Nod;
+    else if (std::strcmp(name, "deny") == 0) action = RobotAction::Deny;
+    else if (std::strcmp(name, "joy") == 0) action = RobotAction::Joy;
+    else if (std::strcmp(name, "prompt") == 0) action = RobotAction::Prompt;
+    else return false;
+    return true;
+}
+
+void printHelp() {
+    Serial.println(F("commands: VEL <x> <y> | ACTION <nod|deny|joy|prompt|retreat|approach|hold|turn_to> [intensity] [duration_ms] | STOP | STATUS"));
+}
+
+void printStatus() {
+    Serial.print(F("state="));
+    Serial.print(driveStateName(latest_output.drive_state));
+    Serial.print(F(" ref_v="));
+    Serial.print(latest_output.reference_velocity_m_s.x, 3);
+    Serial.print(',');
+    Serial.print(latest_output.reference_velocity_m_s.y, 3);
+    Serial.print(F(" est_v="));
+    Serial.print(latest_output.estimated_velocity_m_s.x, 3);
+    Serial.print(',');
+    Serial.print(latest_output.estimated_velocity_m_s.y, 3);
+    Serial.print(F(" duty="));
+    for (std::size_t index = 0; index < aida::body::kWheelCount; ++index) {
+        if (index != 0) Serial.print(',');
+        Serial.print(latest_output.motor_duty[index], 3);
+    }
+    Serial.print(F(" tilt="));
+    Serial.print(latest_output.pitch_rad, 3);
+    Serial.print(',');
+    Serial.print(latest_output.roll_rad, 3);
+    Serial.print(F(" slip="));
+    Serial.print(latest_output.slip_severity, 2);
+    Serial.print(F(" tof="));
+    Serial.print(static_cast<int>(latest_output.tof.state));
+    Serial.print(F(" brake="));
+    Serial.println(latest_output.brake_requested ? 1 : 0);
+}
+
+void stopMotion() {
+    controller.stopMotion();
+    controller.setVelocityCommand({});
+    Serial.println(F("ok stop"));
+}
+
+void handleSerialLine(char* line) {
+    for (char* cursor = line; *cursor != '\0'; ++cursor) {
+        *cursor = static_cast<char>(std::tolower(static_cast<unsigned char>(*cursor)));
+    }
+    char* command = std::strtok(line, " \t");
+    if (command == nullptr) {
+        return;
+    }
+
+    if (std::strcmp(command, "vel") == 0) {
+        const char* x_text = std::strtok(nullptr, " \t");
+        const char* y_text = std::strtok(nullptr, " \t");
+        if (x_text == nullptr || y_text == nullptr) {
+            Serial.println(F("error usage: VEL <x> <y>"));
+            return;
+        }
+        controller.stopMotion();
+        controller.setVelocityCommand({
+            static_cast<float>(std::atof(x_text)),
+            static_cast<float>(std::atof(y_text)),
+        });
+        Serial.println(F("ok vel"));
+        return;
+    }
+
+    if (std::strcmp(command, "action") == 0) {
+        const char* action_text = std::strtok(nullptr, " \t");
+        RobotAction action;
+        if (action_text == nullptr || !actionFromName(action_text, action)) {
+            Serial.println(F("error unknown action"));
+            return;
+        }
+        MotionCommand motion;
+        motion.action = action;
+        const char* intensity_text = std::strtok(nullptr, " \t");
+        const char* duration_text = std::strtok(nullptr, " \t");
+        if (intensity_text != nullptr) motion.intensity = static_cast<float>(std::atof(intensity_text));
+        if (duration_text != nullptr) motion.duration_ms = static_cast<std::uint32_t>(std::strtoul(duration_text, nullptr, 10));
+        controller.setVelocityCommand({});
+        if (!controller.startMotion(motion, millis())) {
+            Serial.println(F("error invalid duration"));
+            return;
+        }
+        Serial.println(F("ok action"));
+        return;
+    }
+
+    if (std::strcmp(command, "stop") == 0 || std::strcmp(command, "estop") == 0) {
+        stopMotion();
+        return;
+    }
+    if (std::strcmp(command, "status") == 0) {
+        printStatus();
+        return;
+    }
+    if (std::strcmp(command, "help") == 0) {
+        printHelp();
+        return;
+    }
+    Serial.println(F("error unknown command"));
+    printHelp();
+}
+
+void processSerial() {
+    while (Serial.available() > 0) {
+        const char value = static_cast<char>(Serial.read());
+        if (value == '\r') {
+            continue;
+        }
+        if (value == '\n') {
+            serial_line[serial_length] = '\0';
+            handleSerialLine(serial_line);
+            serial_length = 0;
+            continue;
+        }
+        if (serial_length + 1 >= sizeof(serial_line)) {
+            serial_length = 0;
+            continue;
+        }
+        serial_line[serial_length++] = value;
+    }
+}
+
+}  // namespace
+
+void setup() {
+    Serial.begin(115200);
+    delay(100);
+    firmware_ready = firmware.begin();
+    if (firmware_ready) {
+        Serial.println(F("aida body ready"));
+    } else {
+        Serial.print(F("aida body sensor init failed: "));
+        Serial.println(hal.lastError() != nullptr ? hal.lastError() : "unknown");
+    }
+    printHelp();
+    last_control_us = micros();
+    last_telemetry_ms = millis();
+}
+
+void loop() {
+    processSerial();
+
+    const std::uint32_t now_us = micros();
+    if (static_cast<std::uint32_t>(now_us - last_control_us) >= kControlPeriodUs) {
+        last_control_us += kControlPeriodUs;
+        if (static_cast<std::uint32_t>(now_us - last_control_us) > kControlPeriodUs * 4U) {
+            last_control_us = now_us;
+        }
+        latest_output = firmware.update();
+    }
+
+    const std::uint32_t now_ms = millis();
+    if (now_ms - last_telemetry_ms >= kTelemetryPeriodMs) {
+        last_telemetry_ms = now_ms;
+        printStatus();
+    }
+}

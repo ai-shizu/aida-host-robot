@@ -14,7 +14,7 @@ test: $(TEST_BINARY)
 
 $(TEST_BINARY): $(CORE_SOURCES) $(TEST_SOURCES) $(wildcard core/*.h)
 	mkdir -p $(BUILD_DIR)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $^ -o $@
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(CORE_SOURCES) $(TEST_SOURCES) -o $@
 
 test-sanitized: $(SANITIZED_TEST_BINARY)
 	ASAN_OPTIONS=detect_leaks=1 ./$(SANITIZED_TEST_BINARY)
