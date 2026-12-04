@@ -118,7 +118,10 @@ class OpenAICompatibleClient:
         if response.status_code >= 400:
             raise LLMError(f"LLM API error {response.status_code}: {response.text[:200]}")
         try:
-            return response.json()["choices"][0]["message"]["content"].strip()
+            content = response.json()["choices"][0]["message"]["content"]
+            if not isinstance(content, str) or not content.strip():
+                raise ValueError("empty message content")
+            return content.strip()
         except (KeyError, IndexError, TypeError, ValueError) as exc:
             raise LLMError("LLM API response did not contain message content") from exc
 
