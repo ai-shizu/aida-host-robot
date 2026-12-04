@@ -314,6 +314,27 @@ void test_head_retention_startup_ramps_torque_and_speed() {
 }
 
 
+void test_head_retention_torque_ramp_limits_startup_authority() {
+    BodyController controller;
+    constexpr float tilt = 0.1f;
+    const ImuSample tilted{
+        {9.81f * std::sin(tilt), 0.0f, 9.81f * std::cos(tilt)},
+        {0.0f, 0.0f, 0.0f},
+        true,
+    };
+
+    ControlOutput output;
+    WheelArray<float> measured{};
+    for (int step = 1; step <= 140; ++step) {
+        output = controller.update(makeFrame(step * 5000, measured, tilted), 0.005f);
+        for (std::size_t index = 0; index < kWheelCount; ++index) {
+            measured[index] = output.target_wheel_speed_rad_s[index];
+        }
+    }
+    expect(std::fabs(output.torque_nm.x) <= 0.00004f, "torque authority still ramping at 0.7 s");
+}
+
+
 void test_head_retention_envelope_limits_motion_after_startup() {
     BodyControllerConfig config;
     config.head_retention_startup_time_s = 0.0f;
@@ -668,6 +689,7 @@ int main() {
         run("encoder odometry converts counts", test_encoder_odometry_converts_counts_to_output_shaft_speed);
         run("body controller velocity command produces wheel output", test_body_controller_velocity_command_produces_wheel_output);
         run("head retention startup ramps torque and speed", test_head_retention_startup_ramps_torque_and_speed);
+        run("head retention torque ramp limits startup authority", test_head_retention_torque_ramp_limits_startup_authority);
         run("head retention envelope limits motion after startup", test_head_retention_envelope_limits_motion_after_startup);
         run("head retention reference speed cap allows prompt reverse", test_head_retention_reference_speed_cap_allows_prompt_reverse);
         run("head retention speed limit preserves direction", test_head_retention_speed_limit_preserves_direction);

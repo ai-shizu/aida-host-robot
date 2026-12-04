@@ -298,8 +298,9 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
         stabilizer_.axisTorqueNm(y_state, y_reference, gain_scale) * slip_status_.torque_scale * head_retention_torque_scale,
     };
     if (config_.head_retention_torque_limit_nm > 0.0f) {
-        torque_nm_.x = clamp(torque_nm_.x, -config_.head_retention_torque_limit_nm, config_.head_retention_torque_limit_nm);
-        torque_nm_.y = clamp(torque_nm_.y, -config_.head_retention_torque_limit_nm, config_.head_retention_torque_limit_nm);
+        const float ramped_torque_limit = config_.head_retention_torque_limit_nm * head_retention_torque_scale;
+        torque_nm_.x = clamp(torque_nm_.x, -ramped_torque_limit, ramped_torque_limit);
+        torque_nm_.y = clamp(torque_nm_.y, -ramped_torque_limit, ramped_torque_limit);
     }
 
     const float velocity_correction = constants::kTranslationalInputCoefficient * config_.actuator_time_constant_s;
