@@ -57,6 +57,28 @@ def test_memory_export_and_delete_api(service, participants):
     assert client.get(f"/v1/sessions/{session_id}/memory/p1").status_code == 404
 
 
+def test_memory_api_is_scoped_to_session_participants(service, participants):
+    client = TestClient(create_app(service))
+    first_response = client.post(
+        "/v1/sessions",
+        json={"participants": [profile.model_dump(mode="json") for profile in participants]},
+    )
+    first_session_id = first_response.json()["session_id"]
+    other_participants = [
+        participants[0].model_copy(update={"participant_id": "p3"}),
+        participants[1].model_copy(update={"participant_id": "p4"}),
+    ]
+    second_response = client.post(
+        "/v1/sessions",
+        json={"participants": [profile.model_dump(mode="json") for profile in other_participants]},
+    )
+    second_session_id = second_response.json()["session_id"]
+
+    assert client.get(f"/v1/sessions/{first_session_id}/memory/p3").status_code == 404
+    assert client.delete(f"/v1/sessions/{first_session_id}/memory/p3").status_code == 404
+    assert client.get(f"/v1/sessions/{second_session_id}/memory/p3").status_code == 200
+
+
 def test_duplicate_session_and_participant_ids_are_rejected(service, participants):
     client = TestClient(create_app(service))
     payload = {"participants": [profile.model_dump(mode="json") for profile in participants]}

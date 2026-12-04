@@ -16,10 +16,6 @@ export function stoppingDistance(speed, latency, deceleration, margin) {
   if (![speed, latency, deceleration, margin].every(Number.isFinite) || speed < 0 || latency < 0 || deceleration <= 0 || margin < 0) throw new RangeError('正の減速度と非負の速度・遅延・余裕が必要です');
   return speed * latency + speed * speed / (2 * deceleration) + margin;
 }
-export function accelerationTorque(mass = 0.8, radius = 0.07, acceleration = 0.3) {
-  // Ideal thin spherical shell, pure rolling: translation + rotation.
-  return (1 + 2 / 3) * mass * acceleration * radius;
-}
 export const parts = [
   { id:'shell', no:'01', name:'分割式球殻', en:'Spherical shell', color:'#b9cbd7', spec:'外径120–150 mm（原案）', body:'既製の透明アクリル球を想定。表示の外径140 mm・肉厚2.5 mmは検討値です。継ぎ目の段差、真球度、内面摩擦で走行が変わります。', status:'原案 + 仮寸法', note:'図面は加工用CADではありません。既製品の実測を優先。' },
   { id:'head', no:'02', name:'磁気結合ヘッド', en:'Magnetic head', color:'#c8b79b', spec:'φ60 × H30 mm（仮）', body:'1.28インチ丸液晶ボードとXIAO ESP32S3 Senseを概念配置。原案の100 g級に対し、軽量化案50–60 gは未確定。収納・放熱・電池重量の再配分が必要です。', status:'配置検討', note:'頭部寸法・支持ローラー・基板形状は説明用。' },

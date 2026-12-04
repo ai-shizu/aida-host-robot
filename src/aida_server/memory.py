@@ -135,12 +135,3 @@ class ParticipantMemoryStore:
             self._records.pop(participant_id, None)
             self._flush_locked()
             return existed
-
-    def export(self, participant_id: str) -> dict[str, object] | None:
-        record = self.get(participant_id)
-        return record.model_dump(mode="json") if record else None
-
-    def clear(self) -> None:
-        with self._lock:
-            self._records.clear()
-            self._flush_locked()

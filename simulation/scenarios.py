@@ -3,16 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, replace
+
 import numpy as np
 from scipy.integrate import solve_ivp
 
-from .controller import (
-    ControlCommand,
-    DecoupledLQRController,
-    FirstOrderReference2D,
-    MinimumJerkReference2D,
-    StaticReference2D,
-)
+from .controller import ControlCommand, DecoupledLQRController, MinimumJerkReference2D, StaticReference2D
 from .model import PhysicalParameters, planar_dynamics
 
 
@@ -54,7 +49,7 @@ class ScenarioMetrics:
 def simulate_closed_loop(
     params: PhysicalParameters,
     controller: DecoupledLQRController,
-    reference: MinimumJerkReference2D | FirstOrderReference2D | StaticReference2D,
+    reference: MinimumJerkReference2D | StaticReference2D,
     initial_state: np.ndarray | None = None,
     duration_s: float = 5.0,
     sample_rate_hz: float = 500.0,
@@ -66,7 +61,7 @@ def simulate_closed_loop(
     if initial_state.shape != (8,):
         raise ValueError("initial_state must have shape (8,)")
 
-    sample_count = int(round(duration_s * sample_rate_hz)) + 1
+    sample_count = round(duration_s * sample_rate_hz) + 1
     t_eval = np.linspace(0.0, duration_s, sample_count)
 
     def rhs(time_s: float, state: np.ndarray) -> np.ndarray:
@@ -94,7 +89,7 @@ def simulate_closed_loop(
     motor_torques = np.zeros((len(t_eval), 4))
     acceleration_xy = np.zeros((len(t_eval), 2))
 
-    for index, (time_s, state_row) in enumerate(zip(t_eval, state)):
+    for index, (time_s, state_row) in enumerate(zip(t_eval, state, strict=True)):
         ref = reference.at(time_s)
         command = controller.command(state_row, ref)
         x_plane = planar_dynamics(state_row[:4], command.torque_x_nm, params)
@@ -120,7 +115,6 @@ def simulate_closed_loop(
 
 def evaluate_result(
     result: SimulationResult,
-    reference_start_time_s: float | None = None,
     settle_tolerance_m: float = 0.005,
 ) -> ScenarioMetrics:
     state = result.state
@@ -131,8 +125,6 @@ def evaluate_result(
     final_error = float(position_error[-1])
 
     reference_end_time = result.reference_end_time_s
-    if reference_start_time_s is not None:
-        reference_end_time = reference_start_time_s
     beyond_tolerance = np.flatnonzero(
         (position_error > settle_tolerance_m) & (time_s >= reference_end_time)
     )
@@ -203,7 +195,7 @@ class _PassiveController:
     def __init__(self, params: PhysicalParameters) -> None:
         self.params = params
 
-    def command(self, state: np.ndarray, reference) -> ControlCommand:  # noqa: ANN001
+    def command(self, state: np.ndarray, reference) -> ControlCommand:
         del state, reference
         return ControlCommand(0.0, 0.0, np.zeros(4))
 
