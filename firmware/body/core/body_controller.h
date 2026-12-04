@@ -1,0 +1,92 @@
+#pragma once
+
+#include "attitude_estimator.h"
+#include "cross_drive_kinematics.h"
+#include "lqr_stabilizer.h"
+#include "motion_primitives.h"
+#include "slip_monitor.h"
+#include "tof_safety.h"
+#include "types.h"
+#include "wheel_velocity_controller.h"
+
+namespace aida::body {
+
+struct BodyControllerConfig {
+    float max_speed_m_s = 0.20f;
+    float max_control_speed_m_s = 0.28f;
+    float normal_acceleration_m_s2 = 0.12f;
+    float emergency_acceleration_m_s2 = 0.18f;
+    float actuator_time_constant_s = 0.12f;
+    float max_yaw_rate_dps = 90.0f;
+    float max_position_error_m = 0.12f;
+    float imu_fault_timeout_s = 0.25f;
+    float encoder_fault_timeout_s = 0.25f;
+    float encoder_stall_fault_time_s = 0.45f;
+    float encoder_stall_duty_threshold = 0.20f;
+    float encoder_stall_speed_rad_s = 0.40f;
+    float sensor_recover_time_s = 0.20f;
+    float edge_command_release_time_s = 0.30f;
+    float stopped_speed_epsilon_m_s = 0.02f;
+    float x_tilt_sign = -1.0f;
+    float x_tilt_rate_sign = -1.0f;
+    float y_tilt_sign = 1.0f;
+    float y_tilt_rate_sign = 1.0f;
+
+    AttitudeConfig attitude;
+    CrossDriveConfig drive;
+    LqrConfig lqr;
+    SlipConfig slip;
+    TofSafetyConfig tof;
+    WheelPidConfig wheel_pid;
+};
+
+class BodyController {
+  public:
+    explicit BodyController(BodyControllerConfig config = {});
+
+    void reset();
+    void setVelocityCommand(Vec2 normalized_velocity);
+    bool startMotion(const MotionCommand& command, std::uint32_t now_us);
+    void stopMotion();
+    void clearLatchedFaults();
+    ControlOutput update(const SensorFrame& frame, float dt_s);
+
+  private:
+    void advanceReference(Vec2 desired_normalized, float dt_s, bool emergency);
+    ControlOutput makeFaultOutput();
+
+    BodyControllerConfig config_;
+    AttitudeEstimator attitude_;
+    CrossDriveKinematics kinematics_;
+    LqrStabilizer stabilizer_;
+    SlipMonitor slip_monitor_;
+    TofSafety tof_safety_;
+    MotionPrimitiveSequencer primitives_;
+    WheelArray<WheelVelocityController> wheel_controllers_{};
+
+    Vec2 manual_command_;
+    Vec2 primitive_anchor_position_m_;
+    Vec2 reference_position_m_;
+    Vec2 reference_velocity_m_s_;
+    Vec2 estimated_position_m_;
+    Vec2 estimated_velocity_m_s_;
+    Vec2 torque_nm_;
+    Vec2 latest_linear_accel_m_s2_;
+    SlipStatus slip_status_;
+    TofSafetyStatus tof_status_;
+    ControlOutput last_output_;
+
+    float imu_invalid_elapsed_s_ = 0.0f;
+    float encoder_invalid_elapsed_s_ = 0.0f;
+    WheelArray<float> encoder_stall_elapsed_s_{};
+    float imu_recover_elapsed_s_ = 0.0f;
+    float encoder_recover_elapsed_s_ = 0.0f;
+    bool imu_fault_ = false;
+    bool encoder_fault_ = false;
+    bool encoder_stall_fault_ = false;
+    bool edge_latched_ = false;
+    bool primitive_anchor_valid_ = false;
+    float edge_release_elapsed_s_ = 0.0f;
+};
+
+}  // namespace aida::body

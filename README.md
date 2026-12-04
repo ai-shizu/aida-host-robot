@@ -2,7 +2,7 @@
 
 自主プロジェクト演習2026「AIDA」の設計資料、調達資料、BB-8安定化制御シミュレーション、内部駆動ユニットCAD、サーバー判断層、AIDA Design Studioを管理するリポジトリです。AIDAは、初対面の二人のテーブルを転がるBB-8式ホストロボット(クロス型4輪駆動+磁気結合ヘッド)の企画です。
 
-現在のmainには、ドキュメント生成スクリプトとその入力・出力・参考資料、2026年12月の部品表・発注リストに加えて、BB-8式球体駆動の安定化制御シミュレーション、内部駆動ユニットの3DプリントCAD、LLMファシリテーター/Jevのサーバー判断層、ブラウザで動くDesign Studioが入っています。頭部ファームウェアの初期実装もあります。実測ログはまだ含まれていません。
+現在のmainには、ドキュメント生成スクリプトとその入力・出力・参考資料、2026年12月の部品表・発注リスト、BB-8式球体駆動の安定化制御シミュレーション、ESP32本体ファームウェア、頭部ファームウェアの初期実装、内部駆動ユニットの3DプリントCAD、LLMファシリテーター/Jevのサーバー判断層、ブラウザで動くDesign Studioが入っています。実測ログはまだ含まれていません。
 
 ## リポジトリ構成
 
@@ -15,7 +15,7 @@
 | `tests/` | 判断層のpytestとBB-8シミュレーションのunittestベースのテスト |
 | `pyproject.toml`, `setup.py` | サーバー実装の依存関係、CLI entry point、pytest/Ruff設定とeditable install互換shim |
 | `.env.example` | サーバー判断層の環境変数例 |
-| `.github/workflows/test.yml` | Python 3.10〜3.12でRuff、pytest、ベンチマークsmoke testを実行し、viewerのnpm test/buildと頭部ファームウェアのnative test・2種類のembedded buildも実行するCI |
+| `.github/workflows/test.yml` | Python 3.10〜3.12でRuff、pytest、ベンチマークsmoke test、viewerのnpm test/build、本体ファームウェアのホストテスト・生成定数チェック・ESP32ビルド、頭部ファームウェアのnative test・2種類のembedded buildを実行するCI |
 | `build_pdf.py` | 提出用PDFを組み立てるスクリプト。`jishupro-Scketch2026-ALL.pdf`の3〜4ページ(詳細スケッチ様式)を出力の1〜2ページにコピーして記入し、`png/system_diagram.png`を2ページ目に貼り込み、3ページ目に詳細な部品表を追加する |
 | `make_diagram2.py` | 使用シーン、内部構造・ハードウェア、サーバー(判断層)、デモ内容を1枚に描いたシステム構成図を生成するスクリプト |
 | `docs/bom-order-2026-12.md` | 2026年12月の部品表・発注リスト。12/14の転がり実測と12/21の頭部保持実測に向けた購入方針、候補部品、納期リスク、到着後確認、電源構成、球側/頭部インターフェースのたたき台を記載 |
@@ -23,6 +23,7 @@
 | `simulation/` | 球体転がりモデル、LQRコントローラ、シナリオ、可視化のPythonパッケージ |
 | `simulation/results/` | `simulate_bb8.py`が生成するシミュレーション例の出力 |
 | `tests/test_bb8_simulation.py` | 安定性、ウェイポイント追従、外乱応答、パラメータ誤差、アクチュエータ余裕を確認する自動テスト |
+| `firmware/body/` | ESP32-S3本体制御ファームウェア。ホスト検証可能なC++制御コア、LQR定数生成、ToF縁検知、IMU滑り検出、BB-8動作プリミティブ、ESP32 HALを含む |
 | `cad/generate_drive_unit.py` | 内部駆動ユニットのパラメトリックCADを生成するCadQueryスクリプト。印刷用STL、部品/組立STEP、Rhino用3DM、検証JSON、レンダリング、`cad/drive_unit_notes.md`を出力する |
 | `cad/README.md`, `cad/drive_unit_notes.md` | CADの再生成手順、寸法根拠、印刷・組立注意 |
 | `cad/output/`, `cad/renders/` | `generate_drive_unit.py`が生成するCADエクスポートと組立レンダリング |
@@ -153,6 +154,19 @@ python3 simulate_bb8.py --skip-animation --skip-robustness
 
 このモデルは実機の確定仕様ではなく、12月の転がり実測前に制御方針の成立性を確認するための近似です。x/y間の力学結合、駆動輪の接触位置による力の分布、オムニホイールの滑り、球殻変形、モーター電気特性、磁気ヘッドの滑り・剥離は入っていません。磁気ヘッドは60gの並進ペイロードとして扱い、必要せん断力の目安だけを出力します。実機への反映前に、重心位置・内部慣性・摩擦・モーター応答を実測してパラメータを更新してください。
 
+## ESP32本体ファームウェア
+
+`firmware/body/`には、クロス型4輪N20速度制御、6軸IMUを使った滑り検知と姿勢フィードバック、本体側で独立動作するToF縁検知減速停止、頷く/否定/喜び/催促/退避のBB-8動作プリミティブを実装しています。制御ロジックはArduino非依存のC++17コアで、LQRゲインと物理定数は`simulation/`から`scripts/sync_body_control_constants.py`で生成します。ESP32-S3/DRV8833/ICM-42688/VL53L4CDへの依存はHALとピン設定へ分離し、Hard Bot側の最終BOM確定後に差し替えられます。
+
+ホスト検証はリポジトリルートから次で実行できます。
+
+```sh
+python3 scripts/sync_body_control_constants.py --check
+make -C firmware/body test
+```
+
+実機向けPlatformIOビルド、ピン割当、初回実測手順は[firmware/body/README.md](firmware/body/README.md)を参照してください。
+
 ## 内部駆動ユニットCAD
 
 `cad/generate_drive_unit.py`は、モーターフレーム、4個印刷するモーターポッド、18650電池ボックス用のキール/トレイ、φ20×5/φ15×3磁石用マストをCadQueryで生成します。既定はアクリ屋の150mm球(厚さ2.5mm)です。NUOLUX球に合わせるときは`sphere_outer_diameter` / `shell_thickness`を変更して再生成します。
@@ -174,9 +188,9 @@ python3 cad/generate_drive_unit.py
 
 `build_pdf.py`は`03260259-石津敦貴.pdf`を保存します。実行中は各文章ブロックや表の終端位置を表示します。`OVERFLOW`を含む行が出た場合は様式や表からはみ出しているのでPDFを確認してください。警告が出てもスクリプトは最後まで実行され、PDFは保存されます。
 
-判断層とシミュレーションには`pytest`から実行できる自動テストとGitHub ActionsのCIがあります。CIはPython 3.10〜3.12で`ruff check src tests`、`pytest -q`、`aida-jev-benchmark --iterations 3 --mock-llm-latency-ms 1`を実行し、viewerでは`npm ci`後に`npm test`と`npm run build`を実行します。再生成後は次を確認してください。
+判断層とシミュレーションには`pytest`から実行できる自動テストとGitHub ActionsのCIがあります。CIはPython 3.10〜3.12で`ruff check src tests scripts`、`pytest -q`、`aida-jev-benchmark --iterations 3 --mock-llm-latency-ms 1`を実行し、viewerでは`npm ci`後に`npm test`と`npm run build`を実行します。本体・頭部ファームウェアのテストとembedded buildも実行します。再生成後は次を確認してください。
 
-1. `ruff check src tests`と`pytest -q`が成功すること
+1. `ruff check src tests scripts`と`pytest -q`が成功すること
 2. `npm test`と`npm run build`が成功すること
 3. `make_diagram2.py`が`all fit`を表示したこと
 4. `build_pdf.py`の出力に`OVERFLOW`がないこと

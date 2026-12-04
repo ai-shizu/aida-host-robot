@@ -1,0 +1,106 @@
+# AIDA本体 ESP32制御ファームウェア
+
+BB-8式球体駆動の本体側制御です。対象はESP32-S3-DevKitC-1、クロス型4輪N20エンコーダ付きギアモーター、DRV8833×2、6軸IMU、VL53L4CD ToF×3です。BB-8再現を最優先に、静かで短い身体動作と転がり安定化をサーバー判断層の高水準コマンドへ接続します。
+
+## 構成
+
+制御アルゴリズムはArduino依存を持たないC++17コア(`core/`)に置き、ESP32、モータードライバ、エンコーダ、IMU、ToFへの依存は`BoardHal`実装(`esp32/`)へ閉じ込めています。BOMやピン配置が変わっても制御アルゴリズムは書き換えません。
+
+```text
+MotionCommand / manual velocity
+        │
+MotionPrimitiveSequencer ── nod / deny / joy / prompt / retreat / approach / hold / turn_to
+        │
+acceleration-limited reference ── x/y position+velocity reference
+        │
+Decoupled LQR ── simulationと同じ state order / gain / sign / torque saturation
+        │
+torque-to-velocity actuator map ── 速度制御カスケード用の補正速度
+        │
+CrossDriveKinematics ── x輪対・y輪対の目標角速度
+        │
+WheelVelocityController×4 ── feedforward+PI、量子化を抑えたencoder速度filter、slew制限、75%初期PWM上限
+        │
+BoardHal ── ESP32 PWM / encoder / IMU / ToF
+```
+
+安全系はこの順で優先します。
+
+1. IMUまたはエンコーダ喪失が続いた場合は`FaultStopped`でduty 0+brake
+2. ToF縁検知中はサーバー・プリミティブ・手動速度をすべて無視して減速停止し、コマンドが一度ゼロになるまで再開をラッチで抑止する
+3. IMU加速度とエンコーダ加速度の残差が大きい滑り状態ではトルクと加速度上限を下げる
+4. 通常の速度コマンドと動作プリミティブ
+
+ToFセンサー値が無効な場合も縁検知として扱います。テーブル上で停止した初号機が、配線不良のまま走り出すことを防ぐためです。縁をいったん検知すると、センサーが安全側へ戻っても前進コマンドが残っている限り再開しません。高水準コマンドをゼロへ戻した状態が0.3秒続いた時だけラッチを解除するため、縁の手前で停止→再加速を繰り返す振動を防げます。
+
+## LQRシミュレーションとの整合
+
+`scripts/sync_body_control_constants.py`が`simulation/model.py`と`simulation/controller.py`から`core/control_constants.h`を生成します。手で編集しないでください。現在のゲインはPython側の連続時間LQRと同じく、状態`[position, velocity, tilt, tilt_rate]`に対する`[5.47722558, 2.76859336, 1.46806015, 0.133996793]`です。トルク上限も30mN·mで一致しています。
+
+実機には電流センサーがないため、LQRトルクを直接電流制御へ渡せません。そのため速度制御カスケードへ変換します。`kTranslationalInputCoefficient`と`actuator_time_constant_s`からトルク要求を補正速度へ換算し、4輪速度PIが追従します。この時間定数、実効トルク、摩擦、車輪滑りは12月の実測で同定して更新する必要があります。符号だけはシミュレーションと合わせ、前進方向の球殻トルクに対して内部機体が前向きへ傾くモデルを前提にしています。
+
+## 動作プリミティブ
+
+| action | 本体動作 |
+| --- | --- |
+| `nod` | 前後方向の正弦速度2周期。正味変位はほぼ0 |
+| `deny` | 左右方向の正弦速度2周期。正味変位はほぼ0 |
+| `joy` | 小刻みな前後往復へ高調波を重畳。正味変位はほぼ0 |
+| `prompt` | 相手側へ滑らかに加速・減速する短い乗り出し |
+| `retreat` | 顔の向き維持コマンドを壊さず、後ろへ滑らかに退避 |
+
+`approach`と`hold`もサーバー契約との互換のために入っています。`turn_to`はコマンドを受け付けますが、クロス駆動のyaw結合は未実測なので`yaw_rate_to_wheel_delta`既定値は0です。実機で車輪配置の回転効果を測ってから有効化してください。頭部の向き保持や表情制御は頭部ファーム側の責務です。
+
+## ビルドとホスト検証
+
+制御コアは実機なしで検証できます。
+
+```sh
+cd firmware/body
+make test
+make check-generated
+```
+
+`make test`は、g++で`-Wall -Wextra -Werror -pedantic`付きビルドし、LQRゲイン/飽和、クロス駆動配分、IMU重力分離、ToFヒステリシス、無効ToF fail-safe、滑り検知、プリミティブ正味変位、速度PI飽和、エンコーダ換算、統合制御、fault stop、HAL配線、設定反映の14件を実行します。
+
+ESP32向けビルドはPlatformIOを使います。CIでも同じ`esp32-s3-devkitc-1`環境をコンパイルします。
+
+```sh
+cd firmware/body
+pio run
+pio run -t upload
+pio device monitor -b 115200
+```
+
+USBシリアルのbenchコマンドは次の通りです。速度は-1〜1正規化で、ToF安全停止とfault stopはコマンドより優先されます。`VEL`はdeadman扱いで、1秒以内に同じ速度コマンドを再送しない限り自動停止します。エンコーダstallでfault stopした場合は、点検後の`RESET`でのみ明示リセットできます。`STOP`と`ESTOP`は走行を止めますがstall latchは解除しません。
+
+```text
+VEL <x> <y>
+ACTION <nod|deny|joy|prompt|retreat|approach|hold|turn_to> [intensity] [duration_ms]
+STOP
+RESET
+STATUS
+```
+
+状態テレメトリは100ms周期で出ます。初回配線では、まず`VEL 0.2 0`を2Hz以上で再送しながら数秒だけ使い、各車輪の回転符号とエンコーダ符号を確認してください。
+
+## ピンと調整箇所
+
+初期ピンは`docs/bom-order-2026-12.md`のたたき台です。実機配線に合わせる場所は`esp32/board_config.h`に集約します。
+
+- DRV8833 IN1/IN2: M1 GPIO4/5、M2 GPIO6/7、M3 GPIO15/16、M4 GPIO17/18
+- エンコーダA/B: M1 GPIO8/9、M2 GPIO10/11、M3 GPIO12/13、M4 GPIO14/21
+- ICM-42688 SPI: SCK GPIO35、MISO GPIO37、MOSI GPIO36、CS GPIO38、INT GPIO39
+- VL53L4CD I2C: SDA GPIO47、SCL GPIO48、XSHUT GPIO40〜42。アドレスは0x30〜0x32へ順に振り替える
+- PWM: 25kHz、10bit想定、初期duty上限75%
+
+ESP32-S3-DevKitCの版によってGPIO35以降の露出やstrapping pinが変わる可能性があります。Hard Botの最終BOM確定後は、このファイルのピン表、モーター回転符号、IMU軸変換、ToF取付方向だけを更新する形にしてください。
+
+## 実機初回持込み項目
+
+1. モーター1個ずつ正転方向を確認し、`direction_sign`を決める
+2. エンコーダ1revあたりカウントを実測し、仕様上の1400counts/revとの差を記録する。低速時の量子化が大きい場合は`velocity_filter_time_s`を実測応答と一緒に調整する
+3. IMUをx前・y左・z上へ変換し、静止時のroll/pitchが0近傍になることを確認する。シミュレーションの+x前方傾きは内部重心が前方へ出る座標なので、姿勢推定のpitch/rollとはx符号が逆になる既定値(`x_tilt_sign=-1`)を変えない。MG12EのC1/C2出力回路が未確定なので、プルアップ要不要も実測で確認する
+4. ToFのテーブル上距離と縁距離を測り、`edge_trigger_mm`/`clear_mm`を決める。ESP32-S3のPCNTユニットは4基なので、他のPCNT利用を足さない
+5. 0.05m/s、0.1m/s、0.2m/sで滑り残差を記録し、`residual_trigger_m_s2`を調整する
+6. 磁気ヘッド装着時の加減速で横滑りしないことを確認してから速度上限を上げる
