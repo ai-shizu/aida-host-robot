@@ -106,7 +106,7 @@ def generate_mjcf(params: Drive3DParameters) -> str:
     ballast_mass = params.keel_ballast_mass_kg
     ballast_z = -params.keel_ballast_center_below_chassis_origin_m
     total_chassis_mass = base_chassis_mass + ballast_mass
-    chassis_com_z = ballast_mass * ballast_z / total_chassis_mass
+    chassis_com_z = params.chassis_com_local_z_m
     chassis_inertia_xy = 0.0008 * (base_chassis_mass / 0.42)
     chassis_inertia_z = 0.0005 * (base_chassis_mass / 0.42)
     ballast_inertia_xy = ballast_mass * (0.0240**2 + 0.0110**2) / 12.0

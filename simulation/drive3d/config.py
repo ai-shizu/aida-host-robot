@@ -163,12 +163,19 @@ class Drive3DParameters:
         return MAGNET_SPECS[self.magnet_option]
 
     @property
-    def mast_magnet_anchor_above_chassis_com_m(self) -> float:
+    def mast_magnet_anchor_above_chassis_origin_m(self) -> float:
         return (
             self.magnet_spec.cap_top_above_sphere_center_m
             - self.mast_magnet_face_recess_m
             + self.chassis_com_below_center_m
         )
+
+    @property
+    def chassis_com_local_z_m(self) -> float:
+        if self.chassis_mass_kg <= 0.0:
+            return 0.0
+        ballast_z = -self.keel_ballast_center_below_chassis_origin_m
+        return self.keel_ballast_mass_kg * ballast_z / self.chassis_mass_kg
 
     @property
     def magnet_nominal_gap_m(self) -> float:

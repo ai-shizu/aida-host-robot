@@ -252,7 +252,7 @@ class Drive3DSimulator:
         # torque through the cap's lever arm.
         chassis_rotation = quat_to_matrix(chassis_quat)
         head_rotation = quat_to_matrix(head_quat)
-        anchor_local = np.array([0.0, 0.0, self.params.mast_magnet_anchor_above_chassis_com_m])
+        anchor_local = np.array([0.0, 0.0, self.params.mast_magnet_anchor_above_chassis_origin_m])
         anchor = chassis_xyz + chassis_rotation @ anchor_local
         radial = head_xyz - shell_xyz
         center_distance = float(np.linalg.norm(radial))
@@ -293,7 +293,8 @@ class Drive3DSimulator:
             lateral_direction = np.zeros(3)
         force_head = -normal_force * chassis_z_axis - shear_ratio * normal_force * lateral_direction
         force_chassis = -force_head
-        torque_chassis = np.cross(anchor - chassis_xyz, force_chassis)
+        chassis_com = chassis_xyz + chassis_rotation @ np.array([0.0, 0.0, self.params.chassis_com_local_z_m])
+        torque_chassis = np.cross(anchor - chassis_com, force_chassis)
         torque_head = np.cross(head_face - head_xyz, force_head)
         return force_head, force_chassis, torque_chassis, torque_head, lateral, gap, force
 
