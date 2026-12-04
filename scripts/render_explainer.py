@@ -233,8 +233,8 @@ def main() -> None:
     finally:
         if vite_process:
             stop_process_group(vite_process)
-    if not args.keep_frames:
-        shutil.rmtree(args.frames_dir, ignore_errors=True)
+        if not args.keep_frames and hasattr(args, "frames_dir"):
+            shutil.rmtree(args.frames_dir, ignore_errors=True)
     print(f"wrote {args.outdir / 'aida_mechanism_explainer.mp4'}")
     for _, name in STILLS:
         still = args.outdir / f"aida_still_{name}.png"
