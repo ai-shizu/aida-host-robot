@@ -149,7 +149,11 @@ def test_closed_loop_cpu_ballasted_baseline_is_finite_and_upright() -> None:
 
 
 def test_zero_magnetic_force_detaches_head() -> None:
-    params = DEFAULT_PARAMETERS.with_overrides(magnet_force_scale=0.0)
+    params = DEFAULT_PARAMETERS.with_overrides(
+        magnet_force_scale=0.0,
+        controller_head_retention_startup_time_s=0.0,
+        controller_head_retention_torque_ramp_s=0.0,
+    )
     simulator = Drive3DSimulator(params, seed=4)
     _log, metrics = simulator.run(3.0, velocity_command_xy=(0.5, 0.0))
     assert metrics["finite"]
