@@ -1,0 +1,996 @@
+{
+  "assumptions": {
+    "shell": {
+      "inner_radius_m": 0.0725,
+      "thickness_m": 0.0025
+    },
+    "frequency_hz": 110000.0,
+    "axisymmetric_grid_step_mm": 0.25,
+    "output_voltage_v": 5.0,
+    "target_peak_output_w": 2.0,
+    "rectifier_efficiency": 0.88,
+    "coil_ac_resistance_ohm_each": 0.25,
+    "ndfeb_conductivity_s_per_m": 667000.0,
+    "axisymmetric_magnet_approximation": "two discrete magnets per side represented as an azimuthally weighted annulus"
+  },
+  "scenarios": {
+    "phi15_curved_ferrite": {
+      "description": "φ15×3磁石、球面追従コイル、フェライト裏打ち",
+      "magnet": {
+        "diameter_m": 0.015,
+        "thickness_m": 0.003,
+        "spacing_m": 0.0165,
+        "total_gap_m": 0.00521,
+        "remanence_t": 1.17,
+        "external_standoff_m": 0.0007
+      },
+      "coil": {
+        "inner_radius_m": 0.01675,
+        "outer_radius_m": 0.0345,
+        "turns": 23,
+        "conformal": true,
+        "wire_radius_m": 0.00025,
+        "clearance_m": 0.0005,
+        "ac_resistance_ohm": 0.25
+      },
+      "impedance": {
+        "frequency_hz": 110000.0,
+        "inductance_tx_h": 6.0562265587252454e-05,
+        "inductance_rx_h": 5.951432212545975e-05,
+        "mutual_inductance_h": {
+          "real": 5.1688313521090475e-05,
+          "imag": -2.9693064513251746e-06
+        },
+        "coupling_coefficient": 0.8623746561286703,
+        "copper_resistance_tx_ohm": 0.25,
+        "copper_resistance_rx_ohm": 0.25,
+        "magnetic_loss_resistance_tx_ohm": 2.0081160282320445,
+        "magnetic_loss_resistance_rx_ohm": 2.126654955689514,
+        "magnet_power_tx_w_at_1a": 1.646670035660801,
+        "magnet_power_rx_w_at_1a": 1.7665526675916114,
+        "magnet_power_cross_w_at_1a": {
+          "real": 1.698083478363969,
+          "imag": 9.085417567770634e-05
+        }
+      },
+      "circuit_2w": {
+        "frequency_hz": 110000.0,
+        "output_power_dc_w": 1.9999999999999998,
+        "input_power_w": 2.8492706833659383,
+        "efficiency": 0.7019340112808563,
+        "inverter_voltage_rms_v": 17.31888038675706,
+        "inverter_current_rms_a": 0.16556095247487584,
+        "receiver_current_rms_a": 0.4736129125497414,
+        "transmitter_copper_loss_w": 0.006852607246097025,
+        "receiver_copper_loss_w": 0.056077297733462254,
+        "magnetic_loss_w": 0.5136135056591065,
+        "magnet_eddy_loss_w_estimate": 0.42610294035975516,
+        "series_capacitance_tx_f": 3.456629082272813e-08,
+        "series_capacitance_rx_f": 3.517494294498102e-08
+      }
+    },
+    "phi20_curved_ferrite": {
+      "description": "φ20×5磁石、球面追従コイル、フェライト裏打ち",
+      "magnet": {
+        "diameter_m": 0.02,
+        "thickness_m": 0.005,
+        "spacing_m": 0.022,
+        "total_gap_m": 0.00634,
+        "remanence_t": 1.17,
+        "external_standoff_m": 0.0007
+      },
+      "coil": {
+        "inner_radius_m": 0.022,
+        "outer_radius_m": 0.0345,
+        "turns": 16,
+        "conformal": true,
+        "wire_radius_m": 0.00025,
+        "clearance_m": 0.0005,
+        "ac_resistance_ohm": 0.25
+      },
+      "impedance": {
+        "frequency_hz": 110000.0,
+        "inductance_tx_h": 3.2617444939757486e-05,
+        "inductance_rx_h": 3.182004886390361e-05,
+        "mutual_inductance_h": {
+          "real": 2.6218543851525492e-05,
+          "imag": -1.6882732803404395e-06
+        },
+        "coupling_coefficient": 0.8155145044485466,
+        "copper_resistance_tx_ohm": 0.25,
+        "copper_resistance_rx_ohm": 0.25,
+        "magnetic_loss_resistance_tx_ohm": 1.1570064395945814,
+        "magnetic_loss_resistance_rx_ohm": 1.1989674083743915,
+        "magnet_power_tx_w_at_1a": 1.0217188446511791,
+        "magnet_power_rx_w_at_1a": 1.0674634267480534,
+        "magnet_power_cross_w_at_1a": {
+          "real": 1.0381997021731642,
+          "imag": 0.0001536689125481265
+        }
+      },
+      "circuit_2w": {
+        "frequency_hz": 110000.0,
+        "output_power_dc_w": 2.0000000000000004,
+        "input_power_w": 2.7046660907583466,
+        "efficiency": 0.7394628145906289,
+        "inverter_voltage_rms_v": 9.021748520721331,
+        "inverter_current_rms_a": 0.3020599730597483,
+        "receiver_current_rms_a": 0.4736129125497415,
+        "transmitter_copper_loss_w": 0.022810056831213968,
+        "receiver_copper_loss_w": 0.05607729773346228,
+        "magnetic_loss_w": 0.35305146346639704,
+        "magnet_eddy_loss_w_estimate": 0.31353171524475515,
+        "series_capacitance_tx_f": 6.418077470625549e-08,
+        "series_capacitance_rx_f": 6.578911597923465e-08
+      }
+    },
+    "phi15_curved_no_ferrite": {
+      "description": "φ15×3磁石、球面追従コイル、フェライトなし",
+      "magnet": {
+        "diameter_m": 0.015,
+        "thickness_m": 0.003,
+        "spacing_m": 0.0165,
+        "total_gap_m": 0.00521,
+        "remanence_t": 1.17,
+        "external_standoff_m": 0.0007
+      },
+      "coil": {
+        "inner_radius_m": 0.01675,
+        "outer_radius_m": 0.0345,
+        "turns": 23,
+        "conformal": true,
+        "wire_radius_m": 0.00025,
+        "clearance_m": 0.0005,
+        "ac_resistance_ohm": 0.25
+      },
+      "impedance": {
+        "frequency_hz": 110000.0,
+        "inductance_tx_h": 2.7645711271246796e-05,
+        "inductance_rx_h": 2.7537686222933973e-05,
+        "mutual_inductance_h": {
+          "real": 2.02379956482202e-05,
+          "imag": -2.0279377756292655e-06
+        },
+        "coupling_coefficient": 0.7371559558560112,
+        "copper_resistance_tx_ohm": 0.25,
+        "copper_resistance_rx_ohm": 0.25,
+        "magnetic_loss_resistance_tx_ohm": 1.443004005724976,
+        "magnetic_loss_resistance_rx_ohm": 1.4570469015583265,
+        "magnet_power_tx_w_at_1a": 1.4429419674030741,
+        "magnet_power_rx_w_at_1a": 1.45699296929751,
+        "magnet_power_cross_w_at_1a": {
+          "real": 1.4015572307124005,
+          "imag": 2.220446049250313e-16
+        }
+      },
+      "circuit_2w": {
+        "frequency_hz": 110000.0,
+        "output_power_dc_w": 2.0,
+        "input_power_w": 2.8721905647745145,
+        "efficiency": 0.6963326265773082,
+        "inverter_voltage_rms_v": 7.320929877104729,
+        "inverter_current_rms_a": 0.39887340233148605,
+        "receiver_current_rms_a": 0.47361291254974147,
+        "transmitter_copper_loss_w": 0.039774997771873884,
+        "receiver_copper_loss_w": 0.05607729773346227,
+        "magnetic_loss_w": 0.5036109965419054,
+        "magnet_eddy_loss_w_estimate": 0.5035910155538557,
+        "series_capacitance_tx_f": 7.572288029172697e-08,
+        "series_capacitance_rx_f": 7.601992659168398e-08
+      }
+    },
+    "phi15_flat_ferrite": {
+      "description": "φ15×3磁石、剛体平面コイル、フェライト裏打ち",
+      "magnet": {
+        "diameter_m": 0.015,
+        "thickness_m": 0.003,
+        "spacing_m": 0.0165,
+        "total_gap_m": 0.00521,
+        "remanence_t": 1.17,
+        "external_standoff_m": 0.0007
+      },
+      "coil": {
+        "inner_radius_m": 0.01675,
+        "outer_radius_m": 0.0345,
+        "turns": 23,
+        "conformal": false,
+        "wire_radius_m": 0.00025,
+        "clearance_m": 0.0005,
+        "ac_resistance_ohm": 0.25
+      },
+      "impedance": {
+        "frequency_hz": 110000.0,
+        "inductance_tx_h": 4.5474581866483346e-05,
+        "inductance_rx_h": 4.5014460934445106e-05,
+        "mutual_inductance_h": {
+          "real": 2.033287499231059e-05,
+          "imag": -2.706009537452112e-06
+        },
+        "coupling_coefficient": 0.45336793128993436,
+        "copper_resistance_tx_ohm": 0.25,
+        "copper_resistance_rx_ohm": 0.25,
+        "magnetic_loss_resistance_tx_ohm": 1.9930632994015844,
+        "magnetic_loss_resistance_rx_ohm": 2.0931302900975948,
+        "magnet_power_tx_w_at_1a": 1.8933717775537038,
+        "magnet_power_rx_w_at_1a": 1.9894844924279615,
+        "magnet_power_cross_w_at_1a": {
+          "real": 1.8004215925034113,
+          "imag": 0.00013665598891374198
+        }
+      },
+      "circuit_2w": {
+        "frequency_hz": 110000.0,
+        "output_power_dc_w": 2.0,
+        "input_power_w": 3.090512664494357,
+        "efficiency": 0.6471418230953028,
+        "inverter_voltage_rms_v": 7.620611002798525,
+        "inverter_current_rms_a": 0.4167628605108353,
+        "receiver_current_rms_a": 0.47361291254974147,
+        "transmitter_copper_loss_w": 0.043422820475293486,
+        "receiver_copper_loss_w": 0.05607729773346227,
+        "magnetic_loss_w": 0.7182852735583282,
+        "magnet_eddy_loss_w_estimate": 0.6813046179226362,
+        "series_capacitance_tx_f": 4.603479128887165e-08,
+        "series_capacitance_rx_f": 4.650534165500551e-08
+      }
+    }
+  },
+  "static_field": {
+    "ferrite_static_field_max_mt": 161.49309407839306,
+    "ferrite_static_field_mean_mt": 30.148808835610698
+  },
+  "misalignment": {
+    "phi15_curved_ferrite": [
+      {
+        "offset_mm": 0.0,
+        "mutual_ratio": 1.0,
+        "circuit": {
+          "frequency_hz": 110000.0,
+          "output_power_dc_w": 1.9999999999999998,
+          "input_power_w": 2.8492706833659383,
+          "efficiency": 0.7019340112808563,
+          "inverter_voltage_rms_v": 17.31888038675706,
+          "inverter_current_rms_a": 0.16556095247487584,
+          "receiver_current_rms_a": 0.4736129125497414,
+          "transmitter_copper_loss_w": 0.006852607246097025,
+          "receiver_copper_loss_w": 0.056077297733462254,
+          "magnetic_loss_w": 0.5136135056591065,
+          "magnet_eddy_loss_w_estimate": 0.42610294035975516,
+          "series_capacitance_tx_f": 3.456629082272813e-08,
+          "series_capacitance_rx_f": 3.517494294498102e-08
+        }
+      },
+      {
+        "offset_mm": 2.0,
+        "mutual_ratio": 0.993897276567203,
+        "circuit": {
+          "frequency_hz": 110000.0,
+          "output_power_dc_w": 2.0000000000000004,
+          "input_power_w": 2.8500331231570257,
+          "efficiency": 0.7017462301576936,
+          "inverter_voltage_rms_v": 17.217736315508148,
+          "inverter_current_rms_a": 0.1665775290648775,
+          "receiver_current_rms_a": 0.4736129125497415,
+          "transmitter_copper_loss_w": 0.006937018297340026,
+          "receiver_copper_loss_w": 0.05607729773346228,
+          "magnetic_loss_w": 0.51429153439895,
+          "magnet_eddy_loss_w_estimate": 0.4266589289547973,
+          "series_capacitance_tx_f": 3.456629082272813e-08,
+          "series_capacitance_rx_f": 3.517494294498102e-08
+        }
+      },
+      {
+        "offset_mm": 5.0,
+        "mutual_ratio": 0.963059752233514,
+        "circuit": {
+          "frequency_hz": 110000.0,
+          "output_power_dc_w": 1.9999999999999998,
+          "input_power_w": 2.8541100546386495,
+          "efficiency": 0.7007438261707865,
+          "inverter_voltage_rms_v": 16.707090028974363,
+          "inverter_current_rms_a": 0.17191140226856047,
+          "receiver_current_rms_a": 0.4736129125497414,
+          "transmitter_copper_loss_w": 0.007388382557485705,
+          "receiver_copper_loss_w": 0.056077297733462254,
+          "magnetic_loss_w": 0.517917101620429,
+          "magnet_eddy_loss_w_estimate": 0.42963192096419744,
+          "series_capacitance_tx_f": 3.456629082272813e-08,
+          "series_capacitance_rx_f": 3.517494294498102e-08
+        }
+      },
+      {
+        "offset_mm": 10.0,
+        "mutual_ratio": 0.8611313256016037,
+        "circuit": {
+          "frequency_hz": 110000.0,
+          "output_power_dc_w": 1.9999999999999998,
+          "input_power_w": 2.870843389069485,
+          "efficiency": 0.6966593885319017,
+          "inverter_voltage_rms_v": 15.025334968500836,
+          "inverter_current_rms_a": 0.19225981862779362,
+          "receiver_current_rms_a": 0.4736129125497414,
+          "transmitter_copper_loss_w": 0.009240959464698025,
+          "receiver_copper_loss_w": 0.056077297733462254,
+          "magnetic_loss_w": 0.5327978591440521,
+          "magnet_eddy_loss_w_estimate": 0.4418342524916522,
+          "series_capacitance_tx_f": 3.456629082272813e-08,
+          "series_capacitance_rx_f": 3.517494294498102e-08
+        }
+      },
+      {
+        "offset_mm": 15.0,
+        "mutual_ratio": 0.6992362485626686,
+        "circuit": {
+          "frequency_hz": 110000.0,
+          "output_power_dc_w": 1.9999999999999998,
+          "input_power_w": 2.9139690735527237,
+          "efficiency": 0.6863490824772519,
+          "inverter_voltage_rms_v": 12.381555346172139,
+          "inverter_current_rms_a": 0.23677398420805346,
+          "receiver_current_rms_a": 0.4736129125497414,
+          "transmitter_copper_loss_w": 0.014015479899438887,
+          "receiver_copper_loss_w": 0.056077297733462254,
+          "magnetic_loss_w": 0.5711490231925501,
+          "magnet_eddy_loss_w_estimate": 0.47328249142980405,
+          "series_capacitance_tx_f": 3.456629082272813e-08,
+          "series_capacitance_rx_f": 3.517494294498102e-08
+        }
+      }
+    ],
+    "phi20_curved_ferrite": [
+      {
+        "offset_mm": 0.0,
+        "mutual_ratio": 1.0,
+        "circuit": {
+          "frequency_hz": 110000.0,
+          "output_power_dc_w": 2.0000000000000004,
+          "input_power_w": 2.7046660907583466,
+          "efficiency": 0.7394628145906289,
+          "inverter_voltage_rms_v": 9.021748520721331,
+          "inverter_current_rms_a": 0.3020599730597483,
+          "receiver_current_rms_a": 0.4736129125497415,
+          "transmitter_copper_loss_w": 0.022810056831213968,
+          "receiver_copper_loss_w": 0.05607729773346228,
+          "magnetic_loss_w": 0.35305146346639704,
+          "magnet_eddy_loss_w_estimate": 0.31353171524475515,
+          "series_capacitance_tx_f": 6.418077470625549e-08,
+          "series_capacitance_rx_f": 6.578911597923465e-08
+        }
+      },
+      {
+        "offset_mm": 2.0,
+        "mutual_ratio": 0.992404061535053,
+        "circuit": {
+          "frequency_hz": 110000.0,
+          "output_power_dc_w": 2.0,
+          "input_power_w": 2.706638805245607,
+          "efficiency": 0.7389238623653426,
+          "inverter_voltage_rms_v": 8.959652550639179,
+          "inverter_current_rms_a": 0.3043719637669773,
+          "receiver_current_rms_a": 0.47361291254974147,
+          "transmitter_copper_loss_w": 0.023160573081841534,
+          "receiver_copper_loss_w": 0.05607729773346227,
+          "magnetic_loss_w": 0.3546736617030302,
+          "magnet_eddy_loss_w_estimate": 0.31496423147924574,
+          "series_capacitance_tx_f": 6.418077470625549e-08,
+          "series_capacitance_rx_f": 6.578911597923465e-08
+        }
+      },
+      {
+        "offset_mm": 5.0,
+        "mutual_ratio": 0.9543919334923161,
+        "circuit": {
+          "frequency_hz": 110000.0,
+          "output_power_dc_w": 1.9999999999999998,
+          "input_power_w": 2.717228769284445,
+          "efficiency": 0.7360440249301055,
+          "inverter_voltage_rms_v": 8.649680782075151,
+          "inverter_current_rms_a": 0.3164946836405551,
+          "receiver_current_rms_a": 0.4736129125497414,
+          "transmitter_copper_loss_w": 0.025042221193183764,
+          "receiver_copper_loss_w": 0.056077297733462254,
+          "magnetic_loss_w": 0.3633819776305265,
+          "magnet_eddy_loss_w_estimate": 0.3226542928166883,
+          "series_capacitance_tx_f": 6.418077470625549e-08,
+          "series_capacitance_rx_f": 6.578911597923465e-08
+        }
+      },
+      {
+        "offset_mm": 10.0,
+        "mutual_ratio": 0.831431205927337,
+        "circuit": {
+          "frequency_hz": 110000.0,
+          "output_power_dc_w": 2.0,
+          "input_power_w": 2.761998156747739,
+          "efficiency": 0.7241134448673948,
+          "inverter_voltage_rms_v": 7.657612344252214,
+          "inverter_current_rms_a": 0.3633012219247239,
+          "receiver_current_rms_a": 0.47361291254974147,
+          "transmitter_copper_loss_w": 0.032996944462999375,
+          "receiver_copper_loss_w": 0.05607729773346227,
+          "magnetic_loss_w": 0.4001966418240044,
+          "magnet_eddy_loss_w_estimate": 0.3551642554917118,
+          "series_capacitance_tx_f": 6.418077470625549e-08,
+          "series_capacitance_rx_f": 6.578911597923465e-08
+        }
+      },
+      {
+        "offset_mm": 15.0,
+        "mutual_ratio": 0.6640736775829976,
+        "circuit": {
+          "frequency_hz": 110000.0,
+          "output_power_dc_w": 2.0000000000000004,
+          "input_power_w": 2.867395668688132,
+          "efficiency": 0.6974970429926834,
+          "inverter_voltage_rms_v": 6.34633083117831,
+          "inverter_current_rms_a": 0.4548591267148909,
+          "receiver_current_rms_a": 0.4736129125497415,
+          "transmitter_copper_loss_w": 0.0517242062889583,
+          "receiver_copper_loss_w": 0.05607729773346228,
+          "magnetic_loss_w": 0.48686689193843813,
+          "magnet_eddy_loss_w_estimate": 0.4317002407569074,
+          "series_capacitance_tx_f": 6.418077470625549e-08,
+          "series_capacitance_rx_f": 6.578911597923465e-08
+        }
+      }
+    ],
+    "phi15_curved_no_ferrite": [
+      {
+        "offset_mm": 0.0,
+        "mutual_ratio": 1.0,
+        "circuit": {
+          "frequency_hz": 110000.0,
+          "output_power_dc_w": 2.0,
+          "input_power_w": 2.8721905647745145,
+          "efficiency": 0.6963326265773082,
+          "inverter_voltage_rms_v": 7.320929877104729,
+          "inverter_current_rms_a": 0.39887340233148605,
+          "receiver_current_rms_a": 0.47361291254974147,
+          "transmitter_copper_loss_w": 0.039774997771873884,
+          "receiver_copper_loss_w": 0.05607729773346227,
+          "magnetic_loss_w": 0.5036109965419054,
+          "magnet_eddy_loss_w_estimate": 0.5035910155538557,
+          "series_capacitance_tx_f": 7.572288029172697e-08,
+          "series_capacitance_rx_f": 7.601992659168398e-08
+        }
+      },
+      {
+        "offset_mm": 2.0,
+        "mutual_ratio": 0.993897276567203,
+        "circuit": {
+          "frequency_hz": 110000.0,
+          "output_power_dc_w": 2.0,
+          "input_power_w": 2.8755085283098225,
+          "efficiency": 0.6955291491260391,
+          "inverter_voltage_rms_v": 7.284384280777482,
+          "inverter_current_rms_a": 0.401322562940453,
+          "receiver_current_rms_a": 0.47361291254974147,
+          "transmitter_copper_loss_w": 0.040264949881273465,
+          "receiver_copper_loss_w": 0.05607729773346227,
+          "magnetic_loss_w": 0.5064390079678138,
+          "magnet_eddy_loss_w_estimate": 0.506418905396537,
+          "series_capacitance_tx_f": 7.572288029172697e-08,
+          "series_capacitance_rx_f": 7.601992659168398e-08
+        }
+      },
+      {
+        "offset_mm": 5.0,
+        "mutual_ratio": 0.963059752233514,
+        "circuit": {
+          "frequency_hz": 110000.0,
+          "output_power_dc_w": 2.0,
+          "input_power_w": 2.893250401373255,
+          "efficiency": 0.6912640534157424,
+          "inverter_voltage_rms_v": 7.100512091950133,
+          "inverter_current_rms_a": 0.41417305770117036,
+          "receiver_current_rms_a": 0.47361291254974147,
+          "transmitter_copper_loss_w": 0.04288483043138425,
+          "receiver_copper_loss_w": 0.05607729773346227,
+          "magnetic_loss_w": 0.5215610004811357,
+          "magnet_eddy_loss_w_estimate": 0.5215402477778885,
+          "series_capacitance_tx_f": 7.572288029172697e-08,
+          "series_capacitance_rx_f": 7.601992659168398e-08
+        }
+      },
+      {
+        "offset_mm": 10.0,
+        "mutual_ratio": 0.8611313256016037,
+        "circuit": {
+          "frequency_hz": 110000.0,
+          "output_power_dc_w": 1.9999999999999998,
+          "input_power_w": 2.966070044464628,
+          "efficiency": 0.6742929094788108,
+          "inverter_voltage_rms_v": 6.503735185390547,
+          "inverter_current_rms_a": 0.46319694856394283,
+          "receiver_current_rms_a": 0.4736129125497414,
+          "transmitter_copper_loss_w": 0.05363785328973698,
+          "receiver_copper_loss_w": 0.056077297733462254,
+          "magnetic_loss_w": 0.5836276207141564,
+          "magnet_eddy_loss_w_estimate": 0.5836041996129353,
+          "series_capacitance_tx_f": 7.572288029172697e-08,
+          "series_capacitance_rx_f": 7.601992659168398e-08
+        }
+      },
+      {
+        "offset_mm": 15.0,
+        "mutual_ratio": 0.6992362485626686,
+        "circuit": {
+          "frequency_hz": 110000.0,
+          "output_power_dc_w": 2.0000000000000004,
+          "input_power_w": 3.153743156785496,
+          "efficiency": 0.6341670518402434,
+          "inverter_voltage_rms_v": 5.605234817050091,
+          "inverter_current_rms_a": 0.5704415398249155,
+          "receiver_current_rms_a": 0.4736129125497415,
+          "transmitter_copper_loss_w": 0.08135088758945518,
+          "receiver_copper_loss_w": 0.05607729773346228,
+          "magnetic_loss_w": 0.7435876987353053,
+          "magnet_eddy_loss_w_estimate": 0.7435574005535125,
+          "series_capacitance_tx_f": 7.572288029172697e-08,
+          "series_capacitance_rx_f": 7.601992659168398e-08
+        }
+      }
+    ],
+    "phi15_flat_ferrite": [
+      {
+        "offset_mm": 0.0,
+        "mutual_ratio": 1.0,
+        "circuit": {
+          "frequency_hz": 110000.0,
+          "output_power_dc_w": 2.0,
+          "input_power_w": 3.090512664494357,
+          "efficiency": 0.6471418230953028,
+          "inverter_voltage_rms_v": 7.620611002798525,
+          "inverter_current_rms_a": 0.4167628605108353,
+          "receiver_current_rms_a": 0.47361291254974147,
+          "transmitter_copper_loss_w": 0.043422820475293486,
+          "receiver_copper_loss_w": 0.05607729773346227,
+          "magnetic_loss_w": 0.7182852735583282,
+          "magnet_eddy_loss_w_estimate": 0.6813046179226362,
+          "series_capacitance_tx_f": 4.603479128887165e-08,
+          "series_capacitance_rx_f": 4.650534165500551e-08
+        }
+      },
+      {
+        "offset_mm": 2.0,
+        "mutual_ratio": 0.9950810229631052,
+        "circuit": {
+          "frequency_hz": 110000.0,
+          "output_power_dc_w": 2.0,
+          "input_power_w": 3.094374004058425,
+          "efficiency": 0.6463342819506953,
+          "inverter_voltage_rms_v": 7.59209706746172,
+          "inverter_current_rms_a": 0.4188230414341725,
+          "receiver_current_rms_a": 0.47361291254974147,
+          "transmitter_copper_loss_w": 0.04385318500904264,
+          "receiver_copper_loss_w": 0.05607729773346227,
+          "magnetic_loss_w": 0.721716248588647,
+          "magnet_eddy_loss_w_estimate": 0.6845639781716791,
+          "series_capacitance_tx_f": 4.603479128887165e-08,
+          "series_capacitance_rx_f": 4.650534165500551e-08
+        }
+      },
+      {
+        "offset_mm": 5.0,
+        "mutual_ratio": 0.9697335891136123,
+        "circuit": {
+          "frequency_hz": 110000.0,
+          "output_power_dc_w": 2.0,
+          "input_power_w": 3.115211875878027,
+          "efficiency": 0.6420109063805803,
+          "inverter_voltage_rms_v": 7.445898238069292,
+          "inverter_current_rms_a": 0.42977047014714487,
+          "receiver_current_rms_a": 0.47361291254974147,
+          "transmitter_copper_loss_w": 0.04617566425262448,
+          "receiver_copper_loss_w": 0.05607729773346227,
+          "magnetic_loss_w": 0.7402316411646672,
+          "magnet_eddy_loss_w_estimate": 0.7021532447866876,
+          "series_capacitance_tx_f": 4.603479128887165e-08,
+          "series_capacitance_rx_f": 4.650534165500551e-08
+        }
+      },
+      {
+        "offset_mm": 10.0,
+        "mutual_ratio": 0.8851959576681349,
+        "circuit": {
+          "frequency_hz": 110000.0,
+          "output_power_dc_w": 2.0,
+          "input_power_w": 3.198123099246366,
+          "efficiency": 0.6253667973166191,
+          "inverter_voltage_rms_v": 6.96834423746716,
+          "inverter_current_rms_a": 0.47081423824924673,
+          "receiver_current_rms_a": 0.47361291254974147,
+          "transmitter_copper_loss_w": 0.05541651173455461,
+          "receiver_copper_loss_w": 0.05607729773346227,
+          "magnetic_loss_w": 0.8139020170510762,
+          "magnet_eddy_loss_w_estimate": 0.7721386840785465,
+          "series_capacitance_tx_f": 4.603479128887165e-08,
+          "series_capacitance_rx_f": 4.650534165500551e-08
+        }
+      },
+      {
+        "offset_mm": 15.0,
+        "mutual_ratio": 0.7618587293371814,
+        "circuit": {
+          "frequency_hz": 110000.0,
+          "output_power_dc_w": 2.0,
+          "input_power_w": 3.372141035450588,
+          "efficiency": 0.5930950037303996,
+          "inverter_voltage_rms_v": 6.307916857310197,
+          "inverter_current_rms_a": 0.5470343049995896,
+          "receiver_current_rms_a": 0.47361291254974147,
+          "transmitter_copper_loss_w": 0.07481163271159601,
+          "receiver_copper_loss_w": 0.05607729773346227,
+          "magnetic_loss_w": 0.9685248322782567,
+          "magnet_eddy_loss_w_estimate": 0.9190273827992264,
+          "series_capacitance_tx_f": 4.603479128887165e-08,
+          "series_capacitance_rx_f": 4.650534165500551e-08
+        }
+      }
+    ]
+  },
+  "frequency_sweep": [
+    {
+      "frequency_hz": 80000.0,
+      "impedance": {
+        "frequency_hz": 80000.0,
+        "inductance_tx_h": 6.116607698480144e-05,
+        "inductance_rx_h": 6.016204151677862e-05,
+        "mutual_inductance_h": {
+          "real": 5.231594504252841e-05,
+          "imag": -3.2239400647913895e-06
+        },
+        "coupling_coefficient": 0.8640533311129586,
+        "copper_resistance_tx_ohm": 0.25,
+        "copper_resistance_rx_ohm": 0.25,
+        "magnetic_loss_resistance_tx_ohm": 1.5815425356527042,
+        "magnetic_loss_resistance_rx_ohm": 1.681032264168298,
+        "magnet_power_tx_w_at_1a": 1.3175993045052987,
+        "magnet_power_rx_w_at_1a": 1.4179152815653258,
+        "magnet_power_cross_w_at_1a": {
+          "real": 1.361787014027164,
+          "imag": 6.620648433274846e-05
+        }
+      },
+      "circuit": {
+        "frequency_hz": 80000.0,
+        "output_power_dc_w": 2.0,
+        "input_power_w": 2.7715272701702327,
+        "efficiency": 0.721623785385722,
+        "inverter_voltage_rms_v": 12.872414834588556,
+        "inverter_current_rms_a": 0.21684893072299022,
+        "receiver_current_rms_a": 0.47361291254974147,
+        "transmitter_copper_loss_w": 0.011755864688926053,
+        "receiver_copper_loss_w": 0.05607729773346227,
+        "magnetic_loss_w": 0.4309668350205715,
+        "magnet_eddy_loss_w_estimate": 0.362791125272367,
+        "series_capacitance_tx_f": 6.47067611841817e-08,
+        "series_capacitance_rx_f": 6.578664281073325e-08
+      }
+    },
+    {
+      "frequency_hz": 110000.0,
+      "impedance": {
+        "frequency_hz": 110000.0,
+        "inductance_tx_h": 6.0562265587252454e-05,
+        "inductance_rx_h": 5.951432212545975e-05,
+        "mutual_inductance_h": {
+          "real": 5.1688313521090475e-05,
+          "imag": -2.9693064513251746e-06
+        },
+        "coupling_coefficient": 0.8623746561286703,
+        "copper_resistance_tx_ohm": 0.25,
+        "copper_resistance_rx_ohm": 0.25,
+        "magnetic_loss_resistance_tx_ohm": 2.0081160282320445,
+        "magnetic_loss_resistance_rx_ohm": 2.126654955689514,
+        "magnet_power_tx_w_at_1a": 1.646670035660801,
+        "magnet_power_rx_w_at_1a": 1.7665526675916114,
+        "magnet_power_cross_w_at_1a": {
+          "real": 1.698083478363969,
+          "imag": 9.085417567770634e-05
+        }
+      },
+      "circuit": {
+        "frequency_hz": 110000.0,
+        "output_power_dc_w": 1.9999999999999998,
+        "input_power_w": 2.8492706833659383,
+        "efficiency": 0.7019340112808563,
+        "inverter_voltage_rms_v": 17.31888038675706,
+        "inverter_current_rms_a": 0.16556095247487584,
+        "receiver_current_rms_a": 0.4736129125497414,
+        "transmitter_copper_loss_w": 0.006852607246097025,
+        "receiver_copper_loss_w": 0.056077297733462254,
+        "magnetic_loss_w": 0.5136135056591065,
+        "magnet_eddy_loss_w_estimate": 0.42610294035975516,
+        "series_capacitance_tx_f": 3.456629082272813e-08,
+        "series_capacitance_rx_f": 3.517494294498102e-08
+      }
+    },
+    {
+      "frequency_hz": 150000.0,
+      "impedance": {
+        "frequency_hz": 150000.0,
+        "inductance_tx_h": 6.0081580609723903e-05,
+        "inductance_rx_h": 5.9001777913459336e-05,
+        "mutual_inductance_h": {
+          "real": 5.119076222772537e-05,
+          "imag": -2.693914350555553e-06
+        },
+        "coupling_coefficient": 0.8609717600880062,
+        "copper_resistance_tx_ohm": 0.25,
+        "copper_resistance_rx_ohm": 0.25,
+        "magnetic_loss_resistance_tx_ohm": 2.4908439214975346,
+        "magnetic_loss_resistance_rx_ohm": 2.6284282763306908,
+        "magnet_power_tx_w_at_1a": 1.9995062101822243,
+        "magnet_power_rx_w_at_1a": 2.1391597404414275,
+        "magnet_power_cross_w_at_1a": {
+          "real": 2.057729308318485,
+          "imag": 0.00010876884281306107
+        }
+      },
+      "circuit": {
+        "frequency_hz": 150000.0,
+        "output_power_dc_w": 2.0,
+        "input_power_w": 2.9468512657175796,
+        "efficiency": 0.6786905139282574,
+        "inverter_voltage_rms_v": 23.2292941632122,
+        "inverter_current_rms_a": 0.1275427627459497,
+        "receiver_current_rms_a": 0.47361291254974147,
+        "transmitter_copper_loss_w": 0.004066789082217403,
+        "receiver_copper_loss_w": 0.05607729773346227,
+        "magnetic_loss_w": 0.613979906174627,
+        "magnet_eddy_loss_w_estimate": 0.49928195504742195,
+        "series_capacitance_tx_f": 1.873770493276778e-08,
+        "series_capacitance_rx_f": 1.908062721449782e-08
+      }
+    },
+    {
+      "frequency_hz": 205000.0,
+      "impedance": {
+        "frequency_hz": 205000.0,
+        "inductance_tx_h": 5.968733869309263e-05,
+        "inductance_rx_h": 5.858347183378569e-05,
+        "mutual_inductance_h": {
+          "real": 5.0784115153671145e-05,
+          "imag": -2.4205159735830663e-06
+        },
+        "coupling_coefficient": 0.859789176476365,
+        "copper_resistance_tx_ohm": 0.25,
+        "copper_resistance_rx_ohm": 0.25,
+        "magnetic_loss_resistance_tx_ohm": 3.066259109409239,
+        "magnetic_loss_resistance_rx_ohm": 3.2249141981347647,
+        "magnet_power_tx_w_at_1a": 2.3964654557135283,
+        "magnet_power_rx_w_at_1a": 2.558227533645785,
+        "magnet_power_cross_w_at_1a": {
+          "real": 2.461984819646612,
+          "imag": 0.00010921236005960802
+        }
+      },
+      "circuit": {
+        "frequency_hz": 205000.0,
+        "output_power_dc_w": 2.0,
+        "input_power_w": 3.0704617423342446,
+        "efficiency": 0.6513678292827542,
+        "inverter_voltage_rms_v": 31.340320567125918,
+        "inverter_current_rms_a": 0.09840849612305394,
+        "receiver_current_rms_a": 0.47361291254974147,
+        "transmitter_copper_loss_w": 0.0024210580273002808,
+        "receiver_copper_loss_w": 0.05607729773346227,
+        "magnetic_loss_w": 0.7392361138462091,
+        "magnet_eddy_loss_w_estimate": 0.5861057672298338,
+        "series_capacitance_tx_f": 1.0098347838679287e-08,
+        "series_capacitance_rx_f": 1.02886273008542e-08
+      }
+    },
+    {
+      "frequency_hz": 300000.0,
+      "impedance": {
+        "frequency_hz": 300000.0,
+        "inductance_tx_h": 5.930503944012669e-05,
+        "inductance_rx_h": 5.8179047643051965e-05,
+        "mutual_inductance_h": {
+          "real": 5.0390770382881996e-05,
+          "imag": -2.116222980853717e-06
+        },
+        "coupling_coefficient": 0.8586269909060786,
+        "copper_resistance_tx_ohm": 0.25,
+        "copper_resistance_rx_ohm": 0.25,
+        "magnetic_loss_resistance_tx_ohm": 3.933505654952218,
+        "magnetic_loss_resistance_rx_ohm": 4.123286527425369,
+        "magnet_power_tx_w_at_1a": 2.9558608254601264,
+        "magnet_power_rx_w_at_1a": 3.150625622552635,
+        "magnet_power_cross_w_at_1a": {
+          "real": 3.032188517918346,
+          "imag": 6.430211419786863e-05
+        }
+      },
+      "circuit": {
+        "frequency_hz": 300000.0,
+        "output_power_dc_w": 2.0000000000000004,
+        "input_power_w": 3.2640851435470504,
+        "efficiency": 0.6127291146047188,
+        "inverter_voltage_rms_v": 45.32673149762836,
+        "inverter_current_rms_a": 0.07226343928019918,
+        "receiver_current_rms_a": 0.4736129125497415,
+        "transmitter_copper_loss_w": 0.0013055011641507585,
+        "receiver_copper_loss_w": 0.05607729773346228,
+        "magnetic_loss_w": 0.933975071922164,
+        "magnet_eddy_loss_w_estimate": 0.7134366493335814,
+        "series_capacitance_tx_f": 4.745764187948509e-09,
+        "series_capacitance_rx_f": 4.837613260131099e-09
+      }
+    }
+  ],
+  "load_sweep": [
+    {
+      "output_power_dc_w": 0.5,
+      "circuit": {
+        "frequency_hz": 110000.0,
+        "output_power_dc_w": 0.5000000000000001,
+        "input_power_w": 0.6430565029783186,
+        "efficiency": 0.7775366514205956,
+        "inverter_voltage_rms_v": 4.555478399705079,
+        "inverter_current_rms_a": 0.14196863562027026,
+        "receiver_current_rms_a": 0.11840322813743538,
+        "transmitter_copper_loss_w": 0.005038773374970267,
+        "receiver_copper_loss_w": 0.0035048311083413926,
+        "magnetic_loss_w": 0.06633108031318861,
+        "magnet_eddy_loss_w_estimate": 0.054677511998910404,
+        "series_capacitance_tx_f": 3.456629082272813e-08,
+        "series_capacitance_rx_f": 3.517494294498102e-08
+      }
+    },
+    {
+      "output_power_dc_w": 1.0,
+      "circuit": {
+        "frequency_hz": 110000.0,
+        "output_power_dc_w": 1.0000000000000002,
+        "input_power_w": 1.3119821103502756,
+        "efficiency": 0.7622055149311588,
+        "inverter_voltage_rms_v": 8.809914671121916,
+        "inverter_current_rms_a": 0.14983274123847212,
+        "receiver_current_rms_a": 0.23680645627487076,
+        "transmitter_copper_loss_w": 0.005612462586758737,
+        "receiver_copper_loss_w": 0.01401932443336557,
+        "magnetic_loss_w": 0.15598668696651458,
+        "magnet_eddy_loss_w_estimate": 0.12911362854157682,
+        "series_capacitance_tx_f": 3.456629082272813e-08,
+        "series_capacitance_rx_f": 3.517494294498102e-08
+      }
+    },
+    {
+      "output_power_dc_w": 2.0,
+      "circuit": {
+        "frequency_hz": 110000.0,
+        "output_power_dc_w": 1.9999999999999998,
+        "input_power_w": 2.8492706833659383,
+        "efficiency": 0.7019340112808563,
+        "inverter_voltage_rms_v": 17.31888038675706,
+        "inverter_current_rms_a": 0.16556095247487584,
+        "receiver_current_rms_a": 0.4736129125497414,
+        "transmitter_copper_loss_w": 0.006852607246097025,
+        "receiver_copper_loss_w": 0.056077297733462254,
+        "magnetic_loss_w": 0.5136135056591065,
+        "magnet_eddy_loss_w_estimate": 0.42610294035975516,
+        "series_capacitance_tx_f": 3.456629082272813e-08,
+        "series_capacitance_rx_f": 3.517494294498102e-08
+      }
+    },
+    {
+      "output_power_dc_w": 3.0,
+      "circuit": {
+        "frequency_hz": 110000.0,
+        "output_power_dc_w": 2.9999999999999996,
+        "input_power_w": 4.65247573407727,
+        "efficiency": 0.6448179789582487,
+        "inverter_voltage_rms_v": 25.827868013850747,
+        "inverter_current_rms_a": 0.18128916371127957,
+        "receiver_current_rms_a": 0.7104193688246121,
+        "transmitter_copper_loss_w": 0.008216440219783782,
+        "receiver_copper_loss_w": 0.12617391990029006,
+        "magnetic_loss_w": 1.1089944648662875,
+        "magnet_eddy_loss_w_estimate": 0.9205816904883942,
+        "series_capacitance_tx_f": 3.456629082272813e-08,
+        "series_capacitance_rx_f": 3.517494294498102e-08
+      }
+    }
+  ],
+  "capacitive_comparison": [
+    {
+      "plate_area_cm2": 6.0,
+      "frequency_mhz": 0.5,
+      "series_capacitance_pf": 1.379210024686154,
+      "reactive_voltage_rms_v": 679.3989305715813
+    },
+    {
+      "plate_area_cm2": 6.0,
+      "frequency_mhz": 1.0,
+      "series_capacitance_pf": 1.379210024686154,
+      "reactive_voltage_rms_v": 480.40759093805354
+    },
+    {
+      "plate_area_cm2": 6.0,
+      "frequency_mhz": 2.0,
+      "series_capacitance_pf": 1.379210024686154,
+      "reactive_voltage_rms_v": 339.69946528579067
+    },
+    {
+      "plate_area_cm2": 6.0,
+      "frequency_mhz": 4.0,
+      "series_capacitance_pf": 1.379210024686154,
+      "reactive_voltage_rms_v": 240.20379546902677
+    },
+    {
+      "plate_area_cm2": 10.0,
+      "frequency_mhz": 0.5,
+      "series_capacitance_pf": 2.298683374476923,
+      "reactive_voltage_rms_v": 526.2601487069727
+    },
+    {
+      "plate_area_cm2": 10.0,
+      "frequency_mhz": 1.0,
+      "series_capacitance_pf": 2.298683374476923,
+      "reactive_voltage_rms_v": 372.1221198189413
+    },
+    {
+      "plate_area_cm2": 10.0,
+      "frequency_mhz": 2.0,
+      "series_capacitance_pf": 2.298683374476923,
+      "reactive_voltage_rms_v": 263.13007435348635
+    },
+    {
+      "plate_area_cm2": 10.0,
+      "frequency_mhz": 4.0,
+      "series_capacitance_pf": 2.298683374476923,
+      "reactive_voltage_rms_v": 186.06105990947066
+    },
+    {
+      "plate_area_cm2": 20.0,
+      "frequency_mhz": 0.5,
+      "series_capacitance_pf": 4.597366748953846,
+      "reactive_voltage_rms_v": 372.1221198189413
+    },
+    {
+      "plate_area_cm2": 20.0,
+      "frequency_mhz": 1.0,
+      "series_capacitance_pf": 4.597366748953846,
+      "reactive_voltage_rms_v": 263.13007435348635
+    },
+    {
+      "plate_area_cm2": 20.0,
+      "frequency_mhz": 2.0,
+      "series_capacitance_pf": 4.597366748953846,
+      "reactive_voltage_rms_v": 186.06105990947066
+    },
+    {
+      "plate_area_cm2": 20.0,
+      "frequency_mhz": 4.0,
+      "series_capacitance_pf": 4.597366748953846,
+      "reactive_voltage_rms_v": 131.56503717674317
+    },
+    {
+      "plate_area_cm2": 40.0,
+      "frequency_mhz": 0.5,
+      "series_capacitance_pf": 9.194733497907691,
+      "reactive_voltage_rms_v": 263.13007435348635
+    },
+    {
+      "plate_area_cm2": 40.0,
+      "frequency_mhz": 1.0,
+      "series_capacitance_pf": 9.194733497907691,
+      "reactive_voltage_rms_v": 186.06105990947066
+    },
+    {
+      "plate_area_cm2": 40.0,
+      "frequency_mhz": 2.0,
+      "series_capacitance_pf": 9.194733497907691,
+      "reactive_voltage_rms_v": 131.56503717674317
+    },
+    {
+      "plate_area_cm2": 40.0,
+      "frequency_mhz": 4.0,
+      "series_capacitance_pf": 9.194733497907691,
+      "reactive_voltage_rms_v": 93.03052995473533
+    }
+  ]
+}
