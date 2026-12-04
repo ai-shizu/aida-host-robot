@@ -21,6 +21,9 @@ struct BodyControllerConfig {
     float max_position_error_m = 0.12f;
     float imu_fault_timeout_s = 0.25f;
     float encoder_fault_timeout_s = 0.25f;
+    float encoder_stall_fault_time_s = 0.45f;
+    float encoder_stall_duty_threshold = 0.20f;
+    float encoder_stall_speed_rad_s = 0.40f;
     float sensor_recover_time_s = 0.20f;
     float edge_command_release_time_s = 0.30f;
     float stopped_speed_epsilon_m_s = 0.02f;
@@ -73,6 +76,7 @@ class BodyController {
 
     float imu_invalid_elapsed_s_ = 0.0f;
     float encoder_invalid_elapsed_s_ = 0.0f;
+    WheelArray<float> encoder_stall_elapsed_s_{};
     float imu_recover_elapsed_s_ = 0.0f;
     float encoder_recover_elapsed_s_ = 0.0f;
     bool imu_fault_ = false;

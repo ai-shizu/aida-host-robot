@@ -38,6 +38,7 @@ void BodyController::reset() {
     last_output_ = {};
     imu_invalid_elapsed_s_ = 0.0f;
     encoder_invalid_elapsed_s_ = 0.0f;
+    encoder_stall_elapsed_s_.fill(0.0f);
     imu_recover_elapsed_s_ = 0.0f;
     encoder_recover_elapsed_s_ = 0.0f;
     imu_fault_ = false;
@@ -139,6 +140,21 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
         }
     }
     estimated_position_m_ = estimated_position_m_ + estimated_velocity_m_s_ * dt_s;
+
+    if (frame.encoders_valid) {
+        for (std::size_t index = 0; index < kWheelCount; ++index) {
+            const bool driven = std::fabs(last_output_.motor_duty[index]) >= config_.encoder_stall_duty_threshold;
+            const bool moving = std::fabs(frame.wheel_speed_rad_s[index]) >= config_.encoder_stall_speed_rad_s;
+            if (driven && !moving) {
+                encoder_stall_elapsed_s_[index] += dt_s;
+                if (encoder_stall_elapsed_s_[index] >= config_.encoder_stall_fault_time_s) {
+                    encoder_fault_ = true;
+                }
+            } else {
+                encoder_stall_elapsed_s_[index] = 0.0f;
+            }
+        }
+    }
 
     if (frame.imu.valid) {
         const Vec3 linear_acceleration = attitude_.linearAcceleration(frame.imu);

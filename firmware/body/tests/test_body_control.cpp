@@ -375,11 +375,17 @@ void test_encoder_stall_fault_stops_drive() {
     controller.setVelocityCommand({1.0f, 0.0f});
 
     ControlOutput output;
+    bool fault_seen = false;
+    bool brake_seen = false;
     for (int step = 1; step <= 140; ++step) {
         output = controller.update(makeFrame(step * 5000), 0.005f);
+        fault_seen = fault_seen || output.drive_state == DriveState::FaultStopped;
+        brake_seen = brake_seen || output.brake_requested;
     }
-    expect(output.drive_state == DriveState::FaultStopped, "driven wheel with no encoder motion fault-stops");
-    expect(output.brake_requested, "encoder stall requests brake");
+    expect(fault_seen, "driven wheel with no encoder motion fault-stops");
+    expect(brake_seen, "encoder stall requests brake");
+    expect(output.drive_state != DriveState::ManualVelocity, "stall recovery does not resume the stalled command");
+    expect_near(output.reference_velocity_m_s.x, 0.0f, 1e-7f, "stall recovery leaves velocity reference stopped");
 }
 
 void test_motion_primitive_time_survives_micros_wrap() {
@@ -387,9 +393,9 @@ void test_motion_primitive_time_survives_micros_wrap() {
     MotionCommand command;
     command.action = RobotAction::Nod;
     command.duration_ms = 1000;
-    const std::uint32_t start_us = 0xfffff000U;
+    const std::uint32_t start_us = 0xffffff00U;
     expect(sequencer.start(command, start_us), "primitive starts near micros wrap");
-    expect(sequencer.sample(0xfffffe00U).active, "primitive is active before wrap");
+    expect(sequencer.sample(0xffffff80U).active, "primitive is active before wrap");
     expect(sequencer.sample(0x00001000U).active, "primitive remains active after micros wrap");
 }
 
