@@ -69,6 +69,20 @@ def sweep_cases(base: Drive3DParameters) -> list[tuple[str, Drive3DParameters, t
         cases.append((f"omni_axial_friction_{value:.2f}", base.with_overrides(omni_axial_friction=value, wheel_friction=value), (0.5, 0.0), 40 + int(value * 100)))
     for value in (1.0, 3.0, 6.0):
         cases.append((f"traction_effectiveness_{value:.1f}", base.with_overrides(traction_effectiveness=value), (0.5, 0.0), 60 + int(value)))
+    for label, total_mass, ballast in (("steel_ballast", 0.522, 0.122), ("lead_ballast", 0.577, 0.177)):
+        for acceleration in (0.03, 0.06, 0.12, 0.18):
+            cases.append(
+                (
+                    f"{label}_accel_{acceleration:.2f}",
+                    base.with_overrides(
+                        chassis_mass_kg=total_mass,
+                        keel_ballast_mass_kg=ballast,
+                        controller_normal_acceleration_m_s2=acceleration,
+                    ),
+                    (0.5, 0.0),
+                    70 + int(total_mass * 1000) + int(acceleration * 100),
+                )
+            )
     cases.append(("encoder_stall_protection", base.with_overrides(encoder_stall_fault_enabled=True, encoder_traction_fraction=0.0, simulated_encoder_stall=True), (0.5, 0.0), 50))
     return cases
 
@@ -81,6 +95,7 @@ def main() -> int:
     parser.add_argument("--velocity-x", type=float, default=0.0)
     parser.add_argument("--magnet-option", choices=("b15x3", "a20x5"), default="b15x3")
     parser.add_argument("--controller-acceleration", type=float, default=None)
+    parser.add_argument("--keel-ballast", type=float, default=0.0, help="low keel ballast mass in kg")
     parser.add_argument("--velocity-y", type=float, default=0.0)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--sweep", action="store_true", help="run the broad condition sweep")
@@ -90,7 +105,9 @@ def main() -> int:
 
     duration = 0.35 if args.fast else args.duration
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    base = DEFAULT_PARAMETERS.with_overrides(magnet_option=args.magnet_option)
+    base = DEFAULT_PARAMETERS.with_overrides(magnet_option=args.magnet_option, keel_ballast_mass_kg=args.keel_ballast)
+    if args.keel_ballast:
+        base = base.with_overrides(chassis_mass_kg=base.chassis_mass_kg + args.keel_ballast)
     if args.controller_acceleration is not None:
         base = base.with_overrides(controller_normal_acceleration_m_s2=args.controller_acceleration)
 
