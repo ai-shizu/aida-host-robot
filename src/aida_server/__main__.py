@@ -7,9 +7,6 @@ import os
 
 import uvicorn
 
-from .api import create_app
-from .facilitator import FacilitatorService
-
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="AIDA LLM facilitator + Jev server")
@@ -19,9 +16,19 @@ def main() -> None:
     parser.add_argument("--reload", action="store_true")
     args = parser.parse_args()
 
+    if args.memory_path:
+        os.environ["AIDA_MEMORY_PATH"] = args.memory_path
+
+    if args.reload:
+        uvicorn.run("aida_server.api:create_app", factory=True, host=args.host, port=args.port, reload=True)
+        return
+
+    from .api import create_app
+    from .facilitator import FacilitatorService
+
     service = FacilitatorService(memory_path=args.memory_path or None)
     app = create_app(service)
-    uvicorn.run(app, host=args.host, port=args.port, reload=args.reload)
+    uvicorn.run(app, host=args.host, port=args.port)
 
 
 if __name__ == "__main__":

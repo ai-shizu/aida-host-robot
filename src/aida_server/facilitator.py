@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import time
 from pathlib import Path
 
@@ -168,7 +169,8 @@ class FacilitatorService:
         latency_tracker: LatencyTracker | None = None,
     ) -> None:
         self.topic_engine = TopicEngine.default()
-        self.memory_store = ParticipantMemoryStore(memory_path)
+        effective_memory_path = memory_path if memory_path is not None else os.getenv("AIDA_MEMORY_PATH") or None
+        self.memory_store = ParticipantMemoryStore(effective_memory_path)
         self.keyword_spotter = build_keyword_spotter(self.topic_engine)
         self.llm_client = llm_client or client_from_env()
         common_ground_hunter = CommonGroundHunter(self.memory_store)
