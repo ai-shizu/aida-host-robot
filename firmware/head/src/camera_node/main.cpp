@@ -47,6 +47,7 @@ EspNowLink espnow_link(Role::kHeadCamera);
 CameraSettings settings;
 PendingTransmission transmission;
 bool camera_ready = false;
+bool camera_init_failed = false;
 bool streaming_enabled = true;
 bool capture_once_requested = false;
 bool sensor_apply_failed = false;
@@ -144,7 +145,7 @@ bool initialize_camera() {
 
 std::uint8_t camera_state() {
     if (!camera_ready) {
-        return sensor_apply_failed ? kCameraStateError : kCameraStateUnavailable;
+        return camera_init_failed || sensor_apply_failed ? kCameraStateError : kCameraStateUnavailable;
     }
     return streaming_enabled || transmission.active ? kCameraStateStreaming : kCameraStateIdle;
 }
@@ -331,12 +332,15 @@ void setup() {
     digitalWrite(boards::xiao::kStatusLedPin, LOW);
 
     camera_ready = initialize_camera();
+    camera_init_failed = !camera_ready;
     if (!camera_ready) {
         count_error();
     }
 
     if (!espnow_link.begin()) {
         count_error();
+    } else if (camera_init_failed) {
+        send_error_event(ErrorSeverity::kError, 0x0207, "camera init failed");
     }
 }
 

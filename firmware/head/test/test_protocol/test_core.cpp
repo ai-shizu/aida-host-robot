@@ -223,6 +223,14 @@ void test_error_event_truncates_message_to_packet_budget() {
     TEST_ASSERT_EQUAL_UINT8(static_cast<std::uint8_t>(Role::kHeadDisplay), small[3]);
     TEST_ASSERT_EQUAL_UINT8(11, small[4]);
     TEST_ASSERT_EQUAL_MEMORY("camera init", small.data() + 5, 11);
+
+    ErrorEventPayload decoded;
+    TEST_ASSERT_TRUE(decode_error_event_payload(small.data(), written, &decoded));
+    TEST_ASSERT_EQUAL(ErrorSeverity::kWarning, decoded.severity);
+    TEST_ASSERT_EQUAL_UINT16(0x1234, decoded.code);
+    TEST_ASSERT_EQUAL(Role::kHeadDisplay, decoded.origin);
+    TEST_ASSERT_EQUAL_UINT8(11, decoded.message_length);
+    TEST_ASSERT_EQUAL_STRING("camera init", decoded.message.data());
 }
 
 

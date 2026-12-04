@@ -194,6 +194,15 @@ enum class ErrorSeverity : std::uint8_t {
     kFatal = 3,
 };
 
+
+struct ErrorEventPayload {
+    ErrorSeverity severity = ErrorSeverity::kInfo;
+    std::uint16_t code = 0;
+    Role origin = Role::kUnknown;
+    std::uint8_t message_length = 0;
+    std::array<char, kMaxPayloadSize - 4> message{};
+};
+
 struct PairingAnnouncePayload {
     Role role = Role::kUnknown;
     std::uint8_t protocol_min = kVersion;
@@ -239,6 +248,8 @@ std::size_t encode_error_event_payload(ErrorSeverity severity,
                                        const char* message,
                                        std::uint8_t* out,
                                        std::size_t capacity);
+
+bool decode_error_event_payload(const std::uint8_t* data, std::size_t length, ErrorEventPayload* out);
 
 bool encode_pairing_announce_payload(const PairingAnnouncePayload& value, std::uint8_t* out, std::size_t capacity);
 bool decode_pairing_announce_payload(const std::uint8_t* data, std::size_t length, PairingAnnouncePayload* out);

@@ -417,6 +417,23 @@ std::size_t encode_error_event_payload(ErrorSeverity severity,
     return 5 + message_length;
 }
 
+bool decode_error_event_payload(const std::uint8_t* data, std::size_t length, ErrorEventPayload* out) {
+    if (data == nullptr || out == nullptr || length < 5 || length > kMaxPayloadSize ||
+        static_cast<std::uint8_t>(data[0]) > static_cast<std::uint8_t>(ErrorSeverity::kFatal) ||
+        !known_role(data[3]) || length != 5 + data[4]) {
+        return false;
+    }
+    out->severity = static_cast<ErrorSeverity>(data[0]);
+    out->code = read_u16(data + 1);
+    out->origin = static_cast<Role>(data[3]);
+    out->message_length = data[4];
+    out->message.fill('\0');
+    if (out->message_length > 0) {
+        std::memcpy(out->message.data(), data + 5, out->message_length);
+    }
+    return true;
+}
+
 bool encode_pairing_announce_payload(const PairingAnnouncePayload& value, std::uint8_t* out, std::size_t capacity) {
     if (!exact_capacity(capacity, kPairingAnnouncePayloadSize) ||
         !known_role(static_cast<std::uint8_t>(value.role)) ||
