@@ -260,6 +260,19 @@ def make_motor_pod(p: DriveParams):
     for y in (19.0, 28.0):
         for x in (-side_x, side_x):
             pod = pod.cut(box((2.8, 5.0, 2.5), (x, y, -1.0)))
+
+    # Relieved vertical tie channels in the inner wall faces.  The cavity has
+    # only 0.3 mm side clearance around the nominal 10 mm gearbox, so a plain
+    # side slot would not let even a thin zip tie pass beside the motor.
+    groove_bottom = -2.25
+    groove_top = wall_z1
+    groove_z = (groove_bottom + groove_top) / 2.0
+    groove_h = groove_top - groove_bottom
+    inner_x = 10.6 / 2.0
+    for y in (19.0, 28.0):
+        for sign in (-1, 1):
+            x = sign * (inner_x + 0.5)
+            pod = pod.cut(box((1.0, 5.0, groove_h), (x, y, groove_z)))
     return pod
 
 
@@ -646,7 +659,7 @@ NUOLUX 15cm球で初回実測する場合は、到着後に実測内径から `s
 - `aida_motor_pod` は4個印刷する。他は各1個。マストは比較用にφ20/φ15の2種類を出力してある。
 - 印刷向きはモデル座標のまま（+Z上）。フレームとポッドはほぼ無支援で印刷できる。キールは上部フランジ下面だけ細めのサポートを入れる。マストは背が高いのでブリームを使い、キャップ下面にサポートを入れる。
 - 推奨材料はPETG。ホイールポッドとキールは100%に近い高密度、マストは40%以上を目安にする。
-- モーターはエンコーダコネクタと配線が球殻側へ出ない向きに入れ、ケーブルは奥で内側へ曲げる。各ポッドの2組の側壁スロットへ細い結束バンドまたはベルクロを通し、ギアボックスを床面へ押さえて保持する（車輪反力で浮かないようにする）。
+- モーターはエンコーダコネクタと配線が球殻側へ出ない向きに入れ、ケーブルは奥で内側へ曲げる。各ポッドの2組の側壁スロットと内側縦溝へ細い結束バンドまたはベルクロを通し、ギアボックスを床面へ押さえて保持する（車輪反力で浮かないようにする）。縦溝は片側1.0mm深さなので、厚さ1mm級までの結束バンドを使う。
 - ホイールポッドは球殻へ軽く当たるまで外側へ送り、M3タッピングねじ（またはなければM3小ねじを下穴に軽くねじ込む）で固定する。モーター下面にナットを入れる余白はないため、ポッド側はφ2.5の下穴で床面手前に止めてある。初回は0.5〜1.0mm相当のプリロードを目安にする。
 - キールの電池ボックスは、キールをフレームへ取り付ける前に+X端の開口から横滑りさせて入れ、-X端ストッパーへ押し付ける。上部フランジがあるため上からは入らない。底板へ貼ったベルクロと、側壁スロットへ通したベルクロまたは結束バンドの両方で前後・上下が動かないよう固定する。
 - `aida_keel_battery_tray` は一体印刷を前提にしている。分割印刷に変える場合はCAD側で側壁と底板を分ける。
