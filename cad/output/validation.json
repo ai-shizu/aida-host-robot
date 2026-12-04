@@ -83,7 +83,7 @@
     "aida_motor_pod": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 2351.4,
+      "volume_mm3": 2241.4,
       "bounds_mm": {
         "x": [
           -8.0,
