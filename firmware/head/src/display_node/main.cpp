@@ -160,19 +160,20 @@ void setup() {
     pinMode(boards::waveshare::kBatteryAdcPin, INPUT);
 
     display_ready = renderer.begin();
-    if (!display_ready) {
-        count_error();
-    }
-
-    if (!imu.begin(Wire,
-                   boards::waveshare::kI2cSdaPin,
-                   boards::waveshare::kI2cSclPin,
-                   boards::waveshare::kQmi8658AddressHigh)) {
-        count_error();
-    }
+    imu.begin(Wire,
+              boards::waveshare::kI2cSdaPin,
+              boards::waveshare::kI2cSclPin,
+              boards::waveshare::kQmi8658AddressHigh);
 
     if (!espnow_link.begin()) {
         count_error();
+    } else {
+        if (!display_ready) {
+            send_error_event(ErrorSeverity::kError, 0x0103, "display init failed");
+        }
+        if (!imu.available()) {
+            send_error_event(ErrorSeverity::kWarning, 0x0104, "imu unavailable");
+        }
     }
 }
 

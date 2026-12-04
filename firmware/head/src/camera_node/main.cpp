@@ -145,7 +145,10 @@ bool initialize_camera() {
 
 std::uint8_t camera_state() {
     if (!camera_ready) {
-        return camera_init_failed || sensor_apply_failed ? kCameraStateError : kCameraStateUnavailable;
+        return camera_init_failed ? kCameraStateError : kCameraStateUnavailable;
+    }
+    if (sensor_apply_failed) {
+        return kCameraStateError;
     }
     return streaming_enabled || transmission.active ? kCameraStateStreaming : kCameraStateIdle;
 }
@@ -333,10 +336,6 @@ void setup() {
 
     camera_ready = initialize_camera();
     camera_init_failed = !camera_ready;
-    if (!camera_ready) {
-        count_error();
-    }
-
     if (!espnow_link.begin()) {
         count_error();
     } else if (camera_init_failed) {

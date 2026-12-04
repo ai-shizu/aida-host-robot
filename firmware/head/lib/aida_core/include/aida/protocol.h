@@ -44,6 +44,8 @@ enum class DecodeError : std::uint8_t {
     kUnknownMessageType,
     kLengthMismatch,
     kBadCrc,
+    kUnknownRole,
+    kInvalidFlags,
 };
 
 struct DecodedPacket {

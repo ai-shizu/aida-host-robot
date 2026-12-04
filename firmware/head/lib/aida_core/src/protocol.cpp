@@ -93,6 +93,10 @@ const char* decode_error_name(DecodeError error) {
             return "length_mismatch";
         case DecodeError::kBadCrc:
             return "bad_crc";
+        case DecodeError::kUnknownRole:
+            return "unknown_role";
+        case DecodeError::kInvalidFlags:
+            return "invalid_flags";
     }
     return "unknown";
 }
@@ -110,7 +114,8 @@ bool encode_packet(MessageType type,
     if (!known_message_type(static_cast<std::uint8_t>(type)) ||
         !known_role(static_cast<std::uint8_t>(sender)) ||
         payload_length > kMaxPayloadSize ||
-        (payload_length > 0 && payload == nullptr) ||
+        (payload_length > 0 && payload == nullptr) || out == nullptr ||
+        (flags & ~kFlagAckRequested) != 0 ||
         out_capacity < kPacketOverhead + payload_length) {
         return false;
     }
@@ -156,6 +161,12 @@ DecodeError decode_packet(const std::uint8_t* data,
     }
     if (!known_message_type(data[3])) {
         return DecodeError::kUnknownMessageType;
+    }
+    if (!known_role(data[4])) {
+        return DecodeError::kUnknownRole;
+    }
+    if ((data[5] & ~kFlagAckRequested) != 0) {
+        return DecodeError::kInvalidFlags;
     }
     if (length != kPacketOverhead + data[12]) {
         return DecodeError::kLengthMismatch;

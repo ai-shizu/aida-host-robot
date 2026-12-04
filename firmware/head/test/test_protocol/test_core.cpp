@@ -79,6 +79,12 @@ void corrupt_and_expect(std::vector<std::uint8_t> packet, std::size_t offset, st
     TEST_ASSERT_EQUAL(expected, decode_packet(packet.data(), packet.size(), &decoded));
 }
 
+void refresh_crc(std::vector<std::uint8_t>* packet) {
+    const std::uint16_t crc = crc16_ccitt(packet->data(), packet->size() - kCrcSize);
+    (*packet)[packet->size() - 2] = static_cast<std::uint8_t>(crc & 0xFFu);
+    (*packet)[packet->size() - 1] = static_cast<std::uint8_t>((crc >> 8) & 0xFFu);
+}
+
 void test_packet_rejects_invalid_wire_input() {
     const std::uint8_t payload = 7;
     std::array<std::uint8_t, kMaxEspNowPacketSize> encoded{};
@@ -106,6 +112,39 @@ void test_packet_rejects_invalid_wire_input() {
     corrupt_and_expect(valid, 3, 0x7F, DecodeError::kUnknownMessageType);
     corrupt_and_expect(valid, 12, 2, DecodeError::kLengthMismatch);
     corrupt_and_expect(valid, encoded_length - 1, valid.back() ^ 0x01, DecodeError::kBadCrc);
+
+    std::vector<std::uint8_t> unknown_role = valid;
+    unknown_role[4] = 0;
+    refresh_crc(&unknown_role);
+    DecodedPacket role_decoded;
+    TEST_ASSERT_EQUAL(DecodeError::kUnknownRole, decode_packet(unknown_role.data(), unknown_role.size(), &role_decoded));
+
+    std::vector<std::uint8_t> invalid_flags = valid;
+    invalid_flags[5] = 0x02;
+    refresh_crc(&invalid_flags);
+    TEST_ASSERT_EQUAL(DecodeError::kInvalidFlags, decode_packet(invalid_flags.data(), invalid_flags.size(), &role_decoded));
+
+    std::size_t ignored_length = 0;
+    TEST_ASSERT_FALSE(encode_packet(MessageType::kHeartbeat,
+                                    Role::kUnknown,
+                                    0,
+                                    1,
+                                    2,
+                                    &payload,
+                                    1,
+                                    encoded.data(),
+                                    encoded.size(),
+                                    &ignored_length));
+    TEST_ASSERT_FALSE(encode_packet(MessageType::kHeartbeat,
+                                    Role::kHeadDisplay,
+                                    0x02,
+                                    1,
+                                    2,
+                                    &payload,
+                                    1,
+                                    encoded.data(),
+                                    encoded.size(),
+                                    &ignored_length));
 }
 
 void test_face_command_payload_roundtrip_and_validation() {
