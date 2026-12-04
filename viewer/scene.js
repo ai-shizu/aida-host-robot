@@ -120,7 +120,7 @@ export class AidaScene {
     this.shellMat.depthWrite=mode==='outer';
     this.shellMesh.geometry.dispose();
     this.shellMesh.geometry=new THREE.SphereGeometry(this.diameter/2,72,48,mode==='section'?Math.PI/2:0,mode==='section'?Math.PI:Math.PI*2);
-    this.setExplode(mode==='explode'?Math.max(65,this.explode):this.explode);
+    this.setExplode(this.explode);
   }
   setExplode(value){
     this.explode=Number(value);const v=this.explode/100;

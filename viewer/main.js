@@ -50,6 +50,7 @@ function setTab(tab){activeTab=tab;for(const id of ['model','drawing','architect
 function setMode(mode){
   document.querySelectorAll('[data-mode]').forEach(b=>{b.classList.toggle('active',b.dataset.mode===mode);b.setAttribute('aria-pressed',b.dataset.mode===mode);});
   if(mode!=='explode'){document.querySelector('#explode').value=0;document.querySelector('#explode-value').innerHTML='0<small> %</small>';scene?.setExplode(0);}
+  if(mode==='explode')scene?.setExplode(Math.max(65,scene.explode));
   scene?.setMode(mode);
   if(mode==='explode'){document.querySelector('#explode').value=scene?.explode??65;document.querySelector('#explode-value').innerHTML=`${scene?.explode??65}<small> %</small>`;}
 }
