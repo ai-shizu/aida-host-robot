@@ -33,7 +33,11 @@ def test_http_api_decision_and_latency_metrics(service, participants):
 
     metrics_response = client.get("/v1/metrics/latency")
     assert metrics_response.status_code == 200
-    assert metrics_response.json()["total"]["count"] == 1
+    metrics = metrics_response.json()
+    assert metrics["total"]["count"] == 1
+    assert metrics["reaction_target_ms"] == 300
+    assert metrics["reaction_ready"]["count"] == 1
+    assert metrics["reaction_ready"]["max_ms"] < 300
 
 
 def test_memory_export_and_delete_api(service, participants):
@@ -84,6 +88,16 @@ def test_websocket_accepts_utterance_and_decision(service, participants):
         assert "旅行" in accepted["keywords"]
 
         websocket.send_json({"type": "decision", "payload": {"trigger": "silence", "silence_seconds": 9.0}})
+        reaction_message = websocket.receive_json()
+        assert reaction_message["type"] == "decision.reaction"
+        reaction = reaction_message["reaction"]
+        assert reaction["ready_ms"] < 300
+        assert reaction["provisional"] is True
+        assert reaction["motions"]
+
         message = websocket.receive_json()
         assert message["type"] == "decision"
+        assert message["decision"]["decision_id"] == reaction["decision_id"]
+        assert message["decision"]["tts"]["type"] == "tts.speak"
+        assert message["decision"]["trace"]["reaction_ready_ms"] == reaction["ready_ms"]
         assert message["decision"]["trace"]["total_ms"] < 2000
