@@ -56,9 +56,24 @@ def term_has_positive_context(normalized_text: str, normalized_term: str) -> boo
         if index < 0:
             return False
         context = normalized_text[index + len(normalized_term) : index + len(normalized_term) + 18]
-        if any(marker in context for marker in _POSITIVE_MARKERS):
+        for marker in _POSITIVE_MARKERS:
+            marker_index = context.find(marker)
+            if marker_index < 0:
+                continue
+            tail = context[marker_index + len(marker) :]
+            if tail.startswith(("じゃない", "ではない")):
+                continue
+            if "より" in context[:marker_index]:
+                continue
             return True
         start = index + len(normalized_term)
+
+
+def term_is_comparative_baseline(normalized_text: str, normalized_term: str) -> bool:
+    index = normalized_text.find(normalized_term)
+    if index < 0:
+        return False
+    return normalized_text[index + len(normalized_term) :].startswith("より")
 
 
 @dataclass
@@ -84,7 +99,7 @@ class KeywordSpotter:
             self.add_term(term)
 
     def extract(self, text: str) -> list[str]:
-        clauses = [normalize_text(part) for part in re.split(r"[。、,.!?！？\n]+", text)]
+        clauses = [normalize_text(part) for part in re.split(r"[。!?！？\n]+", text)]
         clauses = [clause for clause in clauses if clause]
         if not clauses:
             return []
@@ -96,7 +111,7 @@ class KeywordSpotter:
             neutral = False
             for clause in clauses:
                 matched = next((needle for needle in needles if needle and needle in clause), None)
-                if not matched:
+                if not matched or term_is_comparative_baseline(clause, matched):
                     continue
                 is_negative = term_has_negative_context(clause, matched)
                 is_positive = term_has_positive_context(clause, matched)

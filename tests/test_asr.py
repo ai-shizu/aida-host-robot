@@ -15,3 +15,24 @@ def test_negative_alias_does_not_turn_neutral_canonical_mention_into_interest():
 
     assert "コーヒー" not in spotter.extract("カフェラテは苦手です。コーヒーはどうですか？")
     assert "コーヒー" in spotter.extract("カフェラテは苦手です。コーヒーは好きです")
+
+
+def test_negative_form_is_not_split_by_reading_comma():
+    spotter = KeywordSpotter(aliases=DEFAULT_KEYWORD_ALIASES)
+
+    assert "コーヒー" not in spotter.extract("コーヒーは、苦手です")
+    assert "コーヒー" not in spotter.extract("コーヒーは大好きじゃないです")
+
+
+def test_comparative_baseline_is_not_preference():
+    spotter = KeywordSpotter(aliases=DEFAULT_KEYWORD_ALIASES)
+    keywords = spotter.extract("コーヒーは苦手です。コーヒーより紅茶が好きです")
+
+    assert "コーヒー" not in keywords
+    assert "紅茶" in keywords
+
+
+def test_registered_interest_with_dot_is_detected():
+    spotter = KeywordSpotter(["Mr.Children"])
+
+    assert "Mr.Children" in spotter.extract("Mr.Childrenが好きです")
