@@ -81,7 +81,7 @@ flowchart LR
 
 ## 3. サーバー判断層アーキテクチャ（実装済み）
 
-`src/aida_server/` は、ASR部分結果/確定結果・イベント・参加者プロフィールをHTTP/WebSocketで受け取り、Facilitatorが会話状態を更新し、Jevが介入/退避・発話・BB-8動作コマンドを返す判断層である。LLMはOpenAI互換APIへ接続し、未設定・失敗・遅延・不正形式ではdeterministic fallbackへ縮退する。参加者メモリは同意前提で、削除APIと任意のファイル永続化を持つ。
+`src/aida_server/` は、ASR部分結果/確定結果・イベント・参加者プロフィールをHTTP/WebSocketで受け取り、Facilitatorが会話状態を更新し、Jevが介入/退避・発話・BB-8動作コマンドを返す判断層である。WebSocketの`decision`は2段階ストリームで、発話生成を待たないprovisionalな`decision.reaction`を先に返し、同じ`decision_id`の最終`decision`で`speech`・`tts.speak`・`motions`・`remaining_motions`・`trace`を返す。HTTP `/decision`は従来どおり最終`Decision`だけを返す。LLMはOpenAI互換APIへ接続し、未設定・失敗・遅延・不正形式ではdeterministic fallbackへ縮退する。参加者メモリは同意前提で、削除APIと任意のファイル永続化を持つ。
 
 ```mermaid
 flowchart LR
@@ -90,24 +90,25 @@ flowchart LR
   API["API: FastAPI create_app<br/>sessions / utterances / events / decision<br/>memory / metrics / ws"]
   FSVC["FSVC: FacilitatorService<br/>セッション・ロック・共有リソース"]
   FAC["FAC: Facilitator<br/>ConversationState・transcript・events"]
-  JEV["JEV: JevDecisionEngine<br/>signals → retrieve → mode → speech → motion"]
+  JEV["JEV: JevDecisionEngine<br/>signals → retrieve → reaction → mode/speech/motion"]
   SPOT["SPOT: KeywordSpotter<br/>ASRキーワード正規化・文脈判定"]
   TOPIC["TOPIC: TopicEngine + topics.json<br/>話題コーパス"]
   CG["CG: CommonGroundHunter<br/>共通点候補"]
   MEM["MEM: ParticipantMemoryStore<br/>同意・削除・任意永続化"]
   LLM["LLM: OpenAICompatible / Mock / Disabled<br/>timeout/error時はfallback"]
-  TTS["TTS: WhisperTTSPlanner<br/>小声発話計画"]
-  MOTION["MOTION: MotionPlanner<br/>BB-8動作コマンド契約"]
-  DEC["DEC: Decision<br/>speech + motions + trace"]
-  LAT["LAT: LatencyTracker<br/>/v1/metrics/latency"]
+  TTS["TTS: WhisperTTSPlanner<br/>tts.speak whisperコマンド"]
+  MOTION["MOTION: MotionPlanner<br/>immediate / final / remaining motions"]
+  REACT["REACT: NonverbalReaction<br/>provisional低振幅motion<br/>300ms目標"]
+  DEC["DEC: Decision<br/>speech + tts + motions<br/>remaining_motions + trace"]
+  LAT["LAT: LatencyTracker<br/>total + reaction_ready metrics"]
 
   ENTRY -->|uvicorn起動| API
   ENTRY -->|latency benchmark| JEV
-  CLIENT -->|HTTP/WS JSON| API
+  CLIENT -->|HTTP/WS request JSON| API
   API --> FSVC
   FSVC --> FAC
   FAC --> SPOT
-  FAC -->|utterance/eventで状態更新後に判断依頼| JEV
+  FAC -->|utterance/event更新後にstream_decide| JEV
   JEV --> TOPIC
   JEV --> CG
   FSVC --> MEM
@@ -116,12 +117,16 @@ flowchart LR
   LLM -->|mode/発話JSON または timeout/error| JEV
   JEV --> TTS
   JEV --> MOTION
-  JEV --> DEC
-  FSVC -->|Decision traceを記録| LAT
+  JEV -->|heuristic modeで先行yield| REACT
+  REACT -->|WS decision.reaction| API
+  JEV -->|最終yield| DEC
+  DEC -->|WS decision / HTTP response| API
+  API -->|decision.reaction → decision / HTTP最終Decision| CLIENT
+  FSVC -->|total/reaction_ready traceを記録| LAT
   API -->|GET/DELETE memory| MEM
 ```
 
-`decision`応答の`motions[]`は位置制御ではなく、`approach` / `retreat` / `turn_to` / `nod` / `deny` / `joy` / `prompt` / `dim_face` / `restore_face`の高水準プリミティブである。`linear_x` / `linear_y`は頭の向きと独立したテーブル座標の正規化速度、`head_yaw_rate_dps`は頭の舵取り速度であり、実機側ではToF縁検知と安全上限を常に優先する。
+`decision`応答の`motions[]`は位置制御ではなく、`approach` / `retreat` / `turn_to` / `nod` / `deny` / `joy` / `prompt` / `dim_face` / `restore_face`の高水準プリミティブである。WebSocketでは最初の`decision.reaction`が最大300ms・低振幅の先行コマンドを運び、最終`decision`の`remaining_motions`が先行分を差し引いた残りを示す。`linear_x` / `linear_y`は頭の向きと独立したテーブル座標の正規化速度、`head_yaw_rate_dps`は頭の舵取り速度であり、実機側ではToF縁検知と安全上限を常に優先する。
 
 
 ## 4. AIDA システム構成（ロボット設計 + 実装済みサーバー）
@@ -141,10 +146,10 @@ flowchart LR
     BALL ---|球殻越しの磁気結合| HEAD
   end
 
-  SERVER["SERVER: 判断層API（実装済み）<br/>FastAPI HTTP/WebSocket<br/>Facilitator / Jev<br/>LLM fallback / participant memory<br/>Decision: speech + motions"]
+  SERVER["SERVER: 判断層API（実装済み）<br/>FastAPI HTTP/WebSocket<br/>Facilitator / Jev<br/>LLM fallback / participant memory<br/>Decision stream: reaction + speech/tts/motions"]
 
   ENV <-->|観測・発話・表情・物理的接近/退避| ROBOT
-  ROBOT <-->|Wi-Fi/BLE設計: 音声・状態 ↔ Decision| SERVER
+  ROBOT <-->|Wi-Fi/BLE設計: 音声・状態 ↔ reaction/Decision| SERVER
 ```
 
 読み方:
@@ -305,7 +310,7 @@ flowchart LR
 
 ## 9. AIDA データフロー（実装済みAPI契約 + ロボット側設計）
 
-観測から判断、発話・身体動作への流れを示す。サーバー側の入力・判断・応答モデルは実装済みAPI契約に合わせ、ロボットとの物理リンクは提出資料のWi-Fi/BLE表現、頭部と球体の内部リンクは部品表のESP-NOW優先案を使う。ロボット側クライアントが未実装なので、`R -> S` / `S -> R` は実装済みのネットワークトラフィックではなく、実機が使う予定のAPI契約を表す。
+観測から判断、先行する非言語反応、発話・身体動作への流れを示す。サーバー側の入力・判断・2段階応答モデルは実装済みAPI契約に合わせ、ロボットとの物理リンクは提出資料のWi-Fi/BLE表現、頭部と球体の内部リンクは部品表のESP-NOW優先案を使う。ロボット側クライアントが未実装なので、`R -> S` / `S -> R` は実装済みのネットワークトラフィックではなく、実機が使う予定のAPI契約を表す。
 
 ```mermaid
 sequenceDiagram
@@ -319,15 +324,16 @@ sequenceDiagram
   R->>S: HTTP/WSでutterance/eventを送信するAPI契約
   S->>S: FacilitatorがConversationStateを更新
   S->>S: Jevが信号・話題・共通点・参加者メモリを評価
+  S-->>R: decision.reaction（provisional低振幅motion、300ms目標）
   S->>S: LLM判断/発話生成、失敗時はdeterministic fallback
 
   alt 介入が必要
-    S-->>R: Decision応答 speech + motions
+    S-->>R: 最終decision応答 speech + tts.speak + remaining_motions
     R->>R: TTS計画とapproach/turn_to/nod等を頭部と球体へ配分
     R->>P: TTSの小声・顔表示・非言語音を提示
     R->>P: テーブル上の接近や退避を提示
   else 盛り上がっている
-    S-->>R: retreat / dim_faceを含むDecision応答
+    S-->>R: retreat / dim_faceを含む最終decision応答
     R->>P: テーブルの脇へ退避して顔の明かりを落とす
   end
 
@@ -384,29 +390,32 @@ sequenceDiagram
 | 図の要素 | `main` 上の根拠 |
 | --- | --- |
 | `ENTRY` | [`__main__.py`](../src/aida_server/__main__.py#L11-L35) と [`benchmark.py`](../src/aida_server/benchmark.py#L28-L106) |
-| `CLIENT` / `API` | [`create_app`](../src/aida_server/api.py#L25-L157) と [`API仕様`](../docs/server-decision-layer.md#L89-L149) |
-| `FSVC` | [`FacilitatorService`](../src/aida_server/facilitator.py#L162-L245) |
-| `FAC` | [`Facilitator`](../src/aida_server/facilitator.py#L41-L160) |
-| `JEV` | [`JevDecisionEngine`](../src/aida_server/jev.py#L41-L514) |
+| `CLIENT` / `API` | [`create_app`](../src/aida_server/api.py#L26-L163) と [`API仕様`](../docs/server-decision-layer.md#L89-L165) |
+| `FSVC` | [`FacilitatorService`](../src/aida_server/facilitator.py#L174-L272) |
+| `FAC` | [`Facilitator`](../src/aida_server/facilitator.py#L43-L168) |
+| `JEV` | [`JevDecisionEngine.stream_decide`](../src/aida_server/jev.py#L63-L225) |
 | `SPOT` | [`KeywordSpotter`](../src/aida_server/asr.py#L80-L143) |
 | `TOPIC` | [`TopicEngine`](../src/aida_server/topics.py#L40-L111) と [`topics.json`](../src/aida_server/data/topics.json) |
 | `CG` | [`CommonGroundHunter`](../src/aida_server/common_ground.py#L10-L58) |
-| `MEM` | [`ParticipantMemoryStore`](../src/aida_server/memory.py#L20-L132) と [`プライバシー`](../docs/server-decision-layer.md#L167-L173) |
+| `MEM` | [`ParticipantMemoryStore`](../src/aida_server/memory.py#L20-L132) と [`プライバシー`](../docs/server-decision-layer.md#L183-L189) |
 | `LLM` | [`OpenAICompatibleClient`](../src/aida_server/llm.py#L47-L148)、[`MockLLMClient`](../src/aida_server/llm.py#L150-L218)、[`DisabledLLMClient`](../src/aida_server/llm.py#L220-L243) |
-| `TTS` | [`WhisperTTSPlanner`](../src/aida_server/tts.py#L16-L38) |
-| `MOTION` | [`MotionPlanner`](../src/aida_server/motion.py#L8-L108) と [`BB-8動作コマンド契約`](../docs/server-decision-layer.md#L150-L165) |
-| `DEC` | [`Decision`](../src/aida_server/models.py#L175-L189) |
-| `LAT` | [`LatencyTracker`](../src/aida_server/latency.py#L54-L87) |
-| `CLIENT --> API` | HTTPエンドポイントとWebSocket受付（[`api.py`](../src/aida_server/api.py#L39-L156)） |
-| `API --> FSVC` | 各エンドポイントの `get_service()` 呼び出し（[`api.py`](../src/aida_server/api.py#L47-L156)） |
-| `FSVC --> FAC` | セッションごとの `Facilitator` 生成と利用（[`facilitator.py`](../src/aida_server/facilitator.py#L197-L235)） |
-| `FAC --> SPOT` | [`keyword_spotter.spot`](../src/aida_server/facilitator.py#L67-L88) |
-| `FAC --> JEV` | [`facilitator.decide` が `jev.decide` を呼ぶ](../src/aida_server/facilitator.py#L142-L160) |
-| `JEV --> TOPIC/CG/LLM/TTS/MOTION` | [`JevDecisionEngine` の依存と `decide` ステージ](../src/aida_server/jev.py#L41-L514) |
-| `FSVC/CG --> MEM` | [`ParticipantMemoryStore` 注入](../src/aida_server/facilitator.py#L173-L181) と [`CommonGroundHunter`](../src/aida_server/common_ground.py#L10-L58) |
-| `JEV --> DEC` | [`Decision` 生成](../src/aida_server/jev.py#L174-L185) |
-| `FSVC --> LAT` | [`latency_tracker.record`](../src/aida_server/facilitator.py#L230-L235) |
-| `API --> MEM` | [`GET/DELETE memory`](../src/aida_server/api.py#L89-L108) |
+| `TTS` | [`WhisperTTSPlanner.to_command`](../src/aida_server/tts.py#L25-L33) と [`TTSCommand`](../src/aida_server/models.py#L154-L163) |
+| `MOTION` | [`MotionPlanner.immediate_reaction`](../src/aida_server/motion.py#L15-L35) と [`remaining_after_immediate`](../src/aida_server/motion.py#L37-L55) |
+| `REACT` | [`NonverbalReaction`](../src/aida_server/models.py#L191-L201) と先行`yield`（[`jev.py`](../src/aida_server/jev.py#L107-L123)） |
+| `DEC` | [`Decision`](../src/aida_server/models.py#L204-L219) と最終`yield`（[`jev.py`](../src/aida_server/jev.py#L198-L221)） |
+| `LAT` | [`LatencyTracker`](../src/aida_server/latency.py#L54-L110) の `reaction_ready` 集計 |
+| `CLIENT --> API` | HTTPエンドポイントとWebSocket受付（[`api.py`](../src/aida_server/api.py#L40-L158)） |
+| `API --> FSVC` | 各エンドポイントの `get_service()` 呼び出し（[`api.py`](../src/aida_server/api.py#L47-L158)） |
+| `FSVC --> FAC` | セッションごとの `Facilitator` 生成と利用（[`facilitator.py`](../src/aida_server/facilitator.py#L197-L253)） |
+| `FAC --> SPOT` | [`keyword_spotter.spot`](../src/aida_server/facilitator.py#L69-L90) |
+| `FAC --> JEV` | [`Facilitator.stream_decide`](../src/aida_server/facilitator.py#L123-L141) |
+| `JEV --> TOPIC/CG/LLM/TTS/MOTION` | [`JevDecisionEngine` の依存と `stream_decide` ステージ](../src/aida_server/jev.py#L44-L225) |
+| `FSVC/CG --> MEM` | [`ParticipantMemoryStore` 注入](../src/aida_server/facilitator.py#L181-L190) と [`CommonGroundHunter`](../src/aida_server/common_ground.py#L10-L58) |
+| `JEV --> REACT` | [`immediate_reaction`・`NonverbalReaction`生成・先行`yield`](../src/aida_server/jev.py#L107-L123) |
+| `JEV --> DEC` | [`tts`・`motions`・`remaining_motions`・`trace`を持つ最終`Decision`生成](../src/aida_server/jev.py#L189-L221) |
+| `REACT/DEC --> API --> CLIENT` | WebSocketが`decision.reaction`→`decision`を送信（[`api.py`](../src/aida_server/api.py#L144-L152)）。HTTPは[`decide`](../src/aida_server/facilitator.py#L255-L262)が最終`Decision`だけを返す |
+| `FSVC --> LAT` | [`latency_tracker.record`](../src/aida_server/facilitator.py#L241-L253) |
+| `API --> MEM` | [`GET/DELETE memory`](../src/aida_server/api.py#L90-L109) |
 
 ### AIDA システム構成
 
@@ -416,7 +425,7 @@ sequenceDiagram
 | `HEAD` | [`頭部構成(分割)`](../build_pdf.py#L105)、[`統合・頭部・音声の発注品`](../docs/bom-order-2026-12.md#L65-L75)、[`頭部インターフェース`](../docs/bom-order-2026-12.md#L112-L118) |
 | `BALL` | [`球体駆動`](../build_pdf.py#L101-L104)、[`12/14転がり実測の発注品`](../docs/bom-order-2026-12.md#L25-L45)、[`球側インターフェース`](../docs/bom-order-2026-12.md#L86-L110) |
 | `ROBOT` | [`頭←→球間も無線`](../make_diagram2.py#L221-L224) |
-| `SERVER` | [`FastAPI判断層API`](../src/aida_server/api.py#L25-L157)、[`FacilitatorService`](../src/aida_server/facilitator.py#L162-L245)、[`JevDecisionEngine`](../src/aida_server/jev.py#L41-L514)、[`server-decision-layer`](../docs/server-decision-layer.md#L14-L27) |
+| `SERVER` | [`FastAPI判断層API`](../src/aida_server/api.py#L26-L163)、[`FacilitatorService`](../src/aida_server/facilitator.py#L174-L272)、[`JevDecisionEngine`](../src/aida_server/jev.py#L44-L574)、[`server-decision-layer`](../docs/server-decision-layer.md#L14-L27) |
 | `BALL <--> HEAD`（ESP-NOW） | [`無線 ESP-NOW` と `頭部ESP32-S3/丸液晶側とペアリング`](../docs/bom-order-2026-12.md#L102) |
 | `BALL --- HEAD`（磁気結合） | [`球殻(t=3)越しに頭を磁気結合`](../make_diagram2.py#L188) |
 | `ENV <--> ROBOT` | [`顔検出とマイクの方向`](../build_pdf.py#L111)、[`音声`](../build_pdf.py#L115)、[`接近・退避制御`](../build_pdf.py#L111) |
@@ -500,10 +509,11 @@ sequenceDiagram
 | `P` / `R` / `S` | [`使用シーン・外観`](../make_diagram2.py#L44-L77)、[`頭←→球間も無線`](../make_diagram2.py#L221-L224)、[`サーバー(判断層)`](../make_diagram2.py#L199-L210) |
 | 観測 `P -> R` | [`顔検出とマイクの方向`](../build_pdf.py#L111) |
 | 頭部と球体の共有 | [`ESP-NOW`](../docs/bom-order-2026-12.md#L102) と [`頭←→球間も無線`](../make_diagram2.py#L221-L224) |
-| 無線送信 `R -> S` | [`Wi-Fi/BLE` の設計リンク](../make_diagram2.py#L221-L224) と実装済みの [`utterance/event API`](../src/aida_server/api.py#L66-L87)。ロボット側クライアントは未実装 |
-| 会話状態の管理 | [`Facilitator`](../src/aida_server/facilitator.py#L41-L160) と [`ConversationState`](../src/aida_server/models.py#L93-L119) |
-| Jev の参照と高速判断 | [`JevDecisionEngine.decide`](../src/aida_server/jev.py#L60-L185) |
+| 無線送信 `R -> S` | [`Wi-Fi/BLE` の設計リンク](../make_diagram2.py#L221-L224) と実装済みの [`utterance/event API`](../src/aida_server/api.py#L67-L88)。ロボット側クライアントは未実装 |
+| 会話状態の管理 | [`Facilitator`](../src/aida_server/facilitator.py#L43-L168) と [`ConversationState`](../src/aida_server/models.py#L93-L119) |
+| Jev の参照と高速判断 | [`JevDecisionEngine.stream_decide`](../src/aida_server/jev.py#L63-L225) |
+| 先行反応 `S -->> R` | [`NonverbalReaction`](../src/aida_server/models.py#L191-L201) とWebSocketの[`decision.reaction`](../src/aida_server/api.py#L144-L150) |
 | 介入時の発話・表情・動作 | [`発話と行動(近づく、向き直る、下がる)を決める`](../build_pdf.py#L112) と [`動作プリミティブ`](../build_pdf.py#L92-L98) |
 | 退避時の減光 | [`盛り上がったらテーブルの脇に下がって顔の明かりを落とす`](../build_pdf.py#L87) |
-| Decision応答 `S -->> R` | [`Decision`](../src/aida_server/models.py#L175-L189) の `speech` / `motions` と [`POST /decision`](../src/aida_server/api.py#L82-L87) |
+| 最終decision応答 `S -->> R` | [`Decision`](../src/aida_server/models.py#L204-L219) の `speech` / `tts` / `remaining_motions`、WebSocketの[`decision`](../src/aida_server/api.py#L151-L152)、HTTP [`POST /decision`](../src/aida_server/api.py#L83-L88) |
 | ToF 安全経路 | [`本体側で独立動作`](../build_pdf.py#L104) と [`VL53L4CD ×3`](../docs/bom-order-2026-12.md#L41) |
