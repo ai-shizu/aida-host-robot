@@ -46,7 +46,7 @@ class BodyController {
 
     void reset();
     void setVelocityCommand(Vec2 normalized_velocity);
-    bool startMotion(const MotionCommand& command, std::uint32_t now_ms);
+    bool startMotion(const MotionCommand& command, std::uint32_t now_us);
     void stopMotion();
     ControlOutput update(const SensorFrame& frame, float dt_s);
 

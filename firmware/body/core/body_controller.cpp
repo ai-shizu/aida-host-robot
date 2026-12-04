@@ -55,8 +55,8 @@ void BodyController::setVelocityCommand(Vec2 normalized_velocity) {
     }
 }
 
-bool BodyController::startMotion(const MotionCommand& command, std::uint32_t now_ms) {
-    return primitives_.start(command, now_ms);
+bool BodyController::startMotion(const MotionCommand& command, std::uint32_t now_us) {
+    return primitives_.start(command, now_us);
 }
 
 void BodyController::stopMotion() {
@@ -107,7 +107,6 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
         return last_output_;
     }
     dt_s = clamp(dt_s, 0.0005f, 0.05f);
-    const std::uint32_t now_ms = frame.timestamp_us / 1000U;
 
     if (frame.imu.valid) {
         imu_invalid_elapsed_s_ = 0.0f;
@@ -173,7 +172,7 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
 
     Vec2 desired_normalized = manual_command_;
     float yaw_rate_dps = 0.0f;
-    const PrimitiveOutput primitive = primitives_.sample(now_ms);
+    const PrimitiveOutput primitive = primitives_.sample(frame.timestamp_us);
     if (primitive.active) {
         desired_normalized = primitive.normalized_velocity;
         yaw_rate_dps = primitive.yaw_rate_dps;

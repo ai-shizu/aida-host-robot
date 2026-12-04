@@ -15,15 +15,15 @@ struct PrimitiveOutput {
 
 class MotionPrimitiveSequencer {
   public:
-    bool start(const MotionCommand& command, std::uint32_t now_ms);
+    bool start(const MotionCommand& command, std::uint32_t now_us);
     void stop();
-    PrimitiveOutput sample(std::uint32_t now_ms);
+    PrimitiveOutput sample(std::uint32_t now_us);
     bool active() const { return active_; }
     RobotAction activeAction() const { return command_.action; }
 
   private:
     MotionCommand command_;
-    std::uint32_t start_time_ms_ = 0;
+    std::uint32_t start_time_us_ = 0;
     bool active_ = false;
 };
 

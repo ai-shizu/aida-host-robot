@@ -170,7 +170,7 @@ void test_motion_primitives_have_expected_net_motion() {
         expect(sequencer.start(command, 0), "primitive starts");
         Vec2 displacement;
         for (float now = 0.0f; now < duration_ms; now += dt_ms) {
-            const PrimitiveOutput output = sequencer.sample(static_cast<std::uint32_t>(now));
+            const PrimitiveOutput output = sequencer.sample(static_cast<std::uint32_t>(now * 1000.0f));
             displacement = displacement + output.normalized_velocity * (dt_ms / 1000.0f);
         }
         return displacement;

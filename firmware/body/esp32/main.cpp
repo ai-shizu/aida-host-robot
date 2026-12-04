@@ -149,7 +149,7 @@ void handleSerialLine(char* line) {
         if (intensity_text != nullptr) motion.intensity = static_cast<float>(std::atof(intensity_text));
         if (duration_text != nullptr) motion.duration_ms = static_cast<std::uint32_t>(std::strtoul(duration_text, nullptr, 10));
         controller.setVelocityCommand({});
-        if (!controller.startMotion(motion, millis())) {
+        if (!controller.startMotion(motion, micros())) {
             Serial.println(F("error invalid duration"));
             return;
         }

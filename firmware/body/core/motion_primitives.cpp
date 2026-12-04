@@ -41,13 +41,13 @@ const PrimitiveSpec& specFor(RobotAction action) {
 
 }  // namespace
 
-bool MotionPrimitiveSequencer::start(const MotionCommand& command, std::uint32_t now_ms) {
+bool MotionPrimitiveSequencer::start(const MotionCommand& command, std::uint32_t now_us) {
     if (command.duration_ms == 0 || command.duration_ms > 5000) {
         return false;
     }
     command_ = command;
     command_.intensity = clamp(command_.intensity, 0.0f, 1.0f);
-    start_time_ms_ = now_ms;
+    start_time_us_ = now_us;
     active_ = true;
     return true;
 }
@@ -56,13 +56,14 @@ void MotionPrimitiveSequencer::stop() {
     active_ = false;
 }
 
-PrimitiveOutput MotionPrimitiveSequencer::sample(std::uint32_t now_ms) {
+PrimitiveOutput MotionPrimitiveSequencer::sample(std::uint32_t now_us) {
     if (!active_) {
         return {};
     }
 
-    const std::uint32_t elapsed_ms = now_ms - start_time_ms_;
-    if (elapsed_ms >= command_.duration_ms) {
+    const std::uint32_t elapsed_us = now_us - start_time_us_;
+    const std::uint32_t duration_us = command_.duration_ms * 1000U;
+    if (elapsed_us >= duration_us) {
         active_ = false;
         PrimitiveOutput output;
         output.finished = true;
@@ -70,7 +71,7 @@ PrimitiveOutput MotionPrimitiveSequencer::sample(std::uint32_t now_ms) {
     }
 
     const PrimitiveSpec& spec = specFor(command_.action);
-    const float u = static_cast<float>(elapsed_ms) / static_cast<float>(command_.duration_ms);
+    const float u = static_cast<float>(elapsed_us) / static_cast<float>(duration_us);
     const float commanded_amplitude = norm(command_.linear);
     const float default_amplitude = spec.amplitude * clamp(command_.intensity, 0.15f, 1.0f);
     const float amplitude = commanded_amplitude > 0.001f ? commanded_amplitude : default_amplitude;
