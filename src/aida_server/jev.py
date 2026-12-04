@@ -107,6 +107,10 @@ class JevDecisionEngine:
                     force,
                 )
 
+        if mode not in {InterventionMode.OBSERVE, InterventionMode.RETREAT} and priority < 0.35:
+            reasons.append("判断信頼度が低いため介入を保留")
+            mode = InterventionMode.OBSERVE
+
         topic = topic_candidates[0] if topic_candidates else None
         if judgment and judgment.topic_id and mode in {InterventionMode.TOPIC_SUPPLY, InterventionMode.LOW_PRESSURE}:
             selected = next(
