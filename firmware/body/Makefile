@@ -16,7 +16,7 @@ $(TEST_BINARY): $(CORE_SOURCES) $(TEST_SOURCES)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $^ -o $@
 
 check-generated:
-	../../.venv/bin/python ../../scripts/sync_body_control_constants.py --check
+	python3 ../../scripts/sync_body_control_constants.py --check
 
 clean:
 	rm -rf $(BUILD_DIR)
