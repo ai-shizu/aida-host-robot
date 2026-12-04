@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 from dataclasses import asdict
 from pathlib import Path
 
@@ -135,7 +136,12 @@ def plot_geometry_static_field(scenario, path: Path) -> dict[str, float]:
             for x_sign in (-1.0, 1.0):
                 ax.plot(
                     x_sign * radii * 1e3,
-                    (z_surface + direction * scenario.ferrite.thickness_m / 2.0) * 1e3,
+                    (
+                        z_surface
+                        + direction
+                        * (scenario.coil.wire_radius_m + scenario.ferrite.thickness_m / 2.0)
+                    )
+                    * 1e3,
                     color="#2ca02c",
                     lw=2.0,
                     alpha=0.9,
@@ -185,7 +191,9 @@ def plot_geometry_static_field(scenario, path: Path) -> dict[str, float]:
                     [
                         radius,
                         0.0,
-                        zpos + direction * scenario.ferrite.thickness_m / 2.0,
+                        zpos
+                        + direction
+                        * (scenario.coil.wire_radius_m + scenario.ferrite.thickness_m / 2.0),
                     ]
                 )
     probe_field = combined_magnet_field(
@@ -484,6 +492,7 @@ def write_report(
     capacitive_rows,
     recommended_key: str,
     grid_step_mm: float,
+    outdir: Path,
 ) -> None:
     scenario_rows = []
     for key, scenario in scenarios.items():
@@ -537,12 +546,13 @@ def write_report(
     one_watt_circuit = next(
         row["circuit"] for row in load_rows if row["output_power_dc_w"] == 1.0
     )
-    no_ferrite_circuit = circuits["phi15_curved_no_ferrite"]
-    ferrite_eddy_reduction_w = (
-        no_ferrite_circuit.magnet_eddy_loss_w_estimate
-        - recommended_circuit.magnet_eddy_loss_w_estimate
-    )
     flat_coupling = impedances["phi15_flat_ferrite"].coupling_coefficient
+
+    def artifact_link(filename: str) -> str:
+        return os.path.relpath(
+            (outdir / filename).resolve(),
+            path.parent.resolve(),
+        ).replace(os.sep, "/")
 
     report = f"""# AIDA 頭部無線給電シミュレーション（2026-12-04）
 
@@ -550,9 +560,9 @@ def write_report(
 
 ## 結論
 
-**条件付きで実現可能。** ただし「平面コイルを適当に置く」方式では成立しにくく、次の4点が成立条件になる。
+**条件付きで実現可能。** ただし「平面コイルを適当に置く」方式では余裕が小さく、次の4点が成立条件になる。
 
-1. **コイルは球面に追従させる。** 剛体平面コイルは外周部で球面を避ける必要があり、結合係数が{flat_coupling:.2f}まで落ちる。柔らかいFPCまたは細線を球面/頭部下面に沿わせる。
+1. **コイルは球面に追従させる。** 剛体平面コイルは外周部で球面を避ける必要があり、結合係数が{flat_coupling:.2f}まで落ちて入力電力と磁石発熱が増える。柔らかいFPCまたは細線を球面/頭部下面に沿わせる。
 2. **磁石列を囲む環状コイルにする。** φ15磁石では内径33.5mm・外径69mm・23ターンを基準にした。中央の磁石保持部とコイルを幹に重ねない。
 3. **110kHz級の誘導給電にする。** 6.78MHz方式はNdFeB磁石の渦電流損を大きくする方向なので不適。Qiと同じ低周波帯の低めを使う。
 4. **頭部平均消費電力を1W級以下、ピーク2W級に抑える。** スピーカーは球側へ移し、カメラ/Wi-Fi送信は間欠動作にする。常時顔表示+カメラ連続ストリーミングを無制限に行う設計にはしない。
@@ -561,7 +571,7 @@ def write_report(
 
 ## シナリオ比較（110kHz・5V・2W出力）
 
-![シナリオ比較](../simulation/results/wireless_power/wireless_scenario_summary.png)
+![シナリオ比較]({artifact_link('wireless_scenario_summary.png')})
 
 | シナリオ | k | M [µH] | 入力 [W] | 効率 | 電圧 [Vrms] | 電流 [Arms] | 磁石渦電流損 [W] |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -569,13 +579,13 @@ def write_report(
 
 読み方:
 
-- 平面コイルは効率が低く、磁石渦電流損も大きい。球面追従は必須。
-- フェライトなしは効率が最も高いが、磁石・頭部電子回路へ漏れる磁界が増える。フェライトありは磁性体損と引き換えに磁界を閉じ、磁石渦電流損を約{ferrite_eddy_reduction_w:.1f}W下げる。効率差は数百分点なので、実機では電子回路保護を優先してフェライトありから試し、なし案も比較測定する。
-- φ20磁石は機械保持には有利だが、コイル内径が大きくなり結合係数は下がる。今回の理想化計算では効率・磁石渦電流損はφ15と同級なので、保持力実測でφ20が必要なら無線給電だけを理由に捨てる必要はない。φ15は結合余裕・静磁界・重量のバランスで有利である。
+- 平面コイルは入力電力と磁石渦電流損が増える。絶対に成立しないわけではないが、余裕が小さいので球面追従を推奨する。
+- 理想化計算ではフェライトありの曲面コイルがおおむね良好だが、フェライトの透磁率は磁石の静磁界で低下し得る。電子回路保護にも使うためフェライトありから試し、なし案も比較測定する。
+- φ20磁石はコイル内径が大きくなり結合係数は下がるが、この理想化計算ではφ15より効率が高く磁石渦電流損も低い。磁石径は無線給電ではなく、保持力・重量・静磁界の実測で決めてよい。軽量化を優先するならφ15、保持力を優先するならφ20である。
 
 ## 周波数依存（推奨案・各周波数で整合・5V・2W）
 
-![周波数依存](../simulation/results/wireless_power/wireless_frequency.png)
+![周波数依存]({artifact_link('wireless_frequency.png')})
 
 | 周波数 [kHz] | 入力 [W] | 効率 | 電圧 [Vrms] | 電流 [Arms] | 磁石渦電流損 [W] |
 |---:|---:|---:|---:|---:|---:|
@@ -593,19 +603,19 @@ def write_report(
 
 ## 横ずれ耐性
 
-![横ずれ耐性](../simulation/results/wireless_power/wireless_misalignment.png)
+![横ずれ耐性]({artifact_link('wireless_misalignment.png')})
 
 環状コイルは回転対称なので、マストと頭が同じヨー角で回る限りヨー回転自体では結合が変わらない。横ずれに対しては、5mmで相互インダクタンス**{100.0 * misalign_5mm['mutual_ratio']:.0f}%**、10mmで**{100.0 * misalign_10mm['mutual_ratio']:.0f}%**と計算された。2W出力維持に必要な入力は5mmずれでも**{misalign_5mm['circuit'].input_power_w:.2f}W**程度で、10mmずれでも**{misalign_10mm['circuit'].input_power_w:.2f}W**程度である。磁気結合が数mm級の位置決めをしてくれれば、横ずれは主要な破綻要因ではない。
 
 ## 磁石とフェライトの静磁界
 
-![コイル・磁石配置と静磁界](../simulation/results/wireless_power/wireless_geometry_static_field.png)
+![コイル・磁石配置と静磁界]({artifact_link('wireless_geometry_static_field.png')})
 
 磁石列を避けたフェライト環上でも、φ15案の静磁界最大値は約**{static_stats['ferrite_static_field_max_mt']:.0f}mT**（平均約{static_stats['ferrite_static_field_mean_mt']:.0f}mT）と計算された。MnZn系フェライトの飽和磁束密度より低いが、内周端では透磁率低下があり得る。フェライトは磁石穴を開けた環状にし、磁石へ直接接触させない。φ20案ではさらに高いため、フェライト選定時は実測が必要。
 
 ## 容量結合・接触給電との比較
 
-![容量結合との比較](../simulation/results/wireless_power/wireless_capacitive_alternative.png)
+![容量結合との比較]({artifact_link('wireless_capacitive_alternative.png')})
 
 アクリル2.5mmを挟む容量結合は、電極6cm²・2MHzでも2W級の無効電力を流すのに**約{capacitive_small['reactive_voltage_rms_v']:.0f}Vrms**、今回の sweep で最も楽な条件でも**約{capacitive_worst:.0f}Vrms**必要だった。人体接近・EMI・電極ずれを考えると、机上ロボットの頭部給電には現実的でない。球殻へ貫通端子を設ける接触給電は電気的には簡単だが、転がり面へ凹凸・摩耗・密封不良を作るため、初号機では採用しない。
 
@@ -624,7 +634,7 @@ def write_report(
 - ソルバは自由空間の多ターンフィラメント相互インダクタンスを解析解の約99%で再現する。有限境界による誤差は、コイル位置に合わせた非対称計算領域で抑えた。プロットと表は{grid_step_mm:.2f}mm格子の結果である。
 - 横ずれ sweep はフィラメント相互インダクタンス比を有限要素結果へ掛けた近似。ずれ時の渦電流分布までは解いていない。
 - 回路は基本波近似の直列–直列共振で、整流効率0.88を含む。実際のインバータ/整流制御、部品公差、熱設計は別途必要。
-- コイル抵抗は低損失リッツ線を想定して0.25Ω/コイルとした。太さ・表皮効果が悪い線を使うと効率はさらに下がる。
+- コイル抵抗は低損失リッツ線を想定して0.25Ω/コイルとした。太さ・表皮効果が悪い線を使うと効率はさらに下がる。フェライトは線材中心ではなく線材表面から配置し、実際の接着厚・線径ばらつきは感度評価が必要である。
 - 静磁界の表面磁荷モデルは磁石外部の評価用で、磁石内部の値はプロットから除いた。
 
 ## 参考にした公開値
@@ -772,6 +782,7 @@ def main() -> int:
         capacitive_rows,
         recommended_key,
         args.grid_step_mm,
+        outdir,
     )
 
     circuit = circuits[recommended_key]
