@@ -788,9 +788,6 @@ def main():
     }
     iso_render_paths = {}
     output_rows = {}
-    for pattern in ("aida_head_concept_*_shell*.step", "aida_head_concept_*_shell*.stl"):
-        for stale_path in CONCEPT_OUT.glob(pattern):
-            stale_path.unlink()
 
     for spec in CONCEPTS:
         shell = make_concept_shell(spec)
