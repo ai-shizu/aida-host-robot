@@ -105,12 +105,41 @@ def summarize_motor_step(path: Path) -> dict[str, object]:
     return {"groups": outputs}
 
 
+def summarize_body_telemetry(path: Path) -> dict[str, object]:
+    bench = [row for row in rows(path) if row.get("state") == "yaw_bench"]
+    if not bench:
+        return {"yaw_bench_samples": 0}
+
+    def number(row: dict[str, str], key: str) -> float:
+        return float(row.get(key) or 0.0)
+
+    commanded = []
+    measured = []
+    yaw_rates = []
+    for row in bench:
+        commanded_x = (number(row, "target_w_0") - number(row, "target_w_1")) / 2.0
+        commanded_y = (number(row, "target_w_2") - number(row, "target_w_3")) / 2.0
+        measured_x = (number(row, "meas_w_0") - number(row, "meas_w_1")) / 2.0
+        measured_y = (number(row, "meas_w_2") - number(row, "meas_w_3")) / 2.0
+        commanded.append((commanded_x + commanded_y) / 2.0)
+        measured.append((measured_x + measured_y) / 2.0)
+        yaw_rates.append(number(row, "yaw_rate"))
+    return {
+        "yaw_bench_samples": len(bench),
+        "mean_commanded_wheel_delta_rad_s": statistics.fmean(commanded),
+        "mean_measured_wheel_delta_rad_s": statistics.fmean(measured),
+        "mean_yaw_rate_rad_s": statistics.fmean(yaw_rates),
+        "peak_abs_yaw_rate_rad_s": max(abs(value) for value in yaw_rates),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--yaw-inertia", type=Path)
     parser.add_argument("--motor-torque-speed", type=Path)
     parser.add_argument("--shell-friction", type=Path)
     parser.add_argument("--motor-step", type=Path)
+    parser.add_argument("--telemetry", type=Path)
     args = parser.parse_args()
     output = {}
     if args.yaw_inertia:
@@ -121,6 +150,8 @@ def main() -> None:
         output["shell_friction"] = summarize_shell_friction(args.shell_friction)
     if args.motor_step:
         output["motor_step"] = summarize_motor_step(args.motor_step)
+    if args.telemetry:
+        output["telemetry"] = summarize_body_telemetry(args.telemetry)
     if not output:
         parser.error("at least one measurement CSV is required")
     print(json.dumps(output, indent=2, sort_keys=True))

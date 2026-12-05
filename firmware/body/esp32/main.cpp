@@ -123,6 +123,8 @@ void printStatus() {
     Serial.print(latest_output.pitch_rad, 3);
     Serial.print(',');
     Serial.print(latest_output.roll_rad, 3);
+    Serial.print(F(" yaw_rate="));
+    Serial.print(latest_output.yaw_rate_rad_s, 4);
     Serial.print(F(" slip="));
     Serial.print(latest_output.slip_severity, 2);
     Serial.print(F(" tof="));

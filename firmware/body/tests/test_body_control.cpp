@@ -669,7 +669,7 @@ void test_body_firmware_wires_hal_to_controller() {
 void test_yaw_bench_commands_differential_wheel_targets() {
     BodyController controller(withoutHeadRetentionStartup());
     expect(controller.startYawBench(0.8f, 500), "yaw bench starts after startup");
-    SensorFrame frame = makeFrame(0, {0.1f, -0.1f, 0.2f, -0.2f});
+    SensorFrame frame = makeFrame(0, {0.1f, -0.1f, 0.2f, -0.2f}, {{0.0f, 0.0f, 9.81f}, {0.0f, 0.0f, 0.4f}, true});
     ControlOutput output = controller.update(frame, 0.01f);
 
     expect_near(output.target_wheel_speed_rad_s[0], 0.8f, 1e-6f, "x-positive yaw bench wheel target");
@@ -678,6 +678,7 @@ void test_yaw_bench_commands_differential_wheel_targets() {
     expect_near(output.target_wheel_speed_rad_s[3], -0.8f, 1e-6f, "y-negative yaw bench wheel target");
     expect_near(output.measured_wheel_speed_rad_s[0], 0.1f, 1e-6f, "measured wheel speed is exposed");
     expect(output.drive_state == DriveState::YawBench, "yaw bench state is visible");
+    expect_near(output.yaw_rate_rad_s, 0.4f, 1e-6f, "measured yaw rate is exposed");
 
     for (int step = 0; step < 50; ++step) {
         output = controller.update(frame, 0.01f);
