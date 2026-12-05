@@ -75,19 +75,20 @@ pio run -t upload
 pio device monitor -b 115200
 ```
 
-USBシリアルのbenchコマンドは次の通りです。速度は-1〜1正規化で、ToF安全停止とfault stopはコマンドより優先されます。`VEL`はdeadman扱いで、1秒以内に同じ速度コマンドを再送しない限り自動停止します。エンコーダstallでfault stopした場合は、点検後の`RESET`でのみ明示リセットできます。`STOP`と`ESTOP`は走行を止めますがstall latchは解除しません。
+USBシリアルのbenchコマンドは次の通りです。`VEL`の速度は-1〜1正規化、`YAWBENCH`と`WHEELBENCH`の速度はwheel rad/sです。ToF安全停止とfault stopはコマンドより優先されます。`VEL`はdeadman扱いで、1秒以内に同じ速度コマンドを再送しない限り自動停止します。エンコーダstallでfault stopした場合は、点検後の`RESET`でのみ明示リセットできます。`STOP`と`ESTOP`は走行を止めますがstall latchは解除しません。
 
 ```text
 VEL <x> <y>
 ACTION <nod|deny|joy|prompt|retreat|approach|hold|turn_to> [intensity] [duration_ms]
 YAWBENCH <wheel_delta_rad_s> <duration_ms>
+WHEELBENCH <wheel_index> <speed_rad_s> <duration_ms>
 STOP
 ESTOP
 RESET
 STATUS
 ```
 
-状態テレメトリは100ms周期で出ます。`target_w`は4輪の目標速度、`meas_w`はエンコーダ由来の実測速度です。`YAWBENCH`はhead retention startup終了後だけ使える差速車輪probeで、x/y両方の輪対へ `{+delta,-delta}` を指定時間だけ出します。yaw制御完成コマンドではなく、車輪速度差が実際にどれだけ機体yawへ結合するかを測るbenchコマンドです。初回配線では、まず`VEL 0.2 0`を2Hz以上で再送しながら数秒だけ使い、各車輪の回転符号とエンコーダ符号を確認してください。
+状態テレメトリは100ms周期で出ます。`target_w`は4輪の目標速度、`meas_w`はエンコーダ由来の実測速度です。`YAWBENCH`はhead retention startup終了後だけ使える差速車輪probeで、x/y両方の輪対へ `{+delta,-delta}` を指定時間だけ出します。yaw制御完成コマンドではなく、車輪速度差が実際にどれだけ機体yawへ結合するかを測るbenchコマンドです。`WHEELBENCH`もhead retention startup終了後だけ使え、指定した1輪だけを速度制御で指定時間回し、他輪は0へ保ちます。wheel indexは0=x-positive、1=x-negative、2=y-positive、3=y-negativeです。速度は`max_wheel_bench_speed_rad_s`の既定5rad/sへclampされます。初回配線では、まず`WHEELBENCH 0 0.8 500`のように低速・短時間で1輪ずつ試し、車輪の回転符号、`meas_w`の符号、エンコーダ配線を確認してください。benchは`STOP`、縁検知、またはsensor faultで終了し、fault回復後に自動再開しません。
 
 ## ピンと調整箇所
 

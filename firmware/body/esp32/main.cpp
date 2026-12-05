@@ -69,6 +69,7 @@ const char* driveStateName(DriveState state) {
         case DriveState::ManualVelocity: return "manual";
         case DriveState::MotionPrimitive: return "primitive";
         case DriveState::YawBench: return "yaw_bench";
+        case DriveState::WheelBench: return "wheel_bench";
         case DriveState::TractionLimited: return "traction";
         case DriveState::EdgeBraking: return "edge_braking";
         case DriveState::EdgeHold: return "edge_hold";
@@ -91,7 +92,7 @@ bool actionFromName(const char* name, RobotAction& action) {
 }
 
 void printHelp() {
-    Serial.println(F("commands: VEL <x> <y> | ACTION <nod|deny|joy|prompt|retreat|approach|hold|turn_to> [intensity] [duration_ms] | YAWBENCH <wheel_delta_rad_s> <duration_ms> | STOP | RESET | STATUS"));
+    Serial.println(F("commands: VEL <x> <y> | ACTION <nod|deny|joy|prompt|retreat|approach|hold|turn_to> [intensity] [duration_ms] | YAWBENCH <wheel_delta_rad_s> <duration_ms> | WHEELBENCH <wheel_index> <speed_rad_s> <duration_ms> | STOP | RESET | STATUS"));
 }
 
 void printStatus() {
@@ -210,6 +211,27 @@ void handleSerialLine(char* line) {
             return;
         }
         Serial.println(F("ok yawbench"));
+        return;
+    }
+
+    if (std::strcmp(command, "wheelbench") == 0) {
+        const char* wheel_text = std::strtok(nullptr, " \t");
+        const char* speed_text = std::strtok(nullptr, " \t");
+        const char* duration_text = std::strtok(nullptr, " \t");
+        if (wheel_text == nullptr || speed_text == nullptr || duration_text == nullptr) {
+            Serial.println(F("error usage: WHEELBENCH <wheel_index> <speed_rad_s> <duration_ms>"));
+            return;
+        }
+        manual_velocity_active = false;
+        if (!controller.startWheelBench(
+                static_cast<std::size_t>(std::strtoul(wheel_text, nullptr, 10)),
+                static_cast<float>(std::atof(speed_text)),
+                static_cast<std::uint32_t>(std::strtoul(duration_text, nullptr, 10))
+            )) {
+            Serial.println(F("error wheelbench unavailable"));
+            return;
+        }
+        Serial.println(F("ok wheelbench"));
         return;
     }
 

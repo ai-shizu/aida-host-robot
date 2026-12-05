@@ -112,6 +112,7 @@ enum class DriveState {
     ManualVelocity,
     MotionPrimitive,
     YawBench,
+    WheelBench,
     TractionLimited,
     EdgeBraking,
     EdgeHold,

@@ -706,6 +706,49 @@ void test_turn_to_uses_configured_yaw_coupling() {
     expect_near(output.target_wheel_speed_rad_s[3], -expected_delta, 1e-5f, "turn_to y-negative wheel delta");
 }
 
+void test_wheel_bench_targets_single_wheel() {
+    BodyController controller(withoutHeadRetentionStartup());
+    expect(!controller.startWheelBench(4, 1.2f, 500), "wheel bench rejects invalid wheel");
+    expect(controller.startWheelBench(2, 1.2f, 500), "wheel bench starts after startup");
+    SensorFrame frame = makeFrame(0);
+    ControlOutput output = controller.update(frame, 0.01f);
+
+    expect_near(output.target_wheel_speed_rad_s[0], 0.0f, 1e-6f, "wheel bench leaves x-positive stopped");
+    expect_near(output.target_wheel_speed_rad_s[1], 0.0f, 1e-6f, "wheel bench leaves x-negative stopped");
+    expect_near(output.target_wheel_speed_rad_s[2], 1.2f, 1e-6f, "wheel bench drives selected wheel");
+    expect_near(output.target_wheel_speed_rad_s[3], 0.0f, 1e-6f, "wheel bench leaves y-negative stopped");
+    expect(output.drive_state == DriveState::WheelBench, "wheel bench state is visible");
+
+    for (int step = 0; step < 50; ++step) {
+        output = controller.update(frame, 0.01f);
+    }
+    expect_near(output.target_wheel_speed_rad_s[2], 0.0f, 1e-6f, "wheel bench expires");
+
+    expect(controller.startWheelBench(2, 99.0f, 100), "wheel bench restarts");
+    output = controller.update(frame, 0.01f);
+    expect_near(output.target_wheel_speed_rad_s[2], 5.0f, 1e-6f, "wheel bench clamps to speed limit");
+}
+
+void test_wheel_bench_does_not_resume_after_imu_fault() {
+    BodyController controller(withoutHeadRetentionStartup());
+    expect(controller.startWheelBench(0, 1.2f, 1000), "wheel bench starts before fault");
+    SensorFrame valid = makeFrame(0);
+    ControlOutput output = controller.update(valid, 0.01f);
+    expect_near(output.target_wheel_speed_rad_s[0], 1.2f, 1e-6f, "wheel bench target starts");
+
+    SensorFrame invalid = makeFrame(0);
+    invalid.imu.valid = false;
+    for (int step = 0; step < 30; ++step) {
+        output = controller.update(invalid, 0.01f);
+    }
+    expect(output.drive_state == DriveState::FaultStopped, "invalid imu stops wheel bench");
+
+    for (int step = 0; step < 30; ++step) {
+        output = controller.update(valid, 0.01f);
+    }
+    expect_near(output.target_wheel_speed_rad_s[0], 0.0f, 1e-6f, "wheel bench does not resume after fault recovery");
+}
+
 using TestFn = void (*)();
 
 void run(const std::string& name, TestFn fn) {
@@ -744,6 +787,8 @@ int main() {
         run("body firmware wires hal to controller", test_body_firmware_wires_hal_to_controller);
         run("yaw bench commands differential wheel targets", test_yaw_bench_commands_differential_wheel_targets);
         run("turn_to uses configured yaw coupling", test_turn_to_uses_configured_yaw_coupling);
+        run("wheel bench targets single wheel", test_wheel_bench_targets_single_wheel);
+        run("wheel bench does not resume after imu fault", test_wheel_bench_does_not_resume_after_imu_fault);
     } catch (const std::exception& error) {
         std::cerr << "FAIL: " << error.what() << '\n';
         return 1;

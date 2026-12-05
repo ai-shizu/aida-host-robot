@@ -30,6 +30,7 @@ struct BodyControllerConfig {
     float actuator_time_constant_s = 0.12f;
     float max_yaw_rate_dps = 90.0f;
     float max_yaw_bench_wheel_delta_rad_s = 2.0f;
+    float max_wheel_bench_speed_rad_s = 5.0f;
     float max_position_error_m = 0.12f;
     float imu_fault_timeout_s = 0.25f;
     float encoder_fault_timeout_s = 0.25f;
@@ -60,12 +61,20 @@ class BodyController {
     void setVelocityCommand(Vec2 normalized_velocity);
     bool startMotion(const MotionCommand& command, std::uint32_t now_us);
     bool startYawBench(float wheel_delta_rad_s, std::uint32_t duration_ms);
+    bool startWheelBench(std::size_t wheel_index, float wheel_speed_rad_s, std::uint32_t duration_ms);
     void stopMotion();
     void setHeadRetentionCenteringEnabled(bool enabled);
     void clearLatchedFaults();
     ControlOutput update(const SensorFrame& frame, float dt_s);
 
   private:
+    enum class WheelBenchMode {
+        Inactive,
+        Yaw,
+        SingleWheel,
+    };
+
+    bool wheelBenchActive() const { return wheel_bench_mode_ != WheelBenchMode::Inactive; }
     void advanceReference(Vec2 desired_normalized, float dt_s, bool emergency);
     ControlOutput makeFaultOutput();
 
@@ -103,10 +112,10 @@ class BodyController {
     float edge_release_elapsed_s_ = 0.0f;
     float control_elapsed_s_ = 0.0f;
     bool head_retention_centering_enabled_ = true;
-    bool yaw_bench_active_ = false;
-    float yaw_bench_wheel_delta_rad_s_ = 0.0f;
-    float yaw_bench_elapsed_s_ = 0.0f;
-    float yaw_bench_duration_s_ = 0.0f;
+    WheelBenchMode wheel_bench_mode_ = WheelBenchMode::Inactive;
+    WheelArray<float> wheel_bench_targets_rad_s_{};
+    float wheel_bench_elapsed_s_ = 0.0f;
+    float wheel_bench_duration_s_ = 0.0f;
 };
 
 }  // namespace aida::body
