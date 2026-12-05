@@ -180,23 +180,7 @@ def summarize_bench_episode(
 def bench_episodes(
     all_rows: list[dict[str, str]], settle_s: float, gap_s: float = 0.3
 ) -> list[tuple[list[dict[str, str]], list[dict[str, str]]]]:
-    episodes = []
-    bench: list[dict[str, str]] = []
-    bench_start = 0
-    for index, row in enumerate(all_rows):
-        if row.get("state") != "yaw_bench":
-            continue
-        if bench:
-            previous_time = telemetry_number(bench[-1], "time_s")
-            if index != bench_start + len(bench) or telemetry_number(row, "time_s") - previous_time > gap_s:
-                episodes.append((bench_start, bench))
-                bench = []
-        if not bench:
-            bench_start = index
-        bench.append(row)
-    if bench:
-        episodes.append((bench_start, bench))
-
+    episodes = state_episodes(all_rows, "yaw_bench", gap_s)
     output = []
     for start, episode_bench in episodes:
         end_time = telemetry_number(episode_bench[-1], "time_s") + settle_s
@@ -209,13 +193,117 @@ def bench_episodes(
     return output
 
 
+def state_episodes(
+    all_rows: list[dict[str, str]], state: str, gap_s: float = 0.3
+) -> list[tuple[int, list[dict[str, str]]]]:
+    episodes = []
+    episode: list[dict[str, str]] = []
+    episode_start = 0
+    for index, row in enumerate(all_rows):
+        if row.get("state") != state:
+            continue
+        if episode:
+            previous_time = telemetry_number(episode[-1], "time_s")
+            if index != episode_start + len(episode) or telemetry_number(row, "time_s") - previous_time > gap_s:
+                episodes.append((episode_start, episode))
+                episode = []
+        if not episode:
+            episode_start = index
+        episode.append(row)
+    if episode:
+        episodes.append((episode_start, episode))
+    return episodes
+
+
+def signed_threshold_crossing(times: list[float], values: list[float], threshold: float) -> float:
+    for time_s, value in zip(times, values, strict=True):
+        if threshold >= 0.0 and value >= threshold:
+            return time_s - times[0]
+        if threshold < 0.0 and value <= threshold:
+            return time_s - times[0]
+    return math.nan
+
+
+def summarize_wheelbench_episode(episode: list[dict[str, str]]) -> dict[str, object] | None:
+    wheel_targets = [
+        [telemetry_number(row, f"target_w_{wheel}") for wheel in range(4)]
+        for row in episode
+    ]
+    first_targets = wheel_targets[0]
+    wheel_index = max(range(4), key=lambda wheel: abs(first_targets[wheel]))
+    if abs(first_targets[wheel_index]) < 0.001:
+        return None
+    times = [telemetry_number(row, "time_s") for row in episode]
+    targets = [row_targets[wheel_index] for row_targets in wheel_targets]
+    measured = [telemetry_number(row, f"meas_w_{wheel_index}") for row in episode]
+    tail_count = max(1, math.ceil(len(measured) * 0.3))
+    final_measured = statistics.fmean(measured[-tail_count:])
+    target_speed = statistics.fmean(targets)
+    tau = signed_threshold_crossing(times, measured, 0.632 * final_measured)
+    return {
+        "wheel_index": wheel_index,
+        "sample_count": len(episode),
+        "target_wheel_speed_rad_s": target_speed,
+        "mean_measured_wheel_speed_rad_s": statistics.fmean(measured),
+        "final_measured_wheel_speed_rad_s": final_measured,
+        "final_to_target_speed_ratio": final_measured / target_speed if abs(target_speed) > 0.001 else math.nan,
+        "steady_state_error_rad_s": target_speed - final_measured,
+        "estimated_time_constant_s": tau,
+        "peak_abs_measured_wheel_speed_rad_s": max(abs(value) for value in measured),
+        "start_time_s": times[0],
+        "end_time_s": times[-1],
+    }
+
+
+def summarize_wheelbench(all_rows: list[dict[str, str]]) -> dict[str, object]:
+    episodes = []
+    for _, episode_rows in state_episodes(all_rows, "wheel_bench"):
+        episode = summarize_wheelbench_episode(episode_rows)
+        if episode is not None:
+            episodes.append(episode)
+    condition_groups: dict[tuple[int, float], list[dict[str, object]]] = {}
+    for episode in episodes:
+        key = (
+            int(episode["wheel_index"]),
+            round(float(episode["target_wheel_speed_rad_s"]), 4),
+        )
+        condition_groups.setdefault(key, []).append(episode)
+    conditions = []
+    for (wheel_index, target), group in sorted(condition_groups.items()):
+        ratios = [
+            float(episode["final_to_target_speed_ratio"])
+            for episode in group
+            if math.isfinite(float(episode["final_to_target_speed_ratio"]))
+        ]
+        taus = [
+            float(episode["estimated_time_constant_s"])
+            for episode in group
+            if math.isfinite(float(episode["estimated_time_constant_s"]))
+        ]
+        conditions.append({
+            "wheel_index": wheel_index,
+            "target_wheel_speed_rad_s": target,
+            "direction": "positive" if target >= 0.0 else "negative",
+            "episode_count": len(group),
+            "median_final_to_target_speed_ratio": statistics.median(ratios) if ratios else math.nan,
+            "median_estimated_time_constant_s": statistics.median(taus) if taus else math.nan,
+        })
+    return {
+        "wheel_bench_samples": sum(int(episode["sample_count"]) for episode in episodes),
+        "wheel_bench_episodes": len(episodes),
+        "wheel_episodes": episodes,
+        "wheel_conditions": conditions,
+    }
+
+
 def summarize_body_telemetry(path: Path, settle_s: float = 1.0) -> dict[str, object]:
     all_rows = rows(path)
     episodes = [
         summarize_bench_episode(bench, angle_rows) for bench, angle_rows in bench_episodes(all_rows, settle_s)
     ]
+    wheelbench = summarize_wheelbench(all_rows)
     if not episodes:
-        return {"yaw_bench_samples": 0, "yaw_bench_episodes": 0}
+        return {"yaw_bench_samples": 0, "yaw_bench_episodes": 0, **wheelbench}
 
     def finite_values(key: str) -> list[float]:
         return [float(episode[key]) for episode in episodes if math.isfinite(float(episode[key]))]
@@ -264,6 +352,7 @@ def summarize_body_telemetry(path: Path, settle_s: float = 1.0) -> dict[str, obj
         "late_plateau_ratio": statistics.median(plateau_ratios) if plateau_ratios else math.nan,
         "integrated_yaw_angle_rad": statistics.median(angles) if angles else math.nan,
         "settle_s": settle_s,
+        **wheelbench,
     }
 
 
