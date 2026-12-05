@@ -102,6 +102,9 @@ ESP32-S3-DevKitCの版によってGPIO35以降の露出やstrapping pinが変わ
 
 ## 実機初回持込み項目
 
+測定値の置き場所とCSV templateは[measurements/README.md](../../measurements/README.md)、ヨー固有の詳細手順は[ヨー実測ブリングアップ手順](../../docs/yaw-bringup-measurements-2026-12-05.md)を使います。
+
+
 1. モーター1個ずつ正転方向を確認し、`direction_sign`を決める
 2. エンコーダ1revあたりカウントを実測し、仕様上の1400counts/revとの差を記録する。低速時の量子化が大きい場合は`velocity_filter_time_s`を実測応答と一緒に調整する
 3. IMUをx前・y左・z上へ変換し、静止時のroll/pitchが0近傍になることを確認する。シミュレーションの+x前方傾きは内部重心が前方へ出る座標なので、姿勢推定のpitch/rollとはx符号が逆になる既定値(`x_tilt_sign=-1`)を変えない。MG12EのC1/C2出力回路が未確定なので、プルアップ要不要も実測で確認する
