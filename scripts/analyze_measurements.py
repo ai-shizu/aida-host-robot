@@ -124,6 +124,10 @@ def summarize_body_telemetry(path: Path) -> dict[str, object]:
         commanded.append((commanded_x + commanded_y) / 2.0)
         measured.append((measured_x + measured_y) / 2.0)
         yaw_rates.append(number(row, "yaw_rate"))
+    times = [number(row, "time_s") for row in bench]
+    yaw_angle = 0.0
+    for index in range(1, len(bench)):
+        yaw_angle += 0.5 * (yaw_rates[index - 1] + yaw_rates[index]) * (times[index] - times[index - 1])
     denominator = sum(value * value for value in yaw_rates)
     coefficient = math.nan
     if denominator > 0.01:
@@ -135,6 +139,7 @@ def summarize_body_telemetry(path: Path) -> dict[str, object]:
         "mean_yaw_rate_rad_s": statistics.fmean(yaw_rates),
         "peak_abs_yaw_rate_rad_s": max(abs(value) for value in yaw_rates),
         "estimated_yaw_rate_to_wheel_delta": coefficient,
+        "integrated_yaw_angle_rad": yaw_angle,
     }
 
 

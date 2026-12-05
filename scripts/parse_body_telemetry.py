@@ -11,7 +11,7 @@ from pathlib import Path
 
 PAIR = re.compile(r"([A-Za-z_]+)=([^\s]+)")
 ARRAY_KEYS = {"ref_v", "est_v", "duty", "target_w", "meas_w", "tilt"}
-SCALAR_KEYS = ["state", "yaw_rate", "slip", "tof", "brake"]
+SCALAR_KEYS = ["state", "time_ms", "yaw_rate", "slip", "tof", "brake"]
 
 
 def parse_line(line: str, time_s: float) -> dict[str, str] | None:
@@ -21,6 +21,8 @@ def parse_line(line: str, time_s: float) -> dict[str, str] | None:
     row = {"time_s": f"{time_s:.3f}"}
     for key in SCALAR_KEYS:
         row[key] = pairs.get(key, "")
+    if row["time_ms"]:
+        row["time_s"] = f"{float(row['time_ms']) * 0.001:.3f}"
     for key in sorted(ARRAY_KEYS):
         if key not in pairs:
             continue

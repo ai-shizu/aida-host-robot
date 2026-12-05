@@ -94,7 +94,9 @@ void printHelp() {
 }
 
 void printStatus() {
-    Serial.print(F("state="));
+    Serial.print(F("time_ms="));
+    Serial.print(millis());
+    Serial.print(F(" state="));
     Serial.print(driveStateName(latest_output.drive_state));
     Serial.print(F(" ref_v="));
     Serial.print(latest_output.reference_velocity_m_s.x, 3);
