@@ -57,11 +57,12 @@
         "torque_scale": 1.0,
         "gravity_m_s2": 9.81
       },
-      "yaw_inertia_kgm2": 0.0015,
+      "yaw_time_model": "not_estimated_requires_coupled_contact_model",
       "notes": [
         "Planar translation uses the existing first-principles rolling-sphere plant, not production firmware.",
         "Cross-omni yaw torque is only a parasitic upper bound; ideal controlled yaw is zero.",
         "Pendulum drive is modeled as one 50:1 N20 gearmotor per tilt axis acting directly at the pivot.",
+        "Differential-drive yaw timing is not estimated because wheel, shell, chassis, ground contact, and motor speed torque are coupled.",
         "Magnetic yaw torque treats the published lateral forces as the total force of the two-magnet pair."
       ]
     },
@@ -81,19 +82,20 @@
           "extra_mass_kg": 0.0
         },
         "metrics": {
-          "final_position_error_mm": 0.4441829513139815,
+          "final_position_error_mm": 0.4441829513146239,
           "settling_time_s": 0.5033333333333336,
           "task_time_s": 2.2033333333333336,
-          "max_total_tilt_deg": 4.85048937833629,
-          "max_speed_m_s": 0.13607642876307494,
-          "max_acceleration_m_s2": 0.31649699342238174,
-          "max_axis_torque_mnm": 20.261053017298487,
-          "max_head_shear_n": 0.018356825618498142,
+          "max_total_tilt_deg": 4.850489378336278,
+          "max_speed_m_s": 0.13607642876307485,
+          "max_acceleration_m_s2": 0.3164969934223849,
+          "max_axis_torque_mnm": 20.26105301729905,
+          "max_head_shear_n": 0.018356825618498326,
           "torque_saturated_fraction": 0.0
         },
         "straight_distance_m": 0.08944271909999159,
         "bearing_deg": -26.56505117707799,
-        "one_way_yaw_time_s": 0.0,
+        "yaw_maneuver_count": 0,
+        "yaw_time_model": "not_required_for_holonomic_translation",
         "max_face_error_without_mast_yaw_deg": 0.0
       },
       "sphero_diff": {
@@ -111,20 +113,20 @@
           "extra_mass_kg": -0.03
         },
         "metrics": {
-          "final_position_error_mm": 0.4437666296287085,
+          "final_position_error_mm": 0.4437666296090992,
           "settling_time_s": 0.5033333333333336,
-          "task_time_s": 2.5658620943104378,
-          "max_total_tilt_deg": 4.853068801781602,
-          "max_speed_m_s": 0.1360816857516008,
-          "max_acceleration_m_s2": 0.3163574807062077,
-          "max_axis_torque_mnm": 22.6472773119596,
-          "max_head_shear_n": 0.01834873388096005,
+          "task_time_s": 2.2033333333333336,
+          "max_total_tilt_deg": 4.853068801781593,
+          "max_speed_m_s": 0.13608168575160082,
+          "max_acceleration_m_s2": 0.31635748070620223,
+          "max_axis_torque_mnm": 22.647277311957563,
+          "max_head_shear_n": 0.01834873388095973,
           "torque_saturated_fraction": 0.0
         },
         "straight_distance_m": 0.08944271909999159,
         "bearing_deg": -26.56505117707799,
-        "one_way_yaw_time_s": 0.18126438048855212,
-        "peak_yaw_rate_dps": 293.1083437957158,
+        "yaw_maneuver_count": 2,
+        "yaw_time_model": "not_estimated_requires_coupled_contact_model",
         "max_face_error_without_mast_yaw_deg": 26.56505117707799
       },
       "pendulum": {
@@ -142,48 +144,43 @@
           "extra_mass_kg": -0.06
         },
         "metrics": {
-          "final_position_error_mm": 0.4441829513139815,
+          "final_position_error_mm": 0.4441829513146239,
           "settling_time_s": 0.5033333333333336,
           "task_time_s": 2.2033333333333336,
-          "max_total_tilt_deg": 4.85048937833629,
-          "max_speed_m_s": 0.13607642876307494,
-          "max_acceleration_m_s2": 0.31649699342238174,
-          "max_axis_torque_mnm": 20.261053017298487,
-          "max_head_shear_n": 0.018356825618498142,
+          "max_total_tilt_deg": 4.850489378336278,
+          "max_speed_m_s": 0.13607642876307485,
+          "max_acceleration_m_s2": 0.3164969934223849,
+          "max_axis_torque_mnm": 20.26105301729905,
+          "max_head_shear_n": 0.018356825618498326,
           "torque_saturated_fraction": 0.0
         },
         "straight_distance_m": 0.08944271909999159,
         "bearing_deg": -26.56505117707799,
-        "one_way_yaw_time_s": 0.0,
+        "yaw_maneuver_count": 0,
+        "yaw_time_model": "not_required_for_holonomic_translation",
         "max_face_error_without_mast_yaw_deg": 0.0
       }
     },
     "yaw_authority": {
       "cross_omni": {
         "controlled_yaw": false,
-        "ideal_yaw_torque_mnm": 6.3168,
-        "ground_resistance_mnm": 14.361840000000003,
-        "net_yaw_torque_mnm": 0.0,
-        "turn_90_time_s": null,
-        "turn_90_peak_rate_dps": null,
+        "reaction_yaw_torque_mnm": 6.3168,
+        "ground_resistance_reference_mnm": 14.361840000000003,
+        "turn_90_time_status": "parasitic_only_no_controlled_yaw",
         "parasitic_only": true
       },
       "sphero_diff": {
         "controlled_yaw": true,
-        "ideal_yaw_torque_mnm": 99.02887139107611,
-        "ground_resistance_mnm": 14.361840000000003,
-        "net_yaw_torque_mnm": 84.66703139107611,
-        "turn_90_time_s": 0.33364021880538725,
-        "turn_90_peak_rate_dps": 539.5033028227158,
+        "reaction_yaw_torque_mnm": 99.02887139107611,
+        "ground_resistance_reference_mnm": 14.361840000000003,
+        "turn_90_time_status": "not_estimated_requires_coupled_contact_model",
         "parasitic_only": false
       },
       "pendulum": {
         "controlled_yaw": false,
-        "ideal_yaw_torque_mnm": 0.0,
-        "ground_resistance_mnm": 14.361840000000003,
-        "net_yaw_torque_mnm": 0.0,
-        "turn_90_time_s": null,
-        "turn_90_peak_rate_dps": null,
+        "reaction_yaw_torque_mnm": 0.0,
+        "ground_resistance_reference_mnm": 14.361840000000003,
+        "turn_90_time_status": "no_yaw_authority",
         "parasitic_only": false
       }
     },
@@ -227,7 +224,7 @@
       "optimistic_x2_r8mm": {
         "target_yaw_deg": 90.0,
         "final_head_yaw_deg": 76.06805936747773,
-        "final_error_deg": 13.931940632522263,
+        "final_error_deg": 13.931940632522275,
         "max_relative_deg": 36.266012354316295,
         "max_rate_dps": 161.17255716010547,
         "stuck_fraction": 0.3669999999999965,
@@ -239,24 +236,24 @@
     },
     "retention": {
       "cross_omni": {
-        "max_acceleration_m_s2": 0.31649699342238174,
-        "head_shear_at_max_accel_n": 0.018356825618498142,
+        "max_acceleration_m_s2": 0.3164969934223849,
+        "head_shear_at_max_accel_n": 0.018356825618498326,
         "magnetic_restore_5mm_n": 0.19,
-        "static_shear_margin_at_5mm": 10.350373422327296,
+        "static_shear_margin_at_5mm": 10.350373422327193,
         "normal_force_over_ballasted_internal_weight": 0.16162663606962424
       },
       "sphero_diff": {
-        "max_acceleration_m_s2": 0.3163574807062077,
-        "head_shear_at_max_accel_n": 0.01834873388096005,
+        "max_acceleration_m_s2": 0.31635748070620223,
+        "head_shear_at_max_accel_n": 0.01834873388095973,
         "magnetic_restore_5mm_n": 0.19,
-        "static_shear_margin_at_5mm": 10.354937906487242,
+        "static_shear_margin_at_5mm": 10.354937906487423,
         "normal_force_over_ballasted_internal_weight": 0.16162663606962424
       },
       "pendulum": {
-        "max_acceleration_m_s2": 0.31649699342238174,
-        "head_shear_at_max_accel_n": 0.018356825618498142,
+        "max_acceleration_m_s2": 0.3164969934223849,
+        "head_shear_at_max_accel_n": 0.018356825618498326,
         "magnetic_restore_5mm_n": 0.19,
-        "static_shear_margin_at_5mm": 10.350373422327296,
+        "static_shear_margin_at_5mm": 10.350373422327193,
         "normal_force_over_ballasted_internal_weight": 0.16162663606962424
       }
     }
@@ -319,11 +316,12 @@
         "torque_scale": 1.0,
         "gravity_m_s2": 9.81
       },
-      "yaw_inertia_kgm2": 0.0015,
+      "yaw_time_model": "not_estimated_requires_coupled_contact_model",
       "notes": [
         "Planar translation uses the existing first-principles rolling-sphere plant, not production firmware.",
         "Cross-omni yaw torque is only a parasitic upper bound; ideal controlled yaw is zero.",
         "Pendulum drive is modeled as one 50:1 N20 gearmotor per tilt axis acting directly at the pivot.",
+        "Differential-drive yaw timing is not estimated because wheel, shell, chassis, ground contact, and motor speed torque are coupled.",
         "Magnetic yaw torque treats the published lateral forces as the total force of the two-magnet pair."
       ]
     },
@@ -343,19 +341,20 @@
           "extra_mass_kg": 0.0
         },
         "metrics": {
-          "final_position_error_mm": 0.20783174671834045,
+          "final_position_error_mm": 0.20783174671832183,
           "settling_time_s": 0.0,
           "task_time_s": 3.2,
-          "max_total_tilt_deg": 1.1449649917463198,
-          "max_speed_m_s": 0.06330740560364505,
-          "max_acceleration_m_s2": 0.07155864889833993,
-          "max_axis_torque_mnm": 5.097900954777308,
-          "max_head_shear_n": 0.004150401636103716,
+          "max_total_tilt_deg": 1.144964991746319,
+          "max_speed_m_s": 0.063307405603645,
+          "max_acceleration_m_s2": 0.0715586488983399,
+          "max_axis_torque_mnm": 5.097900954777315,
+          "max_head_shear_n": 0.004150401636103715,
           "torque_saturated_fraction": 0.0
         },
         "straight_distance_m": 0.08944271909999159,
         "bearing_deg": -26.56505117707799,
-        "one_way_yaw_time_s": 0.0,
+        "yaw_maneuver_count": 0,
+        "yaw_time_model": "not_required_for_holonomic_translation",
         "max_face_error_without_mast_yaw_deg": 0.0
       },
       "sphero_diff": {
@@ -373,20 +372,20 @@
           "extra_mass_kg": -0.03
         },
         "metrics": {
-          "final_position_error_mm": 0.20784203900779674,
+          "final_position_error_mm": 0.2078420390077551,
           "settling_time_s": 0.0,
-          "task_time_s": 3.5625287609771044,
-          "max_total_tilt_deg": 1.1450083214088542,
-          "max_speed_m_s": 0.06330779669753069,
-          "max_acceleration_m_s2": 0.07155780922975484,
-          "max_axis_torque_mnm": 5.699593801966706,
-          "max_head_shear_n": 0.004150352935325781,
+          "task_time_s": 3.2,
+          "max_total_tilt_deg": 1.1450083214088544,
+          "max_speed_m_s": 0.06330779669753066,
+          "max_acceleration_m_s2": 0.07155780922975483,
+          "max_axis_torque_mnm": 5.699593801966696,
+          "max_head_shear_n": 0.00415035293532578,
           "torque_saturated_fraction": 0.0
         },
         "straight_distance_m": 0.08944271909999159,
         "bearing_deg": -26.56505117707799,
-        "one_way_yaw_time_s": 0.18126438048855212,
-        "peak_yaw_rate_dps": 293.1083437957158,
+        "yaw_maneuver_count": 2,
+        "yaw_time_model": "not_estimated_requires_coupled_contact_model",
         "max_face_error_without_mast_yaw_deg": 26.56505117707799
       },
       "pendulum": {
@@ -404,48 +403,43 @@
           "extra_mass_kg": -0.06
         },
         "metrics": {
-          "final_position_error_mm": 0.20783174671834045,
+          "final_position_error_mm": 0.20783174671832183,
           "settling_time_s": 0.0,
           "task_time_s": 3.2,
-          "max_total_tilt_deg": 1.1449649917463198,
-          "max_speed_m_s": 0.06330740560364505,
-          "max_acceleration_m_s2": 0.07155864889833993,
-          "max_axis_torque_mnm": 5.097900954777308,
-          "max_head_shear_n": 0.004150401636103716,
+          "max_total_tilt_deg": 1.144964991746319,
+          "max_speed_m_s": 0.063307405603645,
+          "max_acceleration_m_s2": 0.0715586488983399,
+          "max_axis_torque_mnm": 5.097900954777315,
+          "max_head_shear_n": 0.004150401636103715,
           "torque_saturated_fraction": 0.0
         },
         "straight_distance_m": 0.08944271909999159,
         "bearing_deg": -26.56505117707799,
-        "one_way_yaw_time_s": 0.0,
+        "yaw_maneuver_count": 0,
+        "yaw_time_model": "not_required_for_holonomic_translation",
         "max_face_error_without_mast_yaw_deg": 0.0
       }
     },
     "yaw_authority": {
       "cross_omni": {
         "controlled_yaw": false,
-        "ideal_yaw_torque_mnm": 6.3168,
-        "ground_resistance_mnm": 14.361840000000003,
-        "net_yaw_torque_mnm": 0.0,
-        "turn_90_time_s": null,
-        "turn_90_peak_rate_dps": null,
+        "reaction_yaw_torque_mnm": 6.3168,
+        "ground_resistance_reference_mnm": 14.361840000000003,
+        "turn_90_time_status": "parasitic_only_no_controlled_yaw",
         "parasitic_only": true
       },
       "sphero_diff": {
         "controlled_yaw": true,
-        "ideal_yaw_torque_mnm": 99.02887139107611,
-        "ground_resistance_mnm": 14.361840000000003,
-        "net_yaw_torque_mnm": 84.66703139107611,
-        "turn_90_time_s": 0.33364021880538725,
-        "turn_90_peak_rate_dps": 539.5033028227158,
+        "reaction_yaw_torque_mnm": 99.02887139107611,
+        "ground_resistance_reference_mnm": 14.361840000000003,
+        "turn_90_time_status": "not_estimated_requires_coupled_contact_model",
         "parasitic_only": false
       },
       "pendulum": {
         "controlled_yaw": false,
-        "ideal_yaw_torque_mnm": 0.0,
-        "ground_resistance_mnm": 14.361840000000003,
-        "net_yaw_torque_mnm": 0.0,
-        "turn_90_time_s": null,
-        "turn_90_peak_rate_dps": null,
+        "reaction_yaw_torque_mnm": 0.0,
+        "ground_resistance_reference_mnm": 14.361840000000003,
+        "turn_90_time_status": "no_yaw_authority",
         "parasitic_only": false
       }
     },
@@ -489,7 +483,7 @@
       "optimistic_x2_r8mm": {
         "target_yaw_deg": 90.0,
         "final_head_yaw_deg": 76.06805936747773,
-        "final_error_deg": 13.931940632522263,
+        "final_error_deg": 13.931940632522275,
         "max_relative_deg": 36.266012354316295,
         "max_rate_dps": 161.17255716010547,
         "stuck_fraction": 0.3669999999999965,
@@ -501,24 +495,24 @@
     },
     "retention": {
       "cross_omni": {
-        "max_acceleration_m_s2": 0.07155864889833993,
-        "head_shear_at_max_accel_n": 0.004150401636103716,
+        "max_acceleration_m_s2": 0.0715586488983399,
+        "head_shear_at_max_accel_n": 0.004150401636103715,
         "magnetic_restore_5mm_n": 0.19,
-        "static_shear_margin_at_5mm": 45.778702077220366,
+        "static_shear_margin_at_5mm": 45.77870207722039,
         "normal_force_over_ballasted_internal_weight": 0.16162663606962424
       },
       "sphero_diff": {
-        "max_acceleration_m_s2": 0.07155780922975484,
-        "head_shear_at_max_accel_n": 0.004150352935325781,
+        "max_acceleration_m_s2": 0.07155780922975483,
+        "head_shear_at_max_accel_n": 0.00415035293532578,
         "magnetic_restore_5mm_n": 0.19,
-        "static_shear_margin_at_5mm": 45.77923925042919,
+        "static_shear_margin_at_5mm": 45.77923925042921,
         "normal_force_over_ballasted_internal_weight": 0.16162663606962424
       },
       "pendulum": {
-        "max_acceleration_m_s2": 0.07155864889833993,
-        "head_shear_at_max_accel_n": 0.004150401636103716,
+        "max_acceleration_m_s2": 0.0715586488983399,
+        "head_shear_at_max_accel_n": 0.004150401636103715,
         "magnetic_restore_5mm_n": 0.19,
-        "static_shear_margin_at_5mm": 45.778702077220366,
+        "static_shear_margin_at_5mm": 45.77870207722039,
         "normal_force_over_ballasted_internal_weight": 0.16162663606962424
       }
     }
@@ -530,15 +524,18 @@
       "motors": 4,
       "wheels": 4,
       "planar_axis_torque_mnm": 120.0,
-      "task_time_s": 2.2033333333333336,
-      "final_position_error_mm": 0.4441829513139815,
-      "max_tilt_deg": 4.85048937833629,
-      "max_acceleration_m_s2": 0.31649699342238174,
-      "max_head_shear_n": 0.018356825618498142,
-      "turn_90_time_s": null,
-      "net_yaw_torque_mnm": 0.0,
+      "planar_task_time_s": 2.2033333333333336,
+      "final_position_error_mm": 0.4441829513146239,
+      "max_tilt_deg": 4.850489378336278,
+      "max_acceleration_m_s2": 0.3164969934223849,
+      "max_head_shear_n": 0.018356825618498326,
+      "controlled_yaw": false,
+      "turn_90_time_status": "parasitic_only_no_controlled_yaw",
+      "yaw_maneuver_count": 0,
+      "yaw_time_model": "not_required_for_holonomic_translation",
+      "reaction_yaw_torque_mnm": 6.3168,
       "max_face_error_without_mast_yaw_deg": 0.0,
-      "static_shear_margin_at_5mm": 10.350373422327296
+      "static_shear_margin_at_5mm": 10.350373422327193
     },
     {
       "architecture": "sphero_diff",
@@ -546,15 +543,18 @@
       "motors": 2,
       "wheels": 2,
       "planar_axis_torque_mnm": 270.0787401574803,
-      "task_time_s": 2.5658620943104378,
-      "final_position_error_mm": 0.4437666296287085,
-      "max_tilt_deg": 4.853068801781602,
-      "max_acceleration_m_s2": 0.3163574807062077,
-      "max_head_shear_n": 0.01834873388096005,
-      "turn_90_time_s": 0.33364021880538725,
-      "net_yaw_torque_mnm": 84.66703139107611,
+      "planar_task_time_s": 2.2033333333333336,
+      "final_position_error_mm": 0.4437666296090992,
+      "max_tilt_deg": 4.853068801781593,
+      "max_acceleration_m_s2": 0.31635748070620223,
+      "max_head_shear_n": 0.01834873388095973,
+      "controlled_yaw": true,
+      "turn_90_time_status": "not_estimated_requires_coupled_contact_model",
+      "yaw_maneuver_count": 2,
+      "yaw_time_model": "not_estimated_requires_coupled_contact_model",
+      "reaction_yaw_torque_mnm": 99.02887139107611,
       "max_face_error_without_mast_yaw_deg": 26.56505117707799,
-      "static_shear_margin_at_5mm": 10.354937906487242
+      "static_shear_margin_at_5mm": 10.354937906487423
     },
     {
       "architecture": "pendulum",
@@ -562,15 +562,18 @@
       "motors": 2,
       "wheels": 0,
       "planar_axis_torque_mnm": 34.3,
-      "task_time_s": 2.2033333333333336,
-      "final_position_error_mm": 0.4441829513139815,
-      "max_tilt_deg": 4.85048937833629,
-      "max_acceleration_m_s2": 0.31649699342238174,
-      "max_head_shear_n": 0.018356825618498142,
-      "turn_90_time_s": null,
-      "net_yaw_torque_mnm": 0.0,
+      "planar_task_time_s": 2.2033333333333336,
+      "final_position_error_mm": 0.4441829513146239,
+      "max_tilt_deg": 4.850489378336278,
+      "max_acceleration_m_s2": 0.3164969934223849,
+      "max_head_shear_n": 0.018356825618498326,
+      "controlled_yaw": false,
+      "turn_90_time_status": "no_yaw_authority",
+      "yaw_maneuver_count": 0,
+      "yaw_time_model": "not_required_for_holonomic_translation",
+      "reaction_yaw_torque_mnm": 0.0,
       "max_face_error_without_mast_yaw_deg": 0.0,
-      "static_shear_margin_at_5mm": 10.350373422327296
+      "static_shear_margin_at_5mm": 10.350373422327193
     }
   ],
   "head_safe_table": [
@@ -580,15 +583,18 @@
       "motors": 4,
       "wheels": 4,
       "planar_axis_torque_mnm": 120.0,
-      "task_time_s": 3.2,
-      "final_position_error_mm": 0.20783174671834045,
-      "max_tilt_deg": 1.1449649917463198,
-      "max_acceleration_m_s2": 0.07155864889833993,
-      "max_head_shear_n": 0.004150401636103716,
-      "turn_90_time_s": null,
-      "net_yaw_torque_mnm": 0.0,
+      "planar_task_time_s": 3.2,
+      "final_position_error_mm": 0.20783174671832183,
+      "max_tilt_deg": 1.144964991746319,
+      "max_acceleration_m_s2": 0.0715586488983399,
+      "max_head_shear_n": 0.004150401636103715,
+      "controlled_yaw": false,
+      "turn_90_time_status": "parasitic_only_no_controlled_yaw",
+      "yaw_maneuver_count": 0,
+      "yaw_time_model": "not_required_for_holonomic_translation",
+      "reaction_yaw_torque_mnm": 6.3168,
       "max_face_error_without_mast_yaw_deg": 0.0,
-      "static_shear_margin_at_5mm": 45.778702077220366
+      "static_shear_margin_at_5mm": 45.77870207722039
     },
     {
       "architecture": "sphero_diff",
@@ -596,15 +602,18 @@
       "motors": 2,
       "wheels": 2,
       "planar_axis_torque_mnm": 270.0787401574803,
-      "task_time_s": 3.5625287609771044,
-      "final_position_error_mm": 0.20784203900779674,
-      "max_tilt_deg": 1.1450083214088542,
-      "max_acceleration_m_s2": 0.07155780922975484,
-      "max_head_shear_n": 0.004150352935325781,
-      "turn_90_time_s": 0.33364021880538725,
-      "net_yaw_torque_mnm": 84.66703139107611,
+      "planar_task_time_s": 3.2,
+      "final_position_error_mm": 0.2078420390077551,
+      "max_tilt_deg": 1.1450083214088544,
+      "max_acceleration_m_s2": 0.07155780922975483,
+      "max_head_shear_n": 0.00415035293532578,
+      "controlled_yaw": true,
+      "turn_90_time_status": "not_estimated_requires_coupled_contact_model",
+      "yaw_maneuver_count": 2,
+      "yaw_time_model": "not_estimated_requires_coupled_contact_model",
+      "reaction_yaw_torque_mnm": 99.02887139107611,
       "max_face_error_without_mast_yaw_deg": 26.56505117707799,
-      "static_shear_margin_at_5mm": 45.77923925042919
+      "static_shear_margin_at_5mm": 45.77923925042921
     },
     {
       "architecture": "pendulum",
@@ -612,15 +621,18 @@
       "motors": 2,
       "wheels": 0,
       "planar_axis_torque_mnm": 34.3,
-      "task_time_s": 3.2,
-      "final_position_error_mm": 0.20783174671834045,
-      "max_tilt_deg": 1.1449649917463198,
-      "max_acceleration_m_s2": 0.07155864889833993,
-      "max_head_shear_n": 0.004150401636103716,
-      "turn_90_time_s": null,
-      "net_yaw_torque_mnm": 0.0,
+      "planar_task_time_s": 3.2,
+      "final_position_error_mm": 0.20783174671832183,
+      "max_tilt_deg": 1.144964991746319,
+      "max_acceleration_m_s2": 0.0715586488983399,
+      "max_head_shear_n": 0.004150401636103715,
+      "controlled_yaw": false,
+      "turn_90_time_status": "no_yaw_authority",
+      "yaw_maneuver_count": 0,
+      "yaw_time_model": "not_required_for_holonomic_translation",
+      "reaction_yaw_torque_mnm": 0.0,
       "max_face_error_without_mast_yaw_deg": 0.0,
-      "static_shear_margin_at_5mm": 45.778702077220366
+      "static_shear_margin_at_5mm": 45.77870207722039
     }
   ]
 }

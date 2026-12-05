@@ -12,7 +12,6 @@ from simulation.drive_architectures import (
     production_plant_params,
     shell_ground_yaw_resistance_nm,
     simulate_planar_waypoint,
-    yaw_time_s,
 )
 
 
@@ -48,13 +47,6 @@ def test_holonomic_waypoint_is_finite_and_tracks():
     assert metrics.max_head_shear_n < 0.005
 
 
-def test_yaw_time_is_torque_limited_and_infinite_without_torque():
-    elapsed, peak = yaw_time_s(math.pi / 2.0, 0.0015, 0.08, 12.0)
-    assert 0.2 < elapsed < 0.5
-    assert peak < 12.0
-    assert yaw_time_s(math.pi / 2.0, 0.0015, 0.0, 12.0)[0] == math.inf
-
-
 def test_magnetic_yaw_nominal_pair_cannot_break_static_friction():
     coupling = MagneticCoupling()
     assert coupling.yaw_torque_nm(0.0) == 0.0
@@ -72,6 +64,12 @@ def test_compare_architectures_outputs_all_rows():
     assert set(result["translation"]) == {"cross_omni", "sphero_diff", "pendulum"}
     assert np.isfinite(result["translation"]["cross_omni"]["metrics"]["task_time_s"])
     assert result["translation"]["sphero_diff"]["max_face_error_without_mast_yaw_deg"] > 20.0
-    assert result["yaw_authority"]["cross_omni"]["turn_90_time_s"] == math.inf
-    assert result["yaw_authority"]["sphero_diff"]["turn_90_time_s"] < 0.5
+    assert result["translation"]["sphero_diff"]["yaw_maneuver_count"] == 2
+    assert result["translation"]["sphero_diff"]["yaw_time_model"] == "not_estimated_requires_coupled_contact_model"
+    assert result["yaw_authority"]["cross_omni"]["turn_90_time_status"] == "parasitic_only_no_controlled_yaw"
+    assert result["yaw_authority"]["sphero_diff"]["turn_90_time_status"] == "not_estimated_requires_coupled_contact_model"
+    assert "turn_90_time_s" not in result["yaw_authority"]["sphero_diff"]
+    reaction = result["yaw_authority"]["sphero_diff"]["reaction_yaw_torque_mnm"]
+    ground_reference = result["yaw_authority"]["sphero_diff"]["ground_resistance_reference_mnm"]
+    assert reaction > 5.0 * ground_reference
     assert not result["mast_yaw_head_follow"]["nominal_total_pair_r12mm"]["followed"]

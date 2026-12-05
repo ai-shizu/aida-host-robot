@@ -35,13 +35,16 @@ def flatten_translation(result: dict[str, object]) -> list[dict[str, object]]:
                 "motors": spec["motor_count"],
                 "wheels": spec["wheel_count"],
                 "planar_axis_torque_mnm": spec["planar_axis_torque_nm"] * 1000.0,
-                "task_time_s": metrics["task_time_s"],
+                "planar_task_time_s": metrics["task_time_s"],
                 "final_position_error_mm": metrics["final_position_error_mm"],
                 "max_tilt_deg": metrics["max_total_tilt_deg"],
                 "max_acceleration_m_s2": metrics["max_acceleration_m_s2"],
                 "max_head_shear_n": metrics["max_head_shear_n"],
-                "turn_90_time_s": result["yaw_authority"][key]["turn_90_time_s"],
-                "net_yaw_torque_mnm": result["yaw_authority"][key]["net_yaw_torque_mnm"],
+                "controlled_yaw": result["yaw_authority"][key]["controlled_yaw"],
+                "turn_90_time_status": result["yaw_authority"][key]["turn_90_time_status"],
+                "yaw_maneuver_count": row["yaw_maneuver_count"],
+                "yaw_time_model": row["yaw_time_model"],
+                "reaction_yaw_torque_mnm": result["yaw_authority"][key]["reaction_yaw_torque_mnm"],
                 "max_face_error_without_mast_yaw_deg": row["max_face_error_without_mast_yaw_deg"],
                 "static_shear_margin_at_5mm": result["retention"][key]["static_shear_margin_at_5mm"],
             }
@@ -56,27 +59,21 @@ def write_summary_plot(rows: list[dict[str, object]], path: Path) -> None:
         plt.rcParams["font.family"] = font_manager.FontProperties(fname=str(font_path)).get_name()
     labels = [row["architecture"] for row in rows]
     x = np.arange(len(labels))
-    task_times = [row["task_time_s"] for row in rows]
-    yaw_times = [
-        row["turn_90_time_s"] if math.isfinite(row["turn_90_time_s"]) else np.nan
-        for row in rows
-    ]
-    yaw_torque = [row["net_yaw_torque_mnm"] for row in rows]
+    task_times = [row["planar_task_time_s"] for row in rows]
+    yaw_capability = [1.0 if row["controlled_yaw"] else 0.0 for row in rows]
+    yaw_torque = [row["reaction_yaw_torque_mnm"] for row in rows]
 
     fig, axes = plt.subplots(1, 3, figsize=(11, 3.4), constrained_layout=True)
     axes[0].bar(x, task_times, color=["#e88c30", "#3478c8", "#7a57c7"])
-    axes[0].set_title("89mm斜め移動の完了時間")
+    axes[0].set_title("89mm移動の平面応答時間")
     axes[0].set_ylabel("s")
     axes[0].set_ylim(0, max(task_times) * 1.25)
-    axes[1].bar(x, yaw_times, color=["#e88c30", "#3478c8", "#7a57c7"])
-    axes[1].set_title("その場90°ヨー時間")
-    axes[1].set_ylabel("s")
-    axes[1].set_ylim(0, 1.0)
-    for index, value in enumerate(yaw_times):
-        if not math.isfinite(value):
-            axes[1].text(index, 0.08, "不可", ha="center", fontsize=10)
+    axes[1].bar(x, yaw_capability, color=["#e88c30", "#3478c8", "#7a57c7"])
+    axes[1].set_title("独立ヨー自由度")
+    axes[1].set_yticks([0.0, 1.0], ["なし", "あり"])
+    axes[1].set_ylim(0, 1.25)
     axes[2].bar(x, yaw_torque, color=["#e88c30", "#3478c8", "#7a57c7"])
-    axes[2].set_title("地面摩擦控除後のヨートルク")
+    axes[2].set_title("内部反作用ヨートルク上限")
     axes[2].set_ylabel("mN·m")
     for axis in axes:
         axis.set_xticks(x, labels, rotation=15, ha="right")
@@ -110,11 +107,10 @@ def main() -> int:
 
     print("architecture comparison (1.5 s waypoint)")
     for row in normal_rows:
-        yaw = row["turn_90_time_s"]
-        yaw_text = "inf" if not math.isfinite(yaw) else f"{yaw:.2f}"
+        yaw_text = row["turn_90_time_status"]
         print(
-            f"{row['architecture']}: task {row['task_time_s']:.2f}s, "
-            f"tilt {row['max_tilt_deg']:.1f}deg, yaw90 {yaw_text}s, "
+            f"{row['architecture']}: planar {row['planar_task_time_s']:.2f}s, "
+            f"tilt {row['max_tilt_deg']:.1f}deg, yaw90 {yaw_text}, "
             f"head margin {row['static_shear_margin_at_5mm']:.1f}x"
         )
     print(f"wrote artifacts to {args.outdir}")

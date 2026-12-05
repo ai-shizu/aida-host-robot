@@ -386,30 +386,6 @@ def evaluate_planar_run(
     )
 
 
-def yaw_time_s(
-    angle_rad: float,
-    inertia_kgm2: float,
-    torque_nm: float,
-    rate_limit_rad_s: float,
-) -> tuple[float, float]:
-    """Bang-bang/trapezoidal yaw time and peak rate for a torque-limited joint."""
-    angle = abs(float(angle_rad))
-    if angle == 0.0:
-        return 0.0, 0.0
-    if torque_nm <= 0.0 or rate_limit_rad_s <= 0.0:
-        return math.inf, math.inf
-    alpha = torque_nm / inertia_kgm2
-    time_to_limit = rate_limit_rad_s / alpha
-    angle_during_accel = 0.5 * rate_limit_rad_s * time_to_limit
-    if 2.0 * angle_during_accel >= angle:
-        elapsed = 2.0 * math.sqrt(angle / alpha)
-        peak = math.sqrt(angle * alpha)
-    else:
-        elapsed = 2.0 * time_to_limit + (angle - 2.0 * angle_during_accel) / rate_limit_rad_s
-        peak = rate_limit_rad_s
-    return elapsed, peak
-
-
 def shell_ground_yaw_resistance_nm(
     plant: PhysicalParameters,
     geometry: ActuatorGeometry,
@@ -498,8 +474,8 @@ def compare_architectures(
     specs = architecture_specs(plant, geometry)
     distance = float(np.linalg.norm(target_xy))
     bearing = math.atan2(target_xy[1], target_xy[0])
-    yaw_inertia = 0.0015  # shell plus ballasted chassis, conservative rigid-assembly estimate
     ground_yaw = shell_ground_yaw_resistance_nm(plant, geometry)
+    yaw_time_unmodeled = "not_estimated_requires_coupled_contact_model"
 
     translation_rows: dict[str, object] = {}
     for key, spec in specs.items():
@@ -513,20 +489,14 @@ def compare_architectures(
                 torque_cap_nm=torque_cap_nm,
             )
             yaw_angle = abs(bearing)
-            one_way_yaw, peak_rate = yaw_time_s(
-                yaw_angle,
-                yaw_inertia,
-                max(spec.yaw_torque_nm - ground_yaw, 0.0),
-                spec.yaw_rate_limit_rad_s,
-            )
-            metrics = evaluate_planar_run(run, plant, torque_cap_nm, added_task_time_s=2.0 * one_way_yaw)
+            metrics = evaluate_planar_run(run, plant, torque_cap_nm)
             translation_rows[key] = {
                 "spec": asdict(spec),
                 "metrics": asdict(metrics),
                 "straight_distance_m": distance,
                 "bearing_deg": float(np.rad2deg(bearing)),
-                "one_way_yaw_time_s": one_way_yaw,
-                "peak_yaw_rate_dps": float(np.rad2deg(peak_rate)) if math.isfinite(peak_rate) else math.inf,
+                "yaw_maneuver_count": 2 if yaw_angle > 1e-9 else 1,
+                "yaw_time_model": yaw_time_unmodeled,
                 "max_face_error_without_mast_yaw_deg": float(abs(np.rad2deg(bearing))),
             }
         else:
@@ -543,21 +513,24 @@ def compare_architectures(
                 "metrics": asdict(metrics),
                 "straight_distance_m": distance,
                 "bearing_deg": float(np.rad2deg(bearing)),
-                "one_way_yaw_time_s": 0.0 if not spec.controlled_yaw else None,
+                "yaw_maneuver_count": 0,
+                "yaw_time_model": "not_required_for_holonomic_translation" if spec.holonomic else "unavailable",
                 "max_face_error_without_mast_yaw_deg": 0.0 if spec.holonomic else None,
             }
 
     yaw_rows: dict[str, object] = {}
     for key, spec in specs.items():
-        net_yaw_torque = max(spec.yaw_torque_nm - ground_yaw, 0.0) if spec.controlled_yaw else 0.0
-        yaw_90, yaw_peak = yaw_time_s(math.pi / 2.0, yaw_inertia, net_yaw_torque, spec.yaw_rate_limit_rad_s)
+        if spec.controlled_yaw:
+            turn_status = yaw_time_unmodeled
+        elif key == "cross_omni" and spec.yaw_torque_nm > 0.0:
+            turn_status = "parasitic_only_no_controlled_yaw"
+        else:
+            turn_status = "no_yaw_authority"
         yaw_rows[key] = {
             "controlled_yaw": spec.controlled_yaw,
-            "ideal_yaw_torque_mnm": spec.yaw_torque_nm * 1000.0,
-            "ground_resistance_mnm": ground_yaw * 1000.0,
-            "net_yaw_torque_mnm": net_yaw_torque * 1000.0,
-            "turn_90_time_s": yaw_90,
-            "turn_90_peak_rate_dps": float(np.rad2deg(yaw_peak)) if math.isfinite(yaw_peak) else math.inf,
+            "reaction_yaw_torque_mnm": spec.yaw_torque_nm * 1000.0,
+            "ground_resistance_reference_mnm": ground_yaw * 1000.0,
+            "turn_90_time_status": turn_status,
             "parasitic_only": bool(key == "cross_omni" and spec.yaw_torque_nm > 0.0),
         }
 
@@ -594,11 +567,12 @@ def compare_architectures(
             "plant": asdict(plant),
             "actuator_geometry": asdict(geometry),
             "magnetic_coupling": asdict(coupling),
-            "yaw_inertia_kgm2": yaw_inertia,
+            "yaw_time_model": yaw_time_unmodeled,
             "notes": [
                 "Planar translation uses the existing first-principles rolling-sphere plant, not production firmware.",
                 "Cross-omni yaw torque is only a parasitic upper bound; ideal controlled yaw is zero.",
                 "Pendulum drive is modeled as one 50:1 N20 gearmotor per tilt axis acting directly at the pivot.",
+                "Differential-drive yaw timing is not estimated because wheel, shell, chassis, ground contact, and motor speed torque are coupled.",
                 "Magnetic yaw torque treats the published lateral forces as the total force of the two-magnet pair.",
             ],
         },
