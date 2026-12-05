@@ -23,4 +23,4 @@ measurements/yyyymmdd_<項目>_<機体または治具>.csv
 
 `scripts/analyze_measurements.py`は、慣性、モーター特性、球殻摩擦、モーターstep応答のCSVをJSON summaryへ変換します。例: `python3 scripts/analyze_measurements.py --yaw-inertia measurements/20261214_inertia.csv`。
 
-firmware telemetryは人間可読な1行形式です。解析へ使う場合は、シリアルログをそのまま `.log` として保存し、別途CSVへ変換します。変換後も生ログを消さないでください。telemetry CSVへは`python3 scripts/parse_body_telemetry.py body.log body.csv`で変換し、`python3 scripts/analyze_measurements.py --telemetry body.csv`で`YAWBENCH`のwheel deltaとyaw rateを要約し、既定ではbench終了後1秒のsettle区間も積分して、`estimated_yaw_rate_to_wheel_delta`を出します。複数回の中央値が安定したら、`firmware/body/core/cross_drive_kinematics.h`の既定値またはboard側設定へ反映します。1回の値をそのまま制御へ使わないでください。
+firmware telemetryは人間可読な1行形式です。解析へ使う場合は、シリアルログをそのまま `.log` として保存し、別途CSVへ変換します。変換後も生ログを消さないでください。telemetry CSVへは`python3 scripts/parse_body_telemetry.py body.log body.csv`で変換し、`python3 scripts/analyze_measurements.py --telemetry body.csv`で`YAWBENCH`のwheel deltaとyaw rateを要約し、既定ではbench終了後1秒のsettle区間も積分して、`estimated_yaw_rate_to_wheel_delta`を出します。複数回を1つのCSVへ入れる場合は`yaw_bench`状態の連続区間ごとにepisodeへ分けて中央値を見ます。中央値が安定したら、`firmware/body/core/cross_drive_kinematics.h`の既定値またはboard側設定へ反映します。1回の値をそのまま制御へ使わないでください。
