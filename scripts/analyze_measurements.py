@@ -109,6 +109,24 @@ def telemetry_number(row: dict[str, str], key: str) -> float:
     return float(row.get(key) or 0.0)
 
 
+def delta_over_yaw_coefficient(measured: list[float], yaw_rates: list[float]) -> float:
+    denominator = sum(value * value for value in yaw_rates)
+    if denominator <= 0.01:
+        return math.nan
+    return sum(delta * rate for delta, rate in zip(measured, yaw_rates, strict=True)) / denominator
+
+
+def plateau_windows(values: list[float]) -> tuple[list[float], list[float]]:
+    tail_count = max(1, math.ceil(len(values) * 0.3))
+    if len(values) == 1:
+        return values, values
+    middle_start = max(0, len(values) - 2 * tail_count)
+    middle = values[middle_start : len(values) - tail_count]
+    if not middle:
+        middle = values[:-tail_count] or values
+    return middle, values[-tail_count:]
+
+
 def summarize_bench_episode(
     bench: list[dict[str, str]], angle_rows: list[dict[str, str]]
 ) -> dict[str, object]:
@@ -130,10 +148,18 @@ def summarize_bench_episode(
     for index in range(1, len(angle_rows)):
         yaw_angle += 0.5 * (angle_rates[index - 1] + angle_rates[index]) * (angle_times[index] - angle_times[index - 1])
 
-    denominator = sum(value * value for value in yaw_rates)
-    coefficient = math.nan
-    if denominator > 0.01:
-        coefficient = sum(delta * rate for delta, rate in zip(measured, yaw_rates, strict=True)) / denominator
+    coefficient = delta_over_yaw_coefficient(measured, yaw_rates)
+    middle_rates, tail_rates = plateau_windows(yaw_rates)
+    middle_measured, tail_measured = plateau_windows(measured)
+    final_coefficient = delta_over_yaw_coefficient(tail_measured, tail_rates)
+    middle_mean = statistics.fmean(middle_rates)
+    tail_mean = statistics.fmean(tail_rates)
+    plateau_ratio = math.nan
+    if abs(middle_mean) > 0.01:
+        plateau_ratio = tail_mean / middle_mean
+    coefficient_ratio = math.nan
+    if math.isfinite(final_coefficient) and abs(final_coefficient) > 1e-9:
+        coefficient_ratio = coefficient / final_coefficient
     return {
         "sample_count": len(bench),
         "mean_commanded_wheel_delta_rad_s": statistics.fmean(commanded),
@@ -141,6 +167,9 @@ def summarize_bench_episode(
         "mean_yaw_rate_rad_s": statistics.fmean(yaw_rates),
         "peak_abs_yaw_rate_rad_s": max(abs(value) for value in yaw_rates),
         "estimated_yaw_rate_to_wheel_delta": coefficient,
+        "final_yaw_rate_to_wheel_delta": final_coefficient,
+        "regression_to_final_coefficient_ratio": coefficient_ratio,
+        "late_plateau_ratio": plateau_ratio,
         "integrated_yaw_angle_rad": yaw_angle,
         "yaw_angle_samples": len(angle_rows),
         "start_time_s": angle_times[0],
@@ -192,6 +221,9 @@ def summarize_body_telemetry(path: Path, settle_s: float = 1.0) -> dict[str, obj
         return [float(episode[key]) for episode in episodes if math.isfinite(float(episode[key]))]
 
     coefficients = finite_values("estimated_yaw_rate_to_wheel_delta")
+    final_coefficients = finite_values("final_yaw_rate_to_wheel_delta")
+    coefficient_ratios = finite_values("regression_to_final_coefficient_ratio")
+    plateau_ratios = finite_values("late_plateau_ratio")
     angles = finite_values("integrated_yaw_angle_rad")
     return {
         "yaw_bench_samples": sum(int(episode["sample_count"]) for episode in episodes),
@@ -206,6 +238,9 @@ def summarize_body_telemetry(path: Path, settle_s: float = 1.0) -> dict[str, obj
         "mean_yaw_rate_rad_s": statistics.fmean(float(episode["mean_yaw_rate_rad_s"]) for episode in episodes),
         "peak_abs_yaw_rate_rad_s": max(float(episode["peak_abs_yaw_rate_rad_s"]) for episode in episodes),
         "estimated_yaw_rate_to_wheel_delta": statistics.median(coefficients) if coefficients else math.nan,
+        "final_yaw_rate_to_wheel_delta": statistics.median(final_coefficients) if final_coefficients else math.nan,
+        "regression_to_final_coefficient_ratio": statistics.median(coefficient_ratios) if coefficient_ratios else math.nan,
+        "late_plateau_ratio": statistics.median(plateau_ratios) if plateau_ratios else math.nan,
         "integrated_yaw_angle_rad": statistics.median(angles) if angles else math.nan,
         "settle_s": settle_s,
     }
