@@ -76,7 +76,7 @@ npm run preview -- --port 4173
 
 `explainer.html`は、球体内部の4輪オムニ駆動、低重心キール、2点磁気カップリングで頭部が追従する仕組みを30秒で説明するレンダリング用ページです。実CADのSTLと`cad/output/drive_layout.json`の配置情報を使いますが、挙動は機構説明用のキーフレームアニメーションで、動力学シミュレーションではありません。
 
-MP4と代表静止画は`scripts/render_explainer.py`で再生成できます。npm依存関係、`pip install -e '.[dev]'`で入るPythonの`websockets`、ffmpeg/ffprobe、CDP接続できるChromeが必要です。Vite dev serverが起動していなければ、レンダラーがport 5173で自動起動します。
+MP4と代表静止画は`scripts/render_explainer.py`で再生成できます。npm依存関係と`pip install -e '.[dev]'`で入るPython依存関係が必要です。ffmpegはsystem installを優先し、なければdev依存の`imageio-ffmpeg`に同梱されたバイナリを使います。Chromeは既存のCDP endpointを優先し、なければレンダラーがheadless Chromeを自動起動します。Vite dev serverも起動していなければport 5173で自動起動します。
 
 ```sh
 python3 -m venv .venv
@@ -86,7 +86,7 @@ npm ci
 python3 scripts/render_explainer.py --deterministic --outdir artifacts/explainer
 ```
 
-既定ではCDPを`http://localhost:29229`に接続します。別のChromeを使う場合は`--cdp`で指定するか、`CDP_URL`を設定します。既定のVite port 5173を別のアプリが使っているときは、`--port 5174`など空いているportを指定してください。`--deterministic`は後方互換のために受け付けるだけで、現在は常に全フレームを固定時刻で取得します。出力は`artifacts/explainer/aida_mechanism_explainer.mp4`と`aida_still_*.png`です。`artifacts/`はgit管理外です。
+既定ではCDPを`http://localhost:29229`に接続し、接続できなければ同じportでheadless Chromeを起動します。別のChromeを使う場合は`--cdp`で指定するか、`CDP_URL`を設定します。既定のVite port 5173を別のアプリが使っているときは、`--port 5174`など空いているportを指定してください。`--deterministic`は後方互換のために受け付けるだけで、現在は常に全フレームを固定時刻で取得します。出力は`artifacts/explainer/aida_mechanism_explainer.mp4`と`aida_still_*.png`です。`artifacts/`はgit管理外です。
 
 ## サーバー判断層
 

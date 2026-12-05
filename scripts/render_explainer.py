@@ -2,9 +2,10 @@
 """Render the AIDA mechanism explainer to MP4 and PNG stills.
 
 The renderer drives explainer.html deterministically through Chrome DevTools
-Protocol. It expects ffmpeg and a Chrome CDP endpoint (the session browser is
-at http://localhost:29229 by default). The Vite dev server is reused when it
-is already running, otherwise this script starts it.
+Protocol. It uses system ffmpeg when present and otherwise uses the Python
+imageio-ffmpeg binary. It reuses an existing Chrome CDP endpoint or starts a
+local headless Chrome. The Vite dev server is reused when it is already
+running, otherwise this script starts it.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ import signal
 import subprocess
 import tempfile
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -56,6 +58,66 @@ def npm_command() -> str:
             if candidate.exists():
                 return str(candidate)
     raise RuntimeError("npm is not available")
+
+
+def ffmpeg_command() -> str:
+    system_ffmpeg = shutil.which("ffmpeg")
+    if system_ffmpeg:
+        return system_ffmpeg
+    try:
+        import imageio_ffmpeg
+    except ImportError as exc:
+        raise RuntimeError("ffmpeg is not available; install the dev Python dependencies") from exc
+    return imageio_ffmpeg.get_ffmpeg_exe()
+
+
+def chrome_command() -> str:
+    candidates = [
+        os.environ.get("CHROME_PATH"),
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        shutil.which("google-chrome"),
+        shutil.which("chromium"),
+    ]
+    for candidate in candidates:
+        if candidate and Path(candidate).exists():
+            return candidate
+    raise RuntimeError("Chrome or Chromium is not available")
+
+
+def wait_for_cdp(endpoint: str, timeout_s: float) -> bool:
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        if url_ready(f"{endpoint}/json/version"):
+            return True
+        time.sleep(0.2)
+    return False
+
+
+def start_chrome(endpoint: str) -> tuple[subprocess.Popen, tempfile.TemporaryDirectory]:
+    parsed = urllib.parse.urlparse(endpoint)
+    port = parsed.port or 29229
+    profile = tempfile.TemporaryDirectory(prefix="explainer-chrome-")
+    process = subprocess.Popen(
+        [
+            chrome_command(),
+            "--headless=new",
+            "--no-first-run",
+            "--disable-extensions",
+            "--disable-background-networking",
+            f"--remote-debugging-port={port}",
+            f"--user-data-dir={profile.name}",
+            "about:blank",
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    if not wait_for_cdp(endpoint, 15):
+        stop_process_group(process)
+        profile.cleanup()
+        raise RuntimeError(f"Chrome CDP did not become ready at {endpoint}")
+    return process, profile
 
 
 def start_vite(port: int) -> subprocess.Popen:
@@ -186,9 +248,10 @@ def encode_video(args: argparse.Namespace) -> None:
     output = args.outdir / "aida_mechanism_explainer.mp4"
     frames_pattern = str(args.frames_dir / "frame_%05d.jpg")
     input_args = ["-framerate", str(args.fps), "-i", frames_pattern]
+    ffmpeg = ffmpeg_command()
     subprocess.run(
         [
-            "ffmpeg", "-y", *input_args,
+            ffmpeg, "-y", *input_args,
             "-vf", f"setpts=N/{args.fps}/TB", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p",
             "-movflags", "+faststart", str(output),
         ],
@@ -196,16 +259,20 @@ def encode_video(args: argparse.Namespace) -> None:
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
-    probe = subprocess.run(
-        [
-            "ffprobe", "-v", "error", "-show_entries", "format=duration,size", "-show_entries",
-            "stream=codec_name,width,height,r_frame_rate", "-of", "json", str(output),
-        ],
+    subprocess.run(
+        [ffmpeg, "-v", "error", "-i", str(output), "-f", "null", "-"],
         check=True,
-        capture_output=True,
-        text=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
     )
-    print(probe.stdout.strip())
+    print(json.dumps({
+        "codec": "libx264",
+        "width": args.width,
+        "height": args.height,
+        "fps": args.fps,
+        "duration_s": args.frames / args.fps,
+        "size_bytes": output.stat().st_size,
+    }))
 
 
 def parse_args() -> argparse.Namespace:
@@ -233,12 +300,20 @@ def main() -> None:
     if not url_ready(f"{base_url}/explainer.html"):
         vite_process = start_vite(args.port)
     page_url = f"{base_url}/explainer.html?capture=1"
+    chrome_process = None
+    chrome_profile = None
+    if not wait_for_cdp(args.cdp.rstrip("/"), 1):
+        chrome_process, chrome_profile = start_chrome(args.cdp.rstrip("/"))
     try:
         asyncio.run(render_frames(args, page_url))
         encode_video(args)
     finally:
         if vite_process:
             stop_process_group(vite_process)
+        if chrome_process:
+            stop_process_group(chrome_process)
+        if chrome_profile:
+            chrome_profile.cleanup()
         if not args.keep_frames and hasattr(args, "frames_dir"):
             shutil.rmtree(args.frames_dir, ignore_errors=True)
     print(f"wrote {args.outdir / 'aida_mechanism_explainer.mp4'}")
