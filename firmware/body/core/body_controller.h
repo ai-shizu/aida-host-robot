@@ -15,6 +15,17 @@ struct BodyControllerConfig {
     float max_speed_m_s = 0.20f;
     float max_control_speed_m_s = 0.28f;
     float normal_acceleration_m_s2 = 0.12f;
+    float head_retention_startup_time_s = 10.0f;
+    float head_retention_torque_ramp_s = 10.0f;
+    float head_retention_acceleration_limit_m_s2 = 0.002f;
+    float head_retention_speed_limit_m_s = 0.01f;
+    float head_retention_torque_limit_nm = 0.0005f;
+    float head_retention_position_gain_scale = 0.0f;
+    float head_retention_velocity_gain_scale = 0.0f;
+    float head_retention_tilt_gain_scale = 0.05f;
+    float head_retention_tilt_rate_gain_scale = 0.05f;
+    float head_retention_centering_x_gain_m_s_per_rad = 0.1f;
+    float head_retention_centering_y_gain_m_s_per_rad = 0.1f;
     float emergency_acceleration_m_s2 = 0.18f;
     float actuator_time_constant_s = 0.12f;
     float max_yaw_rate_dps = 90.0f;
@@ -48,6 +59,7 @@ class BodyController {
     void setVelocityCommand(Vec2 normalized_velocity);
     bool startMotion(const MotionCommand& command, std::uint32_t now_us);
     void stopMotion();
+    void setHeadRetentionCenteringEnabled(bool enabled);
     void clearLatchedFaults();
     ControlOutput update(const SensorFrame& frame, float dt_s);
 
@@ -87,6 +99,8 @@ class BodyController {
     bool edge_latched_ = false;
     bool primitive_anchor_valid_ = false;
     float edge_release_elapsed_s_ = 0.0f;
+    float control_elapsed_s_ = 0.0f;
+    bool head_retention_centering_enabled_ = true;
 };
 
 }  // namespace aida::body

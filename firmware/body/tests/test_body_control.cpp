@@ -49,6 +49,22 @@ SensorFrame makeFrame(
     return frame;
 }
 
+BodyControllerConfig withoutHeadRetentionStartup() {
+    BodyControllerConfig config;
+    config.head_retention_startup_time_s = 0.0f;
+    config.head_retention_torque_ramp_s = 0.0f;
+    config.head_retention_torque_limit_nm = 0.0f;
+    config.head_retention_acceleration_limit_m_s2 = 0.0f;
+    config.head_retention_speed_limit_m_s = 0.0f;
+    config.head_retention_position_gain_scale = 1.0f;
+    config.head_retention_velocity_gain_scale = 1.0f;
+    config.head_retention_tilt_gain_scale = 1.0f;
+    config.head_retention_tilt_rate_gain_scale = 1.0f;
+    config.head_retention_centering_x_gain_m_s_per_rad = 0.0f;
+    config.head_retention_centering_y_gain_m_s_per_rad = 0.0f;
+    return config;
+}
+
 void test_lqr_uses_simulation_gains_and_saturation() {
     LqrStabilizer stabilizer;
     expect_near(stabilizer.axisTorqueNm({}, {}), 0.0f, 1e-7f, "zero error torque");
@@ -108,7 +124,7 @@ void test_attitude_removes_gravity_for_static_tilt() {
 
 
 void test_forward_internal_mass_tilt_gets_restoring_torque() {
-    BodyController controller;
+    BodyController controller(withoutHeadRetentionStartup());
     constexpr float tilt = 0.1f;
     const ImuSample forward_mass_tilt{
         {9.81f * std::sin(tilt), 0.0f, 9.81f * std::cos(tilt)},
@@ -255,7 +271,7 @@ void test_encoder_odometry_converts_counts_to_output_shaft_speed() {
 }
 
 void test_body_controller_velocity_command_produces_wheel_output() {
-    BodyController controller;
+    BodyController controller(withoutHeadRetentionStartup());
     controller.setVelocityCommand({1.0f, 0.0f});
 
     ControlOutput output;
@@ -276,8 +292,156 @@ void test_body_controller_velocity_command_produces_wheel_output() {
     expect(output.motor_duty[1] > 0.0f, "x-negative motor receives positive duty");
 }
 
-void test_body_controller_uses_configured_wheel_limits() {
+void test_head_retention_startup_ramps_torque_and_speed() {
+    BodyController controller;
+    controller.setVelocityCommand({1.0f, 0.0f});
+    const ImuSample tilted{{9.81f * std::sin(0.1f), 0.0f, 9.81f * std::cos(0.1f)}, {}, true};
+
+    ControlOutput first = controller.update(makeFrame(5000, {}, tilted), 0.005f);
+    expect(std::fabs(first.torque_nm.x) < 0.001f, "startup torque authority starts near zero");
+    expect(first.reference_velocity_m_s.x == 0.0f, "startup input is inhibited");
+
+    ControlOutput output;
+    WheelArray<float> measured{};
+    for (int step = 2; step <= 400; ++step) {
+        output = controller.update(makeFrame(step * 5000, measured, tilted), 0.005f);
+        for (std::size_t index = 0; index < kWheelCount; ++index) {
+            measured[index] = output.target_wheel_speed_rad_s[index];
+        }
+    }
+    expect(std::fabs(output.torque_nm.x) > std::fabs(first.torque_nm.x), "startup torque authority ramps upward");
+    expect(output.target_wheel_speed_rad_s[0] < 0.53f, "startup speed cap limits wheel target");
+}
+
+
+void test_head_retention_torque_ramp_limits_startup_authority() {
+    BodyController controller;
+    constexpr float tilt = 0.1f;
+    const ImuSample tilted{
+        {9.81f * std::sin(tilt), 0.0f, 9.81f * std::cos(tilt)},
+        {0.0f, 0.0f, 0.0f},
+        true,
+    };
+
+    ControlOutput output;
+    WheelArray<float> measured{};
+    for (int step = 1; step <= 140; ++step) {
+        output = controller.update(makeFrame(step * 5000, measured, tilted), 0.005f);
+        for (std::size_t index = 0; index < kWheelCount; ++index) {
+            measured[index] = output.target_wheel_speed_rad_s[index];
+        }
+    }
+    expect(std::fabs(output.torque_nm.x) <= 0.00004f, "torque authority still ramping at 0.7 s");
+}
+
+
+void test_head_retention_envelope_limits_motion_after_startup() {
     BodyControllerConfig config;
+    config.head_retention_startup_time_s = 0.0f;
+    config.head_retention_torque_ramp_s = 0.0f;
+    BodyController controller(config);
+    controller.setVelocityCommand({1.0f, 1.0f});
+    const ImuSample tilted{{9.81f * std::sin(0.1f), 0.0f, 9.81f * std::cos(0.1f)}, {}, true};
+
+    ControlOutput output;
+    for (int step = 1; step <= 400; ++step) {
+        output = controller.update(makeFrame(step * 5000, {}, tilted), 0.005f);
+    }
+    expect(norm(output.reference_velocity_m_s) <= 0.0041f, "head-retention acceleration limit persists");
+    expect(std::fabs(output.torque_nm.x) <= 0.000501f, "x torque stays inside head-retention cap");
+    expect(std::fabs(output.torque_nm.y) <= 0.000501f, "y torque stays inside head-retention cap");
+    const float planar_wheel_speed = 0.019f * std::sqrt(
+        output.target_wheel_speed_rad_s[0] * output.target_wheel_speed_rad_s[0]
+        + output.target_wheel_speed_rad_s[2] * output.target_wheel_speed_rad_s[2]
+    );
+    expect(planar_wheel_speed <= 0.0101f, "head-retention speed limit is planar");
+}
+
+
+void test_head_retention_reference_speed_cap_allows_prompt_reverse() {
+    BodyControllerConfig config;
+    config.head_retention_startup_time_s = 0.0f;
+    config.head_retention_torque_ramp_s = 0.0f;
+    BodyController controller(config);
+    controller.setVelocityCommand({1.0f, 0.0f});
+
+    ControlOutput output;
+    WheelArray<float> measured{};
+    for (int step = 1; step <= 3000; ++step) {
+        output = controller.update(makeFrame(step * 5000, measured), 0.005f);
+        for (std::size_t index = 0; index < kWheelCount; ++index) {
+            measured[index] = output.target_wheel_speed_rad_s[index];
+        }
+    }
+    expect(norm(output.reference_velocity_m_s) <= 0.010001f, "head-retention reference speed is planar-capped");
+
+    controller.setVelocityCommand({-1.0f, 0.0f});
+    for (int step = 3001; step <= 4100; ++step) {
+        output = controller.update(makeFrame(step * 5000, measured), 0.005f);
+        for (std::size_t index = 0; index < kWheelCount; ++index) {
+            measured[index] = output.target_wheel_speed_rad_s[index];
+        }
+    }
+    expect(output.reference_velocity_m_s.x < 0.0f, "reverse command does not unwind excess forward reference speed");
+}
+
+
+void test_head_retention_speed_limit_preserves_direction() {
+    BodyControllerConfig config;
+    config.head_retention_startup_time_s = 0.0f;
+    config.head_retention_torque_ramp_s = 0.0f;
+    BodyController controller(config);
+    controller.setVelocityCommand({1.0f, 0.5f});
+    constexpr float tilt = 0.1f;
+    const ImuSample forward_tilt{
+        {9.81f * std::sin(tilt), 0.0f, 9.81f * std::cos(tilt)},
+        {0.0f, 0.0f, 0.0f},
+        true,
+    };
+
+    ControlOutput output;
+    WheelArray<float> measured{};
+    for (int step = 1; step <= 1200; ++step) {
+        output = controller.update(makeFrame(step * 5000, measured, forward_tilt), 0.005f);
+        for (std::size_t index = 0; index < kWheelCount; ++index) {
+            measured[index] = output.target_wheel_speed_rad_s[index];
+        }
+    }
+
+    const WheelArray<float> wheels = output.target_wheel_speed_rad_s;
+    const float x_speed = 0.019f * (wheels[0] + wheels[1]) / 2.0f;
+    const float y_speed = 0.019f * (wheels[2] + wheels[3]) / 2.0f;
+    expect(x_speed / y_speed > 3.5f, "planar speed limit preserves the commanded plus centering direction");
+}
+
+
+void test_head_retention_centering_is_axis_gated() {
+    BodyControllerConfig config;
+    config.head_retention_startup_time_s = 0.0f;
+    config.head_retention_torque_ramp_s = 0.0f;
+    config.head_retention_tilt_gain_scale = 0.0f;
+    config.head_retention_tilt_rate_gain_scale = 0.0f;
+    const ImuSample tilted{{9.81f * std::sin(0.1f), 0.0f, 9.81f * std::cos(0.1f)}, {}, true};
+
+    BodyController stationary(config);
+    const ControlOutput stationary_output = stationary.update(makeFrame(5000, {}, tilted), 0.005f);
+    expect(std::fabs(stationary_output.target_wheel_speed_rad_s[0]) > 0.1f, "stationary tilt centers x axis");
+
+    BodyController pure_y(config);
+    pure_y.setVelocityCommand({0.0f, 1.0f});
+    const ControlOutput pure_y_output = pure_y.update(makeFrame(5000, {}, tilted), 0.005f);
+    expect(pure_y_output.target_wheel_speed_rad_s[0] == 0.0f, "pure y motion does not center x axis");
+    expect(pure_y_output.target_wheel_speed_rad_s[1] == 0.0f, "pure y motion does not drive x wheels");
+
+    BodyController stopped(config);
+    stopped.setHeadRetentionCenteringEnabled(false);
+    const ControlOutput stopped_output = stopped.update(makeFrame(5000, {}, tilted), 0.005f);
+    expect(stopped_output.target_wheel_speed_rad_s[0] == 0.0f, "disabled centering does not drive x wheels");
+    expect(stopped_output.target_wheel_speed_rad_s[2] == 0.0f, "disabled centering does not drive y wheels");
+}
+
+void test_body_controller_uses_configured_wheel_limits() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
     config.wheel_pid.max_duty = 0.20f;
     BodyController controller(config);
     controller.setVelocityCommand({1.0f, 0.0f});
@@ -297,7 +461,7 @@ void test_body_controller_uses_configured_wheel_limits() {
 }
 
 void test_body_controller_edge_overrides_manual_motion() {
-    BodyController controller;
+    BodyController controller(withoutHeadRetentionStartup());
     controller.setVelocityCommand({1.0f, 0.0f});
 
     ControlOutput output;
@@ -348,7 +512,7 @@ void test_body_controller_edge_overrides_manual_motion() {
 }
 
 void test_body_controller_fault_stops_when_imu_is_lost() {
-    BodyController controller;
+    BodyController controller(withoutHeadRetentionStartup());
     controller.setVelocityCommand({1.0f, 0.0f});
     ControlOutput output = controller.update(makeFrame(5000), 0.005f);
     expect(output.drive_state != DriveState::FaultStopped, "valid IMU starts outside fault");
@@ -372,7 +536,7 @@ void test_body_controller_fault_stops_when_imu_is_lost() {
 
 
 void test_zero_velocity_cancels_position_memory() {
-    BodyController controller;
+    BodyController controller(withoutHeadRetentionStartup());
     controller.setVelocityCommand({1.0f, 0.0f});
 
     ControlOutput output;
@@ -389,7 +553,7 @@ void test_zero_velocity_cancels_position_memory() {
 }
 
 void test_encoder_stall_fault_stops_drive() {
-    BodyController controller;
+    BodyController controller(withoutHeadRetentionStartup());
     controller.setVelocityCommand({1.0f, 0.0f});
 
     ControlOutput output;
@@ -430,7 +594,7 @@ void test_motion_primitive_time_survives_micros_wrap() {
 }
 
 void test_oscillating_primitive_returns_reference_to_start() {
-    BodyController controller;
+    BodyController controller(withoutHeadRetentionStartup());
     MotionCommand command;
     command.action = RobotAction::Nod;
     command.duration_ms = 1000;
@@ -490,7 +654,7 @@ class FakeHal final : public BoardHal {
 
 void test_body_firmware_wires_hal_to_controller() {
     FakeHal hal;
-    BodyController controller;
+    BodyController controller(withoutHeadRetentionStartup());
     controller.setVelocityCommand({0.4f, 0.0f});
     BodyFirmware firmware(hal, controller);
     expect(firmware.begin(), "firmware HAL begins");
@@ -524,6 +688,12 @@ int main() {
         run("wheel velocity controller tracks and limits output", test_wheel_velocity_controller_tracks_and_limits_output);
         run("encoder odometry converts counts", test_encoder_odometry_converts_counts_to_output_shaft_speed);
         run("body controller velocity command produces wheel output", test_body_controller_velocity_command_produces_wheel_output);
+        run("head retention startup ramps torque and speed", test_head_retention_startup_ramps_torque_and_speed);
+        run("head retention torque ramp limits startup authority", test_head_retention_torque_ramp_limits_startup_authority);
+        run("head retention envelope limits motion after startup", test_head_retention_envelope_limits_motion_after_startup);
+        run("head retention reference speed cap allows prompt reverse", test_head_retention_reference_speed_cap_allows_prompt_reverse);
+        run("head retention speed limit preserves direction", test_head_retention_speed_limit_preserves_direction);
+        run("head retention centering is axis gated", test_head_retention_centering_is_axis_gated);
         run("body controller uses configured wheel limits", test_body_controller_uses_configured_wheel_limits);
         run("body controller edge overrides manual motion", test_body_controller_edge_overrides_manual_motion);
         run("body controller fault stops when imu is lost", test_body_controller_fault_stops_when_imu_is_lost);
