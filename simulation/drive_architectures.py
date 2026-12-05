@@ -286,10 +286,11 @@ def simulate_planar_waypoint(
     target_xy: tuple[float, float],
     *,
     move_duration_s: float = 1.5,
-    duration_s: float = 2.6,
+    duration_s: float | None = None,
     sample_rate_hz: float = 300.0,
     torque_cap_nm: float = 0.03,
 ) -> PlanarRun:
+    duration_s = move_duration_s + 1.1 if duration_s is None else duration_s
     reference = MinimumJerkReference2D(target_xy=target_xy, start_time_s=0.2, duration_s=move_duration_s)
     controller = BenchmarkLQR(params)
     if np.max(np.real(controller.closed_loop_eigenvalues)) >= 0.0:

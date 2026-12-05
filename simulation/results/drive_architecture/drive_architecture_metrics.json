@@ -343,14 +343,14 @@
           "extra_mass_kg": 0.0
         },
         "metrics": {
-          "final_position_error_mm": 1.4795240178908506,
+          "final_position_error_mm": 0.20783174671834045,
           "settling_time_s": 0.0,
           "task_time_s": 3.2,
           "max_total_tilt_deg": 1.1449649917463198,
           "max_speed_m_s": 0.06330740560364505,
-          "max_acceleration_m_s2": 0.0715586488983398,
+          "max_acceleration_m_s2": 0.07155864889833993,
           "max_axis_torque_mnm": 5.097900954777308,
-          "max_head_shear_n": 0.0041504016361037085,
+          "max_head_shear_n": 0.004150401636103716,
           "torque_saturated_fraction": 0.0
         },
         "straight_distance_m": 0.08944271909999159,
@@ -373,14 +373,14 @@
           "extra_mass_kg": -0.03
         },
         "metrics": {
-          "final_position_error_mm": 1.4794504347818567,
+          "final_position_error_mm": 0.20784203900779674,
           "settling_time_s": 0.0,
           "task_time_s": 3.5625287609771044,
           "max_total_tilt_deg": 1.1450083214088542,
           "max_speed_m_s": 0.06330779669753069,
-          "max_acceleration_m_s2": 0.07155780922975469,
+          "max_acceleration_m_s2": 0.07155780922975484,
           "max_axis_torque_mnm": 5.699593801966706,
-          "max_head_shear_n": 0.004150352935325772,
+          "max_head_shear_n": 0.004150352935325781,
           "torque_saturated_fraction": 0.0
         },
         "straight_distance_m": 0.08944271909999159,
@@ -404,14 +404,14 @@
           "extra_mass_kg": -0.06
         },
         "metrics": {
-          "final_position_error_mm": 1.4795240178908506,
+          "final_position_error_mm": 0.20783174671834045,
           "settling_time_s": 0.0,
           "task_time_s": 3.2,
           "max_total_tilt_deg": 1.1449649917463198,
           "max_speed_m_s": 0.06330740560364505,
-          "max_acceleration_m_s2": 0.0715586488983398,
+          "max_acceleration_m_s2": 0.07155864889833993,
           "max_axis_torque_mnm": 5.097900954777308,
-          "max_head_shear_n": 0.0041504016361037085,
+          "max_head_shear_n": 0.004150401636103716,
           "torque_saturated_fraction": 0.0
         },
         "straight_distance_m": 0.08944271909999159,
@@ -501,24 +501,24 @@
     },
     "retention": {
       "cross_omni": {
-        "max_acceleration_m_s2": 0.0715586488983398,
-        "head_shear_at_max_accel_n": 0.0041504016361037085,
+        "max_acceleration_m_s2": 0.07155864889833993,
+        "head_shear_at_max_accel_n": 0.004150401636103716,
         "magnetic_restore_5mm_n": 0.19,
-        "static_shear_margin_at_5mm": 45.77870207722045,
+        "static_shear_margin_at_5mm": 45.778702077220366,
         "normal_force_over_ballasted_internal_weight": 0.16162663606962424
       },
       "sphero_diff": {
-        "max_acceleration_m_s2": 0.07155780922975469,
-        "head_shear_at_max_accel_n": 0.004150352935325772,
+        "max_acceleration_m_s2": 0.07155780922975484,
+        "head_shear_at_max_accel_n": 0.004150352935325781,
         "magnetic_restore_5mm_n": 0.19,
-        "static_shear_margin_at_5mm": 45.77923925042929,
+        "static_shear_margin_at_5mm": 45.77923925042919,
         "normal_force_over_ballasted_internal_weight": 0.16162663606962424
       },
       "pendulum": {
-        "max_acceleration_m_s2": 0.0715586488983398,
-        "head_shear_at_max_accel_n": 0.0041504016361037085,
+        "max_acceleration_m_s2": 0.07155864889833993,
+        "head_shear_at_max_accel_n": 0.004150401636103716,
         "magnetic_restore_5mm_n": 0.19,
-        "static_shear_margin_at_5mm": 45.77870207722045,
+        "static_shear_margin_at_5mm": 45.778702077220366,
         "normal_force_over_ballasted_internal_weight": 0.16162663606962424
       }
     }
@@ -581,14 +581,14 @@
       "wheels": 4,
       "planar_axis_torque_mnm": 120.0,
       "task_time_s": 3.2,
-      "final_position_error_mm": 1.4795240178908506,
+      "final_position_error_mm": 0.20783174671834045,
       "max_tilt_deg": 1.1449649917463198,
-      "max_acceleration_m_s2": 0.0715586488983398,
-      "max_head_shear_n": 0.0041504016361037085,
+      "max_acceleration_m_s2": 0.07155864889833993,
+      "max_head_shear_n": 0.004150401636103716,
       "turn_90_time_s": null,
       "net_yaw_torque_mnm": 0.0,
       "max_face_error_without_mast_yaw_deg": 0.0,
-      "static_shear_margin_at_5mm": 45.77870207722045
+      "static_shear_margin_at_5mm": 45.778702077220366
     },
     {
       "architecture": "sphero_diff",
@@ -597,14 +597,14 @@
       "wheels": 2,
       "planar_axis_torque_mnm": 270.0787401574803,
       "task_time_s": 3.5625287609771044,
-      "final_position_error_mm": 1.4794504347818567,
+      "final_position_error_mm": 0.20784203900779674,
       "max_tilt_deg": 1.1450083214088542,
-      "max_acceleration_m_s2": 0.07155780922975469,
-      "max_head_shear_n": 0.004150352935325772,
+      "max_acceleration_m_s2": 0.07155780922975484,
+      "max_head_shear_n": 0.004150352935325781,
       "turn_90_time_s": 0.33364021880538725,
       "net_yaw_torque_mnm": 84.66703139107611,
       "max_face_error_without_mast_yaw_deg": 26.56505117707799,
-      "static_shear_margin_at_5mm": 45.77923925042929
+      "static_shear_margin_at_5mm": 45.77923925042919
     },
     {
       "architecture": "pendulum",
@@ -613,14 +613,14 @@
       "wheels": 0,
       "planar_axis_torque_mnm": 34.3,
       "task_time_s": 3.2,
-      "final_position_error_mm": 1.4795240178908506,
+      "final_position_error_mm": 0.20783174671834045,
       "max_tilt_deg": 1.1449649917463198,
-      "max_acceleration_m_s2": 0.0715586488983398,
-      "max_head_shear_n": 0.0041504016361037085,
+      "max_acceleration_m_s2": 0.07155864889833993,
+      "max_head_shear_n": 0.004150401636103716,
       "turn_90_time_s": null,
       "net_yaw_torque_mnm": 0.0,
       "max_face_error_without_mast_yaw_deg": 0.0,
-      "static_shear_margin_at_5mm": 45.77870207722045
+      "static_shear_margin_at_5mm": 45.778702077220366
     }
   ]
 }
