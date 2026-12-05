@@ -21,4 +21,6 @@ measurements/yyyymmdd_<項目>_<機体または治具>.csv
 | モーター特性 | `templates/motor_torque_speed.csv` |
 | 球殻と地面の摩擦 | `templates/shell_ground_yaw_friction.csv` |
 
+`scripts/analyze_measurements.py`は、慣性、モーター特性、球殻摩擦、モーターstep応答のCSVをJSON summaryへ変換します。例: `python3 scripts/analyze_measurements.py --yaw-inertia measurements/20261214_inertia.csv`。
+
 firmware telemetryは人間可読な1行形式です。解析へ使う場合は、シリアルログをそのまま `.log` として保存し、別途CSVへ変換します。変換後も生ログを消さないでください。
