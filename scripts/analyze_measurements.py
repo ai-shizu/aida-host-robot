@@ -220,6 +220,26 @@ def summarize_body_telemetry(path: Path, settle_s: float = 1.0) -> dict[str, obj
     def finite_values(key: str) -> list[float]:
         return [float(episode[key]) for episode in episodes if math.isfinite(float(episode[key]))]
 
+    condition_groups: dict[float, list[dict[str, object]]] = {}
+    for episode in episodes:
+        key = round(float(episode["mean_commanded_wheel_delta_rad_s"]), 4)
+        condition_groups.setdefault(key, []).append(episode)
+    conditions = []
+    for delta, group in sorted(condition_groups.items()):
+        group_final = [
+            float(episode["final_yaw_rate_to_wheel_delta"])
+            for episode in group
+            if math.isfinite(float(episode["final_yaw_rate_to_wheel_delta"]))
+        ]
+        group_yaw = [float(episode["mean_yaw_rate_rad_s"]) for episode in group]
+        conditions.append({
+            "commanded_wheel_delta_rad_s": delta,
+            "direction": "positive" if delta >= 0.0 else "negative",
+            "episode_count": len(group),
+            "median_final_yaw_rate_to_wheel_delta": statistics.median(group_final) if group_final else math.nan,
+            "median_mean_yaw_rate_rad_s": statistics.median(group_yaw),
+        })
+
     coefficients = finite_values("estimated_yaw_rate_to_wheel_delta")
     final_coefficients = finite_values("final_yaw_rate_to_wheel_delta")
     coefficient_ratios = finite_values("regression_to_final_coefficient_ratio")
@@ -229,6 +249,7 @@ def summarize_body_telemetry(path: Path, settle_s: float = 1.0) -> dict[str, obj
         "yaw_bench_samples": sum(int(episode["sample_count"]) for episode in episodes),
         "yaw_bench_episodes": len(episodes),
         "episodes": episodes,
+        "conditions": conditions,
         "mean_commanded_wheel_delta_rad_s": statistics.fmean(
             float(episode["mean_commanded_wheel_delta_rad_s"]) for episode in episodes
         ),
