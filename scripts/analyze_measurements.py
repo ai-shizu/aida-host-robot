@@ -105,38 +105,27 @@ def summarize_motor_step(path: Path) -> dict[str, object]:
     return {"groups": outputs}
 
 
-def summarize_body_telemetry(path: Path, settle_s: float = 1.0) -> dict[str, object]:
-    all_rows = rows(path)
-    bench_indices = [index for index, row in enumerate(all_rows) if row.get("state") == "yaw_bench"]
-    if not bench_indices:
-        return {"yaw_bench_samples": 0}
-    bench = [all_rows[index] for index in bench_indices]
+def telemetry_number(row: dict[str, str], key: str) -> float:
+    return float(row.get(key) or 0.0)
 
-    def number(row: dict[str, str], key: str) -> float:
-        return float(row.get(key) or 0.0)
 
+def summarize_bench_episode(
+    bench: list[dict[str, str]], angle_rows: list[dict[str, str]]
+) -> dict[str, object]:
     commanded = []
     measured = []
     yaw_rates = []
     for row in bench:
-        commanded_x = (number(row, "target_w_0") - number(row, "target_w_1")) / 2.0
-        commanded_y = (number(row, "target_w_2") - number(row, "target_w_3")) / 2.0
-        measured_x = (number(row, "meas_w_0") - number(row, "meas_w_1")) / 2.0
-        measured_y = (number(row, "meas_w_2") - number(row, "meas_w_3")) / 2.0
+        commanded_x = (telemetry_number(row, "target_w_0") - telemetry_number(row, "target_w_1")) / 2.0
+        commanded_y = (telemetry_number(row, "target_w_2") - telemetry_number(row, "target_w_3")) / 2.0
+        measured_x = (telemetry_number(row, "meas_w_0") - telemetry_number(row, "meas_w_1")) / 2.0
+        measured_y = (telemetry_number(row, "meas_w_2") - telemetry_number(row, "meas_w_3")) / 2.0
         commanded.append((commanded_x + commanded_y) / 2.0)
         measured.append((measured_x + measured_y) / 2.0)
-        yaw_rates.append(number(row, "yaw_rate"))
+        yaw_rates.append(telemetry_number(row, "yaw_rate"))
 
-    first = bench_indices[0]
-    last = bench_indices[-1]
-    end_time = number(all_rows[last], "time_s") + settle_s
-    angle_rows = []
-    for row in all_rows[first:]:
-        if number(row, "time_s") > end_time:
-            break
-        angle_rows.append(row)
-    angle_rates = [number(row, "yaw_rate") for row in angle_rows]
-    angle_times = [number(row, "time_s") for row in angle_rows]
+    angle_rates = [telemetry_number(row, "yaw_rate") for row in angle_rows]
+    angle_times = [telemetry_number(row, "time_s") for row in angle_rows]
     yaw_angle = 0.0
     for index in range(1, len(angle_rows)):
         yaw_angle += 0.5 * (angle_rates[index - 1] + angle_rates[index]) * (angle_times[index] - angle_times[index - 1])
@@ -146,7 +135,7 @@ def summarize_body_telemetry(path: Path, settle_s: float = 1.0) -> dict[str, obj
     if denominator > 0.01:
         coefficient = sum(delta * rate for delta, rate in zip(measured, yaw_rates, strict=True)) / denominator
     return {
-        "yaw_bench_samples": len(bench),
+        "sample_count": len(bench),
         "mean_commanded_wheel_delta_rad_s": statistics.fmean(commanded),
         "mean_measured_wheel_delta_rad_s": statistics.fmean(measured),
         "mean_yaw_rate_rad_s": statistics.fmean(yaw_rates),
@@ -154,6 +143,70 @@ def summarize_body_telemetry(path: Path, settle_s: float = 1.0) -> dict[str, obj
         "estimated_yaw_rate_to_wheel_delta": coefficient,
         "integrated_yaw_angle_rad": yaw_angle,
         "yaw_angle_samples": len(angle_rows),
+        "start_time_s": angle_times[0],
+        "end_time_s": angle_times[-1],
+    }
+
+
+def bench_episodes(
+    all_rows: list[dict[str, str]], settle_s: float, gap_s: float = 0.3
+) -> list[tuple[list[dict[str, str]], list[dict[str, str]]]]:
+    episodes = []
+    bench: list[dict[str, str]] = []
+    bench_start = 0
+    for index, row in enumerate(all_rows):
+        if row.get("state") != "yaw_bench":
+            continue
+        if bench:
+            previous_time = telemetry_number(bench[-1], "time_s")
+            if index != bench_start + len(bench) or telemetry_number(row, "time_s") - previous_time > gap_s:
+                episodes.append((bench_start, bench))
+                bench = []
+        if not bench:
+            bench_start = index
+        bench.append(row)
+    if bench:
+        episodes.append((bench_start, bench))
+
+    output = []
+    for start, episode_bench in episodes:
+        end_time = telemetry_number(episode_bench[-1], "time_s") + settle_s
+        angle_rows = []
+        for row in all_rows[start:]:
+            if telemetry_number(row, "time_s") > end_time:
+                break
+            angle_rows.append(row)
+        output.append((episode_bench, angle_rows))
+    return output
+
+
+def summarize_body_telemetry(path: Path, settle_s: float = 1.0) -> dict[str, object]:
+    all_rows = rows(path)
+    episodes = [
+        summarize_bench_episode(bench, angle_rows) for bench, angle_rows in bench_episodes(all_rows, settle_s)
+    ]
+    if not episodes:
+        return {"yaw_bench_samples": 0, "yaw_bench_episodes": 0}
+
+    def finite_values(key: str) -> list[float]:
+        return [float(episode[key]) for episode in episodes if math.isfinite(float(episode[key]))]
+
+    coefficients = finite_values("estimated_yaw_rate_to_wheel_delta")
+    angles = finite_values("integrated_yaw_angle_rad")
+    return {
+        "yaw_bench_samples": sum(int(episode["sample_count"]) for episode in episodes),
+        "yaw_bench_episodes": len(episodes),
+        "episodes": episodes,
+        "mean_commanded_wheel_delta_rad_s": statistics.fmean(
+            float(episode["mean_commanded_wheel_delta_rad_s"]) for episode in episodes
+        ),
+        "mean_measured_wheel_delta_rad_s": statistics.fmean(
+            float(episode["mean_measured_wheel_delta_rad_s"]) for episode in episodes
+        ),
+        "mean_yaw_rate_rad_s": statistics.fmean(float(episode["mean_yaw_rate_rad_s"]) for episode in episodes),
+        "peak_abs_yaw_rate_rad_s": max(float(episode["peak_abs_yaw_rate_rad_s"]) for episode in episodes),
+        "estimated_yaw_rate_to_wheel_delta": statistics.median(coefficients) if coefficients else math.nan,
+        "integrated_yaw_angle_rad": statistics.median(angles) if angles else math.nan,
         "settle_s": settle_s,
     }
 
