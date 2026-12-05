@@ -100,6 +100,35 @@ def test_analyze_flags_unsettled_yaw_bench_transient(tmp_path: Path) -> None:
     assert summary["late_plateau_ratio"] == pytest.approx(1.3219808187)
 
 
+def test_analyze_groups_episodes_by_signed_commanded_delta(tmp_path: Path) -> None:
+    telemetry = tmp_path / "telemetry.csv"
+    rows = [
+        "time_s,state,yaw_rate,target_w_0,target_w_1,target_w_2,target_w_3,meas_w_0,meas_w_1,meas_w_2,meas_w_3",
+        "0,yaw_bench,0.4,0.8,-0.8,0.8,-0.8,0.5,-0.5,0.5,-0.5",
+        "0.1,ready,0,0,0,0,0,0,0,0,0",
+        "2,yaw_bench,-0.15,-0.4,0.4,-0.4,0.4,-0.2,0.2,-0.2,0.2",
+    ]
+    telemetry.write_text("\n".join(rows) + "\n")
+    result = subprocess.run(
+        [sys.executable, str(ANALYZER), "--telemetry", str(telemetry)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    conditions = json.loads(result.stdout)["telemetry"]["conditions"]
+    assert [condition["commanded_wheel_delta_rad_s"] for condition in conditions] == [-0.4, 0.8]
+    assert [condition["direction"] for condition in conditions] == ["negative", "positive"]
+    assert [condition["episode_count"] for condition in conditions] == [1, 1]
+
+
+def test_parse_wheel_delta_sweep() -> None:
+    from scripts.capture_yaw_bench import parse_wheel_deltas
+
+    assert parse_wheel_deltas("0.3,-0.3,0.6") == [0.3, -0.3, 0.6]
+    with pytest.raises(ValueError):
+        parse_wheel_deltas("3")
+
+
 def test_serial_line_buffer_splits_crlf() -> None:
     from scripts.capture_yaw_bench import SerialLineBuffer
 
@@ -143,7 +172,7 @@ def test_capture_retries_startup_and_preserves_raw_log(tmp_path: Path) -> None:
             serial,
             log,
             output=output,
-            wheel_delta_rad_s=0.5,
+            wheel_deltas_rad_s=[0.5],
             duration_ms=1,
             repetitions=1,
             settle_s=0.001,
@@ -185,7 +214,7 @@ def test_capture_sends_stop_when_bench_is_rejected(tmp_path: Path) -> None:
                 serial,
                 log,
                 output=tmp_path / "bench.log",
-                wheel_delta_rad_s=0.5,
+                wheel_deltas_rad_s=[0.5],
                 duration_ms=1,
                 repetitions=1,
                 settle_s=0,
@@ -194,4 +223,46 @@ def test_capture_sends_stop_when_bench_is_rejected(tmp_path: Path) -> None:
                 response_timeout_s=0.001,
                 retry_delay_s=0,
             )
+    assert serial.writes[-1] == b"STOP\n"
+
+
+def test_capture_cycles_signed_wheel_delta_sweep(tmp_path: Path) -> None:
+    from scripts.capture_yaw_bench import capture_yaw_bench
+
+    class AcceptingSerial:
+        def __init__(self) -> None:
+            self.incoming = bytearray()
+            self.writes = []
+            self.in_waiting = 0
+
+        def write(self, data: bytes) -> int:
+            self.writes.append(data)
+            self.incoming.extend(b"ok yawbench\n" if data.startswith(b"YAWBENCH") else b"ok stop\n")
+            self.in_waiting = len(self.incoming)
+            return len(data)
+
+        def read(self, count: int) -> bytes:
+            if not self.incoming:
+                return b""
+            data = bytes(self.incoming[:count])
+            del self.incoming[:count]
+            self.in_waiting = len(self.incoming)
+            return data
+
+    serial = AcceptingSerial()
+    with (tmp_path / "bench.log").open("wb") as log:
+        capture_yaw_bench(
+            serial,
+            log,
+            output=tmp_path / "bench.log",
+            wheel_deltas_rad_s=[0.3, -0.3],
+            duration_ms=1,
+            repetitions=2,
+            settle_s=0,
+            interval_s=0,
+            startup_timeout_s=0,
+            response_timeout_s=0.001,
+            retry_delay_s=0,
+        )
+    assert serial.writes[:2] == [b"YAWBENCH 0.3 1\n", b"YAWBENCH -0.3 1\n"]
     assert serial.writes[-1] == b"STOP\n"

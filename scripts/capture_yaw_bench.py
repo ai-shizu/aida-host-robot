@@ -62,12 +62,21 @@ def send_and_wait(serial, command: bytes, log: BinaryIO, buffer: SerialLineBuffe
     return poll_serial(serial, log, buffer, timeout_s)
 
 
+def parse_wheel_deltas(text: str) -> list[float]:
+    deltas = [float(part.strip()) for part in text.split(",") if part.strip()]
+    if not deltas:
+        raise ValueError("at least one wheel delta is required")
+    for delta in deltas:
+        yawbench_command(delta, 1)
+    return deltas
+
+
 def capture_yaw_bench(
     serial,
     log: BinaryIO,
     *,
     output: Path,
-    wheel_delta_rad_s: float,
+    wheel_deltas_rad_s: list[float],
     duration_ms: int,
     repetitions: int,
     settle_s: float,
@@ -76,7 +85,7 @@ def capture_yaw_bench(
     response_timeout_s: float,
     retry_delay_s: float,
 ) -> CaptureSummary:
-    command = yawbench_command(wheel_delta_rad_s, duration_ms)
+    commands = [yawbench_command(delta, duration_ms) for delta in wheel_deltas_rad_s]
     buffer = SerialLineBuffer()
     attempts = 0
     completed = 0
@@ -85,7 +94,7 @@ def capture_yaw_bench(
         for repetition in range(repetitions):
             while True:
                 attempts += 1
-                lines = send_and_wait(serial, command, log, buffer, response_timeout_s)
+                lines = send_and_wait(serial, commands[repetition % len(commands)], log, buffer, response_timeout_s)
                 if any(line.startswith("ok yawbench") for line in lines):
                     break
                 unavailable = any(line.startswith("error yawbench unavailable") for line in lines)
@@ -108,7 +117,7 @@ def main() -> None:
     parser.add_argument("--port", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--baud", type=int, default=115200)
-    parser.add_argument("--wheel-delta-rad-s", type=float, default=0.5)
+    parser.add_argument("--wheel-delta-rad-s", default="0.5", help="single value or comma-separated signed sweep")
     parser.add_argument("--duration-ms", type=int, default=1000)
     parser.add_argument("--repetitions", type=int, default=5)
     parser.add_argument("--settle-s", type=float, default=1.0)
@@ -120,7 +129,8 @@ def main() -> None:
     if args.repetitions <= 0:
         parser.error("repetitions must be positive")
     try:
-        yawbench_command(args.wheel_delta_rad_s, args.duration_ms)
+        wheel_deltas = parse_wheel_deltas(args.wheel_delta_rad_s)
+        yawbench_command(wheel_deltas[0], args.duration_ms)
     except ValueError as error:
         parser.error(str(error))
     try:
@@ -134,7 +144,7 @@ def main() -> None:
             port,
             log,
             output=args.output,
-            wheel_delta_rad_s=args.wheel_delta_rad_s,
+            wheel_deltas_rad_s=wheel_deltas,
             duration_ms=args.duration_ms,
             repetitions=args.repetitions,
             settle_s=args.settle_s,
