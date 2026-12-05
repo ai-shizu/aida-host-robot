@@ -121,6 +121,39 @@ def test_analyze_groups_episodes_by_signed_commanded_delta(tmp_path: Path) -> No
     assert [condition["episode_count"] for condition in conditions] == [1, 1]
 
 
+def test_analyze_summarizes_wheelbench_episodes(tmp_path: Path) -> None:
+    telemetry = tmp_path / "telemetry.csv"
+    telemetry.write_text(
+        "time_s,state,target_w_0,target_w_1,target_w_2,target_w_3,meas_w_0,meas_w_1,meas_w_2,meas_w_3\n"
+        "0,wheel_bench,0,0,1,0,0,0,0,0\n"
+        "0.1,wheel_bench,0,0,1,0,0,0,0.63,0\n"
+        "0.2,wheel_bench,0,0,1,0,0,0,0.95,0\n"
+        "0.3,ready,0,0,0,0,0,0,0,0\n"
+        "1,wheel_bench,-1,0,0,0,0,0,0,0\n"
+        "1.1,wheel_bench,-1,0,0,0,-0.5,0,0,0\n"
+    )
+    result = subprocess.run(
+        [sys.executable, str(ANALYZER), "--telemetry", str(telemetry)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    summary = json.loads(result.stdout)["telemetry"]
+    assert summary["wheel_bench_episodes"] == 2
+    assert summary["wheel_bench_samples"] == 5
+    first, second = summary["wheel_episodes"]
+    assert first["wheel_index"] == 2
+    assert first["target_wheel_speed_rad_s"] == pytest.approx(1.0)
+    assert first["final_measured_wheel_speed_rad_s"] == pytest.approx(0.95)
+    assert first["final_to_target_speed_ratio"] == pytest.approx(0.95)
+    assert first["steady_state_error_rad_s"] == pytest.approx(0.05)
+    assert first["estimated_time_constant_s"] == pytest.approx(0.1)
+    assert second["wheel_index"] == 0
+    assert second["target_wheel_speed_rad_s"] == pytest.approx(-1.0)
+    conditions = summary["wheel_conditions"]
+    assert {(item["wheel_index"], item["target_wheel_speed_rad_s"]) for item in conditions} == {(0, -1.0), (2, 1.0)}
+
+
 def test_parse_wheel_delta_sweep() -> None:
     from scripts.capture_yaw_bench import parse_wheel_deltas
 
