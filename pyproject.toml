@@ -19,6 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
+  "imageio-ffmpeg==0.8.2",
   "matplotlib>=3.8",
   "mujoco==3.17.0",
   "numpy>=1.24",

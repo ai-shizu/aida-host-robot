@@ -378,7 +378,7 @@ flowchart LR
 
 ### 7.2 mechanism explainer renderer
 
-`explainer.html` と `viewer/explainer.js` は、CadQuery出力STL、低ポリ化した頭部shell、`drive_layout.json`の電装配置を使う30秒のThree.js説明アニメーションである。ESP32/DRV8833/IMU/ToFの参照部品、配線overlay、part labelを同じCAD座標で表示する。`scripts/render_explainer.py` はVite dev serverを起動または再利用し、Chrome DevTools Protocol経由で`window.__setFrame`を決定的に進め、JPEG frameをffmpegでMP4へ、代表frameをPNG stillsへ出力する。
+`explainer.html` と `viewer/explainer.js` は、CadQuery出力STL、低ポリ化した頭部shell、`drive_layout.json`の電装配置を使う30秒のThree.js説明アニメーションである。ESP32/DRV8833/IMU/ToFの参照部品、配線overlay、part labelを同じCAD座標で表示する。`scripts/render_explainer.py` はVite dev serverを起動または再利用し、Chrome DevTools Protocol経由で`window.__setFrame`を決定的に進め、JPEG frameをsystem ffmpegまたは`imageio-ffmpeg`同梱バイナリでMP4へ、代表frameをPNG stillsへ出力する。CDP endpointがなければheadless Chromeを自動起動する。
 
 ```mermaid
 flowchart LR
@@ -388,7 +388,7 @@ flowchart LR
   VITE["VITE: vite.config.js<br/>index + explainer multi-entry"]
   RENDER["RENDER: scripts/render_explainer.py<br/>server起動・CDP capture"]
   CDP["CDP: Chrome DevTools Protocol<br/>__sceneReady / __setFrame / screenshot"]
-  FF["FF: ffmpeg<br/>JPEG frame sequence → MP4"]
+  FF["FF: system/imageio ffmpeg<br/>JPEG frame sequence → MP4"]
   ART["ART: artifacts/explainer<br/>MP4 + representative PNG stills"]
   USER["USER: viewer / reviewer"]
 
@@ -732,15 +732,15 @@ sequenceDiagram
 | `EXJS` | [`viewer/explainer.js`](../viewer/explainer.js)、[`shots`](../viewer/explainer.js#L65-L150)、electronics/wiring overlay（[`explainer.js`](../viewer/explainer.js#L307-L391)）、[`window.__setFrame`](../viewer/explainer.js#L697-L704) |
 | `CADASSET` | [`viewer/explainer.js`のSTL/drive_layout import](../viewer/explainer.js#L4-L10)、[`viewer/assets`](../viewer/assets)、[`drive_layout.json`](../cad/output/drive_layout.json) |
 | `VITE` | [`vite.config.js`](../vite.config.js) |
-| `RENDER` | [`main`](../scripts/render_explainer.py#L228-L248)、[`start_vite`](../scripts/render_explainer.py#L61-L81) |
-| `CDP` | [`CdpClient`](../scripts/render_explainer.py#L96-L119)、[`render_frames`](../scripts/render_explainer.py#L126-L182) |
-| `FF` | [`encode_video`](../scripts/render_explainer.py#L185-L208) |
-| `ART` | [`STILLS`](../scripts/render_explainer.py#L25-L31) と [`artifacts/explainer`出力](../scripts/render_explainer.py#L228-L248) |
+| `RENDER` | [`main`](../scripts/render_explainer.py#L295-L326)、[`start_vite`](../scripts/render_explainer.py#L123-L145) |
+| `CDP` | [`CdpClient`](../scripts/render_explainer.py#L158-L181)、[`render_frames`](../scripts/render_explainer.py#L188-L244) |
+| `FF` | [`encode_video`](../scripts/render_explainer.py#L247-L278) |
+| `ART` | [`STILLS`](../scripts/render_explainer.py#L33-L39) と [`artifacts/explainer`出力](../scripts/render_explainer.py#L295-L326) |
 | `CADASSET --> EXJS` | STL URLと`drive_layout.json` import（[`explainer.js`](../viewer/explainer.js#L4-L10)） |
 | `EXHTML/VITE --> EXJS` | [`explainer.html`](../explainer.html) のscript読み込みと [`vite.config.js`](../vite.config.js) のmulti-entry input |
-| `RENDER --> VITE/CDP` | Vite起動・再利用とCDP target作成（[`render_explainer.py`](../scripts/render_explainer.py#L61-L182)） |
-| `CDP <--> EXJS` | `__sceneReady`待機、`__setFrame`実行、screenshot capture（[`render_explainer.py`](../scripts/render_explainer.py#L126-L182)、[`explainer.js`](../viewer/explainer.js#L696-L704)） |
-| `RENDER --> FF --> ART` | frame列のffmpeg encodeとMP4/still出力（[`encode_video`](../scripts/render_explainer.py#L185-L208)、[`main`](../scripts/render_explainer.py#L228-L248)） |
+| `RENDER --> VITE/CDP` | Vite起動・再利用とCDP target作成（[`render_explainer.py`](../scripts/render_explainer.py#L123-L244)） |
+| `CDP <--> EXJS` | `__sceneReady`待機、`__setFrame`実行、screenshot capture（[`render_explainer.py`](../scripts/render_explainer.py#L188-L244)、[`explainer.js`](../viewer/explainer.js#L696-L704)） |
+| `RENDER --> FF --> ART` | frame列のffmpeg encodeとMP4/still出力（[`encode_video`](../scripts/render_explainer.py#L247-L278)、[`main`](../scripts/render_explainer.py#L295-L326)） |
 
 ### 球体本体ファームウェア
 
