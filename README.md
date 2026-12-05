@@ -188,6 +188,8 @@ python3 simulate_yaw_coupling.py
 python3 -m pytest tests/test_drive_architectures.py tests/test_yaw_coupling.py -q
 ```
 
+初回走行試験前の実測手順とCSV templateは[ヨー実測ブリングアップ手順](docs/yaw-bringup-measurements-2026-12-05.md)にまとめています。
+
 ## BB-8駆動の3D物理シミュレーション
 
 `simulate_drive3d.py`は、150mm球殻、内部キール、4個のオムニホイール、磁気ヘッドをMuJoCoの3D接触モデルとして積分し、ホスト側にコンパイルした`firmware/body/core`のC++制御器を200Hzで閉ループ接続します。平面近似にはなかったx/y結合、接触力分布、モーター応答遅れ、IMU・エンコーダノイズ、磁気ヘッドの横滑り・剥離をメトリクス化します。`--gpu`を付けるとMJX CUDA backendでNVIDIA GPU上の物理ステップを使います。GPU依存関係の`jax[cuda12]`はPython 3.12以降が必要です。

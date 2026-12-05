@@ -1,0 +1,1 @@
+trial,profile_duration_s,time_s,target_yaw_deg,chassis_yaw_deg,shell_yaw_deg,head_yaw_deg,motor_left_pwm,motor_right_pwm,motor_left_speed_rad_s,motor_right_speed_rad_s,battery_voltage_v,notes
