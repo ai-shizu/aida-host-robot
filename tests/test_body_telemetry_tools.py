@@ -41,3 +41,4 @@ def test_telemetry_analysis_summarizes_yaw_bench(tmp_path):
     assert summary["mean_commanded_wheel_delta_rad_s"] == pytest.approx(0.8)
     assert summary["mean_measured_wheel_delta_rad_s"] == pytest.approx(0.4)
     assert summary["mean_yaw_rate_rad_s"] == pytest.approx(0.25)
+    assert summary["estimated_yaw_rate_to_wheel_delta"] == pytest.approx(1.6)
