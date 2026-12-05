@@ -1,5 +1,6 @@
 import csv
 import json
+import math
 import subprocess
 import sys
 from pathlib import Path
@@ -45,6 +46,9 @@ def test_telemetry_analysis_summarizes_yaw_bench(tmp_path):
     assert summary["mean_measured_wheel_delta_rad_s"] == pytest.approx(0.4)
     assert summary["mean_yaw_rate_rad_s"] == pytest.approx(0.25)
     assert summary["estimated_yaw_rate_to_wheel_delta"] == pytest.approx(1.6)
+    assert summary["final_yaw_rate_to_wheel_delta"] == pytest.approx(1.6)
+    assert summary["regression_to_final_coefficient_ratio"] == pytest.approx(1.0)
+    assert summary["late_plateau_ratio"] == pytest.approx(1.0)
     assert summary["integrated_yaw_angle_rad"] == pytest.approx(0.05)
     assert summary["yaw_bench_episodes"] == 1
     assert summary["episodes"][0]["yaw_angle_samples"] == 3
@@ -69,6 +73,31 @@ def test_analyze_splits_repeated_yaw_bench_episodes(tmp_path: Path) -> None:
     assert summary["yaw_bench_episodes"] == 2
     assert [episode["sample_count"] for episode in summary["episodes"]] == [1, 1]
     assert summary["integrated_yaw_angle_rad"] == pytest.approx(0.0225)
+
+
+def test_analyze_flags_unsettled_yaw_bench_transient(tmp_path: Path) -> None:
+    telemetry = tmp_path / "telemetry.csv"
+    lines = [
+        "time_s,state,yaw_rate,target_w_0,target_w_1,target_w_2,target_w_3,meas_w_0,meas_w_1,meas_w_2,meas_w_3"
+    ]
+    tau_s = 0.4
+    for index in range(11):
+        time_s = index * 0.1
+        gain = 1.0 - math.exp(-time_s / tau_s)
+        yaw_rate = 0.5 * gain
+        lines.append(f"{time_s:.1f},yaw_bench,{yaw_rate:.9f},0.8,-0.8,0.8,-0.8,0.5,-0.5,0.5,-0.5")
+    telemetry.write_text("\n".join(lines) + "\n")
+    result = subprocess.run(
+        [sys.executable, str(ANALYZER), "--telemetry", str(telemetry)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    summary = json.loads(result.stdout)["telemetry"]
+    assert summary["estimated_yaw_rate_to_wheel_delta"] == pytest.approx(1.3356092049)
+    assert summary["final_yaw_rate_to_wheel_delta"] == pytest.approx(1.1399965035)
+    assert summary["regression_to_final_coefficient_ratio"] == pytest.approx(1.1715902381)
+    assert summary["late_plateau_ratio"] == pytest.approx(1.3219808187)
 
 
 def test_serial_line_buffer_splits_crlf() -> None:
