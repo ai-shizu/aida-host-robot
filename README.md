@@ -176,6 +176,18 @@ python3 simulate_bb8.py --skip-animation --skip-robustness
 
 このモデルは実機の確定仕様ではなく、12月の転がり実測前に制御方針の成立性を確認するための近似です。x/y間の力学結合、駆動輪の接触位置による力の分布、オムニホイールの滑り、球殻変形、モーター電気特性、磁気ヘッドの滑り・剥離は入っていません。磁気ヘッドは60gの並進ペイロードとして扱い、必要せん断力の目安だけを出力します。実機への反映前に、重心位置・内部慣性・摩擦・モーター応答を実測してパラメータを更新してください。
 
+## 駆動方式比較と差速ヨー感度
+
+`compare_drive_architectures.py`は、150mm球と同じ質量条件で4輪クロスオムニ、Sphero型2輪差速、2軸振り子を比較します。詳細は[docs/drive-architecture-comparison-2026-12-05.md](docs/drive-architecture-comparison-2026-12-05.md)を参照してください。
+
+`simulate_yaw_coupling.py`は、2輪差速のその場ヨーについて、シャーシ、球殻、車輪、モーター速度、地面接触を連成させた感度解析を行います。90°ヨーは中央条件で0.42s、感度幅で0.31〜0.54sと出ますが、これは実機予測値ではありません。球殻滑りを避ける初期profileは0.8〜1.0s側を使います。仮定、実測項目、設計への反映は[docs/yaw-coupling-sensitivity-2026-12-05.md](docs/yaw-coupling-sensitivity-2026-12-05.md)を参照してください。
+
+```sh
+python3 compare_drive_architectures.py
+python3 simulate_yaw_coupling.py
+python3 -m pytest tests/test_drive_architectures.py tests/test_yaw_coupling.py -q
+```
+
 ## BB-8駆動の3D物理シミュレーション
 
 `simulate_drive3d.py`は、150mm球殻、内部キール、4個のオムニホイール、磁気ヘッドをMuJoCoの3D接触モデルとして積分し、ホスト側にコンパイルした`firmware/body/core`のC++制御器を200Hzで閉ループ接続します。平面近似にはなかったx/y結合、接触力分布、モーター応答遅れ、IMU・エンコーダノイズ、磁気ヘッドの横滑り・剥離をメトリクス化します。`--gpu`を付けるとMJX CUDA backendでNVIDIA GPU上の物理ステップを使います。GPU依存関係の`jax[cuda12]`はPython 3.12以降が必要です。
