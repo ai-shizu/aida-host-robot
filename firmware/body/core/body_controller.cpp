@@ -380,6 +380,7 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     output.torque_nm = torque_nm_;
     output.roll_rad = attitude_.rollRad();
     output.pitch_rad = attitude_.pitchRad();
+    output.yaw_rate_rad_s = frame.imu.valid ? frame.imu.gyro_rad_s.z : 0.0f;
     output.slip_severity = slip_status_.severity;
     output.tof = tof_status_;
     output.motion_active = primitive.active;
