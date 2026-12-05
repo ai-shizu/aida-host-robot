@@ -31,6 +31,7 @@ def test_telemetry_analysis_summarizes_yaw_bench(tmp_path):
         "time_s,state,yaw_rate,target_w_0,target_w_1,target_w_2,target_w_3,meas_w_0,meas_w_1,meas_w_2,meas_w_3\n"
         "0,yaw_bench,0.25,0.8,-0.8,0.8,-0.8,0.4,-0.4,0.4,-0.4\n"
         "0.1,yaw_bench,0.25,0.8,-0.8,0.8,-0.8,0.4,-0.4,0.4,-0.4\n"
+        "0.2,ready,0.25,0,0,0,0,0,0,0,0\n"
     )
     result = subprocess.run(
         [sys.executable, str(ANALYZER), "--telemetry", str(csv_path)],
@@ -44,4 +45,5 @@ def test_telemetry_analysis_summarizes_yaw_bench(tmp_path):
     assert summary["mean_measured_wheel_delta_rad_s"] == pytest.approx(0.4)
     assert summary["mean_yaw_rate_rad_s"] == pytest.approx(0.25)
     assert summary["estimated_yaw_rate_to_wheel_delta"] == pytest.approx(1.6)
-    assert summary["integrated_yaw_angle_rad"] == pytest.approx(0.025)
+    assert summary["integrated_yaw_angle_rad"] == pytest.approx(0.05)
+    assert summary["yaw_angle_samples"] == 3

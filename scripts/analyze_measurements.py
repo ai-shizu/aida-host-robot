@@ -105,10 +105,12 @@ def summarize_motor_step(path: Path) -> dict[str, object]:
     return {"groups": outputs}
 
 
-def summarize_body_telemetry(path: Path) -> dict[str, object]:
-    bench = [row for row in rows(path) if row.get("state") == "yaw_bench"]
-    if not bench:
+def summarize_body_telemetry(path: Path, settle_s: float = 1.0) -> dict[str, object]:
+    all_rows = rows(path)
+    bench_indices = [index for index, row in enumerate(all_rows) if row.get("state") == "yaw_bench"]
+    if not bench_indices:
         return {"yaw_bench_samples": 0}
+    bench = [all_rows[index] for index in bench_indices]
 
     def number(row: dict[str, str], key: str) -> float:
         return float(row.get(key) or 0.0)
@@ -124,10 +126,21 @@ def summarize_body_telemetry(path: Path) -> dict[str, object]:
         commanded.append((commanded_x + commanded_y) / 2.0)
         measured.append((measured_x + measured_y) / 2.0)
         yaw_rates.append(number(row, "yaw_rate"))
-    times = [number(row, "time_s") for row in bench]
+
+    first = bench_indices[0]
+    last = bench_indices[-1]
+    end_time = number(all_rows[last], "time_s") + settle_s
+    angle_rows = []
+    for row in all_rows[first:]:
+        if number(row, "time_s") > end_time:
+            break
+        angle_rows.append(row)
+    angle_rates = [number(row, "yaw_rate") for row in angle_rows]
+    angle_times = [number(row, "time_s") for row in angle_rows]
     yaw_angle = 0.0
-    for index in range(1, len(bench)):
-        yaw_angle += 0.5 * (yaw_rates[index - 1] + yaw_rates[index]) * (times[index] - times[index - 1])
+    for index in range(1, len(angle_rows)):
+        yaw_angle += 0.5 * (angle_rates[index - 1] + angle_rates[index]) * (angle_times[index] - angle_times[index - 1])
+
     denominator = sum(value * value for value in yaw_rates)
     coefficient = math.nan
     if denominator > 0.01:
@@ -140,6 +153,8 @@ def summarize_body_telemetry(path: Path) -> dict[str, object]:
         "peak_abs_yaw_rate_rad_s": max(abs(value) for value in yaw_rates),
         "estimated_yaw_rate_to_wheel_delta": coefficient,
         "integrated_yaw_angle_rad": yaw_angle,
+        "yaw_angle_samples": len(angle_rows),
+        "settle_s": settle_s,
     }
 
 
@@ -150,6 +165,7 @@ def main() -> None:
     parser.add_argument("--shell-friction", type=Path)
     parser.add_argument("--motor-step", type=Path)
     parser.add_argument("--telemetry", type=Path)
+    parser.add_argument("--settle-s", type=float, default=1.0)
     args = parser.parse_args()
     output = {}
     if args.yaw_inertia:
@@ -161,7 +177,7 @@ def main() -> None:
     if args.motor_step:
         output["motor_step"] = summarize_motor_step(args.motor_step)
     if args.telemetry:
-        output["telemetry"] = summarize_body_telemetry(args.telemetry)
+        output["telemetry"] = summarize_body_telemetry(args.telemetry, settle_s=args.settle_s)
     if not output:
         parser.error("at least one measurement CSV is required")
     print(json.dumps(output, indent=2, sort_keys=True))
