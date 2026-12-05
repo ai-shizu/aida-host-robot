@@ -119,7 +119,7 @@ def main() -> None:
     parser.add_argument("--baud", type=int, default=115200)
     parser.add_argument("--wheel-delta-rad-s", default="0.5", help="single value or comma-separated signed sweep")
     parser.add_argument("--duration-ms", type=int, default=1000)
-    parser.add_argument("--repetitions", type=int, default=5)
+    parser.add_argument("--repetitions", type=int, default=5, help="total runs, cycled across the wheel delta sweep")
     parser.add_argument("--settle-s", type=float, default=1.0)
     parser.add_argument("--interval-s", type=float, default=2.0)
     parser.add_argument("--startup-timeout-s", type=float, default=15.0)
