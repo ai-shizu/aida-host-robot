@@ -167,7 +167,7 @@ def default_yaw_parameters() -> YawCouplingParameters:
         track_width_m=geometry.diff_track_width_m,
         motor_rated_torque_nm=geometry.motor_rated_torque_nm,
         motor_stall_torque_nm=stall_torque_nm,
-        motor_no_load_speed_rad_s=310.0 * 2.0 * math.pi / 60.0,
+        motor_no_load_speed_rad_s=geometry.motor_no_load_speed_rad_s,
         wheel_shell_friction=geometry.wheel_shell_friction,
         wheel_normal_per_wheel_n=plant.internal_mass_kg * plant.gravity_m_s2 / 2.0,
         shell_ground_friction=geometry.shell_ground_friction,

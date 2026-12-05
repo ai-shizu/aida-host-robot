@@ -27,7 +27,8 @@ class ActuatorGeometry:
     wheel_radius_m: float = 0.01905
     wheel_horizontal_radius_m: float = 0.05264
     motor_rated_torque_nm: float = 0.0343
-    motor_free_speed_rad_s: float = 18.8495559215
+    motor_rated_speed_rad_s: float = 18.8495559215
+    motor_no_load_speed_rad_s: float = 32.4634753058
     wheel_shell_friction: float = 0.8
     omni_axial_friction: float = 0.03
     omni_preload_normal_n: float = 1.0
@@ -159,7 +160,7 @@ def architecture_specs(
     diff_axis_torque = 2.0 * radius * diff_traction_force
     diff_yaw_torque = diff_traction_force * geometry.diff_track_width_m
     diff_yaw_rate = (
-        geometry.motor_free_speed_rad_s * geometry.wheel_radius_m / (geometry.diff_track_width_m / 2.0)
+        geometry.motor_rated_speed_rad_s * geometry.wheel_radius_m / (geometry.diff_track_width_m / 2.0)
     )
 
     # Omni rollers are ideally free along their axles.  The parasitic value is

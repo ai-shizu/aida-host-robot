@@ -543,7 +543,7 @@ class Drive3DSimulator:
                     break
 
                 duties = np.asarray(control_output[4:8], dtype=float)
-                target_wheel_speed = duties * self.params.motor_free_speed_rad_s * self.params.motor_torque_scale
+                target_wheel_speed = duties * self.params.motor_rated_speed_rad_s * self.params.motor_torque_scale
                 alpha = min(1.0, self.params.control_dt_s / max(self.params.motor_time_constant_s, 1e-5))
                 self.motor_speed_state_rad_s += alpha * (target_wheel_speed - self.motor_speed_state_rad_s)
                 if control_output[26] > 0.5:
