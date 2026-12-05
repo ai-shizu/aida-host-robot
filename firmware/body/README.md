@@ -80,13 +80,14 @@ USBシリアルのbenchコマンドは次の通りです。速度は-1〜1正規
 ```text
 VEL <x> <y>
 ACTION <nod|deny|joy|prompt|retreat|approach|hold|turn_to> [intensity] [duration_ms]
+YAWBENCH <wheel_delta_rad_s> <duration_ms>
 STOP
 ESTOP
 RESET
 STATUS
 ```
 
-状態テレメトリは100ms周期で出ます。初回配線では、まず`VEL 0.2 0`を2Hz以上で再送しながら数秒だけ使い、各車輪の回転符号とエンコーダ符号を確認してください。
+状態テレメトリは100ms周期で出ます。`target_w`は4輪の目標速度、`meas_w`はエンコーダ由来の実測速度です。`YAWBENCH`はhead retention startup終了後だけ使える差速車輪probeで、x/y両方の輪対へ `{+delta,-delta}` を指定時間だけ出します。yaw制御完成コマンドではなく、車輪速度差が実際にどれだけ機体yawへ結合するかを測るbenchコマンドです。初回配線では、まず`VEL 0.2 0`を2Hz以上で再送しながら数秒だけ使い、各車輪の回転符号とエンコーダ符号を確認してください。
 
 ## ピンと調整箇所
 

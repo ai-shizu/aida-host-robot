@@ -666,6 +666,25 @@ void test_body_firmware_wires_hal_to_controller() {
     expect(output.drive_state != DriveState::FaultStopped, "valid fake sensors avoid fault");
 }
 
+void test_yaw_bench_commands_differential_wheel_targets() {
+    BodyController controller(withoutHeadRetentionStartup());
+    expect(controller.startYawBench(0.8f, 500), "yaw bench starts after startup");
+    SensorFrame frame = makeFrame(0, {0.1f, -0.1f, 0.2f, -0.2f});
+    ControlOutput output = controller.update(frame, 0.01f);
+
+    expect_near(output.target_wheel_speed_rad_s[0], 0.8f, 1e-6f, "x-positive yaw bench wheel target");
+    expect_near(output.target_wheel_speed_rad_s[1], -0.8f, 1e-6f, "x-negative yaw bench wheel target");
+    expect_near(output.target_wheel_speed_rad_s[2], 0.8f, 1e-6f, "y-positive yaw bench wheel target");
+    expect_near(output.target_wheel_speed_rad_s[3], -0.8f, 1e-6f, "y-negative yaw bench wheel target");
+    expect_near(output.measured_wheel_speed_rad_s[0], 0.1f, 1e-6f, "measured wheel speed is exposed");
+    expect(output.drive_state == DriveState::YawBench, "yaw bench state is visible");
+
+    for (int step = 0; step < 50; ++step) {
+        output = controller.update(frame, 0.01f);
+    }
+    expect_near(output.target_wheel_speed_rad_s[0], 0.0f, 1e-6f, "yaw bench expires");
+}
+
 using TestFn = void (*)();
 
 void run(const std::string& name, TestFn fn) {
@@ -702,6 +721,7 @@ int main() {
         run("motion primitive time survives micros wrap", test_motion_primitive_time_survives_micros_wrap);
         run("oscillating primitive returns reference to start", test_oscillating_primitive_returns_reference_to_start);
         run("body firmware wires hal to controller", test_body_firmware_wires_hal_to_controller);
+        run("yaw bench commands differential wheel targets", test_yaw_bench_commands_differential_wheel_targets);
     } catch (const std::exception& error) {
         std::cerr << "FAIL: " << error.what() << '\n';
         return 1;

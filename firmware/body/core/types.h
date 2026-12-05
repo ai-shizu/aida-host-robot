@@ -111,6 +111,7 @@ enum class DriveState {
     Ready,
     ManualVelocity,
     MotionPrimitive,
+    YawBench,
     TractionLimited,
     EdgeBraking,
     EdgeHold,
@@ -131,6 +132,7 @@ struct TofSafetyStatus {
 
 struct ControlOutput {
     WheelArray<float> target_wheel_speed_rad_s{};
+    WheelArray<float> measured_wheel_speed_rad_s{};
     WheelArray<float> motor_duty{};
     Vec2 reference_position_m;
     Vec2 reference_velocity_m_s;

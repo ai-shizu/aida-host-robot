@@ -67,6 +67,7 @@ const char* driveStateName(DriveState state) {
         case DriveState::Ready: return "ready";
         case DriveState::ManualVelocity: return "manual";
         case DriveState::MotionPrimitive: return "primitive";
+        case DriveState::YawBench: return "yaw_bench";
         case DriveState::TractionLimited: return "traction";
         case DriveState::EdgeBraking: return "edge_braking";
         case DriveState::EdgeHold: return "edge_hold";
@@ -89,7 +90,7 @@ bool actionFromName(const char* name, RobotAction& action) {
 }
 
 void printHelp() {
-    Serial.println(F("commands: VEL <x> <y> | ACTION <nod|deny|joy|prompt|retreat|approach|hold|turn_to> [intensity] [duration_ms] | STOP | RESET | STATUS"));
+    Serial.println(F("commands: VEL <x> <y> | ACTION <nod|deny|joy|prompt|retreat|approach|hold|turn_to> [intensity] [duration_ms] | YAWBENCH <wheel_delta_rad_s> <duration_ms> | STOP | RESET | STATUS"));
 }
 
 void printStatus() {
@@ -107,6 +108,16 @@ void printStatus() {
     for (std::size_t index = 0; index < aida::body::kWheelCount; ++index) {
         if (index != 0) Serial.print(',');
         Serial.print(latest_output.motor_duty[index], 3);
+    }
+    Serial.print(F(" target_w="));
+    for (std::size_t index = 0; index < aida::body::kWheelCount; ++index) {
+        if (index != 0) Serial.print(',');
+        Serial.print(latest_output.target_wheel_speed_rad_s[index], 3);
+    }
+    Serial.print(F(" meas_w="));
+    for (std::size_t index = 0; index < aida::body::kWheelCount; ++index) {
+        if (index != 0) Serial.print(',');
+        Serial.print(latest_output.measured_wheel_speed_rad_s[index], 3);
     }
     Serial.print(F(" tilt="));
     Serial.print(latest_output.pitch_rad, 3);
@@ -175,6 +186,25 @@ void handleSerialLine(char* line) {
         }
         controller.setHeadRetentionCenteringEnabled(true);
         Serial.println(F("ok action"));
+        return;
+    }
+
+    if (std::strcmp(command, "yawbench") == 0) {
+        const char* delta_text = std::strtok(nullptr, " \t");
+        const char* duration_text = std::strtok(nullptr, " \t");
+        if (delta_text == nullptr || duration_text == nullptr) {
+            Serial.println(F("error usage: YAWBENCH <wheel_delta_rad_s> <duration_ms>"));
+            return;
+        }
+        manual_velocity_active = false;
+        if (!controller.startYawBench(
+                static_cast<float>(std::atof(delta_text)),
+                static_cast<std::uint32_t>(std::strtoul(duration_text, nullptr, 10))
+            )) {
+            Serial.println(F("error yawbench unavailable"));
+            return;
+        }
+        Serial.println(F("ok yawbench"));
         return;
     }
 
