@@ -94,7 +94,7 @@ class Drive3DParameters:
     inner_bead_radius_m: float = 0.004
 
     motor_rated_torque_nm: float = 0.0343
-    motor_free_speed_rad_s: float = 18.8495559215  # 180 rpm rated output speed
+    motor_rated_speed_rad_s: float = 18.8495559215  # 180 rpm rated output speed
     motor_time_constant_s: float = 0.04
     motor_torque_scale: float = 1.0
     wheel_damping_nm_s: float = 0.0002

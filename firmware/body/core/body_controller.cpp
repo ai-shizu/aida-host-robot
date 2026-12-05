@@ -52,6 +52,7 @@ void BodyController::reset() {
 }
 
 void BodyController::setVelocityCommand(Vec2 normalized_velocity) {
+    yaw_bench_active_ = false;
     manual_command_ = clamped(normalized_velocity, -1.0f, 1.0f);
     if (norm(manual_command_) < 0.001f) {
         reference_position_m_ = estimated_position_m_;
@@ -60,6 +61,7 @@ void BodyController::setVelocityCommand(Vec2 normalized_velocity) {
 }
 
 bool BodyController::startMotion(const MotionCommand& command, std::uint32_t now_us) {
+    yaw_bench_active_ = false;
     if (!primitives_.start(command, now_us)) {
         return false;
     }
@@ -70,9 +72,31 @@ bool BodyController::startMotion(const MotionCommand& command, std::uint32_t now
     return true;
 }
 
+bool BodyController::startYawBench(float wheel_delta_rad_s, std::uint32_t duration_ms) {
+    if (duration_ms == 0 || std::fabs(wheel_delta_rad_s) < 0.001f) {
+        return false;
+    }
+    if (control_elapsed_s_ < config_.head_retention_startup_time_s) {
+        return false;
+    }
+    primitives_.stop();
+    primitive_anchor_valid_ = false;
+    manual_command_ = {};
+    yaw_bench_active_ = true;
+    yaw_bench_wheel_delta_rad_s_ = clamp(
+        wheel_delta_rad_s,
+        -config_.max_yaw_bench_wheel_delta_rad_s,
+        config_.max_yaw_bench_wheel_delta_rad_s
+    );
+    yaw_bench_elapsed_s_ = 0.0f;
+    yaw_bench_duration_s_ = static_cast<float>(duration_ms) * 0.001f;
+    return true;
+}
+
 void BodyController::stopMotion() {
     primitives_.stop();
     primitive_anchor_valid_ = false;
+    yaw_bench_active_ = false;
 }
 
 void BodyController::setHeadRetentionCenteringEnabled(bool enabled) {
@@ -327,10 +351,20 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
         -config_.max_yaw_rate_dps,
         config_.max_yaw_rate_dps
     ));
-    const WheelArray<float> target_wheel_speeds = kinematics_.bodyToWheelSpeeds(target_linear_velocity, yaw_rate_rad_s);
+    WheelArray<float> target_wheel_speeds = kinematics_.bodyToWheelSpeeds(target_linear_velocity, yaw_rate_rad_s);
+    if (yaw_bench_active_) {
+        yaw_bench_elapsed_s_ += dt_s;
+        if (yaw_bench_elapsed_s_ >= yaw_bench_duration_s_ || safety_override) {
+            yaw_bench_active_ = false;
+        } else {
+            const float delta = yaw_bench_wheel_delta_rad_s_;
+            target_wheel_speeds = {delta, -delta, delta, -delta};
+        }
+    }
 
     ControlOutput output;
     output.target_wheel_speed_rad_s = target_wheel_speeds;
+    output.measured_wheel_speed_rad_s = frame.wheel_speed_rad_s;
     for (std::size_t index = 0; index < kWheelCount; ++index) {
         output.motor_duty[index] = wheel_controllers_[index].update(
             target_wheel_speeds[index],
@@ -358,6 +392,8 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
         output.drive_state = DriveState::TractionLimited;
     } else if (primitive.active) {
         output.drive_state = DriveState::MotionPrimitive;
+    } else if (yaw_bench_active_) {
+        output.drive_state = DriveState::YawBench;
     } else if (norm(manual_command_) > 0.001f) {
         output.drive_state = DriveState::ManualVelocity;
     } else {

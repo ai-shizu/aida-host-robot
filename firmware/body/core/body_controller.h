@@ -29,6 +29,7 @@ struct BodyControllerConfig {
     float emergency_acceleration_m_s2 = 0.18f;
     float actuator_time_constant_s = 0.12f;
     float max_yaw_rate_dps = 90.0f;
+    float max_yaw_bench_wheel_delta_rad_s = 2.0f;
     float max_position_error_m = 0.12f;
     float imu_fault_timeout_s = 0.25f;
     float encoder_fault_timeout_s = 0.25f;
@@ -58,6 +59,7 @@ class BodyController {
     void reset();
     void setVelocityCommand(Vec2 normalized_velocity);
     bool startMotion(const MotionCommand& command, std::uint32_t now_us);
+    bool startYawBench(float wheel_delta_rad_s, std::uint32_t duration_ms);
     void stopMotion();
     void setHeadRetentionCenteringEnabled(bool enabled);
     void clearLatchedFaults();
@@ -101,6 +103,10 @@ class BodyController {
     float edge_release_elapsed_s_ = 0.0f;
     float control_elapsed_s_ = 0.0f;
     bool head_retention_centering_enabled_ = true;
+    bool yaw_bench_active_ = false;
+    float yaw_bench_wheel_delta_rad_s_ = 0.0f;
+    float yaw_bench_elapsed_s_ = 0.0f;
+    float yaw_bench_duration_s_ = 0.0f;
 };
 
 }  // namespace aida::body

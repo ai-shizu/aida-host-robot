@@ -145,7 +145,7 @@ def generate_mjcf(params: Drive3DParameters) -> str:
         )
         actuators.append(
             f'<velocity name="wheel_{index}_motor" joint="wheel_{index}_spin" kv="0.01" '
-            f'ctrlrange="{-params.motor_free_speed_rad_s:.8f} {params.motor_free_speed_rad_s:.8f}" '
+            f'ctrlrange="{-params.motor_rated_speed_rad_s:.8f} {params.motor_rated_speed_rad_s:.8f}" '
             f'forcerange="{-params.motor_rated_torque_nm:.8f} {params.motor_rated_torque_nm:.8f}"/>'
         )
 

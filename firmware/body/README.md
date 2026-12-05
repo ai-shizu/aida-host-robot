@@ -80,13 +80,14 @@ USBシリアルのbenchコマンドは次の通りです。速度は-1〜1正規
 ```text
 VEL <x> <y>
 ACTION <nod|deny|joy|prompt|retreat|approach|hold|turn_to> [intensity] [duration_ms]
+YAWBENCH <wheel_delta_rad_s> <duration_ms>
 STOP
 ESTOP
 RESET
 STATUS
 ```
 
-状態テレメトリは100ms周期で出ます。初回配線では、まず`VEL 0.2 0`を2Hz以上で再送しながら数秒だけ使い、各車輪の回転符号とエンコーダ符号を確認してください。
+状態テレメトリは100ms周期で出ます。`target_w`は4輪の目標速度、`meas_w`はエンコーダ由来の実測速度です。`YAWBENCH`はhead retention startup終了後だけ使える差速車輪probeで、x/y両方の輪対へ `{+delta,-delta}` を指定時間だけ出します。yaw制御完成コマンドではなく、車輪速度差が実際にどれだけ機体yawへ結合するかを測るbenchコマンドです。初回配線では、まず`VEL 0.2 0`を2Hz以上で再送しながら数秒だけ使い、各車輪の回転符号とエンコーダ符号を確認してください。
 
 ## ピンと調整箇所
 
@@ -101,6 +102,9 @@ STATUS
 ESP32-S3-DevKitCの版によってGPIO35以降の露出やstrapping pinが変わる可能性があります。Hard Botの最終BOM確定後は、このファイルのピン表、モーター回転符号、IMU軸変換、ToF取付方向だけを更新する形にしてください。
 
 ## 実機初回持込み項目
+
+測定値の置き場所とCSV templateは[measurements/README.md](../../measurements/README.md)、ヨー固有の詳細手順は[ヨー実測ブリングアップ手順](../../docs/yaw-bringup-measurements-2026-12-05.md)を使います。
+
 
 1. モーター1個ずつ正転方向を確認し、`direction_sign`を決める
 2. エンコーダ1revあたりカウントを実測し、仕様上の1400counts/revとの差を記録する。低速時の量子化が大きい場合は`velocity_filter_time_s`を実測応答と一緒に調整する
