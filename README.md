@@ -1,14 +1,17 @@
 # aida-host-robot
 
-自主プロジェクト演習2026「AIDA」の設計資料、調達資料、BB-8安定化制御シミュレーション、頭部無線給電シミュレーション、内部駆動ユニット/磁気ヘッドCAD、ESP32本体/頭部ファームウェア、サーバー判断層、AIDA Design Studioを管理するリポジトリです。AIDAは、初対面の二人のテーブルを転がるBB-8式ホストロボット(クロス型4輪駆動+磁気結合ヘッド)の企画です。
+自主プロジェクト演習2026「AIDA」の設計資料、調達資料、BB-8安定化制御シミュレーション、頭部無線給電シミュレーション、内部駆動ユニット/磁気ヘッドCAD、ESP32本体/頭部ファームウェア、サーバー判断層、AIDA Design Studio/機構解説アニメーションを管理するリポジトリです。AIDAは、初対面の二人のテーブルを転がるBB-8式ホストロボット(クロス型4輪駆動+磁気結合ヘッド)の企画です。
 
-現在のmainには、ドキュメント生成スクリプトとその入力・出力・参考資料、2026年12月の部品表・発注リスト、BB-8式球体駆動の安定化制御シミュレーション、頭部無線給電シミュレーション、ESP32本体ファームウェア、頭部ファームウェアの初期実装、内部駆動ユニットと磁気ヘッドの3DプリントCAD、LLMファシリテーター/Jevのサーバー判断層、ブラウザで動くDesign Studioが入っています。実測ログはまだ含まれていません。
+現在のmainには、ドキュメント生成スクリプトとその入力・出力・参考資料、2026年12月の部品表・発注リスト、BB-8式球体駆動の安定化制御シミュレーション、頭部無線給電シミュレーション、ESP32本体ファームウェア、頭部ファームウェアの初期実装、内部駆動ユニットと磁気ヘッドの3DプリントCAD、LLMファシリテーター/Jevのサーバー判断層、ブラウザで動くDesign Studio、実CADを使う機構解説アニメーションのレンダラーが入っています。実測ログはまだ含まれていません。
 
 ## リポジトリ構成
 
 | パス | 内容 |
 | --- | --- |
 | `viewer/`, `index.html`, `package.json`, `package-lock.json` | AIDA Design Studioのソースとnpm/Vite設定。3D機構ビューア、3面寸法図、システム構成図、設計レビューを提供する |
+| `explainer.html`, `viewer/explainer.js`, `viewer/explainer.css`, `viewer/assets/` | 実CADのSTLを使う機構解説アニメーションのページ、スクリプト、スタイル、低ポリ化した表示用CADアセット |
+| `scripts/render_explainer.py` | CDP接続したChromeで機構解説アニメーションを固定時刻レンダリングし、MP4と代表静止画を生成するスクリプト |
+| `docs/head-retention-2026-12-05.md` | 磁気ヘッド保持の再評価。φ15磁石、総ギャップ約18mm、左右同極性、バラスト条件、実機試験で測る値を記載 |
 | `src/aida_server/` | LLMファシリテーターと高速判断層Jevのサーバー実装。FastAPI HTTP/WebSocket API、話題供給、共通点ハンター、参加者メモリ、BB-8動作コマンド、ベンチマークを含む |
 | `docs/server-decision-layer.md` | 判断層のセットアップ、API、レイテンシ計測、BB-8動作コマンド契約、プライバシー方針 |
 | `firmware/head/` | Waveshare丸液晶の顔表示ノードとXIAO ESP32S3 SenseカメラノードのPlatformIOファームウェア。ESP-NOW protocol、native test、wire format documentを含む |
@@ -71,16 +74,19 @@ npm run preview -- --port 4173
 
 ## 機構解説アニメーション
 
-`explainer.html`は、球体内部の4輪オムニ駆動、低重心キール、2点磁気カップリングで頭部が追従する仕組みを30秒で説明するレンダリング用ページです。実CADのSTLと`cad/drive_unit_notes.md`の寸法を使いますが、挙動は機構説明用のキーフレームアニメーションで、動力学シミュレーションではありません。
+`explainer.html`は、球体内部の4輪オムニ駆動、低重心キール、2点磁気カップリングで頭部が追従する仕組みを30秒で説明するレンダリング用ページです。実CADのSTLと`cad/output/drive_layout.json`の配置情報を使いますが、挙動は機構説明用のキーフレームアニメーションで、動力学シミュレーションではありません。
 
-MP4と代表静止画は、Viteサーバー、ffmpeg、Chrome DevTools Protocol(CDP)を使って再生成できます。
+MP4と代表静止画は`scripts/render_explainer.py`で再生成できます。npm依存関係、`pip install -e '.[dev]'`で入るPythonの`websockets`、ffmpeg/ffprobe、CDP接続できるChromeが必要です。Vite dev serverが起動していなければ、レンダラーがport 5173で自動起動します。
 
 ```sh
-npm run dev -- --port 5173
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -e '.[dev]'
+npm ci
 python3 scripts/render_explainer.py --deterministic --outdir artifacts/explainer
 ```
 
-既定ではCDPを`http://localhost:29229`に接続します。別のChromeを使う場合は`--cdp`で指定します。`--deterministic`は全フレームを固定時刻で取得します。出力は`artifacts/explainer/aida_mechanism_explainer.mp4`と`aida_still_*.png`です。
+既定ではCDPを`http://localhost:29229`に接続します。別のChromeを使う場合は`--cdp`で指定するか、`CDP_URL`を設定します。既定のVite port 5173を別のアプリが使っているときは、`--port 5174`など空いているportを指定してください。`--deterministic`は後方互換のために受け付けるだけで、現在は常に全フレームを固定時刻で取得します。出力は`artifacts/explainer/aida_mechanism_explainer.mp4`と`aida_still_*.png`です。`artifacts/`はgit管理外です。
 
 ## サーバー判断層
 
@@ -127,7 +133,7 @@ Debian/Ubuntuでは次で設計資料用の依存関係を入れられます。
 ```sh
 python3 -m pip install -r requirements.txt
 sudo apt-get update
-sudo apt-get install -y fonts-ipafont-gothic
+sudo apt-get install -y fonts-ipafont-gothic ffmpeg
 ```
 
 `build_pdf.py`はIPA Gothicのパスを`/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf`に固定して参照します。`make_diagram2.py`はリポジトリ内のNoto Sans CJK JPフォントを使います。
@@ -216,9 +222,9 @@ ESP-NOW key設定、Waveshare/XIAO向けbuild・flash・monitorコマンド、pa
 
 ## 内部駆動ユニットと磁気ヘッドCAD
 
-`cad/generate_drive_unit.py`は、モーターフレーム、4個印刷するモーターポッド、18650電池ボックス用のキール/トレイ、φ20×5/φ15×3磁石用マストをCadQueryで生成します。既定はアクリ屋の150mm球(厚さ2.5mm)です。NUOLUX球に合わせるときは`sphere_outer_diameter` / `shell_thickness`を変更して再生成します。
+`cad/generate_drive_unit.py`は、ESP32/電源・ドライバキャリア用M2ボス、IMUリム、VL53L4CD×3棚を持つモーターフレーム、4個印刷するモーターポッド、18650電池ボックス用のキール/トレイ、φ20×5/φ15×3磁石用マストをCadQueryで生成します。キールには内寸52.0×24.0×11.0mmのバラストキャビティがあり、内部ユニット(ホイール除く)を約400g級へ調整します。既定はアクリ屋の150mm球(厚さ2.5mm)です。NUOLUX球に合わせるときは`sphere_outer_diameter` / `shell_thickness`を変更して再生成します。
 
-`cad/generate_head_parts.py`は、12/21保持試験用のφ20×5/φ15×3ダミー頭部とバラスト室、φ15×3磁石を使う量産機能インナーコア、Waveshare丸液晶・XIAO Sense・502030 LiPoの収納、交換式BB-8風コスメティックシェルを生成します。頭部の主なクリアランスは、コア底面の一般クリアランス1.50mm、磁石内側縁クリアランス0.35mm、コア/外装ドーム間0.50mmです。印刷目安はコア/ダミーがPETGで3 walls・15〜20% infill、外装がLW-PLAで2〜3 walls・infill 0%です。磁石ポケット内はエポキシ接着、コア底面3箇所には約1mm厚のPTFEパッドを貼ります。詳細な寸法、重量budget、組立手順は`cad/head_notes.md`を参照してください。
+`cad/generate_head_parts.py`は、12/21保持試験用のφ20×5/φ15×3ダミー頭部とバラスト室、φ15×3磁石を使う量産機能インナーコア、Waveshare丸液晶・XIAO Sense・502030 LiPoの収納、交換式BB-8風コスメティックシェルを生成します。頭部の主なクリアランスは、コア底面の一般クリアランス1.50mm、磁石内側縁クリアランス0.35mm、コア/外装ドーム間0.50mmです。磁石は左右同極性で、マスト側の追加沈み代12.0mmを含めた総磁石面間ギャップを約18mmに設定し、吸引力を1N級へ抑えます。印刷目安はコア/ダミーがPETGで3 walls・15〜20% infill、外装がLW-PLAで2〜3 walls・infill 0%です。磁石ポケット内はエポキシ接着、コア底面3箇所には約1mm厚のPTFEパッドを貼ります。詳細な寸法、重量budget、組立手順は`cad/head_notes.md`、磁気保持の再評価は[docs/head-retention-2026-12-05.md](docs/head-retention-2026-12-05.md)を参照してください。
 
 再生成はリポジトリのルートで実行します。
 
@@ -231,7 +237,7 @@ python3 cad/generate_drive_unit.py
 python3 cad/generate_head_parts.py
 ```
 
-生成物は`cad/output/`のSTL・STEP・3DM・`validation.json`・`head_validation.json`、`cad/renders/`のPNG、`cad/drive_unit_notes.md`、`cad/head_notes.md`です。寸法根拠、印刷向き、組立注意はそれぞれのnotesを参照してください。両方のnotesもスクリプトが上書き生成するため、内容を変えるときは生成スクリプト側を編集します。
+生成物は`cad/output/`のSTL・STEP・3DM・`validation.json`・`head_validation.json`・`drive_layout.json`、`cad/renders/`のPNG、`cad/drive_unit_notes.md`、`cad/head_notes.md`です。寸法根拠、印刷向き、組立注意はそれぞれのnotesを参照してください。両方のnotesもスクリプトが上書き生成するため、内容を変えるときは生成スクリプト側を編集します。
 
 ## 出力と確認
 
@@ -261,3 +267,4 @@ python3 cad/generate_head_parts.py
 
 - [2026-12 部品表・発注リスト](docs/bom-order-2026-12.md): 12/14転がり実測、12/21頭部保持実測に向けた購入方針・候補部品・納期リスク。電源構成と球側/頭部インターフェースのたたき台も含む
 - [頭部無線給電シミュレーション](docs/wireless-power-2026-12.md): 頭部バッテリーレス化の成立条件、推奨コイル/周波数/電力設計、12/21保持試験と同時に測る項目を含む
+- [磁気ヘッド保持の再評価](docs/head-retention-2026-12-05.md): φ15磁石・総ギャップ約18mm・左右同極性の根拠、バラスト条件、12/21保持試験で測る値を含む
