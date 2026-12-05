@@ -686,6 +686,26 @@ void test_yaw_bench_commands_differential_wheel_targets() {
     expect_near(output.target_wheel_speed_rad_s[0], 0.0f, 1e-6f, "yaw bench expires");
 }
 
+
+void test_turn_to_uses_configured_yaw_coupling() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.drive.yaw_rate_to_wheel_delta = 1.5f;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::TurnTo;
+    command.duration_ms = 1000;
+    command.intensity = 0.5f;
+    expect(controller.startMotion(command, 0), "turn_to starts");
+
+    SensorFrame frame = makeFrame(0);
+    const ControlOutput output = controller.update(frame, 0.01f);
+    const float expected_delta = degreesToRadians(30.0f) * 1.5f;
+    expect_near(output.target_wheel_speed_rad_s[0], expected_delta, 1e-5f, "turn_to x-positive wheel delta");
+    expect_near(output.target_wheel_speed_rad_s[1], -expected_delta, 1e-5f, "turn_to x-negative wheel delta");
+    expect_near(output.target_wheel_speed_rad_s[2], expected_delta, 1e-5f, "turn_to y-positive wheel delta");
+    expect_near(output.target_wheel_speed_rad_s[3], -expected_delta, 1e-5f, "turn_to y-negative wheel delta");
+}
+
 using TestFn = void (*)();
 
 void run(const std::string& name, TestFn fn) {
@@ -723,6 +743,7 @@ int main() {
         run("oscillating primitive returns reference to start", test_oscillating_primitive_returns_reference_to_start);
         run("body firmware wires hal to controller", test_body_firmware_wires_hal_to_controller);
         run("yaw bench commands differential wheel targets", test_yaw_bench_commands_differential_wheel_targets);
+        run("turn_to uses configured yaw coupling", test_turn_to_uses_configured_yaw_coupling);
     } catch (const std::exception& error) {
         std::cerr << "FAIL: " << error.what() << '\n';
         return 1;

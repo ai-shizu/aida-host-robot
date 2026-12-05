@@ -70,6 +70,7 @@ inline constexpr float kMaxDuty = 0.75f;
 inline constexpr std::uint32_t kControlPeriodUs = 5000;
 inline constexpr std::uint32_t kTelemetryPeriodMs = 100;
 inline constexpr float kEncoderCountsPerOutputRevolution = 1400.0f;
+inline constexpr float kYawRateToWheelDelta = 0.0f;
 
 inline constexpr float kHeadRetentionStartupTimeS = 10.0f;
 inline constexpr float kHeadRetentionTorqueRampS = 10.0f;
