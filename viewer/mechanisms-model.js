@@ -36,6 +36,18 @@ export const mechanisms = [
     action: '小さな受動ローラーを持つオムニホイールを4方向に配置。直交する2組の回転を組み合わせます。',
     benefit: '購入済み部品で、初回転がしを始める構成です。', limit: '接触抵抗、予圧の不均一、モーター4個の体積が課題です。本番候補は2輪差速です。',
     spec: 'Vstone φ38 mm / N20 × 4 / 直交配置', focus: '4つのオムニホイール', color: '#658975' },
+  { id: 'tri', title: '倒立Ballbot型・3オムニ輪', short: 'NEW / 前後・横移動・その場旋回', kind: 'concept', drive: 'tri', addon: null,
+    lead: '45°傾けた3輪で、球を好きな方向へ転がす。',
+    action: '球の内面へ120°間隔でオムニ輪を当てる、Ballbotを裏返した構成。動作デモで前後進・横移動・その場旋回を切り替えると、3輪の回転の組み合わせが変わります。',
+    benefit: '向きを変えずに横へ移動し、その場でマストと頭を回すことを狙う一体型ユニットです。',
+    limit: '車輪径・支持は仮。接触予圧、横滑り、モーターの収納、球殻との摩擦と実機制御は未検証です。動きは幾何に基づく説明で、安定性や旋回性能の保証ではありません。',
+    spec: '3輪 × 120° / 車軸傾斜45° / φ32 mm（仮）', focus: '45°の3輪と三角フレーム', color: '#5364df' },
+  { id: 'liquid', title: '液体バラスト', short: 'NEW / 水を送って重心を移す', kind: 'concept', drive: 'differential', addon: 'liquid',
+    lead: '前後のタンクへ水を送り、おもりを形ごと変える。',
+    action: '小型ポンプが前後タンク間で水を移します。水色の液面と黄色の「水だけの重心」が連動します。基準の2輪台車へ追加する案で、水だけで自在に走行する方式ではありません。',
+    benefit: '固体のおもりをレールで動かさず、傾き補正や揺れの打ち消しを狙います。静音化は目標で、実証済みではありません。',
+    limit: '液漏れ、気泡、スロッシング、応答遅れ、ポンプ音が課題です。揺れの打ち消しや実際の機体重心は計算していません。配管・防水・収納寸法は未設計です。',
+    spec: '水 合計12 mL / 前後各1.8〜10.2 mL / タンク間68 mm（仮）', focus: '前後タンク・ポンプ・配管', color: '#169dad' },
 ];
 
 export function getMechanism(id) {
@@ -51,6 +63,27 @@ export function differentialWheelCenters() {
   }));
 }
 
+// The axle is tangent to the shell and inclined 45° above horizontal.
+export function triOmniLayout() {
+  const q = Math.SQRT1_2;
+  return Array.from({ length: 3 }, (_, i) => {
+    const angle = i * Math.PI * 2 / 3;
+    const normal = [Math.sin(angle) * q, -q, Math.cos(angle) * q];
+    return { normal, axle: [Math.sin(angle) * q, q, Math.cos(angle) * q],
+      center: normal.map(value => value * (sphere.innerRadius - sphere.wheelRadius)) };
+  });
+}
+
+export function motionOptions(id) {
+  const item = getMechanism(id);
+  return [
+    { value: 'mechanism', label: item.addon === 'liquid' ? '水を前後へ送る' : item.addon ? '追加機構の動き' : '静止して構成を見る' },
+    { value: 'forward', label: '前後進' },
+    ...(item.drive === 'tri' ? [{ value: 'lateral', label: '横移動' }] : []),
+    ...(['differential', 'tri'].includes(item.drive) ? [{ value: 'turn', label: 'その場旋回' }] : []),
+  ];
+}
+
 export function mechanismPose(id, phase) {
   const { addon } = getMechanism(id);
   return {
@@ -59,12 +92,20 @@ export function mechanismPose(id, phase) {
     gimbal: addon === 'gyro' ? Math.sin(phase) * Math.PI / 5 : 0,
     headYaw: addon === 'turntable' ? Math.sin(phase) * Math.PI / 3 : 0,
     tilt: addon === 'reaction' ? Math.sin(phase) * 0.035 : 0,
+    liquidFront: addon === 'liquid' ? 0.5 + Math.sin(phase) * 0.35 : 0.5,
   };
 }
 
 export function wheelAngles(drive, motion, phase) {
   if (drive === 'ball') return [];
   const distance = Math.sin(phase) * 28;
+  if (drive === 'tri') {
+    // Project shell rolling onto each axle; yaw counters carrier motion.
+    const rolling = sphere.innerRadius / sphere.radius * distance / sphere.wheelRadius;
+    return triOmniLayout().map(({ axle }) => motion === 'forward' ? rolling * axle[0]
+      : motion === 'lateral' ? -rolling * axle[2]
+        : motion === 'turn' ? sphere.innerRadius / sphere.wheelRadius * Math.sin(phase) * 0.6 * axle[1] : 0);
+  }
   if (drive === 'cross') {
     return motion === 'forward' ? [distance / 19.05, 0, -distance / 19.05, 0] : [0, 0, 0, 0];
   }

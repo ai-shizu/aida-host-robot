@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import frontUrl from './assets/aida_head_cosmetic_front_lowpoly.stl?url';
 import rearUrl from './assets/aida_head_cosmetic_rear_lowpoly.stl?url';
-import { getMechanism, differentialWheelCenters, mechanismPose, wheelAngles } from './mechanisms-model.js';
+import { getMechanism, differentialWheelCenters, triOmniLayout, mechanismPose, wheelAngles } from './mechanisms-model.js';
 
 export class MechanismScene {
   constructor(container, onHeadLoad) {
@@ -91,6 +91,8 @@ export class MechanismScene {
     this.rotor = null;
     this.gimbal = null;
     this.ball = null;
+    this.water = null;
+    this.waterCG = null;
     const mechanism = getMechanism(this.id);
     this.shell = this.group(this.root);
     this.shellMesh = this.mesh(this.shell, new THREE.SphereGeometry(75, 72, 48), '#c6daec', [0, 0, 0], {
@@ -120,6 +122,16 @@ export class MechanismScene {
         const mount = this.group(this.drive, [Math.sin(angle) * 35, -12, Math.cos(angle) * 35]);
         mount.rotation.y = angle;
         this.box(mount, [12, 10, 23], '#bcad86', [0, 0, 0]);
+      }
+    } else if (mechanism.drive === 'tri') {
+      const layout = triOmniLayout();
+      const frame = layout.map(({ center }) => new THREE.Vector3(...center).multiplyScalar(0.72));
+      frame.push(frame[0].clone());
+      this.mesh(this.drive, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(frame, false, 'catmullrom', 0), 48, 2, 8, false), mechanism.color);
+      for (const { center, axle } of layout) {
+        const mount = this.wheel(center, 16, 12, 0, true);
+        mount.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(...axle));
+        this.cylinder(mount, 5, 20, '#b5a477', [-16, 0, 0]).rotation.z = Math.PI / 2;
       }
     } else {
       this.ball = this.mesh(this.drive, new THREE.SphereGeometry(18, 40, 30), '#409db5', [0, -54.5, 0]);
@@ -188,7 +200,24 @@ export class MechanismScene {
       this.cylinder(this.mast, 17, 5, mechanism.color, [0, 51, 0]);
       this.ring(this.magnet, 15, 1, '#43a98f').rotation.x = Math.PI / 2;
     }
-    const focusPoints = { reaction: [28, 18, 18], battery: [-39, -37, 10], gyro: [32, 20, 18], turntable: [30, 59, 0], ball: [23, -55, 6], cross: [65, -9, 0], differential: [39, -53, 0] };
+    if (mechanism.addon === 'liquid') {
+      this.water = [];
+      for (const z of [34, -34]) {
+        this.mesh(this.internal, new THREE.BoxGeometry(32, 28, 22), '#94dce5', [0, 0, z], { transparent: true, opacity: 0.2, depthWrite: false });
+        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(32, 28, 22)), new THREE.LineBasicMaterial({ color: '#258595' }));
+        edges.position.set(0, 0, z);
+        this.internal.add(edges);
+        this.water.push(this.mesh(this.internal, new THREE.BoxGeometry(28, 24, 18), '#28accf', [0, -6, z], { transparent: true, opacity: 0.72 }));
+      }
+      const points = [[16, -8, 34], [27, -8, 34], [27, -8, 0], [27, -8, -34], [16, -8, -34]].map(point => new THREE.Vector3(...point));
+      this.mesh(this.internal, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 64, 1.4, 10, false), '#4f879a');
+      this.cylinder(this.internal, 6, 14, '#169dad', [27, -8, 0]).rotation.x = Math.PI / 2;
+      this.waterCG = this.mesh(this.internal, new THREE.SphereGeometry(3, 16, 12), '#f4b52b', [0, -17, 0]);
+      this.label('黄：水だけの重心 / 機体全体ではない', [0, -17, 0], true);
+      this.label('前タンク / ＋Z', [-23, 0, 34]);
+      this.label('後タンク / −Z', [-23, 0, -34]);
+    }
+    const focusPoints = { reaction: [28, 18, 18], battery: [-39, -37, 10], gyro: [32, 20, 18], turntable: [30, 59, 0], ball: [23, -55, 6], cross: [65, -9, 0], differential: [39, -53, 0], tri: [45, -40, 0], liquid: [30, 0, 34] };
     this.label('A頭部 / 磁気結合', [-42, 118, 0], false, 'head');
     this.label('φ150 mm 球殻', [74, 34, -12]);
     this.label(mechanism.focus, focusPoints[this.id], true);
@@ -204,13 +233,14 @@ export class MechanismScene {
     for (let i = 0; i < (omni ? 12 : 8); i++) {
       const a = i * Math.PI * 2 / (omni ? 12 : 8);
       if (omni) {
-        const roller = this.mesh(rotor, new THREE.CapsuleGeometry(2.1, 7, 3, 8), '#8fb5c1', [0, Math.cos(a) * 17, Math.sin(a) * 17]);
+        const roller = this.mesh(rotor, new THREE.CapsuleGeometry(2.1, 7, 3, 8), '#8fb5c1', [0, Math.cos(a) * (radius - 3), Math.sin(a) * (radius - 3)]);
         roller.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, -Math.sin(a), Math.cos(a)));
       } else {
         this.box(rotor, [width + 0.4, 4, 1.2], '#8ba6c5', [0, Math.cos(a) * 10, Math.sin(a) * 10]).rotation.x = a;
       }
     }
     this.wheels.push(rotor);
+    return mount;
   }
   makeRotor(parent, radius, color) {
     this.cylinder(parent, radius, 6, color, [0, 0, 0]).rotation.x = Math.PI / 2;
@@ -244,17 +274,28 @@ export class MechanismScene {
     const delta = Math.min(this.clock.getDelta(), 0.05);
     if (this.running) this.phase += delta;
     const pose = mechanismPose(this.id, this.phase);
-    this.internal.rotation.set(0, 0, pose.tilt);
-    this.head.rotation.y = pose.headYaw;
+    const triYaw = this.id === 'tri' && this.motion === 'turn' ? Math.sin(this.phase) * 0.6 : 0;
+    this.internal.rotation.set(0, triYaw, pose.tilt);
+    this.head.rotation.y = pose.headYaw + triYaw;
     this.head.rotation.z = pose.tilt * 0.3;
     this.magnet.rotation.y = pose.headYaw;
     this.battery.position.x = pose.battery;
     if (this.rotor) this.rotor.rotation.z = pose.rotor;
     if (this.gimbal) this.gimbal.rotation.y = pose.gimbal;
+    if (this.water) {
+      this.water.forEach((water, index) => {
+        const fill = index === 0 ? pose.liquidFront : 1 - pose.liquidFront;
+        water.scale.y = fill;
+        water.position.y = -12 + 12 * fill;
+      });
+      this.waterCG.position.z = (2 * pose.liquidFront - 1) * 34;
+    }
     const moving = this.motion !== 'mechanism';
     this.root.position.z = this.motion === 'forward' ? Math.sin(this.phase) * 28 : 0;
-    this.root.rotation.y = this.motion === 'turn' ? Math.sin(this.phase) * 0.6 : 0;
-    this.shell.rotation.x = this.motion === 'forward' ? Math.sin(this.phase) * 28 / 75 : 0;
+    this.root.position.x = this.motion === 'lateral' ? Math.sin(this.phase) * 28 : 0;
+    this.root.rotation.y = this.motion === 'turn' && this.id !== 'tri' ? Math.sin(this.phase) * 0.6 : 0;
+    this.shell.rotation.x = this.motion === 'forward' ? Math.sin(this.phase) * 28 / 75 * (this.id === 'tri' ? -1 : 1) : 0;
+    this.shell.rotation.z = this.motion === 'lateral' ? Math.sin(this.phase) * 28 / 75 : 0;
     const angles = wheelAngles(getMechanism(this.id).drive, this.motion, this.phase);
     this.wheels.forEach((wheel, i) => { wheel.rotation.x = angles[i]; });
     if (this.ball) this.ball.rotation.x = moving ? Math.sin(this.phase) * 2 : 0;

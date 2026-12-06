@@ -1,9 +1,9 @@
 import './mechanisms.css';
-import { mechanisms, getMechanism } from './mechanisms-model.js';
+import { mechanisms, getMechanism, motionOptions, mechanismPose } from './mechanisms-model.js';
 import { MechanismScene } from './mechanisms-scene.js';
 
 const requested = new URLSearchParams(location.search).get('mechanism');
-let selected = mechanisms.some(item => item.id === requested) ? requested : 'differential';
+let selected = mechanisms.some(item => item.id === requested) ? requested : 'tri';
 let scene;
 document.querySelector('#app').innerHTML = `
   <header class="topbar">
@@ -13,7 +13,7 @@ document.querySelector('#app').innerHTML = `
   <main>
     <section class="heading"><div><div class="eyebrow">DRIVE MECHANISM STUDY</div><h1>球の中のしくみを、比べる。</h1><p>機構を選んで、回して、動かす。AIDAの次の駆動を考える3Dワークスペース。</p></div><div class="dimension"><strong>φ150</strong> mm<span>球内径 φ145 mm / 頭部 A</span></div></section>
     <div class="workbench">
-      <aside class="sidebar" aria-label="機構の選択"><h2 class="section-label">駆動機構 <span> / 7 IDEAS</span></h2><div id="variants">${mechanisms.map((item, index) => `<button class="variant" data-mechanism="${item.id}" aria-pressed="${selected === item.id}" style="--variant:${item.color}"><span class="number">0${index + 1}</span><span><strong>${item.title}</strong><small>${item.short}</small></span><i class="dot"></i></button>`).join('')}</div><p class="sidebar-note">02〜05は、2輪差速台車への追加案。<br>06は別方式の研究案。<br>追加機構の寸法は仮です。</p></aside>
+      <aside class="sidebar" aria-label="機構の選択"><h2 class="section-label">駆動機構 <span> / ${mechanisms.length} IDEAS</span></h2><div id="variants">${mechanisms.map((item, index) => `<button class="variant" data-mechanism="${item.id}" aria-pressed="${selected === item.id}" style="--variant:${item.color}"><span class="number">${String(index + 1).padStart(2, '0')}</span><span><strong>${item.title}</strong><small>${item.short}</small></span><i class="dot"></i></button>`).join('')}</div><p class="sidebar-note">NEW：08 傾斜3輪 / 09 液体バラスト。<br>02〜05・09は2輪台車への追加案。<br>追加機構の寸法は仮です。</p></aside>
       <section class="viewport" aria-label="3D比較ビュー"><div id="stage"></div><div class="stage-top"><span><i class="live"></i>AIDA / MECHANISM LAB</span><button id="reset">表示をリセット</button></div><div class="stage-caption" id="stage-caption"></div><div class="loading" id="loading" role="status">A頭部の形状を読み込み中…</div><div class="zoom-controls" aria-label="拡大縮小"><button id="zoom-in" aria-label="拡大">+</button><button id="zoom-out" aria-label="縮小">−</button></div><div class="view-controls" aria-label="視点の選択">${[['iso', '立体'], ['front', '正面'], ['side', '側面'], ['top', '上面']].map(([view, label]) => `<button data-view="${view}" aria-pressed="${view === 'iso'}">${label}</button>`).join('')}<button id="snapshot">画像を保存</button></div><div class="stage-help">ドラッグで回転 ・ スクロール / ピンチで拡大 ・ 右ドラッグで移動</div><div class="error" id="webgl-error" role="alert" hidden><strong>3D表示を開始できませんでした。</strong><br>ブラウザのWebGL / ハードウェアアクセラレーションを有効にして再読み込みしてください。右側の説明はそのまま確認できます。</div></section>
       <aside class="inspector" aria-label="選択した機構の説明"><div class="section-label">MECHANISM NOTES</div><div id="mechanism-detail" aria-live="polite"></div></aside>
     </div>
@@ -42,9 +42,9 @@ function selectMechanism(id) {
   const status = item.kind === 'concept' ? '概念案 / 寸法は仮' : item.kind === 'baseline' ? '本番候補 / 公称寸法を参照' : '初回試作 / 公称寸法を参照';
   document.querySelector('#mechanism-detail').innerHTML = `<span class="status ${item.kind}">${status}</span><h2>${item.title}</h2><p class="lead">${item.lead}</p><p class="explanation">${item.action}</p><div class="detail"><h3>この案で狙うこと</h3><p>${item.benefit}</p></div><div class="detail"><h3>まだ確かめていないこと</h3><p>${item.limit}</p></div><div class="spec">${item.spec}</div>`;
   document.querySelector('#stage-caption').textContent = item.kind === 'concept' ? 'CONCEPT / 着色部が追加・変更する機構' : 'REFERENCE / 形状は配置の説明用';
-  document.querySelector('#motion option[value="mechanism"]').textContent = item.addon ? '追加機構の動き' : '静止して構成を見る';
+  document.querySelector('#motion').innerHTML = motionOptions(id).map(option => `<option value="${option.value}">${option.label}</option>`).join('');
   document.querySelector('#motion').value = item.addon ? 'mechanism' : 'forward';
-  document.querySelector('#motion option[value="turn"]').disabled = item.drive !== 'differential';
+  document.querySelector('#mechanism-detail').insertAdjacentHTML('beforeend', '<p id="mechanism-state" class="spec" aria-live="off"></p>');
   if (scene) { scene.setVariant(id); scene.motion = item.addon ? 'mechanism' : 'forward'; }
   resetPhase();
   const url = new URL(location.href);
@@ -113,6 +113,11 @@ document.querySelector('#snapshot').addEventListener('click', () => {
   link.click();
 });
 function updatePhase() {
+  const readout = document.querySelector('#mechanism-state');
+  if (readout && selected === 'liquid') {
+    const front = mechanismPose(selected, scene?.phase ?? 0).liquidFront * 12;
+    readout.textContent = `前 ${(front).toFixed(1)} mL / 後 ${(12 - front).toFixed(1)} mL · 合計12.0 mL`;
+  }
   if (scene?.running) {
     const phase = Math.round((scene.phase % (Math.PI * 2)) * 100);
     document.querySelector('#phase').value = phase;
