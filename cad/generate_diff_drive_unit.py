@@ -63,6 +63,7 @@ class DiffDriveParams(DriveParams):
     # the thin carrier boards outward clear of the tire envelopes.
     battery_bottom_z: float = -46.6
     electronics_boss_height: float = 4.5
+    power_carrier_boss_height: float = 6.5
     fixed_frame_bottom_z: float = -22.18
 
     @property
@@ -102,6 +103,8 @@ def diff_electronics_layout(p: DiffDriveParams):
     for entry in entries:
         if entry["name"] == "icm42688_imu":
             entry["center"] = [20.0, 20.0, -14.7]
+        if entry["name"] in {"power_carrier", "drv8833_1", "drv8833_2", "buck_regulator_5v"}:
+            entry["center"][1] -= p.power_carrier_boss_height - p.electronics_boss_height
     return entries
 
 
@@ -199,10 +202,11 @@ def make_diff_lower_chassis(p: DiffDriveParams):
     parts.append(box((17.0, 8.0, 2.0), (-37.0, 0.0, -48.0)))
 
     # Deep fore/aft ballast tubs.  Their inner x ends start outside the
-    # staggered motor envelopes.  A shallow central lower slab joins them and
-    # restores most of the PR #27 ballast volume without touching the motors.
+    # staggered motor envelopes.  A solid circular lower plate joins them;
+    # the plate itself is low structural ballast, while the metal weight goes
+    # into the two open-top cavities cut below.
     for xsign in (-1, 1):
-        parts.append(box((16.0, 28.0, 16.2), (xsign * 22.0, 0, -63.0 + 16.2 / 2.0)))
+        parts.append(box((17.0, 31.0, 16.2), (xsign * 22.5, 0, -63.0 + 16.2 / 2.0)))
     parts.append(
         cq.Workplane("XY")
         .cylinder(4.8, 34.5)
@@ -247,11 +251,12 @@ def make_diff_lower_chassis(p: DiffDriveParams):
 
     chassis = union_all(parts)
 
-    # Ballast cavities.  The shallow central pocket sits below the motor
-    # floors; the deeper fore/aft pockets start clear of the motor envelopes.
-    chassis = chassis.cut(box((52.0, 24.0, 3.4), (0, 0, -60.0)))
+    # Open-top fore/aft ballast cavities.  They are loaded before the battery
+    # box; the battery then closes the top, matching the PR #27 assembly
+    # sequence.  The cuts extend slightly above the tub top so the openings
+    # are real rather than sealed by a thin skin.
     for xsign in (-1, 1):
-        chassis = chassis.cut(box((12.0, 24.0, 13.0), (xsign * 22.0, 0, -55.0)))
+        chassis = chassis.cut(box((13.0, 27.0, 15.0), (xsign * 22.5, 0, -54.0)))
 
     # Wheel arches in both carrier side plates.  They are cylindrical because
     # the tire envelope is cylindrical; the 1.5 mm radial allowance covers
@@ -261,20 +266,21 @@ def make_diff_lower_chassis(p: DiffDriveParams):
         chassis = chassis.cut(cyl_y(p.wheel_radius + 1.5, 10.0, tuple(center)))
 
     # Carrier bosses at the same x/z hole positions as PR #24.  The boss
-    # height is 4.5 mm instead of 3.0 mm, moving the thin carriers 1.5 mm
-    # outward so the 32 mm tire sidewalls clear them.
+    # height is 4.5 mm instead of 3.0 mm on the ESP32 side and 6.5 mm on the
+    # power side, moving the thin carriers clear of the tire and shaft envelopes.
     boss_r = p.electronics_boss_diameter / 2.0
     boss_h = p.electronics_boss_height
-    boss_center_y = 25.0 + boss_h / 2.0
     carrier_specs = [
         (1.0, p.esp32_carrier_center_z, p.esp32_carrier_hole_x, p.esp32_carrier_hole_z),
         (-1.0, p.power_carrier_center_z, p.power_carrier_hole_x, p.power_carrier_hole_z),
     ]
     boss_parts = []
     for side, center_z, hole_x, hole_z in carrier_specs:
+        side_boss_h = p.power_carrier_boss_height if side < 0 else boss_h
+        side_boss_center_y = 25.0 + side_boss_h / 2.0
         for x_pos in (-hole_x, hole_x):
             for z_pos in (center_z - hole_z, center_z + hole_z):
-                boss_parts.append(cyl_y(boss_r, boss_h, (x_pos, side * boss_center_y, z_pos)))
+                boss_parts.append(cyl_y(boss_r, side_boss_h, (x_pos, side * side_boss_center_y, z_pos)))
     chassis = union_all([chassis] + boss_parts)
 
     # M2 pilots in the carrier bosses.
@@ -392,8 +398,8 @@ def write_diff_notes(p: DiffDriveParams, validation, mast15):
 | モーター本体長 / ホイール径×幅 | {p.motor_body_length:.1f} / {p.wheel_diameter:.1f}×{p.wheel_width:.1f} |
 | モーター stagger | x=±{p.wheel_x_offset:.1f}（後端同士の重なり回避） |
 | 電池ボックス底面 | z={p.battery_bottom_z:.1f}（従来-50.0から3.4mm上げ、モーター上を通す） |
-| キャリアボス高さ | {p.electronics_boss_height:.1f}（従来3.0から+1.5、薄いキャリアをタイヤ側面から外す） |
-| バラスト | 浅い中央下板+前後ポケットへ分割。PR #27の低重心バラスト機能を維持 |
+| キャリアボス高さ | ESP32側{p.electronics_boss_height:.1f}、電源側{p.power_carrier_boss_height:.1f}（従来3.0。タイヤとD軸端を避ける） |
+| バラスト | 円形下板は構造錘、金属錘は開口済み前後ポケットへ装入。PR #27の低重心バラスト機能を維持 |
 | φ15磁石マスト | 間隔{mast15['spacing']:.1f}、キャップ{mast15['cap_length']:.1f}×{mast15['cap_width']:.1f}、磁石位置での総隙間{mast15['magnet_total_magnetic_gap']:.2f} |
 | 印刷部品の球内クリアランス | フレーム{shell_clearance['frame']:.2f}、下部シャーシ{shell_clearance['lower_chassis']:.2f}、マスト{shell_clearance['mast']:.2f} |
 | 印刷部品と購入部品の交差 | {len(interference)}項目中{interference_failures}件が閾値超過 |
@@ -407,8 +413,8 @@ def write_diff_notes(p: DiffDriveParams, validation, mast15):
 - 推奨材料はPETG。下部シャーシは60%以上、マストは40%以上。ホイールアーチ下面とバラストポケット上部には必要に応じて細めのサポートを入れる。
 - モーターは電池ボックスを入れる前に上からクレードルへ落とし、D軸を外側へ向ける。結束バンドまたは薄いベルクロで床面へ固定し、その後に32mmホイールを圧入する。
 - 電池ボックスは+X端開口から入れ、薄いフォームまたはベルクロで上下・前後の遊びを止める。モーター上面との公称隙間は約0.14mmしかないため、実測で擦らないことを確認し、必要ならフォーム厚・`battery_bottom_z`・モーター固定向きを調整する。
-- ESP32/電源キャリアはPR #24のx/z穴位置を使うが、ボス高は4.5mmに変更した。IMUは上部デッキ上面（x=20,y=20）へフォーム固定し、配線をデッキ端から下へ回す。キャリア板を取り付けた後、タイヤ側面との隙間を左右とも実測する。
-- キールバラストは前後ポケットへ入れ、錘が遊ばないよう固定する。中央浅ポケットは薄い錘または鉛板用。
+- ESP32/電源キャリアはPR #24のx/z穴位置を使うが、ボス高はESP32側4.5mm・電源側6.5mmに変更した。IMUは上部デッキ上面（x=20,y=20）へフォーム固定し、配線をデッキ端から下へ回す。キャリア板を取り付けた後、タイヤ側面との隙間を左右とも実測する。
+- キールバラストは電池ボックスを入れる前に上から前後ポケットへ入れ、錘が遊ばないよう固定する。円形下板自体も低位置の構造錘として残す。
 - 2輪化後はDRV8833が1枚で足りる。キャリア上の2枚目位置は実験用予備として残してある。
 
 ## 検証結果

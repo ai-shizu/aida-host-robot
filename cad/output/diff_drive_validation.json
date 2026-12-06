@@ -47,6 +47,7 @@
     "wheel_x_offset": 6.5,
     "motor_face_gap": 0.8,
     "battery_bottom_z": -46.6,
+    "power_carrier_boss_height": 6.5,
     "fixed_frame_bottom_z": -22.18
   },
   "derived": {
@@ -111,7 +112,7 @@
     "aida_diff_lower_chassis": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 33479.1,
+      "volume_mm3": 35237.7,
       "bounds_mm": {
         "x": [
           -47.9,
@@ -232,32 +233,32 @@
     },
     {
       "name": "reference_power_carrier",
-      "max_radius_mm": 66.02,
-      "shell_clearance_mm": 6.48,
+      "max_radius_mm": 66.98,
+      "shell_clearance_mm": 5.52,
       "min_z_mm": -50.5,
       "max_z_mm": -26.5,
       "inside_inner_shell": true
     },
     {
       "name": "reference_drv8833_1",
-      "max_radius_mm": 65.29,
-      "shell_clearance_mm": 7.21,
+      "max_radius_mm": 66.42,
+      "shell_clearance_mm": 6.08,
       "min_z_mm": -48.65,
       "max_z_mm": -28.35,
       "inside_inner_shell": true
     },
     {
       "name": "reference_drv8833_2",
-      "max_radius_mm": 65.29,
-      "shell_clearance_mm": 7.21,
+      "max_radius_mm": 66.42,
+      "shell_clearance_mm": 6.08,
       "min_z_mm": -48.65,
       "max_z_mm": -28.35,
       "inside_inner_shell": true
     },
     {
       "name": "reference_buck_regulator_5v",
-      "max_radius_mm": 61.06,
-      "shell_clearance_mm": 11.44,
+      "max_radius_mm": 62.26,
+      "shell_clearance_mm": 10.24,
       "min_z_mm": -48.65,
       "max_z_mm": -28.35,
       "inside_inner_shell": true
@@ -687,7 +688,7 @@
     {
       "reference_a": "reference_motor_left",
       "reference_b": "reference_power_carrier",
-      "intersection_volume_mm3": 0.336,
+      "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
