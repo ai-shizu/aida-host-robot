@@ -78,6 +78,7 @@ const char* driveStateName(DriveState state) {
         case DriveState::EdgeBraking: return "edge_braking";
         case DriveState::EdgeHold: return "edge_hold";
         case DriveState::FaultStopped: return "fault";
+        case DriveState::EmergencyStop: return "estop";
     }
     return "unknown";
 }
@@ -127,6 +128,48 @@ void printStatus() {
         if (index != 0) Serial.print(',');
         Serial.print(latest_output.measured_wheel_speed_rad_s[index], 3);
     }
+    const aida::body::SensorFrame& sensors = firmware.lastSensorFrame();
+    Serial.print(F(" cmd_v="));
+    Serial.print(latest_output.command.normalized_velocity.x, 3);
+    Serial.print(',');
+    Serial.print(latest_output.command.normalized_velocity.y, 3);
+    Serial.print(F(" cmd_yaw="));
+    Serial.print(latest_output.command.yaw_rate_dps, 2);
+    Serial.print(F(" imu_a="));
+    Serial.print(sensors.imu.accel_m_s2.x, 3);
+    Serial.print(',');
+    Serial.print(sensors.imu.accel_m_s2.y, 3);
+    Serial.print(',');
+    Serial.print(sensors.imu.accel_m_s2.z, 3);
+    Serial.print(F(" imu_g="));
+    Serial.print(sensors.imu.gyro_rad_s.x, 4);
+    Serial.print(',');
+    Serial.print(sensors.imu.gyro_rad_s.y, 4);
+    Serial.print(',');
+    Serial.print(sensors.imu.gyro_rad_s.z, 4);
+    Serial.print(F(" imu_valid="));
+    Serial.print(sensors.imu.valid ? 1 : 0);
+    Serial.print(F(" tof_mm="));
+    unsigned int tof_valid_mask = 0;
+    for (std::size_t index = 0; index < aida::body::kTofCount; ++index) {
+        if (index != 0) Serial.print(',');
+        Serial.print(sensors.tof[index].range_mm);
+        if (sensors.tof[index].valid) tof_valid_mask |= 1U << index;
+    }
+    Serial.print(F(" tof_valid="));
+    Serial.print(tof_valid_mask);
+    Serial.print(F(" hr="));
+    Serial.print(latest_output.head_retention.startup_active ? 1 : 0);
+    Serial.print(',');
+    Serial.print(latest_output.head_retention.centering_enabled ? 1 : 0);
+    Serial.print(',');
+    Serial.print(latest_output.head_retention.torque_scale, 3);
+    Serial.print(',');
+    Serial.print(latest_output.head_retention.torque_limit_nm * 1000.0f, 4);
+    Serial.print(',');
+    Serial.print(latest_output.head_retention.acceleration_limit_m_s2, 4);
+    Serial.print(',');
+    Serial.print(latest_output.head_retention.speed_limit_m_s, 4);
     Serial.print(F(" tilt="));
     Serial.print(latest_output.pitch_rad, 3);
     Serial.print(',');

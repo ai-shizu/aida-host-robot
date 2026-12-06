@@ -88,7 +88,13 @@ RESET
 STATUS
 ```
 
-状態テレメトリは100ms周期で出ます。`target_w`は4輪の目標速度、`meas_w`はエンコーダ由来の実測速度です。`YAWBENCH`はhead retention startup終了後だけ使える差速車輪probeで、x/y両方の輪対へ `{+delta,-delta}` を指定時間だけ出します。yaw制御完成コマンドではなく、車輪速度差が実際にどれだけ機体yawへ結合するかを測るbenchコマンドです。`WHEELBENCH`もhead retention startup終了後だけ使え、指定した1輪だけを速度制御で指定時間回し、他輪は0へ保ちます。wheel indexは0=x-positive、1=x-negative、2=y-positive、3=y-negativeです。速度は`max_wheel_bench_speed_rad_s`の既定5rad/sへclampされます。初回配線では、まず`WHEELBENCH 0 0.8 500`のように低速・短時間で1輪ずつ試し、車輪の回転符号、`meas_w`の符号、エンコーダ配線を確認してください。benchは`STOP`、縁検知、またはsensor faultで終了し、fault回復後に自動再開しません。
+状態テレメトリは100ms周期で出ます。`target_w`は4輪の目標速度、`meas_w`はエンコーダ由来の実測速度です。run log用に、高水準コマンド`cmd_v`/`cmd_yaw`、生IMU`imu_a`/`imu_g`、生ToF距離`tof_mm`、head retention状態`hr`（startup、centering、torque scale、torque limit[mN m]、加速度上限、速度上限）も同じ行へ出します。`scripts/parse_body_telemetry.py`がserial logをflat CSVへ変換し、`scripts/replay_run_log.py`がそのlogをmerged 3D simulatorへ再生して実機/シミュレーションの速度・傾き・車輪速度・頭部横ずれのdivergence reportを出します。`YAWBENCH`はhead retention startup終了後だけ使える差速車輪probeで、x/y両方の輪対へ `{+delta,-delta}` を指定時間だけ出します。yaw制御完成コマンドではなく、車輪速度差が実際にどれだけ機体yawへ結合するかを測るbenchコマンドです。`WHEELBENCH`もhead retention startup終了後だけ使え、指定した1輪だけを速度制御で指定時間回し、他輪は0へ保ちます。wheel indexは0=x-positive、1=x-negative、2=y-positive、3=y-negativeです。速度は`max_wheel_bench_speed_rad_s`の既定5rad/sへclampされます。初回配線では、まず`WHEELBENCH 0 0.8 500`のように低速・短時間で1輪ずつ試し、車輪の回転符号、`meas_w`の符号、エンコーダ配線を確認してください。benchは`STOP`、縁検知、またはsensor faultで終了し、fault回復後に自動再開しません。
+
+```sh
+python3 scripts/parse_body_telemetry.py body-serial.log body.csv
+python3 scripts/replay_run_log.py body.csv --output-json replay-report.json --timeseries-csv replay-series.csv
+# CUDA/MJXが入っているhostでは --gpu を足す
+```
 
 ## ピンと調整箇所
 

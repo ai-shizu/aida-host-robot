@@ -9,6 +9,7 @@ bool BodyFirmware::begin() {
     controller_.reset();
     encoder_odometry_.reset();
     wheel_speed_rad_s_.fill(0.0f);
+    last_frame_ = {};
     last_time_us_ = 0;
     has_time_ = false;
     return hal_.begin();
@@ -44,6 +45,7 @@ ControlOutput BodyFirmware::update() {
         frame.tof = tof;
     }
 
+    last_frame_ = frame;
     ControlOutput output = controller_.update(frame, dt_s);
     hal_.writeMotorDuty(output.motor_duty);
     if (output.brake_requested) {

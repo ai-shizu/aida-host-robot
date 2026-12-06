@@ -132,6 +132,21 @@ struct TofSafetyStatus {
     bool override_active = false;
 };
 
+struct CommandStatus {
+    Vec2 normalized_velocity;
+    float yaw_rate_dps = 0.0f;
+    bool active = false;
+};
+
+struct HeadRetentionStatus {
+    bool startup_active = false;
+    bool centering_enabled = true;
+    float torque_scale = 0.0f;
+    float torque_limit_nm = 0.0f;
+    float acceleration_limit_m_s2 = 0.0f;
+    float speed_limit_m_s = 0.0f;
+};
+
 struct ControlOutput {
     WheelArray<float> target_wheel_speed_rad_s{};
     WheelArray<float> measured_wheel_speed_rad_s{};
@@ -147,6 +162,8 @@ struct ControlOutput {
     float slip_severity = 0.0f;
     DriveState drive_state = DriveState::Ready;
     TofSafetyStatus tof;
+    CommandStatus command;
+    HeadRetentionStatus head_retention;
     bool motion_active = false;
     bool brake_requested = false;
 };
