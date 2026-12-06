@@ -49,6 +49,14 @@ SensorFrame makeFrame(
     return frame;
 }
 
+float wheelNorm(const WheelArray<float>& values) {
+    float sum = 0.0f;
+    for (float value : values) {
+        sum += value * value;
+    }
+    return std::sqrt(sum);
+}
+
 BodyControllerConfig withoutHeadRetentionStartup() {
     BodyControllerConfig config;
     config.head_retention_startup_time_s = 0.0f;
@@ -465,6 +473,62 @@ void test_head_retention_speed_limit_preserves_direction() {
 }
 
 
+void test_emergency_stop_zeroes_motors_until_reset() {
+    BodyControllerConfig config;
+    config.head_retention_startup_time_s = 0.0f;
+    config.head_retention_torque_ramp_s = 0.0f;
+    config.head_retention_release_time_s = 0.0f;
+    BodyController controller(config);
+    constexpr float tilt = 0.1f;
+    const ImuSample tilted{
+        {9.81f * std::sin(tilt), 0.0f, 9.81f * std::cos(tilt)},
+        {0.0f, 0.0f, 0.0f},
+        true,
+    };
+
+    const ControlOutput before = controller.update(makeFrame(5000, {}, tilted), 0.005f);
+    expect(wheelNorm(before.target_wheel_speed_rad_s) > 0.1f, "released controller initially corrects tilt");
+    controller.emergencyStop();
+    ControlOutput output = controller.update(makeFrame(10000, {}, tilted), 0.005f);
+    expect(output.drive_state == DriveState::EmergencyStop, "emergency stop state is visible");
+    expect(wheelNorm(output.target_wheel_speed_rad_s) == 0.0f, "emergency stop zeroes wheel targets");
+    expect(wheelNorm(output.motor_duty) == 0.0f, "emergency stop zeroes motor duty");
+    expect(norm(output.torque_nm) == 0.0f, "emergency stop zeroes torque");
+
+    controller.setVelocityCommand({1.0f, 0.0f});
+    output = controller.update(makeFrame(15000, {}, tilted), 0.005f);
+    expect(wheelNorm(output.target_wheel_speed_rad_s) == 0.0f, "emergency stop ignores new motion commands");
+    controller.clearLatchedFaults();
+    controller.setVelocityCommand({1.0f, 0.0f});
+    output = controller.update(makeFrame(20000, {}, tilted), 0.005f);
+    expect(output.drive_state != DriveState::EmergencyStop, "reset releases emergency stop");
+}
+
+
+void test_operation_limit_zero_disables_post_startup_caps() {
+    BodyControllerConfig config;
+    config.head_retention_startup_time_s = 0.0f;
+    config.head_retention_torque_ramp_s = 0.0f;
+    config.head_retention_release_time_s = 0.0f;
+    config.head_retention_operation_acceleration_limit_m_s2 = 0.0f;
+    config.head_retention_operation_speed_limit_m_s = 0.0f;
+    config.head_retention_operation_torque_limit_nm = 0.0f;
+    BodyController controller(config);
+    controller.setVelocityCommand({1.0f, 0.0f});
+
+    ControlOutput output;
+    WheelArray<float> measured{};
+    for (int step = 1; step <= 400; ++step) {
+        output = controller.update(makeFrame(step * 5000, measured), 0.005f);
+        for (std::size_t index = 0; index < kWheelCount; ++index) {
+            measured[index] = output.target_wheel_speed_rad_s[index];
+        }
+    }
+    expect(norm(output.reference_velocity_m_s) > 0.055f, "zero operation speed limit does not clamp speed to zero");
+    expect(wheelNorm(output.target_wheel_speed_rad_s) > 0.1f, "zero operation limits leave normal motion enabled");
+}
+
+
 void test_head_retention_centering_is_axis_gated() {
     BodyControllerConfig config;
     config.head_retention_startup_time_s = 0.0f;
@@ -780,6 +844,22 @@ void test_wheel_bench_targets_single_wheel() {
     expect_near(output.target_wheel_speed_rad_s[2], 5.0f, 1e-6f, "wheel bench clamps to speed limit");
 }
 
+void test_wheel_bench_timeout_does_not_backdrive_wheel_pair() {
+    BodyController controller(withoutHeadRetentionStartup());
+    expect(controller.startWheelBench(0, 5.0f, 90), "wheel bench starts for timeout test");
+
+    ControlOutput output;
+    WheelArray<float> measured{5.0f, 0.0f, 0.0f, 0.0f};
+    for (int step = 1; step <= 9; ++step) {
+        output = controller.update(makeFrame(step * 10000, measured), 0.01f);
+    }
+    measured.fill(0.0f);
+    output = controller.update(makeFrame(100000, measured), 0.01f);
+    expect(std::fabs(output.target_wheel_speed_rad_s[0]) < 1e-6f, "expired wheel bench does not reverse x-positive wheel");
+    expect(std::fabs(output.target_wheel_speed_rad_s[1]) < 1e-6f, "expired wheel bench does not reverse x-negative wheel");
+}
+
+
 void test_wheel_bench_does_not_resume_after_imu_fault() {
     BodyController controller(withoutHeadRetentionStartup());
     expect(controller.startWheelBench(0, 1.2f, 1000), "wheel bench starts before fault");
@@ -830,6 +910,8 @@ int main() {
         run("head retention reference speed cap allows prompt reverse", test_head_retention_reference_speed_cap_allows_prompt_reverse);
         run("head retention speed limit preserves direction", test_head_retention_speed_limit_preserves_direction);
         run("head retention centering is axis gated", test_head_retention_centering_is_axis_gated);
+        run("emergency stop zeroes motors until reset", test_emergency_stop_zeroes_motors_until_reset);
+        run("operation limit zero disables post-startup caps", test_operation_limit_zero_disables_post_startup_caps);
         run("body controller uses configured wheel limits", test_body_controller_uses_configured_wheel_limits);
         run("body controller edge overrides manual motion", test_body_controller_edge_overrides_manual_motion);
         run("body controller fault stops when imu is lost", test_body_controller_fault_stops_when_imu_is_lost);
@@ -841,6 +923,7 @@ int main() {
         run("yaw bench commands differential wheel targets", test_yaw_bench_commands_differential_wheel_targets);
         run("turn_to uses configured yaw coupling", test_turn_to_uses_configured_yaw_coupling);
         run("wheel bench targets single wheel", test_wheel_bench_targets_single_wheel);
+        run("wheel bench timeout does not backdrive wheel pair", test_wheel_bench_timeout_does_not_backdrive_wheel_pair);
         run("wheel bench does not resume after imu fault", test_wheel_bench_does_not_resume_after_imu_fault);
     } catch (const std::exception& error) {
         std::cerr << "FAIL: " << error.what() << '\n';

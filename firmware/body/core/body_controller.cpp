@@ -46,6 +46,7 @@ void BodyController::reset() {
     imu_fault_ = false;
     encoder_fault_ = false;
     encoder_stall_fault_ = false;
+    emergency_stop_active_ = false;
     edge_latched_ = false;
     primitive_anchor_valid_ = false;
     edge_release_elapsed_s_ = 0.0f;
@@ -53,6 +54,9 @@ void BodyController::reset() {
 }
 
 void BodyController::setVelocityCommand(Vec2 normalized_velocity) {
+    if (emergency_stop_active_ && norm(normalized_velocity) >= 0.001f) {
+        return;
+    }
     wheel_bench_mode_ = WheelBenchMode::Inactive;
     manual_command_ = clamped(normalized_velocity, -1.0f, 1.0f);
     if (norm(manual_command_) < 0.001f) {
@@ -62,6 +66,9 @@ void BodyController::setVelocityCommand(Vec2 normalized_velocity) {
 }
 
 bool BodyController::startMotion(const MotionCommand& command, std::uint32_t now_us) {
+    if (emergency_stop_active_) {
+        return false;
+    }
     wheel_bench_mode_ = WheelBenchMode::Inactive;
     if (!primitives_.start(command, now_us)) {
         return false;
@@ -77,7 +84,7 @@ bool BodyController::startYawBench(float wheel_delta_rad_s, std::uint32_t durati
     if (duration_ms == 0 || std::fabs(wheel_delta_rad_s) < 0.001f) {
         return false;
     }
-    if (control_elapsed_s_ < config_.head_retention_startup_time_s) {
+    if (emergency_stop_active_ || control_elapsed_s_ < config_.head_retention_startup_time_s) {
         return false;
     }
     const float delta = clamp(
@@ -88,6 +95,8 @@ bool BodyController::startYawBench(float wheel_delta_rad_s, std::uint32_t durati
     primitives_.stop();
     primitive_anchor_valid_ = false;
     manual_command_ = {};
+    reference_position_m_ = estimated_position_m_;
+    reference_velocity_m_s_ = {};
     wheel_bench_mode_ = WheelBenchMode::Yaw;
     wheel_bench_targets_rad_s_ = {delta, -delta, delta, -delta};
     wheel_bench_elapsed_s_ = 0.0f;
@@ -99,12 +108,14 @@ bool BodyController::startWheelBench(std::size_t wheel_index, float wheel_speed_
     if (wheel_index >= kWheelCount || duration_ms == 0 || std::fabs(wheel_speed_rad_s) < 0.001f) {
         return false;
     }
-    if (control_elapsed_s_ < config_.head_retention_startup_time_s) {
+    if (emergency_stop_active_ || control_elapsed_s_ < config_.head_retention_startup_time_s) {
         return false;
     }
     primitives_.stop();
     primitive_anchor_valid_ = false;
     manual_command_ = {};
+    reference_position_m_ = estimated_position_m_;
+    reference_velocity_m_s_ = {};
     wheel_bench_mode_ = WheelBenchMode::SingleWheel;
     wheel_bench_targets_rad_s_.fill(0.0f);
     wheel_bench_targets_rad_s_[wheel_index] = clamp(
@@ -121,6 +132,19 @@ void BodyController::stopMotion() {
     primitives_.stop();
     primitive_anchor_valid_ = false;
     wheel_bench_mode_ = WheelBenchMode::Inactive;
+    reference_position_m_ = estimated_position_m_;
+    reference_velocity_m_s_ = {};
+}
+
+void BodyController::emergencyStop() {
+    stopMotion();
+    manual_command_ = {};
+    torque_nm_ = {};
+    head_retention_centering_enabled_ = false;
+    emergency_stop_active_ = true;
+    for (WheelVelocityController& controller : wheel_controllers_) {
+        controller.reset();
+    }
 }
 
 void BodyController::setHeadRetentionCenteringEnabled(bool enabled) {
@@ -130,6 +154,7 @@ void BodyController::setHeadRetentionCenteringEnabled(bool enabled) {
 void BodyController::clearLatchedFaults() {
     encoder_stall_fault_ = false;
     encoder_stall_elapsed_s_.fill(0.0f);
+    emergency_stop_active_ = false;
 }
 
 ControlOutput BodyController::makeFaultOutput() {
@@ -161,6 +186,30 @@ ControlOutput BodyController::makeFaultOutput() {
     return output;
 }
 
+ControlOutput BodyController::makeEmergencyStopOutput() {
+    reference_position_m_ = estimated_position_m_;
+    reference_velocity_m_s_ = {};
+    torque_nm_ = {};
+    for (WheelVelocityController& controller : wheel_controllers_) {
+        controller.reset();
+    }
+
+    ControlOutput output;
+    output.reference_position_m = reference_position_m_;
+    output.reference_velocity_m_s = reference_velocity_m_s_;
+    output.estimated_position_m = estimated_position_m_;
+    output.estimated_velocity_m_s = estimated_velocity_m_s_;
+    output.torque_nm = torque_nm_;
+    output.roll_rad = attitude_.rollRad();
+    output.pitch_rad = attitude_.pitchRad();
+    output.slip_severity = slip_status_.severity;
+    output.drive_state = DriveState::EmergencyStop;
+    output.tof = tof_status_;
+    output.brake_requested = true;
+    last_output_ = output;
+    return output;
+}
+
 float BodyController::headRetentionReleaseProgress() const {
     if (config_.head_retention_release_time_s <= 0.0f) {
         return control_elapsed_s_ >= config_.head_retention_startup_time_s ? 1.0f : 0.0f;
@@ -186,7 +235,9 @@ void BodyController::advanceReference(Vec2 desired_normalized, float dt_s, bool 
             acceleration_limit,
             headRetentionBlend(
                 config_.head_retention_acceleration_limit_m_s2,
-                config_.head_retention_operation_acceleration_limit_m_s2
+                config_.head_retention_operation_acceleration_limit_m_s2 > 0.0f
+                    ? config_.head_retention_operation_acceleration_limit_m_s2
+                    : config_.normal_acceleration_m_s2
             )
         );
     }
@@ -204,7 +255,9 @@ void BodyController::advanceReference(Vec2 desired_normalized, float dt_s, bool 
             reference_speed_limit,
             headRetentionBlend(
                 config_.head_retention_speed_limit_m_s,
-                config_.head_retention_operation_speed_limit_m_s
+                config_.head_retention_operation_speed_limit_m_s > 0.0f
+                    ? config_.head_retention_operation_speed_limit_m_s
+                    : config_.max_speed_m_s
             )
         );
     }
@@ -282,6 +335,9 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     tof_status_ = tof_safety_.update(frame.tof, dt_s);
     if (imu_fault_ || encoder_fault_ || encoder_stall_fault_) {
         return makeFaultOutput();
+    }
+    if (emergency_stop_active_) {
+        return makeEmergencyStopOutput();
     }
 
     Vec2 desired_normalized = manual_command_;
@@ -377,7 +433,9 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     if (config_.head_retention_torque_limit_nm > 0.0f) {
         const float torque_limit = headRetentionBlend(
             config_.head_retention_torque_limit_nm,
-            config_.head_retention_operation_torque_limit_nm
+            config_.head_retention_operation_torque_limit_nm > 0.0f
+                ? config_.head_retention_operation_torque_limit_nm
+                : constants::kTorqueLimitNm
         );
         const float ramped_torque_limit = torque_limit * head_retention_torque_scale;
         torque_nm_.x = clamp(torque_nm_.x, -ramped_torque_limit, ramped_torque_limit);
@@ -400,7 +458,9 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
             control_speed_limit,
             headRetentionBlend(
                 config_.head_retention_speed_limit_m_s,
-                config_.head_retention_operation_speed_limit_m_s
+                config_.head_retention_operation_speed_limit_m_s > 0.0f
+                    ? config_.head_retention_operation_speed_limit_m_s
+                    : config_.max_control_speed_m_s
             )
         );
     }
@@ -419,6 +479,9 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
         wheel_bench_elapsed_s_ += dt_s;
         if (wheel_bench_elapsed_s_ >= wheel_bench_duration_s_ || safety_override) {
             wheel_bench_mode_ = WheelBenchMode::Inactive;
+            reference_position_m_ = estimated_position_m_;
+            reference_velocity_m_s_ = {};
+            target_wheel_speeds.fill(0.0f);
         } else {
             target_wheel_speeds = wheel_bench_targets_rad_s_;
         }

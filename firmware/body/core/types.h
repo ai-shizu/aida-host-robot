@@ -117,6 +117,7 @@ enum class DriveState {
     EdgeBraking,
     EdgeHold,
     FaultStopped,
+    EmergencyStop,
 };
 
 enum class TofSafetyState {

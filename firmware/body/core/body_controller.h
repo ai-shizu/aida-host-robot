@@ -67,6 +67,7 @@ class BodyController {
     bool startYawBench(float wheel_delta_rad_s, std::uint32_t duration_ms);
     bool startWheelBench(std::size_t wheel_index, float wheel_speed_rad_s, std::uint32_t duration_ms);
     void stopMotion();
+    void emergencyStop();
     void setHeadRetentionCenteringEnabled(bool enabled);
     void clearLatchedFaults();
     ControlOutput update(const SensorFrame& frame, float dt_s);
@@ -83,6 +84,7 @@ class BodyController {
     float headRetentionBlend(float startup_value, float operation_value) const;
     void advanceReference(Vec2 desired_normalized, float dt_s, bool emergency);
     ControlOutput makeFaultOutput();
+    ControlOutput makeEmergencyStopOutput();
 
     BodyControllerConfig config_;
     AttitudeEstimator attitude_;
@@ -113,6 +115,7 @@ class BodyController {
     bool imu_fault_ = false;
     bool encoder_fault_ = false;
     bool encoder_stall_fault_ = false;
+    bool emergency_stop_active_ = false;
     bool edge_latched_ = false;
     bool primitive_anchor_valid_ = false;
     float edge_release_elapsed_s_ = 0.0f;

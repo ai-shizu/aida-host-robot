@@ -244,8 +244,9 @@ void handleSerialLine(char* line) {
         return;
     }
     if (std::strcmp(command, "estop") == 0) {
-        controller.setHeadRetentionCenteringEnabled(false);
-        stopMotion();
+        controller.emergencyStop();
+        manual_velocity_active = false;
+        Serial.println(F("ok estop"));
         return;
     }
     if (std::strcmp(command, "reset") == 0) {
