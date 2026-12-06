@@ -25,6 +25,11 @@ document.querySelector('#app').innerHTML = `
   </main>
   <footer class="footer"><p>球殻と駆動輪は公称寸法、A頭部は既存CADの軽量メッシュ。内部支持・電装は簡略形状。追加機構の収納、干渉、トルク、安定性は未検証です。</p><a href="https://app.devin.ai/sessions/b348cc9c0ea14023b69099e1b3c11c46" target="_blank" rel="noreferrer">変更を依頼 ↗</a></footer>`;
 
+function resetPhase() {
+  if (scene) scene.phase = 0;
+  document.querySelector('#phase').value = 0;
+  document.querySelector('#phase-value').textContent = '0%';
+}
 function selectMechanism(id) {
   const item = getMechanism(id);
   selected = id;
@@ -35,7 +40,8 @@ function selectMechanism(id) {
   document.querySelector('#motion option[value="mechanism"]').textContent = item.addon ? '追加機構の動き' : '静止して構成を見る';
   document.querySelector('#motion').value = item.addon ? 'mechanism' : 'forward';
   document.querySelector('#motion option[value="turn"]').disabled = item.drive !== 'differential';
-  if (scene) { scene.setVariant(id); scene.motion = item.addon ? 'mechanism' : 'forward'; document.querySelector('#phase').value = 0; document.querySelector('#phase-value').textContent = '0%'; }
+  if (scene) { scene.setVariant(id); scene.motion = item.addon ? 'mechanism' : 'forward'; }
+  resetPhase();
   const url = new URL(location.href);
   url.searchParams.set('mechanism', selected);
   history.replaceState(null, '', url);
@@ -65,7 +71,7 @@ function setPlaying(running) {
   button.textContent = running ? 'Ⅱ 一時停止' : '▶ 再生';
 }
 document.querySelector('#play').addEventListener('click', () => { if (scene) setPlaying(!scene.running); });
-document.querySelector('#motion').addEventListener('change', event => { if (scene) { scene.motion = event.target.value; scene.phase = 0; } });
+document.querySelector('#motion').addEventListener('change', event => { if (scene) scene.motion = event.target.value; resetPhase(); });
 document.querySelector('#phase').addEventListener('input', event => { setPlaying(false); if (scene) scene.phase = Number(event.target.value) / 100; document.querySelector('#phase-value').textContent = `${Math.round(Number(event.target.value) / 6.28)}%`; });
 document.querySelector('#opacity').addEventListener('input', event => {
   document.querySelector('#opacity-value').textContent = `${100 - Number(event.target.value)}%`;
@@ -79,7 +85,7 @@ document.querySelector('#zoom-out').addEventListener('click', () => scene?.zoom(
 document.querySelector('#reset').addEventListener('click', () => {
   if (!scene) return;
   setPlaying(false);
-  scene.phase = 0;
+  resetPhase();
   scene.motion = getMechanism(selected).addon ? 'mechanism' : 'forward';
   scene.shellOpacity = 0.12;
   scene.showHead = true;
@@ -88,8 +94,6 @@ document.querySelector('#reset').addEventListener('click', () => {
   scene.setDisplay();
   document.querySelector('#opacity').value = 12;
   document.querySelector('#opacity-value').textContent = '88%';
-  document.querySelector('#phase').value = 0;
-  document.querySelector('#phase-value').textContent = '0%';
   document.querySelector('#motion').value = scene.motion;
   document.querySelector('#head').checked = true;
   document.querySelector('#labels').checked = true;
