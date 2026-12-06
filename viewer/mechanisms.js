@@ -34,6 +34,11 @@ function selectMechanism(id) {
   const item = getMechanism(id);
   selected = id;
   document.querySelectorAll('[data-mechanism]').forEach(button => button.setAttribute('aria-pressed', button.dataset.mechanism === id));
+  if (matchMedia('(max-width: 680px)').matches) {
+    const button = document.querySelector(`[data-mechanism="${id}"]`);
+    const sidebar = document.querySelector('.sidebar');
+    sidebar.scrollLeft += button.getBoundingClientRect().left - sidebar.getBoundingClientRect().left - (sidebar.clientWidth - button.clientWidth) / 2;
+  }
   const status = item.kind === 'concept' ? '概念案 / 寸法は仮' : item.kind === 'baseline' ? '本番候補 / 公称寸法を参照' : '初回試作 / 公称寸法を参照';
   document.querySelector('#mechanism-detail').innerHTML = `<span class="status ${item.kind}">${status}</span><h2>${item.title}</h2><p class="lead">${item.lead}</p><p class="explanation">${item.action}</p><div class="detail"><h3>この案で狙うこと</h3><p>${item.benefit}</p></div><div class="detail"><h3>まだ確かめていないこと</h3><p>${item.limit}</p></div><div class="spec">${item.spec}</div>`;
   document.querySelector('#stage-caption').textContent = item.kind === 'concept' ? 'CONCEPT / 着色部が追加・変更する機構' : 'REFERENCE / 形状は配置の説明用';

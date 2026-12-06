@@ -73,12 +73,12 @@ export class MechanismScene {
   cylinder(parent, radius, length, color, position) { return this.mesh(parent, new THREE.CylinderGeometry(radius, radius, length, 40), color, position); }
   group(parent, position = [0, 0, 0]) { const group = new THREE.Group(); group.position.set(...position); parent.add(group); return group; }
   ring(parent, radius, tube, color, position = [0, 0, 0]) { return this.mesh(parent, new THREE.TorusGeometry(radius, tube, 10, 72), color, position); }
-  label(text, position, focus = false) {
+  label(text, position, focus = false, part = null) {
     const element = document.createElement('span');
     element.className = `model-label${focus ? ' focus' : ''}`;
     element.textContent = text;
     this.labelLayer.append(element);
-    this.labels.push({ element, position: new THREE.Vector3(...position) });
+    this.labels.push({ element, position: new THREE.Vector3(...position), part });
   }
 
   build() {
@@ -188,7 +188,7 @@ export class MechanismScene {
       this.ring(this.magnet, 15, 1, '#43a98f').rotation.x = Math.PI / 2;
     }
     const focusPoints = { reaction: [28, 18, 18], battery: [-39, -37, 10], gyro: [32, 20, 18], turntable: [30, 59, 0], ball: [23, -55, 6], cross: [65, -9, 0], differential: [39, -53, 0] };
-    this.label('A頭部 / 磁気結合', [-42, 118, 0]);
+    this.label('A頭部 / 磁気結合', [-42, 118, 0], false, 'head');
     this.label('φ150 mm 球殻', [74, 34, -12]);
     this.label(mechanism.focus, focusPoints[this.id], true);
     this.setDisplay();
@@ -262,9 +262,9 @@ export class MechanismScene {
     const width = this.container.clientWidth, height = this.container.clientHeight;
     for (const label of this.labels) {
       const position = this.root.localToWorld(label.position.clone()).project(this.camera);
-      label.element.hidden = !this.showLabels || Math.abs(position.x) > 0.94 || Math.abs(position.y) > 0.94 || position.z > 1;
+      label.element.hidden = !this.showLabels || (label.part === 'head' && !this.showHead) || Math.abs(position.x) > 0.94 || Math.abs(position.y) > 0.94 || position.z > 1;
       label.element.style.left = `${(position.x + 1) * width / 2}px`;
-      label.element.style.top = `${(1 - position.y) * height / 2}px`;
+      label.element.style.top = `${Math.max(100, Math.min(height - 110, (1 - position.y) * height / 2))}px`;
     }
     this.renderer.render(this.scene, this.camera);
   }
