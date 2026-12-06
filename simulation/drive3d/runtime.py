@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import math
 import time
 from dataclasses import dataclass, field
@@ -18,7 +20,11 @@ from .mjcf import generate_mjcf, wheel_geometry
 try:
     import jax
     import jax.numpy as jnp
-    from mujoco import mjx
+
+    # MJX probes the optional mujoco_warp backend and prints when it is absent;
+    # that probe noise must not corrupt machine-readable CLI stdout.
+    with contextlib.redirect_stdout(io.StringIO()):
+        from mujoco import mjx
 except ImportError:  # pragma: no cover - exercised only on minimal hosts
     jax = None
     jnp = None
