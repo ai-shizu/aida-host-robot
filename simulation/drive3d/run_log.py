@@ -7,11 +7,13 @@ import math
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 
-from .config import DEFAULT_PARAMETERS, Drive3DParameters
-from .runtime import Drive3DLog, Drive3DSimulator, quat_to_matrix, rotation_error_roll_pitch
+if TYPE_CHECKING:
+    from .config import Drive3DParameters
+    from .runtime import Drive3DLog, Drive3DSimulator
 
 PAIR = re.compile(r"([A-Za-z_]+)=([^\s]+)")
 ARRAY_KEY_NAMES = {
@@ -24,13 +26,29 @@ ARRAY_KEY_NAMES = {
     "hr": ["startup", "centering", "torque_scale", "torque_limit_mnm", "acceleration_limit", "speed_limit"],
 }
 ARRAY_KEYS = {"duty", "target_w", "meas_w", "tof_mm", *ARRAY_KEY_NAMES}
+ARRAY_LENGTHS = {
+    "duty": 4,
+    "target_w": 4,
+    "meas_w": 4,
+    "tof_mm": 3,
+    "ref_v": 2,
+    "est_v": 2,
+    "cmd_v": 2,
+    "tilt": 2,
+    "imu_a": 3,
+    "imu_g": 3,
+    "hr": 6,
+}
+REQUIRED_KEYS = {"state", "ref_v", "est_v", "duty", "target_w", "meas_w", "tilt", "yaw_rate", "slip", "tof", "brake"}
 SCALAR_KEYS = ["state", "time_ms", "cmd_yaw", "yaw_rate", "slip", "tof", "tof_valid", "imu_valid", "brake"]
 
 
 def parse_telemetry_line(line: str, time_s: float) -> dict[str, str] | None:
     """Parse one key=value serial telemetry line into the flat CSV schema."""
     pairs = dict(PAIR.findall(line))
-    if "state" not in pairs:
+    if any(key not in pairs for key in REQUIRED_KEYS):
+        return None
+    if any(len(pairs[key].split(",")) != length for key, length in ARRAY_LENGTHS.items() if key in pairs):
         return None
     row = {"time_s": f"{time_s:.3f}"}
     for key in SCALAR_KEYS:
@@ -83,6 +101,7 @@ class RunLogSample:
     tof_range_mm: np.ndarray
     imu_valid: bool
     tof_valid_mask: int
+    brake_requested: bool = False
     head_retention: dict[str, float] = field(default_factory=dict)
 
 
@@ -137,6 +156,7 @@ def sample_from_row(row: dict[str, str], fallback_time_s: float) -> RunLogSample
         tof_range_mm=_vector(row, "tof_mm", 3),
         imu_valid=bool(_float(row, "imu_valid", 1.0)),
         tof_valid_mask=int(_float(row, "tof_valid", 7.0)),
+        brake_requested=bool(_float(row, "brake")),
         head_retention={
             "startup": _float(row, "hr_startup"),
             "centering": _float(row, "hr_centering", 1.0),
@@ -187,7 +207,7 @@ def settle_simulator(simulator: Drive3DSimulator) -> None:
 
 def replay_run_log(
     run_log: RunLog,
-    params: Drive3DParameters = DEFAULT_PARAMETERS,
+    params: Drive3DParameters | None = None,
     *,
     wheel_source: str = "target",
     use_gpu: bool = False,
@@ -201,6 +221,11 @@ def replay_run_log(
     """
     if wheel_source not in {"target", "measured", "duty"}:
         raise ValueError("wheel_source must be target, measured, or duty")
+    from .config import DEFAULT_PARAMETERS
+    from .runtime import Drive3DLog, Drive3DSimulator, quat_to_matrix, rotation_error_roll_pitch
+
+    if params is None:
+        params = DEFAULT_PARAMETERS
     simulator = Drive3DSimulator(params, use_gpu=use_gpu, seed=seed)
     settle_simulator(simulator)
     times = np.asarray([sample.time_s for sample in run_log.samples])
@@ -221,6 +246,8 @@ def replay_run_log(
             commanded_wheel_speed = sample.measured_wheel_speed_rad_s.astype(float)
         else:
             commanded_wheel_speed = sample.motor_duty.astype(float) * params.motor_rated_speed_rad_s
+        if sample.brake_requested:
+            commanded_wheel_speed = np.zeros(4)
 
         qpos, qvel = simulator.state()
         shell_xyz, chassis_xyz, head_xyz = simulator.body_positions(qpos)
@@ -344,7 +371,7 @@ def compare_replay(
     sim_head_lateral = np.interp(real_times, sim_times, arrays["head_lateral_m"])
 
     velocity_error = np.linalg.norm(sim_velocity - real_velocity, axis=1)
-    real_tilt_roll_pitch = real_tilt_pitch_roll[:, ::-1]
+    real_tilt_roll_pitch = -real_tilt_pitch_roll[:, ::-1]
     tilt_error_deg = np.rad2deg(np.linalg.norm(sim_roll_pitch - real_tilt_roll_pitch, axis=1))
     wheel_error = np.max(np.abs(sim_wheels - real_wheels), axis=1)
     real_tracking_error = np.max(np.abs(real_wheels - target_wheels), axis=1)
@@ -442,8 +469,8 @@ def comparison_timeseries(
                 "sim_vy_m_s": float(sim_velocity[index, 1]),
                 "real_pitch_deg": float(np.rad2deg(real_pitch)),
                 "real_roll_deg": float(np.rad2deg(real_roll)),
-                "sim_pitch_deg": float(np.rad2deg(sim_roll_pitch[index, 1])),
-                "sim_roll_deg": float(np.rad2deg(sim_roll_pitch[index, 0])),
+                "sim_pitch_deg": float(np.rad2deg(-sim_roll_pitch[index, 1])),
+                "sim_roll_deg": float(np.rad2deg(-sim_roll_pitch[index, 0])),
             }
         )
     return rows
