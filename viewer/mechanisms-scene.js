@@ -47,6 +47,7 @@ export class MechanismScene {
     this.root.position.y = 75;
     this.scene.add(this.root);
     this.labelLayer = document.createElement('div');
+    this.labelLayer.className = 'model-label-layer';
     this.labelLayer.setAttribute('aria-hidden', 'true');
     container.append(this.labelLayer);
     this.build();
