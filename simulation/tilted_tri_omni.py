@@ -322,6 +322,12 @@ def diff_drive_capacity_nm(
     return 2.0 * actuator.shell_inner_radius_m * force
 
 
+def diff_drive_rated_center_speed_m_s(actuator: TriOmniActuator) -> float:
+    wheel_surface_speed = actuator.motor_rated_speed_rad_s * actuator.wheel_radius_m
+    sphere_rate = wheel_surface_speed / actuator.shell_inner_radius_m
+    return float(sphere_rate * actuator.sphere_outer_radius_m)
+
+
 def liquid_ballast_metrics(
     plant: PhysicalParameters,
     *,
@@ -400,7 +406,7 @@ def compare_tilted_tri_omni() -> dict[str, object]:
                 actuator.motor_force_limit_n,
                 actuator.wheel_shell_friction * diff_plant.internal_mass_kg * actuator.gravity_m_s2 / 2.0,
             ),
-            "rated_center_speed_m_s": actuator.motor_rated_speed_rad_s * actuator.wheel_radius_m,
+            "rated_center_speed_m_s": diff_drive_rated_center_speed_m_s(actuator),
         },
         "sensitivity": {
             "tri_with_38mm_purchased_omni_wheels": large_wheel_capacity,

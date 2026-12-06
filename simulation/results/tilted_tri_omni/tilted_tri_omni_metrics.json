@@ -150,7 +150,7 @@
   "production_diff": {
     "torque_capacity_nm": 0.31084375,
     "force_limit_n": 2.14375,
-    "rated_center_speed_m_s": 0.301592894744
+    "rated_center_speed_m_s": 0.31199264973517243
   },
   "sensitivity": {
     "tri_with_38mm_purchased_omni_wheels": {

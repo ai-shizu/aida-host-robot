@@ -6,6 +6,7 @@ from simulation.tilted_tri_omni import (
     TriOmniActuator,
     allocate_sphere_torque,
     compare_tilted_tri_omni,
+    diff_drive_rated_center_speed_m_s,
     directional_torque_capacity_nm,
     forward_kinematics,
     liquid_ballast_metrics,
@@ -48,6 +49,7 @@ def test_forward_force_and_speed_pattern_are_physically_consistent():
     capacity = directional_torque_capacity_nm(actuator, plant.internal_mass_kg, 0.0)
     assert 0.15 < capacity < 0.21
     assert rated_center_speed_m_s(actuator) > 0.5
+    assert diff_drive_rated_center_speed_m_s(actuator) == pytest.approx(0.31199265)
 
 
 def test_allocation_preserves_zero_yaw_and_saturates_per_wheel():
