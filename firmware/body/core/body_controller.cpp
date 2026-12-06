@@ -132,8 +132,6 @@ void BodyController::stopMotion() {
     primitives_.stop();
     primitive_anchor_valid_ = false;
     wheel_bench_mode_ = WheelBenchMode::Inactive;
-    reference_position_m_ = estimated_position_m_;
-    reference_velocity_m_s_ = {};
 }
 
 void BodyController::emergencyStop() {

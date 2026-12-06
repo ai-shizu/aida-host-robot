@@ -505,6 +505,28 @@ void test_emergency_stop_zeroes_motors_until_reset() {
 }
 
 
+void test_velocity_refresh_preserves_reference_acceleration() {
+    BodyController controller(withoutHeadRetentionStartup());
+    controller.setVelocityCommand({1.0f, 0.0f});
+
+    ControlOutput output;
+    WheelArray<float> measured{};
+    for (int step = 1; step <= 50; ++step) {
+        output = controller.update(makeFrame(step * 10000, measured), 0.01f);
+        for (std::size_t index = 0; index < kWheelCount; ++index) {
+            measured[index] = output.target_wheel_speed_rad_s[index];
+        }
+    }
+    const float accelerated_reference_speed = norm(output.reference_velocity_m_s);
+    expect(accelerated_reference_speed > 0.01f, "velocity command accelerates before refresh");
+
+    controller.stopMotion();
+    controller.setVelocityCommand({1.0f, 0.0f});
+    output = controller.update(makeFrame(510000, measured), 0.01f);
+    expect(norm(output.reference_velocity_m_s) >= accelerated_reference_speed, "velocity refresh does not restart acceleration");
+}
+
+
 void test_operation_limit_zero_disables_post_startup_caps() {
     BodyControllerConfig config;
     config.head_retention_startup_time_s = 0.0f;
@@ -911,6 +933,7 @@ int main() {
         run("head retention speed limit preserves direction", test_head_retention_speed_limit_preserves_direction);
         run("head retention centering is axis gated", test_head_retention_centering_is_axis_gated);
         run("emergency stop zeroes motors until reset", test_emergency_stop_zeroes_motors_until_reset);
+        run("velocity refresh preserves reference acceleration", test_velocity_refresh_preserves_reference_acceleration);
         run("operation limit zero disables post-startup caps", test_operation_limit_zero_disables_post_startup_caps);
         run("body controller uses configured wheel limits", test_body_controller_uses_configured_wheel_limits);
         run("body controller edge overrides manual motion", test_body_controller_edge_overrides_manual_motion);
