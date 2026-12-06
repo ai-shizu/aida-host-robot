@@ -277,10 +277,13 @@ def make_diff_lower_chassis(p: DiffDriveParams):
     boss_parts = []
     for side, center_z, hole_x, hole_z in carrier_specs:
         side_boss_h = p.power_carrier_boss_height if side < 0 else boss_h
-        side_boss_center_y = 24.5 + side_boss_h / 2.0
+        # The boss is anchored 0.5 mm into the wall, so its printed length
+        # is longer than the exposed standoff height used by the layout model.
+        side_boss_total_h = side_boss_h + 0.5
+        side_boss_center_y = 24.5 + side_boss_total_h / 2.0
         for x_pos in (-hole_x, hole_x):
             for z_pos in (center_z - hole_z, center_z + hole_z):
-                boss_parts.append(cyl_y(boss_r, side_boss_h, (x_pos, side * side_boss_center_y, z_pos)))
+                boss_parts.append(cyl_y(boss_r, side_boss_total_h, (x_pos, side * side_boss_center_y, z_pos)))
     chassis = union_all([chassis] + boss_parts)
 
     # M2 pilots in the carrier bosses.
