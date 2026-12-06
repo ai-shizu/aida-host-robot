@@ -104,7 +104,7 @@ export function wheelAngles(drive, motion, phase) {
     const rolling = sphere.innerRadius / sphere.radius * distance / sphere.wheelRadius;
     return triOmniLayout().map(({ axle }) => motion === 'forward' ? rolling * axle[0]
       : motion === 'lateral' ? -rolling * axle[2]
-        : motion === 'turn' ? sphere.innerRadius / sphere.wheelRadius * Math.sin(phase) * 0.6 * axle[1] : 0);
+        : motion === 'turn' ? -sphere.innerRadius / sphere.wheelRadius * Math.sin(phase) * 0.6 * axle[1] : 0);
   }
   if (drive === 'cross') {
     return motion === 'forward' ? [distance / 19.05, 0, -distance / 19.05, 0] : [0, 0, 0, 0];

@@ -24,14 +24,32 @@ test('three tilted omni wheels touch the inner shell with tangent axles at 120 d
   const radialCosine = layout[0].normal[0] * layout[1].normal[0] + layout[0].normal[2] * layout[1].normal[2];
   assert.ok(Math.abs(radialCosine / 0.5 + 0.5) < 1e-12);
   const forward = wheelAngles('tri', 'forward', Math.PI / 2);
-  assert.equal(forward[0], 0);
+  assert.ok(Math.abs(forward[0]) < 1e-12);
   assert.ok(Math.abs(forward[1] + forward[2]) < 1e-12);
   const lateral = wheelAngles('tri', 'lateral', Math.PI / 2);
   assert.ok(lateral[0] < 0 && lateral[1] > 0 && lateral[2] > 0);
   const yaw = wheelAngles('tri', 'turn', Math.PI / 2);
-  assert.ok(yaw.every(angle => angle === yaw[0] && angle > 0));
+  assert.ok(yaw.every(angle => angle === yaw[0] && angle < 0));
   assert.ok(motionOptions('tri').some(option => option.value === 'lateral'));
   assert.ok(!motionOptions('liquid').some(option => option.value === 'lateral'));
+});
+
+test('tilted-wheel speeds match shell contact motion and cancel carrier yaw', () => {
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot = (a, b) => a.reduce((sum, value, i) => sum + value * b[i], 0);
+  for (const [motion, shellOmega, carrierOmega] of [
+    ['forward', [28 / 75, 0, 0], [0, 0, 0]],
+    ['lateral', [0, 0, -28 / 75], [0, 0, 0]],
+    ['turn', [0, 0, 0], [0, 0.6, 0]],
+  ]) {
+    const angles = wheelAngles('tri', motion, Math.PI / 2);
+    triOmniLayout().forEach(({ normal, axle }, i) => {
+      const tangent = cross(axle, normal);
+      const shell = cross(shellOmega, normal).map(value => value * 72.5);
+      const carrier = cross(carrierOmega, normal).map(value => value * 72.5);
+      assert.ok(Math.abs(16 * angles[i] - dot(shell.map((value, j) => value - carrier[j]), tangent)) < 1e-10);
+    });
+  }
 });
 
 test('liquid transfer conserves water and reverses the water-only center of mass', () => {

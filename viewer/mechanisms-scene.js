@@ -294,8 +294,8 @@ export class MechanismScene {
     this.root.position.z = this.motion === 'forward' ? Math.sin(this.phase) * 28 : 0;
     this.root.position.x = this.motion === 'lateral' ? Math.sin(this.phase) * 28 : 0;
     this.root.rotation.y = this.motion === 'turn' && this.id !== 'tri' ? Math.sin(this.phase) * 0.6 : 0;
-    this.shell.rotation.x = this.motion === 'forward' ? Math.sin(this.phase) * 28 / 75 * (this.id === 'tri' ? -1 : 1) : 0;
-    this.shell.rotation.z = this.motion === 'lateral' ? Math.sin(this.phase) * 28 / 75 : 0;
+    this.shell.rotation.x = this.motion === 'forward' ? Math.sin(this.phase) * 28 / 75 : 0;
+    this.shell.rotation.z = this.motion === 'lateral' ? -Math.sin(this.phase) * 28 / 75 : 0;
     const angles = wheelAngles(getMechanism(this.id).drive, this.motion, this.phase);
     this.wheels.forEach((wheel, i) => { wheel.rotation.x = angles[i]; });
     if (this.ball) this.ball.rotation.x = moving ? Math.sin(this.phase) * 2 : 0;
