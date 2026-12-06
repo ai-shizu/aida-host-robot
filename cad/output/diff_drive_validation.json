@@ -112,7 +112,7 @@
     "aida_diff_lower_chassis": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 35237.7,
+      "volume_mm3": 35164.2,
       "bounds_mm": {
         "x": [
           -47.9,
