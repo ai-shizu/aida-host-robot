@@ -290,7 +290,7 @@ def make_diff_lower_chassis(p: DiffDriveParams):
     for side, center_z, hole_x, hole_z in carrier_specs:
         for x_pos in (-hole_x, hole_x):
             for z_pos in (center_z - hole_z, center_z + hole_z):
-                chassis = chassis.cut(cyl_y(p.electronics_screw_pilot / 2.0, 8.0, (x_pos, side * 27.0, z_pos)))
+                chassis = chassis.cut(cyl_y(p.electronics_screw_pilot / 2.0, 10.0, (x_pos, side * 27.0, z_pos)))
 
     # Flange M3 clearance holes matching the upper frame hub.
     for x in (-12.0, 12.0):
