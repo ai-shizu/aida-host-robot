@@ -61,3 +61,17 @@ export function mechanismPose(id, phase) {
     tilt: addon === 'reaction' ? Math.sin(phase) * 0.035 : 0,
   };
 }
+
+export function wheelAngles(drive, motion, phase) {
+  if (drive === 'ball') return [];
+  const distance = Math.sin(phase) * 28;
+  if (drive === 'cross') {
+    return motion === 'forward' ? [distance / 19.05, 0, -distance / 19.05, 0] : [0, 0, 0, 0];
+  }
+  if (motion === 'forward') return [distance / 16, distance / 16];
+  if (motion === 'turn') {
+    const angle = Math.sin(phase) * 0.6 * 25 / 16;
+    return [angle, -angle];
+  }
+  return [0, 0];
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mechanisms, getMechanism, differentialWheelCenters, mechanismPose } from './mechanisms-model.js';
+import { mechanisms, getMechanism, differentialWheelCenters, mechanismPose, wheelAngles } from './mechanisms-model.js';
 
 test('all seven selectable ideas resolve to a complete mechanism description', () => {
   assert.equal(mechanisms.length, 7);
@@ -34,4 +34,17 @@ test('motion demonstrates only the selected addition and keeps its stated travel
   }
   assert.equal(mechanismPose('battery', Math.PI / 2).battery, 10);
   assert.equal(mechanismPose('turntable', Math.PI / 2).headYaw, Math.PI / 3);
+});
+
+test('forward motion drives opposing cross wheels consistently in world space', () => {
+  const angles = wheelAngles('cross', 'forward', Math.PI / 2);
+  assert.equal(angles[0] * 19.05, 28);
+  assert.equal(-angles[2] * 19.05, 28);
+  assert.equal(angles[1], 0);
+  assert.equal(angles[3], 0);
+  assert.deepEqual(wheelAngles('cross', 'mechanism', 1), [0, 0, 0, 0]);
+  const forward = wheelAngles('differential', 'forward', 1);
+  assert.equal(forward[0], forward[1]);
+  const turn = wheelAngles('differential', 'turn', 1);
+  assert.equal(turn[0], -turn[1]);
 });

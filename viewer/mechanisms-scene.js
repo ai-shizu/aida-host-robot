@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import frontUrl from './assets/aida_head_cosmetic_front_lowpoly.stl?url';
 import rearUrl from './assets/aida_head_cosmetic_rear_lowpoly.stl?url';
-import { getMechanism, differentialWheelCenters, mechanismPose } from './mechanisms-model.js';
+import { getMechanism, differentialWheelCenters, mechanismPose, wheelAngles } from './mechanisms-model.js';
 
 export class MechanismScene {
   constructor(container, onHeadLoad) {
@@ -254,7 +254,8 @@ export class MechanismScene {
     this.root.position.z = this.motion === 'forward' ? Math.sin(this.phase) * 28 : 0;
     this.root.rotation.y = this.motion === 'turn' ? Math.sin(this.phase) * 0.6 : 0;
     this.shell.rotation.x = this.motion === 'forward' ? Math.sin(this.phase) * 28 / 75 : 0;
-    this.wheels.forEach((wheel, i) => { wheel.rotation.x = moving ? Math.sin(this.phase) * (this.motion === 'turn' && i % 2 ? -2 : 2) : 0; });
+    const angles = wheelAngles(getMechanism(this.id).drive, this.motion, this.phase);
+    this.wheels.forEach((wheel, i) => { wheel.rotation.x = angles[i]; });
     if (this.ball) this.ball.rotation.x = moving ? Math.sin(this.phase) * 2 : 0;
     this.controls.update();
     this.root.updateMatrixWorld(true);

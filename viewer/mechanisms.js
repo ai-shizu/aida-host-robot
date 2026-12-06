@@ -34,6 +34,7 @@ function selectMechanism(id) {
   document.querySelector('#stage-caption').textContent = item.kind === 'concept' ? 'CONCEPT / 着色部が追加・変更する機構' : 'REFERENCE / 形状は配置の説明用';
   document.querySelector('#motion option[value="mechanism"]').textContent = item.addon ? '追加機構の動き' : '静止して構成を見る';
   document.querySelector('#motion').value = item.addon ? 'mechanism' : 'forward';
+  document.querySelector('#motion option[value="turn"]').disabled = item.drive !== 'differential';
   if (scene) { scene.setVariant(id); scene.motion = item.addon ? 'mechanism' : 'forward'; document.querySelector('#phase').value = 0; document.querySelector('#phase-value').textContent = '0%'; }
   const url = new URL(location.href);
   url.searchParams.set('mechanism', selected);
