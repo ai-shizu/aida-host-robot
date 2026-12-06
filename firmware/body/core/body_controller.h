@@ -26,6 +26,10 @@ struct BodyControllerConfig {
     float head_retention_tilt_rate_gain_scale = 0.05f;
     float head_retention_centering_x_gain_m_s_per_rad = 0.1f;
     float head_retention_centering_y_gain_m_s_per_rad = 0.1f;
+    float head_retention_release_time_s = 3.0f;
+    float head_retention_operation_acceleration_limit_m_s2 = 0.06f;
+    float head_retention_operation_speed_limit_m_s = 0.055f;
+    float head_retention_operation_torque_limit_nm = 0.005f;
     float emergency_acceleration_m_s2 = 0.18f;
     float actuator_time_constant_s = 0.12f;
     float max_yaw_rate_dps = 90.0f;
@@ -75,6 +79,8 @@ class BodyController {
     };
 
     bool wheelBenchActive() const { return wheel_bench_mode_ != WheelBenchMode::Inactive; }
+    float headRetentionReleaseProgress() const;
+    float headRetentionBlend(float startup_value, float operation_value) const;
     void advanceReference(Vec2 desired_normalized, float dt_s, bool emergency);
     ControlOutput makeFaultOutput();
 

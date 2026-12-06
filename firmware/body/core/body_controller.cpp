@@ -161,12 +161,34 @@ ControlOutput BodyController::makeFaultOutput() {
     return output;
 }
 
+float BodyController::headRetentionReleaseProgress() const {
+    if (config_.head_retention_release_time_s <= 0.0f) {
+        return control_elapsed_s_ >= config_.head_retention_startup_time_s ? 1.0f : 0.0f;
+    }
+    return clamp(
+        (control_elapsed_s_ - config_.head_retention_startup_time_s) / config_.head_retention_release_time_s,
+        0.0f,
+        1.0f
+    );
+}
+
+float BodyController::headRetentionBlend(float startup_value, float operation_value) const {
+    const float release = headRetentionReleaseProgress();
+    return startup_value + (operation_value - startup_value) * release;
+}
+
 void BodyController::advanceReference(Vec2 desired_normalized, float dt_s, bool emergency) {
     float acceleration_limit = emergency
         ? config_.emergency_acceleration_m_s2
         : config_.normal_acceleration_m_s2 * slip_status_.torque_scale;
     if (!emergency && config_.head_retention_acceleration_limit_m_s2 > 0.0f) {
-        acceleration_limit = std::min(acceleration_limit, config_.head_retention_acceleration_limit_m_s2);
+        acceleration_limit = std::min(
+            acceleration_limit,
+            headRetentionBlend(
+                config_.head_retention_acceleration_limit_m_s2,
+                config_.head_retention_operation_acceleration_limit_m_s2
+            )
+        );
     }
     const Vec2 desired_velocity = clamped(desired_normalized, -1.0f, 1.0f) * config_.max_speed_m_s;
     const float max_delta = acceleration_limit * dt_s;
@@ -178,7 +200,13 @@ void BodyController::advanceReference(Vec2 desired_normalized, float dt_s, bool 
     reference_velocity_m_s_ = reference_velocity_m_s_ + velocity_delta;
     float reference_speed_limit = config_.max_speed_m_s;
     if (!emergency && config_.head_retention_speed_limit_m_s > 0.0f) {
-        reference_speed_limit = std::min(reference_speed_limit, config_.head_retention_speed_limit_m_s);
+        reference_speed_limit = std::min(
+            reference_speed_limit,
+            headRetentionBlend(
+                config_.head_retention_speed_limit_m_s,
+                config_.head_retention_operation_speed_limit_m_s
+            )
+        );
     }
     const float reference_speed = norm(reference_velocity_m_s_);
     if (reference_speed > reference_speed_limit) {
@@ -337,17 +365,21 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
         head_retention_torque_scale = clamp(control_elapsed_s_ / config_.head_retention_torque_ramp_s, 0.0f, 1.0f);
     }
     PlanarAxisGainScale gain_scale{
-        config_.head_retention_position_gain_scale,
-        config_.head_retention_velocity_gain_scale,
-        config_.head_retention_tilt_gain_scale,
-        config_.head_retention_tilt_rate_gain_scale,
+        headRetentionBlend(config_.head_retention_position_gain_scale, 1.0f),
+        headRetentionBlend(config_.head_retention_velocity_gain_scale, 1.0f),
+        headRetentionBlend(config_.head_retention_tilt_gain_scale, 1.0f),
+        headRetentionBlend(config_.head_retention_tilt_rate_gain_scale, 1.0f),
     };
     torque_nm_ = {
         stabilizer_.axisTorqueNm(x_state, x_reference, gain_scale) * slip_status_.torque_scale * head_retention_torque_scale,
         stabilizer_.axisTorqueNm(y_state, y_reference, gain_scale) * slip_status_.torque_scale * head_retention_torque_scale,
     };
     if (config_.head_retention_torque_limit_nm > 0.0f) {
-        const float ramped_torque_limit = config_.head_retention_torque_limit_nm * head_retention_torque_scale;
+        const float torque_limit = headRetentionBlend(
+            config_.head_retention_torque_limit_nm,
+            config_.head_retention_operation_torque_limit_nm
+        );
+        const float ramped_torque_limit = torque_limit * head_retention_torque_scale;
         torque_nm_.x = clamp(torque_nm_.x, -ramped_torque_limit, ramped_torque_limit);
         torque_nm_.y = clamp(torque_nm_.y, -ramped_torque_limit, ramped_torque_limit);
     }
@@ -364,7 +396,13 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     };
     float control_speed_limit = config_.max_control_speed_m_s;
     if (config_.head_retention_speed_limit_m_s > 0.0f) {
-        control_speed_limit = std::min(control_speed_limit, config_.head_retention_speed_limit_m_s);
+        control_speed_limit = std::min(
+            control_speed_limit,
+            headRetentionBlend(
+                config_.head_retention_speed_limit_m_s,
+                config_.head_retention_operation_speed_limit_m_s
+            )
+        );
     }
     const float target_speed = norm(target_linear_velocity);
     if (target_speed > control_speed_limit) {

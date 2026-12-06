@@ -40,6 +40,10 @@ BodyControllerConfig makeControllerConfig() {
     config.head_retention_tilt_rate_gain_scale = aida::body::board::kHeadRetentionTiltRateGainScale;
     config.head_retention_centering_x_gain_m_s_per_rad = aida::body::board::kHeadRetentionCenteringXGainMpsPerRad;
     config.head_retention_centering_y_gain_m_s_per_rad = aida::body::board::kHeadRetentionCenteringYGainMpsPerRad;
+    config.head_retention_release_time_s = aida::body::board::kHeadRetentionReleaseTimeS;
+    config.head_retention_operation_acceleration_limit_m_s2 = aida::body::board::kHeadRetentionOperationAccelerationLimitMps2;
+    config.head_retention_operation_speed_limit_m_s = aida::body::board::kHeadRetentionOperationSpeedLimitMps;
+    config.head_retention_operation_torque_limit_nm = aida::body::board::kHeadRetentionOperationTorqueLimitNm;
     return config;
 }
 

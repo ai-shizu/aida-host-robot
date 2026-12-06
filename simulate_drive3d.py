@@ -35,13 +35,20 @@ def run_case(
     return log, metrics, paths
 
 
-def resolve_duration_s(duration_arg: float | None, *, sweep: bool, fast: bool, startup_time_s: float) -> float:
+def resolve_duration_s(
+    duration_arg: float | None,
+    *,
+    sweep: bool,
+    fast: bool,
+    startup_time_s: float,
+    release_time_s: float,
+) -> float:
     if fast:
         return 0.35
     if duration_arg is not None:
         return duration_arg
     if sweep:
-        return startup_time_s + 2.0
+        return startup_time_s + release_time_s + 2.0
     return 2.0
 
 
@@ -92,7 +99,7 @@ def sweep_cases(base: Drive3DParameters) -> list[tuple[str, Drive3DParameters, t
                         chassis_mass_kg=total_mass,
                         keel_ballast_mass_kg=ballast,
                         controller_normal_acceleration_m_s2=acceleration,
-                        controller_head_retention_acceleration_limit_m_s2=acceleration,
+                        controller_head_retention_operation_acceleration_limit_m_s2=acceleration,
                     ),
                     (0.5, 0.0),
                     70 + int(total_mass * 1000) + int(acceleration * 100),
@@ -121,6 +128,10 @@ def main() -> int:
     parser.add_argument("--head-retention-velocity-gain-scale", type=float, default=None)
     parser.add_argument("--head-retention-tilt-gain-scale", type=float, default=None)
     parser.add_argument("--head-retention-tilt-rate-gain-scale", type=float, default=None)
+    parser.add_argument("--head-retention-release-time", type=float, default=None)
+    parser.add_argument("--head-retention-operation-acceleration", type=float, default=None)
+    parser.add_argument("--head-retention-operation-speed", type=float, default=None)
+    parser.add_argument("--head-retention-operation-torque", type=float, default=None, help="post-release planar torque limit in N m")
     parser.add_argument("--keel-ballast", type=float, default=0.0, help="low keel ballast mass in kg")
     parser.add_argument("--velocity-y", type=float, default=0.0)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
@@ -147,6 +158,10 @@ def main() -> int:
         "controller_head_retention_velocity_gain_scale": args.head_retention_velocity_gain_scale,
         "controller_head_retention_tilt_gain_scale": args.head_retention_tilt_gain_scale,
         "controller_head_retention_tilt_rate_gain_scale": args.head_retention_tilt_rate_gain_scale,
+        "controller_head_retention_release_time_s": args.head_retention_release_time,
+        "controller_head_retention_operation_acceleration_limit_m_s2": args.head_retention_operation_acceleration,
+        "controller_head_retention_operation_speed_limit_m_s": args.head_retention_operation_speed,
+        "controller_head_retention_operation_torque_limit_nm": args.head_retention_operation_torque,
     }
     retention_overrides = {key: value for key, value in retention_overrides.items() if value is not None}
     if retention_overrides:
@@ -156,6 +171,7 @@ def main() -> int:
         sweep=args.sweep,
         fast=args.fast,
         startup_time_s=base.controller_head_retention_startup_time_s,
+        release_time_s=base.controller_head_retention_release_time_s,
     )
 
     if not args.sweep:

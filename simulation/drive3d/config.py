@@ -124,6 +124,10 @@ class Drive3DParameters:
     controller_head_retention_tilt_rate_gain_scale: float = 0.05
     controller_head_retention_centering_x_gain_m_s_per_rad: float = 0.1
     controller_head_retention_centering_y_gain_m_s_per_rad: float = 0.1
+    controller_head_retention_release_time_s: float = 3.0
+    controller_head_retention_operation_acceleration_limit_m_s2: float = 0.06
+    controller_head_retention_operation_speed_limit_m_s: float = 0.055
+    controller_head_retention_operation_torque_limit_nm: float = 0.005
 
     # The φ15 nominal coupling uses the updated same-polarity Hard Bot design:
     # 1.01 N at the 18.01 mm effective magnet-face gap.  The normal-force gap
