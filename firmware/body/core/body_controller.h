@@ -68,6 +68,7 @@ class BodyController {
     bool startWheelBench(std::size_t wheel_index, float wheel_speed_rad_s, std::uint32_t duration_ms);
     void stopMotion();
     void emergencyStop();
+    bool emergencyStopActive() const;
     void setHeadRetentionCenteringEnabled(bool enabled);
     void clearLatchedFaults();
     ControlOutput update(const SensorFrame& frame, float dt_s);

@@ -148,6 +148,14 @@ void stopMotion() {
     Serial.println(F("ok stop"));
 }
 
+bool rejectDuringEmergencyStop() {
+    if (!controller.emergencyStopActive()) {
+        return false;
+    }
+    Serial.println(F("error emergency stop active; reset required"));
+    return true;
+}
+
 void handleSerialLine(char* line) {
     for (char* cursor = line; *cursor != '\0'; ++cursor) {
         *cursor = static_cast<char>(std::tolower(static_cast<unsigned char>(*cursor)));
@@ -162,6 +170,9 @@ void handleSerialLine(char* line) {
         const char* y_text = std::strtok(nullptr, " \t");
         if (x_text == nullptr || y_text == nullptr) {
             Serial.println(F("error usage: VEL <x> <y>"));
+            return;
+        }
+        if (rejectDuringEmergencyStop()) {
             return;
         }
         controller.stopMotion();
@@ -180,6 +191,9 @@ void handleSerialLine(char* line) {
         RobotAction action;
         if (action_text == nullptr || !actionFromName(action_text, action)) {
             Serial.println(F("error unknown action"));
+            return;
+        }
+        if (rejectDuringEmergencyStop()) {
             return;
         }
         MotionCommand motion;
@@ -206,6 +220,9 @@ void handleSerialLine(char* line) {
             Serial.println(F("error usage: YAWBENCH <wheel_delta_rad_s> <duration_ms>"));
             return;
         }
+        if (rejectDuringEmergencyStop()) {
+            return;
+        }
         manual_velocity_active = false;
         if (!controller.startYawBench(
                 static_cast<float>(std::atof(delta_text)),
@@ -224,6 +241,9 @@ void handleSerialLine(char* line) {
         const char* duration_text = std::strtok(nullptr, " \t");
         if (wheel_text == nullptr || speed_text == nullptr || duration_text == nullptr) {
             Serial.println(F("error usage: WHEELBENCH <wheel_index> <speed_rad_s> <duration_ms>"));
+            return;
+        }
+        if (rejectDuringEmergencyStop()) {
             return;
         }
         manual_velocity_active = false;

@@ -145,6 +145,10 @@ void BodyController::emergencyStop() {
     }
 }
 
+bool BodyController::emergencyStopActive() const {
+    return emergency_stop_active_;
+}
+
 void BodyController::setHeadRetentionCenteringEnabled(bool enabled) {
     head_retention_centering_enabled_ = enabled;
 }

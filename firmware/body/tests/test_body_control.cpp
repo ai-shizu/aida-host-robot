@@ -489,6 +489,7 @@ void test_emergency_stop_zeroes_motors_until_reset() {
     const ControlOutput before = controller.update(makeFrame(5000, {}, tilted), 0.005f);
     expect(wheelNorm(before.target_wheel_speed_rad_s) > 0.1f, "released controller initially corrects tilt");
     controller.emergencyStop();
+    expect(controller.emergencyStopActive(), "emergency stop active state is visible");
     ControlOutput output = controller.update(makeFrame(10000, {}, tilted), 0.005f);
     expect(output.drive_state == DriveState::EmergencyStop, "emergency stop state is visible");
     expect(wheelNorm(output.target_wheel_speed_rad_s) == 0.0f, "emergency stop zeroes wheel targets");
@@ -499,6 +500,7 @@ void test_emergency_stop_zeroes_motors_until_reset() {
     output = controller.update(makeFrame(15000, {}, tilted), 0.005f);
     expect(wheelNorm(output.target_wheel_speed_rad_s) == 0.0f, "emergency stop ignores new motion commands");
     controller.clearLatchedFaults();
+    expect(!controller.emergencyStopActive(), "reset clears emergency stop active state");
     controller.setVelocityCommand({1.0f, 0.0f});
     output = controller.update(makeFrame(20000, {}, tilted), 0.005f);
     expect(output.drive_state != DriveState::EmergencyStop, "reset releases emergency stop");
