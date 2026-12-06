@@ -59,9 +59,15 @@ test('liquid transfer conserves water and reverses the water-only center of mass
     assert.ok(front >= 1.8 - 1e-10 && front <= 10.2 + 1e-10);
     assert.ok(rear >= 1.8 - 1e-10 && rear <= 10.2 + 1e-10);
     assert.equal(front + rear, 12);
+    const center = mechanismPose('liquid', phase).liquidCG;
+    const expectedY = (front * (-12 + front) + rear * (-12 + rear)) / 12;
+    assert.ok(Math.abs(center.y - expectedY) < 1e-10);
+    assert.ok(Math.abs(center.z - (front * 34 - rear * 34) / 12) < 1e-10);
   }
   assert.ok(mechanismPose('liquid', Math.PI / 2).liquidFront > 0.5);
   assert.ok(mechanismPose('liquid', Math.PI * 1.5).liquidFront < 0.5);
+  assert.equal(mechanismPose('liquid', 0).liquidCG.y, -6);
+  assert.ok(mechanismPose('liquid', Math.PI / 2).liquidCG.y > -6);
 });
 
 test('baseline wheel positions match the production CAD contact geometry', () => {

@@ -86,13 +86,18 @@ export function motionOptions(id) {
 
 export function mechanismPose(id, phase) {
   const { addon } = getMechanism(id);
+  const liquidFront = addon === 'liquid' ? 0.5 + Math.sin(phase) * 0.35 : 0.5;
   return {
     rotor: phase * 5 + Math.sin(phase) * 2,
     battery: addon === 'battery' ? Math.sin(phase) * 10 : 0,
     gimbal: addon === 'gyro' ? Math.sin(phase) * Math.PI / 5 : 0,
     headYaw: addon === 'turntable' ? Math.sin(phase) * Math.PI / 3 : 0,
     tilt: addon === 'reaction' ? Math.sin(phase) * 0.035 : 0,
-    liquidFront: addon === 'liquid' ? 0.5 + Math.sin(phase) * 0.35 : 0.5,
+    liquidFront,
+    liquidCG: {
+      y: -12 + 12 * (liquidFront ** 2 + (1 - liquidFront) ** 2),
+      z: (2 * liquidFront - 1) * 34,
+    },
   };
 }
 

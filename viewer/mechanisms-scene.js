@@ -288,7 +288,7 @@ export class MechanismScene {
         water.scale.y = fill;
         water.position.y = -12 + 12 * fill;
       });
-      this.waterCG.position.z = (2 * pose.liquidFront - 1) * 34;
+      this.waterCG.position.set(0, pose.liquidCG.y, pose.liquidCG.z);
     }
     const moving = this.motion !== 'mechanism';
     this.root.position.z = this.motion === 'forward' ? Math.sin(this.phase) * 28 : 0;
