@@ -6,6 +6,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
+        studio: resolve(import.meta.dirname, 'studio.html'),
         explainer: resolve(import.meta.dirname, 'explainer.html'),
       },
     },
