@@ -389,7 +389,7 @@ def write_diff_notes(p: DiffDriveParams, validation, mast15):
 | 球内半径 | {p.inner_radius:.2f} |
 | 接触トレッド幅 | {2.0 * p.contact_half_track:.2f} |
 | ホイール中心（右） | x={right[0]:.2f}、y={right[1]:.2f}、z={right[2]:.2f} |
-| ホイール径 / 幅 | {p.motor_body_length:.1f}mmモーター+{p.wheel_diameter:.1f}×{p.wheel_width:.1f}ホイール |
+| モーター本体長 / ホイール径×幅 | {p.motor_body_length:.1f} / {p.wheel_diameter:.1f}×{p.wheel_width:.1f} |
 | モーター stagger | x=±{p.wheel_x_offset:.1f}（後端同士の重なり回避） |
 | 電池ボックス底面 | z={p.battery_bottom_z:.1f}（従来-50.0から3.4mm上げ、モーター上を通す） |
 | キャリアボス高さ | {p.electronics_boss_height:.1f}（従来3.0から+1.5、薄いキャリアをタイヤ側面から外す） |
