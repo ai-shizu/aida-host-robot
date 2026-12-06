@@ -83,5 +83,9 @@ inline constexpr float kHeadRetentionTiltGainScale = 0.05f;
 inline constexpr float kHeadRetentionTiltRateGainScale = 0.05f;
 inline constexpr float kHeadRetentionCenteringXGainMpsPerRad = 0.1f;
 inline constexpr float kHeadRetentionCenteringYGainMpsPerRad = 0.1f;
+inline constexpr float kHeadRetentionReleaseTimeS = 3.0f;
+inline constexpr float kHeadRetentionOperationAccelerationLimitMps2 = 0.06f;
+inline constexpr float kHeadRetentionOperationSpeedLimitMps = 0.055f;
+inline constexpr float kHeadRetentionOperationTorqueLimitNm = 0.005f;
 
 }  // namespace aida::body::board

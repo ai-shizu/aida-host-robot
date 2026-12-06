@@ -116,26 +116,8 @@ class ArchitectureSpec:
 
 
 def production_plant_params() -> PhysicalParameters:
-    """Planar plant parameters for the current lead-ballasted 150 mm design.
-
-    PR #28 used a 0.577 kg ballasted chassis plus four 15 g wheels, so the
-    internal mass is 0.637 kg.  Its low keel ballast lowers the effective COM
-    by about 9.7 mm beyond the original 25 mm offset.
-    """
-    return PhysicalParameters(
-        radius_m=0.075,
-        shell_mass_kg=0.22,
-        internal_mass_kg=0.637,
-        payload_mass_kg=0.058,
-        com_offset_m=0.0347,
-        internal_inertia_kgm2=0.0012,
-        rolling_damping_n_s_per_m=0.08,
-        tilt_damping_nm_s_per_rad=0.0015,
-        torque_limit_nm=0.03,
-        wheel_radius_m=0.01905,
-        motors_per_axis=2,
-        motor_rated_torque_nm=0.0343,
-    )
+    """Planar plant parameters for the current lead-ballasted 150 mm design."""
+    return PhysicalParameters()
 
 
 def architecture_specs(

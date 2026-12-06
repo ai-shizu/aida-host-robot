@@ -28,14 +28,17 @@ import numpy as np
 
 @dataclass(frozen=True)
 class PhysicalParameters:
-    # Dimensions and masses estimated from the December 2026 BOM.  Two 150 mm
-    # acrylic hemispheres are about 206 g before the seam/clamps.
-    radius_m: float = 0.070
+    # Production 150 mm sphere and lead-ballasted lower drive selected in the
+    # December 2026 architecture comparison.  The internal mass is the 0.577 kg
+    # ballasted chassis plus four 15 g wheels; the low ballast moves the
+    # effective COM 34.7 mm below the sphere center.  These values remain
+    # calibration placeholders until the Hard Bot measurements arrive.
+    radius_m: float = 0.075
     shell_mass_kg: float = 0.22
-    internal_mass_kg: float = 0.48
-    payload_mass_kg: float = 0.06  # magnetic dummy head, treated as translational payload
-    com_offset_m: float = 0.025
-    internal_inertia_kgm2: float = 0.0009  # about the internal assembly's own COM
+    internal_mass_kg: float = 0.637
+    payload_mass_kg: float = 0.058  # magnetic head, treated as translational payload
+    com_offset_m: float = 0.0347
+    internal_inertia_kgm2: float = 0.0012  # about the internal assembly's own COM
 
     # Losses and actuator limits.  The torque is the equivalent torque about the
     # sphere center, not the torque at one motor output shaft.
@@ -43,9 +46,9 @@ class PhysicalParameters:
     tilt_damping_nm_s_per_rad: float = 0.0015
     torque_limit_nm: float = 0.03
 
-    # 38 mm omni wheels and the MG12A06E-060310-50 6 V, 50:1 motor selected in
+    # 38.1 mm omni wheels and the MG12A06E-060310-50 6 V, 50:1 motor selected in
     # the BOM.  Rated torque 0.35 kgf*cm = 0.0343 N*m at the output shaft.
-    wheel_radius_m: float = 0.019
+    wheel_radius_m: float = 0.01905
     motors_per_axis: int = 2
     motor_rated_torque_nm: float = 0.0343
 

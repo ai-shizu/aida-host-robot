@@ -35,10 +35,10 @@ ToFセンサー値が無効な場合も縁検知として扱います。テー�
 
 ## LQRシミュレーションとの整合
 
-`scripts/sync_body_control_constants.py`が`simulation/model.py`と`simulation/controller.py`から`core/control_constants.h`を生成します。手で編集しないでください。現在のゲインはPython側の連続時間LQRと同じく、状態`[position, velocity, tilt, tilt_rate]`に対する`[5.47722558, 2.76859336, 1.46806015, 0.133996793]`です。トルク上限も30mN·mで一致しています。
+`scripts/sync_body_control_constants.py`が`simulation/model.py`と`simulation/controller.py`から`core/control_constants.h`を生成します。手で編集しないでください。現在のゲインは150mm球・鉛バラスト込み0.637kg内部質量のPython連続時間LQRと同じく、状態`[position, velocity, tilt, tilt_rate]`に対する`[5.47722558, 2.37486647, 1.60605841, 0.149755328]`です。トルク上限も30mN·mで一致しています。
 
 
-起動直後の磁気ヘッド保持のため、BodyControllerにはhead retention modeがあります。既定では最初10秒は入力を止めてトルク権限を10秒かけて0からランプし、平面加速度0.002m/s²・速度0.01m/s・等価トルク上限0.5mN·mを維持します。位置/速度LQRゲインは0、傾き/傾き速度ゲインは5%へ落とし、静止時と起動時には傾き比例の低速センタリング速度を加えます。x軸センタリングはx移動中にも使い、純粋なy移動では切ります。参照加速度と速度は平面ノルムで制限します。これらは磁力とPTFE摩擦の実測前の保守値で、`head_retention_*`設定として12/21実測後に調整できます。時間や上限を0にすると対応する制限を無効化できます。2026-12-04の3Dシミュレーションでは入力停止2秒ではy/斜め移動で剥離したため、10秒を既定にしています。鉛バラストなしの軽いchassisでは制御だけでは保持できません。
+起動直後の磁気ヘッド保持のため、BodyControllerにはhead retention modeがあります。既定では最初10秒は入力を止めてトルク権限を10秒かけて0からランプし、平面加速度0.002m/s²・速度0.01m/s・等価トルク上限0.5mN·mへ抑えます。位置/速度LQRゲインは0、傾き/傾き速度ゲインは5%へ落とし、静止時と起動時には傾き比例の低速センタリング速度を加えます。起動後は3秒かけてLQRゲインを全量へ戻し、走行上限は加速度0.06m/s²・速度0.055m/s・等価トルク5mN·mへ解放します。この走行上限はPR #33のhead-safe 3秒参照（最大約0.072m/s²）より保守側です。x軸センタリングはx移動中にも使い、純粋なy移動では切ります。参照加速度と速度は平面ノルムで制限します。これらは磁力とPTFE摩擦の実測前の保守値で、`esp32/board_config.h`の`kHeadRetention*`定数として12/21実測後に調整できます。時間や上限を0にすると対応する制限を無効化できます。2026-12-04の3Dシミュレーションでは入力停止2秒ではy/斜め移動で剥離したため、10秒を既定にしています。鉛バラストなしの軽いchassisでは制御だけでは保持できません。
 
 実機には電流センサーがないため、LQRトルクを直接電流制御へ渡せません。そのため速度制御カスケードへ変換します。`kTranslationalInputCoefficient`と`actuator_time_constant_s`からトルク要求を補正速度へ換算し、4輪速度PIが追従します。この時間定数、実効トルク、摩擦、車輪滑りは12月の実測で同定して更新する必要があります。符号だけはシミュレーションと合わせ、前進方向の球殻トルクに対して内部機体が前向きへ傾くモデルを前提にしています。
 
@@ -64,7 +64,7 @@ make test
 make check-generated
 ```
 
-`make test`は、g++で`-Wall -Wextra -Werror -pedantic`付きビルドし、LQRゲイン/飽和、クロス駆動配分、IMU重力分離、ToFヒステリシス、無効ToF fail-safe、滑り検知、プリミティブ正味変位、速度PI飽和、エンコーダ換算、統合制御、fault stop、HAL配線、設定反映など22件のtest caseを実行します。CIでは`make test-sanitized`によるAddressSanitizer/UndefinedBehaviorSanitizer付き実行も行います。
+`make test`は、g++で`-Wall -Wextra -Werror -pedantic`付きビルドし、LQRゲイン/飽和、クロス駆動配分、IMU重力分離、ToFヒステリシス、無効ToF fail-safe、滑り検知、プリミティブ正味変位、速度PI飽和、エンコーダ換算、統合制御、fault stop、HAL配線、設定反映など35件のtest caseを実行します。CIでは`make test-sanitized`によるAddressSanitizer/UndefinedBehaviorSanitizer付き実行も行います。
 
 ESP32向けビルドはPlatformIOを使います。CIでも同じ`esp32-s3-devkitc-1`環境をコンパイルします。
 
@@ -75,7 +75,7 @@ pio run -t upload
 pio device monitor -b 115200
 ```
 
-USBシリアルのbenchコマンドは次の通りです。`VEL`の速度は-1〜1正規化、`YAWBENCH`と`WHEELBENCH`の速度はwheel rad/sです。ToF安全停止とfault stopはコマンドより優先されます。`VEL`はdeadman扱いで、1秒以内に同じ速度コマンドを再送しない限り自動停止します。エンコーダstallでfault stopした場合は、点検後の`RESET`でのみ明示リセットできます。`STOP`と`ESTOP`は走行を止めますがstall latchは解除しません。
+USBシリアルのbenchコマンドは次の通りです。`VEL`の速度は-1〜1正規化、`YAWBENCH`と`WHEELBENCH`の速度はwheel rad/sです。ToF安全停止とfault stopはコマンドより優先されます。`VEL`はdeadman扱いで、1秒以内に同じ速度コマンドを再送しない限り自動停止します。エンコーダstallでfault stopした場合は、点検後の`RESET`でのみ明示リセットできます。`STOP`は走行を止め、`ESTOP`は車輪指令とモーターdutyをゼロへ落として`RESET`まで新しい走行コマンドを無効化します。どちらもstall latchは解除しません。
 
 ```text
 VEL <x> <y>

@@ -15,10 +15,12 @@ from simulation.drive3d.runtime import Drive3DSimulator
 
 def test_standard_sweep_duration_includes_post_startup_travel() -> None:
     startup_s = DEFAULT_PARAMETERS.controller_head_retention_startup_time_s
-    assert resolve_duration_s(None, sweep=True, fast=False, startup_time_s=startup_s) == pytest.approx(startup_s + 2.0)
-    assert resolve_duration_s(None, sweep=False, fast=False, startup_time_s=startup_s) == pytest.approx(2.0)
-    assert resolve_duration_s(1.0, sweep=True, fast=False, startup_time_s=startup_s) == pytest.approx(1.0)
-    assert resolve_duration_s(None, sweep=True, fast=True, startup_time_s=startup_s) == pytest.approx(0.35)
+    release_s = DEFAULT_PARAMETERS.controller_head_retention_release_time_s
+    kwargs = {"startup_time_s": startup_s, "release_time_s": release_s}
+    assert resolve_duration_s(None, sweep=True, fast=False, **kwargs) == pytest.approx(startup_s + release_s + 2.0)
+    assert resolve_duration_s(None, sweep=False, fast=False, **kwargs) == pytest.approx(2.0)
+    assert resolve_duration_s(1.0, sweep=True, fast=False, **kwargs) == pytest.approx(1.0)
+    assert resolve_duration_s(None, sweep=True, fast=True, **kwargs) == pytest.approx(0.35)
 
 
 def test_drive3d_model_loads_with_production_geometry() -> None:
@@ -33,6 +35,43 @@ def test_drive3d_model_loads_with_production_geometry() -> None:
     assert np.isclose(float(np.dot(wheels[0]["axle"], wheels[2]["axle"])), 0.0)
     assert np.isclose(DEFAULT_PARAMETERS.inner_radius_m, 0.0725)
     assert np.isclose(abs(float(wheels[0]["sphere_relative"][2])), 0.00928, atol=0.0002)
+
+
+def test_wheel_allocation_hinge_and_encoder_signs_match_drive_axes() -> None:
+    wheels = wheel_geometry(DEFAULT_PARAMETERS)
+    assert [wheel["angle_deg"] for wheel in wheels] == [0.0, 180.0, 90.0, 270.0]
+    assert np.allclose(wheels[0]["axle"], [0.0, 1.0, 0.0])
+    assert np.allclose(wheels[1]["axle"], [0.0, -1.0, 0.0])
+    assert np.allclose(wheels[2]["axle"], [1.0, 0.0, 0.0])
+    assert np.allclose(wheels[3]["axle"], [-1.0, 0.0, 0.0])
+
+    params = DEFAULT_PARAMETERS.with_overrides(encoder_noise_rad_s=0.0)
+    simulator = Drive3DSimulator(params, seed=2)
+    simulator.reset()
+    qpos = np.array(simulator.data.qpos, copy=True)
+    qvel = np.zeros(simulator.model.nv)
+
+    x_traction, x_actuator_torque, _ = simulator.traction_state(qpos, qvel, np.array([1.0, 1.0, 0.0, 0.0]))
+    assert np.all(x_actuator_torque[:2] > 0.0)
+    assert x_traction[4] > 0.0  # positive torque about +y rolls the sphere toward +x
+    assert abs(x_traction[3]) < 1e-12
+
+    y_traction, y_actuator_torque, _ = simulator.traction_state(qpos, qvel, np.array([0.0, 0.0, 1.0, 1.0]))
+    assert np.all(y_actuator_torque[2:] > 0.0)
+    assert y_traction[3] < 0.0  # negative torque about +x rolls the sphere toward +y
+    assert abs(y_traction[4]) < 1e-12
+
+    shell_qvel = qvel.copy()
+    shell_qvel[simulator.qveladr["shell"]] = 0.1
+    _accel, _gyro, _imu_valid, wheel_speed = simulator.sensor_sample(qpos, shell_qvel)
+    assert wheel_speed[0] > 0.0
+    assert wheel_speed[1] > 0.0
+
+    shell_qvel = qvel.copy()
+    shell_qvel[simulator.qveladr["shell"] + 1] = 0.1
+    _accel, _gyro, _imu_valid, wheel_speed = simulator.sensor_sample(qpos, shell_qvel)
+    assert wheel_speed[2] > 0.0
+    assert wheel_speed[3] > 0.0
 
 
 def test_phi15_magnetic_force_curve_matches_design_points() -> None:

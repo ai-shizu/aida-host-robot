@@ -40,6 +40,10 @@ BodyControllerConfig makeControllerConfig() {
     config.head_retention_tilt_rate_gain_scale = aida::body::board::kHeadRetentionTiltRateGainScale;
     config.head_retention_centering_x_gain_m_s_per_rad = aida::body::board::kHeadRetentionCenteringXGainMpsPerRad;
     config.head_retention_centering_y_gain_m_s_per_rad = aida::body::board::kHeadRetentionCenteringYGainMpsPerRad;
+    config.head_retention_release_time_s = aida::body::board::kHeadRetentionReleaseTimeS;
+    config.head_retention_operation_acceleration_limit_m_s2 = aida::body::board::kHeadRetentionOperationAccelerationLimitMps2;
+    config.head_retention_operation_speed_limit_m_s = aida::body::board::kHeadRetentionOperationSpeedLimitMps;
+    config.head_retention_operation_torque_limit_nm = aida::body::board::kHeadRetentionOperationTorqueLimitNm;
     return config;
 }
 
@@ -144,6 +148,14 @@ void stopMotion() {
     Serial.println(F("ok stop"));
 }
 
+bool rejectDuringEmergencyStop() {
+    if (!controller.emergencyStopActive()) {
+        return false;
+    }
+    Serial.println(F("error emergency stop active; reset required"));
+    return true;
+}
+
 void handleSerialLine(char* line) {
     for (char* cursor = line; *cursor != '\0'; ++cursor) {
         *cursor = static_cast<char>(std::tolower(static_cast<unsigned char>(*cursor)));
@@ -158,6 +170,9 @@ void handleSerialLine(char* line) {
         const char* y_text = std::strtok(nullptr, " \t");
         if (x_text == nullptr || y_text == nullptr) {
             Serial.println(F("error usage: VEL <x> <y>"));
+            return;
+        }
+        if (rejectDuringEmergencyStop()) {
             return;
         }
         controller.stopMotion();
@@ -176,6 +191,9 @@ void handleSerialLine(char* line) {
         RobotAction action;
         if (action_text == nullptr || !actionFromName(action_text, action)) {
             Serial.println(F("error unknown action"));
+            return;
+        }
+        if (rejectDuringEmergencyStop()) {
             return;
         }
         MotionCommand motion;
@@ -202,6 +220,9 @@ void handleSerialLine(char* line) {
             Serial.println(F("error usage: YAWBENCH <wheel_delta_rad_s> <duration_ms>"));
             return;
         }
+        if (rejectDuringEmergencyStop()) {
+            return;
+        }
         manual_velocity_active = false;
         if (!controller.startYawBench(
                 static_cast<float>(std::atof(delta_text)),
@@ -222,6 +243,9 @@ void handleSerialLine(char* line) {
             Serial.println(F("error usage: WHEELBENCH <wheel_index> <speed_rad_s> <duration_ms>"));
             return;
         }
+        if (rejectDuringEmergencyStop()) {
+            return;
+        }
         manual_velocity_active = false;
         if (!controller.startWheelBench(
                 static_cast<std::size_t>(std::strtoul(wheel_text, nullptr, 10)),
@@ -240,8 +264,9 @@ void handleSerialLine(char* line) {
         return;
     }
     if (std::strcmp(command, "estop") == 0) {
-        controller.setHeadRetentionCenteringEnabled(false);
-        stopMotion();
+        controller.emergencyStop();
+        manual_velocity_active = false;
+        Serial.println(F("ok estop"));
         return;
     }
     if (std::strcmp(command, "reset") == 0) {
