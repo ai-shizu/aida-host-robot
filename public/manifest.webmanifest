@@ -1,0 +1,13 @@
+{
+  "name": "AIDA Mechanism Lab",
+  "short_name": "AIDA 機構",
+  "lang": "ja",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fcfcfc",
+  "theme_color": "#fcfcfc",
+  "icons": [
+    { "src": "/aida-mechanism-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/aida-mechanism-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
