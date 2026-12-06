@@ -47,7 +47,7 @@ bool motionPrimitiveReturnsToOrigin(RobotAction action) {
 }
 
 bool MotionPrimitiveSequencer::start(const MotionCommand& command, std::uint32_t now_us) {
-    if (command.duration_ms == 0 || command.duration_ms > 5000) {
+    if (!validMotionPrimitiveDuration(command.duration_ms)) {
         return false;
     }
     command_ = command;

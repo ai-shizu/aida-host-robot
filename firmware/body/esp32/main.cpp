@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "../bridge/body_bridge.h"
 #include "../core/body_firmware.h"
 #include "board_config.h"
 #include "esp32_board_hal.h"
@@ -186,7 +187,8 @@ void handleSerialLine(char* line) {
         if (duration_text != nullptr) motion.duration_ms = static_cast<std::uint32_t>(std::strtoul(duration_text, nullptr, 10));
         controller.setVelocityCommand({});
         manual_velocity_active = false;
-        if (!controller.startMotion(motion, micros())) {
+        const aida::body::BodyMotionDistribution distribution = aida::body::distributeMotionCommand(motion, 0);
+        if (!distribution.valid || !controller.startMotion(distribution.body_command, micros())) {
             Serial.println(F("error invalid duration"));
             return;
         }

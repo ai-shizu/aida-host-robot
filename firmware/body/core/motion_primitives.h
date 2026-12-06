@@ -6,6 +6,12 @@
 
 namespace aida::body {
 
+constexpr std::uint32_t kMaxMotionPrimitiveDurationMs = 5000;
+
+inline bool validMotionPrimitiveDuration(std::uint32_t duration_ms) {
+    return duration_ms > 0 && duration_ms <= kMaxMotionPrimitiveDurationMs;
+}
+
 bool motionPrimitiveReturnsToOrigin(RobotAction action);
 
 struct PrimitiveOutput {

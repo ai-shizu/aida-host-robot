@@ -1,0 +1,9 @@
+{
+  "name": "aida_core",
+  "version": "1.0.0",
+  "description": "AIDA shared wire protocol and head/body core codecs",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "include"
+  }
+}

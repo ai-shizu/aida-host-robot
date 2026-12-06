@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include <string>
 
+#include "body_bridge.h"
 #include "body_controller.h"
 #include "body_firmware.h"
 #include "control_constants.h"
@@ -749,6 +750,69 @@ void test_wheel_bench_does_not_resume_after_imu_fault() {
     expect_near(output.target_wheel_speed_rad_s[0], 0.0f, 1e-6f, "wheel bench does not resume after fault recovery");
 }
 
+void test_motion_distribution_splits_body_command_and_head_cue() {
+    MotionCommand command;
+    command.action = RobotAction::Joy;
+    command.intensity = 0.65f;
+    command.duration_ms = 900;
+
+    const BodyMotionDistribution distribution = distributeMotionCommand(command, 42);
+    expect(distribution.valid, "valid duration distributes command");
+    expect(distribution.body_command.action == RobotAction::Joy, "distribution keeps body action");
+    expect_near(distribution.body_command.intensity, 0.65f, 1e-6f, "distribution keeps body intensity");
+    expect(distribution.has_motion_cue, "joy has a head motion cue");
+    expect(distribution.motion_cue.command_id == 42, "motion cue carries command id");
+    expect(distribution.motion_cue.cue == aida::protocol::MotionCue::kJoy, "motion cue uses wire joy value");
+    expect(distribution.motion_cue.intensity_percent == 65, "motion cue intensity is percent");
+    expect(distribution.motion_cue.duration_ms == 900, "motion cue carries duration");
+
+    std::array<std::uint8_t, aida::protocol::kMotionCuePayloadSize> encoded{};
+    expect(aida::protocol::encode_motion_cue_payload(distribution.motion_cue, encoded.data(), encoded.size()), "motion cue encodes");
+    aida::protocol::MotionCuePayload decoded;
+    expect(aida::protocol::decode_motion_cue_payload(encoded.data(), encoded.size(), &decoded), "motion cue decodes");
+    expect(decoded.cue == aida::protocol::MotionCue::kJoy, "wire codec roundtrips cue");
+    expect(decoded.intensity_percent == 65, "wire codec roundtrips intensity");
+}
+
+void test_motion_distribution_omits_unmapped_head_cue() {
+    MotionCommand command;
+    command.action = RobotAction::TurnTo;
+    command.intensity = 0.5f;
+    command.duration_ms = 900;
+
+    const BodyMotionDistribution distribution = distributeMotionCommand(command, 7);
+    expect(distribution.body_command.action == RobotAction::TurnTo, "unmapped action remains a body command");
+    expect(!distribution.has_motion_cue, "turn_to has no head motion cue");
+}
+
+void test_motion_distribution_rejects_invalid_duration() {
+    MotionCommand command;
+    command.action = RobotAction::Joy;
+    command.duration_ms = 5001;
+
+    const BodyMotionDistribution distribution = distributeMotionCommand(command, 43);
+    expect(!distribution.valid, "overlong command is invalid");
+    expect(!distribution.has_motion_cue, "invalid command does not animate head");
+}
+
+void test_distributed_motion_command_drives_body_controller() {
+    MotionCommand command;
+    command.action = RobotAction::Prompt;
+    command.intensity = 0.8f;
+    command.duration_ms = 900;
+    const BodyMotionDistribution distribution = distributeMotionCommand(command, 8);
+
+    BodyController controller(withoutHeadRetentionStartup());
+    expect(controller.startMotion(distribution.body_command, 0), "distributed body command starts");
+    SensorFrame frame = makeFrame(100000);
+    const ControlOutput output = controller.update(frame, 0.01f);
+    bool any_wheel_target = false;
+    for (const float target : output.target_wheel_speed_rad_s) {
+        any_wheel_target = any_wheel_target || std::fabs(target) > 0.0001f;
+    }
+    expect(any_wheel_target, "distributed body command produces wheel targets");
+}
+
 using TestFn = void (*)();
 
 void run(const std::string& name, TestFn fn) {
@@ -789,6 +853,10 @@ int main() {
         run("turn_to uses configured yaw coupling", test_turn_to_uses_configured_yaw_coupling);
         run("wheel bench targets single wheel", test_wheel_bench_targets_single_wheel);
         run("wheel bench does not resume after imu fault", test_wheel_bench_does_not_resume_after_imu_fault);
+        run("motion distribution splits body command and head cue", test_motion_distribution_splits_body_command_and_head_cue);
+        run("motion distribution omits unmapped head cue", test_motion_distribution_omits_unmapped_head_cue);
+        run("motion distribution rejects invalid duration", test_motion_distribution_rejects_invalid_duration);
+        run("distributed motion command drives body controller", test_distributed_motion_command_drives_body_controller);
     } catch (const std::exception& error) {
         std::cerr << "FAIL: " << error.what() << '\n';
         return 1;

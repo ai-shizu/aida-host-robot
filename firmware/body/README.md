@@ -54,6 +54,10 @@ ToFセンサー値が無効な場合も縁検知として扱います。テー�
 
 `approach`と`hold`もサーバー契約との互換のために入っています。`turn_to`はコマンドを受け付けますが、クロス駆動のyaw結合は未実測なので`yaw_rate_to_wheel_delta`既定値は0です。実機で車輪配置の回転効果を測り、`esp32/board_config.h`の`kYawRateToWheelDelta`へ入れてから有効化してください。頭部の向き保持や表情制御は頭部ファーム側の責務です。
 
+## 通信bridgeの現在地
+
+server/head統合用のwire protocolは`firmware/head/lib/aida_core`を正本として共有します。body側の`bridge/body_bridge.cpp`は1つの`MotionCommand`をbody実行用命令とhead送信用`MotionCue`へ分けます。`nod`、`deny`、`joy`、`prompt`、`retreat`だけがwire protocolのcueを持ちます。`approach`、`hold`、`turn_to`はbody motionだけを実行し、head cueは出しません。ESP-NOW transportとserver clientはまだ未実装です。
+
 ## ビルドとホスト検証
 
 制御コアは実機なしで検証できます。ホスト検証にはmakeとC++17対応g++、生成定数checkにはPythonのnumpy/scipyが必要です。numpy/scipyが未導入の場合は`python3 -m pip install numpy scipy`で入れられます。
