@@ -302,6 +302,11 @@ void test_body_controller_velocity_command_produces_wheel_output() {
     }
 
     expect(output.drive_state == DriveState::ManualVelocity, "manual command is active");
+    expect(output.command.active, "manual command status is active");
+    expect_near(output.command.normalized_velocity.x, 1.0f, 1e-6f, "manual command x is exposed for run logging");
+    expect_near(output.command.normalized_velocity.y, 0.0f, 1e-6f, "manual command y is exposed for run logging");
+    expect(!output.head_retention.startup_active, "head retention startup state is exposed");
+    expect(output.head_retention.speed_limit_m_s > 0.1f, "effective speed limit is exposed");
     expect(output.reference_velocity_m_s.x > 0.08f, "reference ramps toward commanded speed");
     expect_near(output.reference_velocity_m_s.y, 0.0f, 1e-5f, "no lateral command");
     expect(output.target_wheel_speed_rad_s[0] > 1.0f, "x-positive wheel receives forward target");
@@ -803,6 +808,9 @@ void test_body_firmware_wires_hal_to_controller() {
     expect(hal.writes == 2, "firmware writes motor duty every cycle");
     expect(output.target_wheel_speed_rad_s[0] != 0.0f, "firmware produces wheel targets");
     expect(output.drive_state != DriveState::FaultStopped, "valid fake sensors avoid fault");
+    expect(firmware.lastSensorFrame().imu.valid, "firmware retains the IMU sample for run logging");
+    expect(firmware.lastSensorFrame().tof[0].range_mm == 55, "firmware retains raw ToF ranges for run logging");
+    expect(firmware.lastSensorFrame().encoders_valid, "firmware retains encoder validity for run logging");
 }
 
 void test_yaw_bench_commands_differential_wheel_targets() {

@@ -84,7 +84,8 @@ class BodyController {
     float headRetentionReleaseProgress() const;
     float headRetentionBlend(float startup_value, float operation_value) const;
     void advanceReference(Vec2 desired_normalized, float dt_s, bool emergency);
-    ControlOutput makeFaultOutput();
+    HeadRetentionStatus makeHeadRetentionStatus(bool startup_active, float torque_scale, float slip_torque_scale) const;
+    ControlOutput makeFaultOutput(const CommandStatus& command_status);
     ControlOutput makeEmergencyStopOutput();
 
     BodyControllerConfig config_;
