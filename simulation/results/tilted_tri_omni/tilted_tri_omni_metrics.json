@@ -166,9 +166,10 @@
     "water_volume_ml": 12.0,
     "water_mass_g": 12.0,
     "tank_half_spacing_mm": 34.0,
-    "water_cg_travel_mm": 34.0,
-    "system_cg_shift_mm": 0.44590163934426236,
-    "max_static_torque_mnm": 4.00248,
-    "fraction_of_30mnm_drive_budget": 0.133416
+    "max_front_fraction": 0.85,
+    "water_cg_max_offset_mm": 23.8,
+    "system_cg_shift_mm": 0.3080906148867314,
+    "max_static_torque_mnm": 2.8017360000000004,
+    "fraction_of_30mnm_drive_budget": 0.09339120000000002
   }
 }

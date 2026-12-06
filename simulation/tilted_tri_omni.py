@@ -327,16 +327,19 @@ def liquid_ballast_metrics(
     *,
     water_volume_ml: float = 12.0,
     tank_half_spacing_m: float = 0.034,
+    max_front_fraction: float = 0.85,
 ) -> dict[str, float]:
     water_mass_kg = water_volume_ml / 1000.0
-    total_mass = plant.shell_mass_kg + plant.internal_mass_kg + plant.payload_mass_kg
-    cg_shift_m = water_mass_kg / total_mass * tank_half_spacing_m
-    gravity_torque_nm = water_mass_kg * plant.gravity_m_s2 * tank_half_spacing_m
+    total_mass = plant.shell_mass_kg + plant.internal_mass_kg + plant.payload_mass_kg + water_mass_kg
+    max_water_cg_offset_m = tank_half_spacing_m * (2.0 * max_front_fraction - 1.0)
+    cg_shift_m = water_mass_kg / total_mass * max_water_cg_offset_m
+    gravity_torque_nm = water_mass_kg * plant.gravity_m_s2 * max_water_cg_offset_m
     return {
         "water_volume_ml": water_volume_ml,
         "water_mass_g": water_mass_kg * 1000.0,
         "tank_half_spacing_mm": tank_half_spacing_m * 1000.0,
-        "water_cg_travel_mm": tank_half_spacing_m * 1000.0,
+        "max_front_fraction": max_front_fraction,
+        "water_cg_max_offset_mm": max_water_cg_offset_m * 1000.0,
         "system_cg_shift_mm": cg_shift_m * 1000.0,
         "max_static_torque_mnm": gravity_torque_nm * 1000.0,
         "fraction_of_30mnm_drive_budget": gravity_torque_nm / 0.03,
