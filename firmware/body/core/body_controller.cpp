@@ -159,7 +159,31 @@ void BodyController::clearLatchedFaults() {
     emergency_stop_active_ = false;
 }
 
-ControlOutput BodyController::makeFaultOutput() {
+HeadRetentionStatus BodyController::makeHeadRetentionStatus(
+    bool startup_active,
+    float torque_scale,
+    float slip_torque_scale
+) const {
+    HeadRetentionStatus status;
+    status.startup_active = startup_active;
+    status.centering_enabled = head_retention_centering_enabled_;
+    status.torque_scale = torque_scale;
+    status.torque_limit_nm = config_.head_retention_torque_limit_nm * torque_scale;
+    status.acceleration_limit_m_s2 = config_.normal_acceleration_m_s2 * slip_torque_scale;
+    if (config_.head_retention_acceleration_limit_m_s2 > 0.0f) {
+        status.acceleration_limit_m_s2 = std::min(
+            status.acceleration_limit_m_s2,
+            config_.head_retention_acceleration_limit_m_s2
+        );
+    }
+    status.speed_limit_m_s = config_.max_speed_m_s;
+    if (config_.head_retention_speed_limit_m_s > 0.0f) {
+        status.speed_limit_m_s = std::min(status.speed_limit_m_s, config_.head_retention_speed_limit_m_s);
+    }
+    return status;
+}
+
+ControlOutput BodyController::makeFaultOutput(const CommandStatus& command_status) {
     reference_position_m_ = {};
     estimated_position_m_ = {};
     reference_velocity_m_s_ = {};
@@ -182,6 +206,15 @@ ControlOutput BodyController::makeFaultOutput() {
     output.slip_severity = slip_status_.severity;
     output.drive_state = DriveState::FaultStopped;
     output.tof = tof_status_;
+    output.command = command_status;
+    const float torque_scale = config_.head_retention_torque_ramp_s > 0.0f
+        ? clamp(control_elapsed_s_ / config_.head_retention_torque_ramp_s, 0.0f, 1.0f)
+        : 1.0f;
+    output.head_retention = makeHeadRetentionStatus(
+        control_elapsed_s_ < config_.head_retention_startup_time_s,
+        torque_scale,
+        1.0f
+    );
     output.motion_active = primitives_.active();
     output.brake_requested = true;
     last_output_ = output;
@@ -207,6 +240,14 @@ ControlOutput BodyController::makeEmergencyStopOutput() {
     output.slip_severity = slip_status_.severity;
     output.drive_state = DriveState::EmergencyStop;
     output.tof = tof_status_;
+    const float torque_scale = config_.head_retention_torque_ramp_s > 0.0f
+        ? clamp(control_elapsed_s_ / config_.head_retention_torque_ramp_s, 0.0f, 1.0f)
+        : 1.0f;
+    output.head_retention = makeHeadRetentionStatus(
+        control_elapsed_s_ < config_.head_retention_startup_time_s,
+        torque_scale,
+        1.0f
+    );
     output.brake_requested = true;
     last_output_ = output;
     return output;
@@ -335,12 +376,6 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     }
 
     tof_status_ = tof_safety_.update(frame.tof, dt_s);
-    if (imu_fault_ || encoder_fault_ || encoder_stall_fault_) {
-        return makeFaultOutput();
-    }
-    if (emergency_stop_active_) {
-        return makeEmergencyStopOutput();
-    }
 
     Vec2 desired_normalized = manual_command_;
     float yaw_rate_dps = 0.0f;
@@ -348,6 +383,17 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     if (primitive.active) {
         desired_normalized = primitive.normalized_velocity;
         yaw_rate_dps = primitive.yaw_rate_dps;
+    }
+    const CommandStatus command_status{
+        desired_normalized,
+        yaw_rate_dps,
+        norm(desired_normalized) >= 0.001f || std::fabs(yaw_rate_dps) >= 0.001f,
+    };
+    if (imu_fault_ || encoder_fault_ || encoder_stall_fault_) {
+        return makeFaultOutput(command_status);
+    }
+    if (emergency_stop_active_) {
+        return makeEmergencyStopOutput();
     }
 
     if (tof_status_.edge_detected) {
@@ -510,6 +556,12 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     output.yaw_rate_rad_s = frame.imu.valid ? frame.imu.gyro_rad_s.z : 0.0f;
     output.slip_severity = slip_status_.severity;
     output.tof = tof_status_;
+    output.command = command_status;
+    output.head_retention = makeHeadRetentionStatus(
+        head_retention_startup,
+        head_retention_torque_scale,
+        slip_status_.torque_scale
+    );
     output.motion_active = primitive.active;
 
     if (tof_status_.state == TofSafetyState::Braking) {

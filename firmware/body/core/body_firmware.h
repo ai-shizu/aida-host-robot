@@ -17,6 +17,7 @@ class BodyFirmware {
 
     bool begin();
     ControlOutput update();
+    const SensorFrame& lastSensorFrame() const { return last_frame_; }
 
   private:
     BoardHal& hal_;
@@ -24,6 +25,7 @@ class BodyFirmware {
     BodyFirmwareConfig config_;
     EncoderOdometry encoder_odometry_;
     WheelArray<float> wheel_speed_rad_s_{};
+    SensorFrame last_frame_{};
     std::uint32_t last_time_us_ = 0;
     bool has_time_ = false;
 };
