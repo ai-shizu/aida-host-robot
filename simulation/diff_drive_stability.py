@@ -457,7 +457,8 @@ def simulate_stability_case(
     inertia_c = plant.pendulum_inertia
     gravity_stiffness = plant.gravity_stiffness
     rolling_damping = plant.rolling_damping_n_s_per_m
-    tilt_damping = params.tilt_damping_nm_s_per_rad + params.caster_tilt_damping_nm_s_per_rad
+    base_tilt_damping = params.tilt_damping_nm_s_per_rad
+    forward_tilt_damping = base_tilt_damping + params.caster_tilt_damping_nm_s_per_rad
     caster_stiffness = params.caster_tilt_stiffness_nm_per_rad
     reference = _make_reference(scenario, params)
 
@@ -509,6 +510,8 @@ def simulate_stability_case(
             omega: float,
             torque_nm: float,
             external_pendulum_torque_nm: float,
+            axis_tilt_damping_nm_s_per_rad: float,
+            axis_caster_stiffness_nm_per_rad: float,
         ) -> tuple[float, float]:
             cosine = math.cos(theta)
             coupling_cos = coupling_b * cosine
@@ -520,17 +523,33 @@ def simulate_stability_case(
             )
             pendulum_rhs = (
                 torque_nm
-                - tilt_damping * omega
+                - axis_tilt_damping_nm_s_per_rad * omega
                 - gravity_stiffness * math.sin(theta)
-                - caster_stiffness * theta
+                - axis_caster_stiffness_nm_per_rad * theta
                 + external_pendulum_torque_nm
             )
             position_ddot = (inertia_c * translation_rhs - coupling_cos * pendulum_rhs) / determinant
             theta_ddot = (mass_a * pendulum_rhs - coupling_cos * translation_rhs) / determinant
             return position_ddot, theta_ddot
 
-        x_ddot, theta_x_ddot = axis_derivative(vx, theta_x, omega_x, torque_x, bump_x)
-        y_ddot, theta_y_ddot = axis_derivative(vy, theta_y, omega_y, torque_y, bump_y)
+        x_ddot, theta_x_ddot = axis_derivative(
+            vx,
+            theta_x,
+            omega_x,
+            torque_x,
+            bump_x,
+            forward_tilt_damping,
+            caster_stiffness,
+        )
+        y_ddot, theta_y_ddot = axis_derivative(
+            vy,
+            theta_y,
+            omega_y,
+            torque_y,
+            bump_y,
+            base_tilt_damping,
+            0.0,
+        )
         dxdt = (vx, x_ddot, omega_x, theta_x_ddot)
         dydt = (vy, y_ddot, omega_y, theta_y_ddot)
 

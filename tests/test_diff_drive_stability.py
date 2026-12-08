@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -152,4 +153,18 @@ def test_differential_cart_has_no_lateral_actuation() -> None:
         sample_rate_hz=200.0,
     )
     assert np.max(np.abs(run.torque_y_nm)) == 0.0
+
+def test_front_back_casters_do_not_support_lateral_tilt() -> None:
+    base = StabilityParameters()
+    caster_only = replace(
+        base,
+        caster_tilt_stiffness_nm_per_rad=0.045,
+        caster_tilt_damping_nm_s_per_rad=0.005,
+    )
+    runs = [
+        simulate_stability_case(params, scenario=TRANSLATION_SCENARIO, seed=0, sample_rate_hz=200.0)
+        for params in (base, caster_only)
+    ]
+    assert not np.allclose(runs[0].state[:, 2], runs[1].state[:, 2])
+    assert np.allclose(runs[0].state[:, 6], runs[1].state[:, 6])
 
