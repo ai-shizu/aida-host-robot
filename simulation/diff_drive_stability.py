@@ -152,10 +152,10 @@ MEASURES: dict[str, MeasureSpec] = {
     "spring_preload": MeasureSpec(
         key="spring_preload",
         label="ばね式車輪プリロード",
-        rationale="接触荷重変動と微小スリップを減らす",
+        rationale="接触荷重変動によるけん引ノイズを31%へ減らす",
         apply=lambda p: replace(
             p,
-            traction_noise_nm=0.00055,
+            traction_noise_nm=p.traction_noise_nm * 0.31,
         ),
     ),
     "s_curve": MeasureSpec(

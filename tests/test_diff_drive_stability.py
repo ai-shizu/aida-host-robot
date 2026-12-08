@@ -168,3 +168,9 @@ def test_front_back_casters_do_not_support_lateral_tilt() -> None:
     assert not np.allclose(runs[0].state[:, 2], runs[1].state[:, 2])
     assert np.allclose(runs[0].state[:, 6], runs[1].state[:, 6])
 
+def test_noise_reduction_measures_are_order_independent() -> None:
+    base = StabilityParameters()
+    forward = with_measures(base, ("passive_casters", "spring_preload"))
+    reverse = with_measures(base, ("spring_preload", "passive_casters"))
+    assert forward.traction_noise_nm == pytest.approx(reverse.traction_noise_nm)
+
