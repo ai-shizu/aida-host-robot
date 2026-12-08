@@ -77,9 +77,16 @@ def test_low_cg_increases_gravity_stiffness() -> None:
 
 def test_closed_loop_translation_is_finite_and_tracks_target() -> None:
     params = StabilityParameters()
-    metrics = translation_metrics(params)
+    run = simulate_stability_case(
+        params,
+        scenario=TRANSLATION_SCENARIO,
+        seed=0,
+        sample_rate_hz=200.0,
+    )
+    metrics = evaluate_run(run, params)
+    forward_error_mm = abs(run.state[-1, 0] - run.reference_x_m[-1]) * 1000.0
     assert metrics.finite
-    assert metrics.final_position_error_mm < 2.0
+    assert forward_error_mm < 2.0
     assert metrics.max_control_torque_mnm <= 30.0
     assert math.isfinite(metrics.max_head_effective_offset_mm)
 
@@ -173,4 +180,18 @@ def test_noise_reduction_measures_are_order_independent() -> None:
     forward = with_measures(base, ("passive_casters", "spring_preload"))
     reverse = with_measures(base, ("spring_preload", "passive_casters"))
     assert forward.traction_noise_nm == pytest.approx(reverse.traction_noise_nm)
+
+def test_position_error_and_speed_include_lateral_motion() -> None:
+    params = StabilityParameters()
+    run = simulate_stability_case(
+        params,
+        scenario=TRANSLATION_SCENARIO,
+        seed=0,
+        sample_rate_hz=200.0,
+    )
+    metrics = evaluate_run(run, params)
+    expected_error = math.hypot(run.state[-1, 0] - run.reference_x_m[-1], run.state[-1, 4]) * 1000.0
+    expected_speed = np.max(np.linalg.norm(run.state[:, [1, 5]], axis=1))
+    assert metrics.final_position_error_mm == pytest.approx(expected_error)
+    assert metrics.max_speed_m_s == pytest.approx(expected_speed)
 

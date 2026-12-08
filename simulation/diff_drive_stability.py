@@ -754,8 +754,10 @@ def evaluate_run(run: StabilityRun, params: StabilityParameters) -> ScenarioMetr
         head_detach_count=count,
         head_detached_final=bool(detached[-1]),
         first_detach_time_s=first_detach,
-        final_position_error_mm=float(abs(state[-1, 0] - run.reference_x_m[-1]) * 1000.0),
-        max_speed_m_s=float(np.max(np.abs(state[:, 1]))),
+        final_position_error_mm=float(
+            math.hypot(state[-1, 0] - run.reference_x_m[-1], state[-1, 4]) * 1000.0
+        ),
+        max_speed_m_s=float(np.max(np.linalg.norm(state[:, [1, 5]], axis=1))),
         max_control_torque_mnm=float(
             max(np.max(np.abs(run.torque_x_nm)), np.max(np.abs(run.torque_y_nm))) * 1000.0
         ),
