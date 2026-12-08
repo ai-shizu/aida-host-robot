@@ -195,3 +195,16 @@ def test_position_error_and_speed_include_lateral_motion() -> None:
     assert metrics.final_position_error_mm == pytest.approx(expected_error)
     assert metrics.max_speed_m_s == pytest.approx(expected_speed)
 
+def test_translation_after_yaw_uses_new_forward_direction() -> None:
+    params = replace(StabilityParameters(), traction_noise_nm=0.0, bump_torque_nm=0.0)
+    run = simulate_stability_case(
+        params,
+        scenario=COMBINED_SCENARIO,
+        seed=0,
+        sample_rate_hz=200.0,
+    )
+    assert run.reference_x_m[-1] == pytest.approx(0.0)
+    assert run.reference_y_m[-1] == pytest.approx(0.12)
+    assert np.max(np.abs(run.torque_y_nm)) > 0.0
+    assert np.max(np.abs(run.torque_x_nm)) == pytest.approx(0.0)
+

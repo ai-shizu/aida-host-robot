@@ -372,6 +372,7 @@ class StabilityRun:
     time_s: np.ndarray
     state: np.ndarray
     reference_x_m: np.ndarray
+    reference_y_m: np.ndarray
     torque_x_nm: np.ndarray
     torque_y_nm: np.ndarray
     head_effective_offset_m: np.ndarray
@@ -389,8 +390,12 @@ def _make_reference(
     if scenario.translation_distance_m == 0.0:
         return None
     if params.reference_profile == "s_curve":
+        move_yaw, _ = _yaw_profile_at(scenario, scenario.move_start_s)
         return MinimumJerkReference2D(
-            target_xy=(scenario.translation_distance_m, 0.0),
+            target_xy=(
+                scenario.translation_distance_m * math.cos(move_yaw),
+                scenario.translation_distance_m * math.sin(move_yaw),
+            ),
             start_time_s=scenario.move_start_s,
             duration_s=scenario.move_duration_s,
         )
@@ -458,17 +463,27 @@ def simulate_stability_case(
     gravity_stiffness = plant.gravity_stiffness
     rolling_damping = plant.rolling_damping_n_s_per_m
     base_tilt_damping = params.tilt_damping_nm_s_per_rad
-    forward_tilt_damping = base_tilt_damping + params.caster_tilt_damping_nm_s_per_rad
     caster_stiffness = params.caster_tilt_stiffness_nm_per_rad
+    caster_damping = params.caster_tilt_damping_nm_s_per_rad
     reference = _make_reference(scenario, params)
 
-    def reference_at(t: float) -> tuple[float, float]:
+    move_yaw, _ = _yaw_profile_at(scenario, scenario.move_start_s)
+    move_forward_x = math.cos(move_yaw)
+    move_forward_y = math.sin(move_yaw)
+
+    def reference_at(t: float) -> tuple[float, float, float, float]:
         if reference is None:
-            return 0.0, 0.0
+            return 0.0, 0.0, 0.0, 0.0
         sample = reference.at(t)
         if isinstance(sample, tuple):
-            return sample
-        return sample.x, sample.vx
+            position, velocity = sample
+            return (
+                position * move_forward_x,
+                position * move_forward_y,
+                velocity * move_forward_x,
+                velocity * move_forward_y,
+            )
+        return sample.x, sample.y, sample.vx, sample.vy
 
     def rhs(t: float, state: np.ndarray) -> np.ndarray:
         (
@@ -488,15 +503,23 @@ def simulate_stability_case(
             head_yaw_rate,
             servo_angle,
         ) = state
-        ref_x, ref_vx = reference_at(t)
-        control_x = -gains.position * (x - ref_x) - gains.velocity * (vx - ref_vx)
-        control_x += -gains.tilt * theta_x
+        ref_x, ref_y, ref_vx, ref_vy = reference_at(t)
+        chassis_yaw, _chassis_yaw_rate = _yaw_profile_at(scenario, t)
+        forward_x = math.cos(chassis_yaw)
+        forward_y = math.sin(chassis_yaw)
+        position_error = (x - ref_x) * forward_x + (y - ref_y) * forward_y
+        velocity_error = (vx - ref_vx) * forward_x + (vy - ref_vy) * forward_y
+        forward_tilt = theta_x * forward_x + theta_y * forward_y
+        forward_tilt_rate = omega_x * forward_x + omega_y * forward_y
+        control_forward = -gains.position * position_error - gains.velocity * velocity_error
+        control_forward += -gains.tilt * forward_tilt
         if params.imu_sway_damping_scale:
-            control_x += -params.imu_sway_damping_scale * gains.tilt_rate * omega_x
+            control_forward += -params.imu_sway_damping_scale * gains.tilt_rate * forward_tilt_rate
+        control_forward = float(np.clip(control_forward, -params.torque_limit_nm, params.torque_limit_nm))
         noise_tx = _interp_noise(noise_times, noise_x, t)
         noise_ty = _interp_noise(noise_times, noise_y, t)
-        torque_x = float(np.clip(control_x, -params.torque_limit_nm, params.torque_limit_nm)) + noise_tx
-        torque_y = noise_ty
+        torque_x = control_forward * forward_x + noise_tx
+        torque_y = control_forward * forward_y + noise_ty
 
         bump_x = params.bump_torque_nm * (
             _pulse(t, 0.95, 0.055) - 0.65 * _pulse(t, 1.65, 0.05)
@@ -511,7 +534,6 @@ def simulate_stability_case(
             torque_nm: float,
             external_pendulum_torque_nm: float,
             axis_tilt_damping_nm_s_per_rad: float,
-            axis_caster_stiffness_nm_per_rad: float,
         ) -> tuple[float, float]:
             cosine = math.cos(theta)
             coupling_cos = coupling_b * cosine
@@ -525,35 +547,34 @@ def simulate_stability_case(
                 torque_nm
                 - axis_tilt_damping_nm_s_per_rad * omega
                 - gravity_stiffness * math.sin(theta)
-                - axis_caster_stiffness_nm_per_rad * theta
                 + external_pendulum_torque_nm
             )
             position_ddot = (inertia_c * translation_rhs - coupling_cos * pendulum_rhs) / determinant
             theta_ddot = (mass_a * pendulum_rhs - coupling_cos * translation_rhs) / determinant
             return position_ddot, theta_ddot
 
+        caster_forward_torque = -caster_stiffness * forward_tilt - caster_damping * forward_tilt_rate
+        caster_torque_x = caster_forward_torque * forward_x
+        caster_torque_y = caster_forward_torque * forward_y
         x_ddot, theta_x_ddot = axis_derivative(
             vx,
             theta_x,
             omega_x,
             torque_x,
-            bump_x,
-            forward_tilt_damping,
-            caster_stiffness,
+            bump_x + caster_torque_x,
+            base_tilt_damping,
         )
         y_ddot, theta_y_ddot = axis_derivative(
             vy,
             theta_y,
             omega_y,
             torque_y,
-            bump_y,
+            bump_y + caster_torque_y,
             base_tilt_damping,
-            0.0,
         )
         dxdt = (vx, x_ddot, omega_x, theta_x_ddot)
         dydt = (vy, y_ddot, omega_y, theta_y_ddot)
 
-        chassis_yaw, _chassis_yaw_rate = _yaw_profile_at(scenario, t)
         if params.yaw_servo:
             desired_servo = wrap_pi(head_yaw - chassis_yaw)
             servo_rate = (desired_servo - servo_angle) / params.yaw_servo_time_constant_s
@@ -647,6 +668,7 @@ def simulate_stability_case(
             state[sample_index] = current
 
     reference_x = np.zeros(sample_count)
+    reference_y = np.zeros(sample_count)
     torque_x_values = np.zeros(sample_count)
     torque_y_values = np.zeros(sample_count)
     effective_offset = np.zeros(sample_count)
@@ -657,20 +679,28 @@ def simulate_stability_case(
     detach_latch = False
     magnet_radius = params.magnet_spacing_m / 2.0
     for index, (t, row) in enumerate(zip(time_values, state, strict=True)):
-        reference_x[index], _ref_vx = reference_at(t)
+        ref_x, ref_y, ref_vx, ref_vy = reference_at(t)
+        reference_x[index] = ref_x
+        reference_y[index] = ref_y
         noise_tx = _interp_noise(noise_times, noise_x, t)
         noise_ty = _interp_noise(noise_times, noise_y, t)
         noise_x_values[index] = noise_tx
         noise_y_values[index] = noise_ty
-        ref_x, ref_vx = reference_at(t)
-        base_tx = -gains.position * (row[0] - ref_x) - gains.velocity * (row[1] - ref_vx)
-        base_tx += -gains.tilt * row[2]
-        if params.imu_sway_damping_scale:
-            base_tx += -params.imu_sway_damping_scale * gains.tilt_rate * row[3]
-        torque_x_values[index] = float(np.clip(base_tx, -params.torque_limit_nm, params.torque_limit_nm))
-        torque_y_values[index] = 0.0
-
         chassis_yaw, _ = _yaw_profile_at(scenario, t)
+        forward_x = math.cos(chassis_yaw)
+        forward_y = math.sin(chassis_yaw)
+        position_error = (row[0] - ref_x) * forward_x + (row[4] - ref_y) * forward_y
+        velocity_error = (row[1] - ref_vx) * forward_x + (row[5] - ref_vy) * forward_y
+        forward_tilt = row[2] * forward_x + row[6] * forward_y
+        forward_tilt_rate = row[3] * forward_x + row[7] * forward_y
+        control_forward = -gains.position * position_error - gains.velocity * velocity_error
+        control_forward += -gains.tilt * forward_tilt
+        if params.imu_sway_damping_scale:
+            control_forward += -params.imu_sway_damping_scale * gains.tilt_rate * forward_tilt_rate
+        control_forward = float(np.clip(control_forward, -params.torque_limit_nm, params.torque_limit_nm))
+        torque_x_values[index] = control_forward * forward_x
+        torque_y_values[index] = control_forward * forward_y
+
         mast_yaw = chassis_yaw + row[14]
         yaw_error = wrap_pi(mast_yaw - row[12])
         yaw_error_values[index] = yaw_error
@@ -687,6 +717,7 @@ def simulate_stability_case(
         time_s=time_values,
         state=state,
         reference_x_m=reference_x,
+        reference_y_m=reference_y,
         torque_x_nm=torque_x_values,
         torque_y_nm=torque_y_values,
         head_effective_offset_m=effective_offset,
@@ -755,11 +786,11 @@ def evaluate_run(run: StabilityRun, params: StabilityParameters) -> ScenarioMetr
         head_detached_final=bool(detached[-1]),
         first_detach_time_s=first_detach,
         final_position_error_mm=float(
-            math.hypot(state[-1, 0] - run.reference_x_m[-1], state[-1, 4]) * 1000.0
+            math.hypot(state[-1, 0] - run.reference_x_m[-1], state[-1, 4] - run.reference_y_m[-1]) * 1000.0
         ),
         max_speed_m_s=float(np.max(np.linalg.norm(state[:, [1, 5]], axis=1))),
         max_control_torque_mnm=float(
-            max(np.max(np.abs(run.torque_x_nm)), np.max(np.abs(run.torque_y_nm))) * 1000.0
+            np.max(np.linalg.norm(np.column_stack((run.torque_x_nm, run.torque_y_nm)), axis=1)) * 1000.0
         ),
         max_abs_yaw_error_deg=float(np.rad2deg(np.max(np.abs(run.yaw_error_rad)))),
         max_servo_angle_deg=float(np.rad2deg(np.max(np.abs(run.servo_angle_rad)))),
