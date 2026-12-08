@@ -488,17 +488,14 @@ def simulate_stability_case(
             servo_angle,
         ) = state
         ref_x, ref_vx = reference_at(t)
-        torque_x = -gains.position * (x - ref_x) - gains.velocity * (vx - ref_vx)
-        torque_y = -gains.position * y - gains.velocity * vy
-        torque_x += -gains.tilt * theta_x
-        torque_y += -gains.tilt * theta_y
+        control_x = -gains.position * (x - ref_x) - gains.velocity * (vx - ref_vx)
+        control_x += -gains.tilt * theta_x
         if params.imu_sway_damping_scale:
-            torque_x += -params.imu_sway_damping_scale * gains.tilt_rate * omega_x
-            torque_y += -params.imu_sway_damping_scale * gains.tilt_rate * omega_y
+            control_x += -params.imu_sway_damping_scale * gains.tilt_rate * omega_x
         noise_tx = _interp_noise(noise_times, noise_x, t)
         noise_ty = _interp_noise(noise_times, noise_y, t)
-        torque_x = float(np.clip(torque_x + noise_tx, -params.torque_limit_nm, params.torque_limit_nm))
-        torque_y = float(np.clip(torque_y + noise_ty, -params.torque_limit_nm, params.torque_limit_nm))
+        torque_x = float(np.clip(control_x, -params.torque_limit_nm, params.torque_limit_nm)) + noise_tx
+        torque_y = noise_ty
 
         bump_x = params.bump_torque_nm * (
             _pulse(t, 0.95, 0.055) - 0.65 * _pulse(t, 1.65, 0.05)
@@ -648,14 +645,11 @@ def simulate_stability_case(
         noise_y_values[index] = noise_ty
         ref_x, ref_vx = reference_at(t)
         base_tx = -gains.position * (row[0] - ref_x) - gains.velocity * (row[1] - ref_vx)
-        base_ty = -gains.position * row[4] - gains.velocity * row[5]
         base_tx += -gains.tilt * row[2]
-        base_ty += -gains.tilt * row[6]
         if params.imu_sway_damping_scale:
             base_tx += -params.imu_sway_damping_scale * gains.tilt_rate * row[3]
-            base_ty += -params.imu_sway_damping_scale * gains.tilt_rate * row[7]
-        torque_x_values[index] = float(np.clip(base_tx + noise_tx, -params.torque_limit_nm, params.torque_limit_nm))
-        torque_y_values[index] = float(np.clip(base_ty + noise_ty, -params.torque_limit_nm, params.torque_limit_nm))
+        torque_x_values[index] = float(np.clip(base_tx, -params.torque_limit_nm, params.torque_limit_nm))
+        torque_y_values[index] = 0.0
 
         chassis_yaw, _ = _yaw_profile_at(scenario, t)
         mast_yaw = chassis_yaw + row[14]

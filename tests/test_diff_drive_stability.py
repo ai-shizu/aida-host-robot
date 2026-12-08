@@ -143,3 +143,13 @@ def test_spring_preload_reduces_seed_to_seed_sway_spread() -> None:
     baseline = StabilityParameters()
     preload = with_measures(baseline, ("spring_preload",))
     assert spread(preload) < 0.55 * spread(baseline)
+
+def test_differential_cart_has_no_lateral_actuation() -> None:
+    run = simulate_stability_case(
+        StabilityParameters(),
+        scenario=TRANSLATION_SCENARIO,
+        seed=0,
+        sample_rate_hz=200.0,
+    )
+    assert np.max(np.abs(run.torque_y_nm)) == 0.0
+
