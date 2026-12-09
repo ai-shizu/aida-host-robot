@@ -71,6 +71,8 @@ aida-server --host 0.0.0.0 --port 8000
 python3 -m aida_server --port 8000
 ```
 
+`AIDA_API_TOKEN`を設定しないか空にすると、起動ごとにランダムなoperator tokenを生成してコンソールへ表示します。固定が必要な場合だけ、環境変数に十分長い乱数を設定してください。HTTPとWebSocketは平文なので、信頼できるローカルネットワークだけで公開してください。
+
 参加者メモリをファイルに残す場合だけ指定します。未指定時はインメモリで、プロセス終了時に消えます。
 
 ```bash
@@ -92,10 +94,22 @@ APIキーがなくてもサーバーは起動し、fallback発話で縮退運転
 
 ## API
 
+### 呼び出し元認証
+
+`/health`以外のHTTP APIとWebSocketはBearer tokenで認証します。ローカルネットワークのデモ用に、権限は2種類だけです。
+
+- **operator token**: サーバー運用者・ロボット制御クライアント用。`AIDA_API_TOKEN`で設定します。未設定なら起動時にランダムtokenを生成してコンソールへ表示するので、固定が必要なデモでは環境変数に設定してください。セッション作成、decision、latency metricsを含む全APIを呼べます。
+- **participant token**: `POST /v1/sessions`のレスポンスに`participant_tokens`として一度だけ返る、セッション参加者ごとのtokenです。operatorが参加者側クライアントへ配ります。自分のutterance、自分の笑い/飲量/顔方向イベント、自分の参加者メモリexport/delete、セッション状態の取得だけに使えます。
+
+HTTPでは`Authorization: Bearer <token>`を送ります。WebSocketでも同じヘッダーを使ってください。トークンをURL queryへ入れないでください。アクセスログに残ります。
+
+参加者メモリのexport/deleteは、operator tokenまたはURLの`participant_id`と一致するparticipant tokenだけが呼べます。participant tokenはセッションに結び付くため、別セッションのtokenではアクセスできません。
+
 ### セッション作成
 
 ```bash
 curl -s -X POST http://localhost:8000/v1/sessions \
+  -H "Authorization: Bearer $AIDA_API_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{
     "participants": [
@@ -109,6 +123,7 @@ curl -s -X POST http://localhost:8000/v1/sessions \
 
 ```bash
 curl -s -X POST http://localhost:8000/v1/sessions/$SESSION/utterances \
+  -H "Authorization: Bearer $AIDA_API_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"speaker_id":"p1","text":"コーヒーが好きです","is_final":true}'
 ```
@@ -119,6 +134,7 @@ curl -s -X POST http://localhost:8000/v1/sessions/$SESSION/utterances \
 
 ```bash
 curl -s -X POST http://localhost:8000/v1/sessions/$SESSION/decision \
+  -H "Authorization: Bearer $AIDA_API_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"trigger":"silence","silence_seconds":8}'
 ```
@@ -185,6 +201,7 @@ curl -s -X POST http://localhost:8000/v1/sessions/$SESSION/decision \
 - 参加者メモリは `consent_to_memory=true` の参加者だけに保存する
 - 保存するのは興味語の集計と飲み物嗜好で、生の会話全文は保存しない
 - メモリのexport/delete APIはセッション参加者に限定され、URLの`session_id`に属さない`participant_id`は404になる
+- メモリのexport/deleteはoperator tokenまたは一致するparticipant tokenを要求する
 - `DELETE /v1/sessions/{session_id}/memory/{participant_id}` で削除できる
 - 同意がfalseに更新された場合、既存メモリも削除する
 - 永続化は `--memory-path` を指定した場合だけ行う

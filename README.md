@@ -99,7 +99,7 @@ python3 scripts/render_explainer.py --deterministic --outdir artifacts/explainer
 - ASRキーワード検知入力、通常声量TTS向け発話計画と`tts.speak`コマンド出力
 - 発話生成と並列に300ms以内を目標として返す先行非言語反応ストリーム
 - 顔の向きを保った接近・退避、その場旋回による頭の舵取りを表すBB-8動作コマンド
-- 同意前提・削除可能で、セッション参加者に限定された参加者メモリ
+- 同意前提・削除可能で、operator/participant tokenで認可された参加者メモリ
 
 セットアップはPython 3.10以降で、リポジトリのルートから実行します。
 
@@ -119,9 +119,9 @@ python3 -m aida_server --host 127.0.0.1 --port 8000
 aida-jev-benchmark --iterations 30
 ```
 
-HTTP APIはセッション作成、utterance/event入力、decision取得、参加者メモリのexport/delete、latency metricsを提供します。WebSocket endpointは`/v1/ws/{session_id}`です。API例、動作コマンド契約、プライバシー方針は[docs/server-decision-layer.md](docs/server-decision-layer.md)を参照してください。
+HTTP APIはセッション作成、utterance/event入力、decision取得、参加者メモリのexport/delete、latency metricsを提供します。`/health`以外はBearer token認証で、operator tokenは`AIDA_API_TOKEN`で設定します。WebSocket endpointは`/v1/ws/{session_id}`です。API例、参加者token、動作コマンド契約、プライバシー方針は[docs/server-decision-layer.md](docs/server-decision-layer.md)を参照してください。
 
-`.env.example`には`AIDA_LLM_API_KEY`、`AIDA_LLM_BASE_URL`、`AIDA_LLM_MODEL`、`AIDA_LLM_ORGANIZATION`、`AIDA_HOST`、`AIDA_PORT`、`AIDA_MEMORY_PATH`の例があります。サーバーはプロセスの環境変数を読みますが、`.env`ファイルを自動読込しません。APIキーがなくてもdeterministic fallbackで起動し、`OPENAI_API_KEY`もfallbackとして読みます。参加者メモリは`--memory-path`または`AIDA_MEMORY_PATH`を指定した場合だけファイルへ永続化します。
+`.env.example`には`AIDA_API_TOKEN`、`AIDA_LLM_API_KEY`、`AIDA_LLM_BASE_URL`、`AIDA_LLM_MODEL`、`AIDA_LLM_ORGANIZATION`、`AIDA_HOST`、`AIDA_PORT`、`AIDA_MEMORY_PATH`の例があります。サーバーはプロセスの環境変数を読みますが、`.env`ファイルを自動読込しません。APIキーがなくてもdeterministic fallbackで起動し、`OPENAI_API_KEY`もfallbackとして読みます。参加者メモリは`--memory-path`または`AIDA_MEMORY_PATH`を指定した場合だけファイルへ永続化します。
 
 ## 設計資料の必要環境
 
@@ -184,13 +184,17 @@ python3 simulate_bb8.py --skip-animation --skip-robustness
 
 `compare_diff_drive_stability.py`は、2輪差速台車の低重心化、パッシブキャスター、車輪プリロード、S字加速度、IMUスウェー減衰、マスト頭部ヨーサーボを単独と組合せで比較します。結果と前提は[docs/diff-drive-stability-2026-12-08.md](docs/diff-drive-stability-2026-12-08.md)を参照してください。
 
+`compare_drive_layouts.py`は、2輪差速、車型4輪、十字/X型4輪オムニ、X型のタイヤ方向違い、X配置へ2輪向きを重ねた構成を同じ外乱条件で再比較します。`optimize_drive_mechanism.py`は、球面接触、オムニ車軸の傾き、製造ばらつき、接触仰角、プリロード、固定輪寸法を sweep して最適機構候補を評価します。結果と前提は[docs/drive-layout-resimulation-2026-12-09.md](docs/drive-layout-resimulation-2026-12-09.md)を参照してください。
+
 `simulate_yaw_coupling.py`は、2輪差速のその場ヨーについて、シャーシ、球殻、車輪、モーター速度、地面接触を連成させた感度解析を行います。90°ヨーは中央条件で0.42s、感度幅で0.31〜0.54sと出ますが、これは実機予測値ではありません。球殻滑りを避ける初期profileは0.8〜1.0s側を使います。仮定、実測項目、設計への反映は[docs/yaw-coupling-sensitivity-2026-12-05.md](docs/yaw-coupling-sensitivity-2026-12-05.md)を参照してください。
 
 ```sh
 python3 compare_drive_architectures.py
 python3 compare_diff_drive_stability.py
+python3 compare_drive_layouts.py
+python3 optimize_drive_mechanism.py
 python3 simulate_yaw_coupling.py
-python3 -m pytest tests/test_drive_architectures.py tests/test_diff_drive_stability.py tests/test_yaw_coupling.py -q
+python3 -m pytest tests/test_drive_architectures.py tests/test_diff_drive_stability.py tests/test_drive_layouts.py tests/test_yaw_coupling.py -q
 ```
 
 初回走行試験前の実測手順とCSV templateは[ヨー実測ブリングアップ手順](docs/yaw-bringup-measurements-2026-12-05.md)にまとめています。

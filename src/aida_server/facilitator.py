@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import secrets
 import time
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -193,6 +194,7 @@ class FacilitatorService:
         )
         self.latency_tracker = latency_tracker or LatencyTracker()
         self._facilitators: dict[str, Facilitator] = {}
+        self._participant_tokens: dict[str, dict[str, str]] = {}
         self._locks: dict[str, asyncio.Lock] = {}
         self._sessions_lock = asyncio.Lock()
 
@@ -217,8 +219,22 @@ class FacilitatorService:
                 state.participants[profile.participant_id] = profile
             facilitator = Facilitator(state, self.jev, build_keyword_spotter(self.topic_engine), self.memory_store)
             self._facilitators[state.session_id] = facilitator
+            self._participant_tokens[state.session_id] = {
+                profile.participant_id: secrets.token_urlsafe(24) for profile in request.participants
+            }
             self._locks[state.session_id] = asyncio.Lock()
         return state.model_copy(deep=True)
+
+    def participant_tokens(self, session_id: str) -> dict[str, str]:
+        self.facilitator(session_id)
+        return dict(self._participant_tokens.get(session_id, {}))
+
+    def participant_id_for_token(self, session_id: str, token: str) -> str | None:
+        self.facilitator(session_id)
+        for participant_id, expected in self._participant_tokens.get(session_id, {}).items():
+            if secrets.compare_digest(expected.encode("utf-8"), token.encode("utf-8")):
+                return participant_id
+        return None
 
     def facilitator(self, session_id: str) -> Facilitator:
         try:
