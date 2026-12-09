@@ -1,5 +1,7 @@
 {
-  "fixed_non_shell_mass_estimate_g": 59.18,
+  "production_concept": "canon",
+  "archive_note": "B/C/D are pre-selection visual archives and are not printable on the final microphone-duct core.",
+  "fixed_non_shell_mass_estimate_g": 49.18,
   "mass_target_g": [
     50.0,
     60.0
@@ -22,15 +24,17 @@
     "canon": {
       "title": "A. 劇中ドーム",
       "description": "半球・短円筒・逆円錐の三段構成。2本アンテナと橙リングを本物寄りに配置。",
+      "production_printable": true,
+      "archive_only": false,
       "stl_watertight": true,
       "part_stl_watertight": {
         "front": true,
         "rear": true
       },
-      "shell_volume_mm3": 17284.6,
-      "shell_mass_estimate_g": 10.37,
-      "total_head_mass_estimate_g": 69.55,
-      "mass_target_pass": false,
+      "shell_volume_mm3": 15123.2,
+      "shell_mass_estimate_g": 9.07,
+      "total_head_mass_estimate_g": 58.25,
+      "mass_target_pass": true,
       "bounds_mm": {
         "x": [
           -45.5,
@@ -77,7 +81,12 @@
           "pass": true
         },
         {
-          "part": "reference_lf_k2828b112a_speaker",
+          "part": "reference_head_battery_breakout",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_head_battery_plug_wire",
           "intersection_volume_mm3": 0.0,
           "pass": true
         },
@@ -92,11 +101,13 @@
           "pass": true
         }
       ],
-      "pass": false
+      "pass": true
     },
     "compact": {
       "title": "B. まん丸コンパクト",
       "description": "一回り小さく、目の比率を大きく見せる最も愛嬌寄りの案。装飾は最小限。",
+      "production_printable": false,
+      "archive_only": true,
       "stl_watertight": true,
       "part_stl_watertight": {
         "front": true,
@@ -104,8 +115,8 @@
       },
       "shell_volume_mm3": 13116.9,
       "shell_mass_estimate_g": 7.87,
-      "total_head_mass_estimate_g": 67.05,
-      "mass_target_pass": false,
+      "total_head_mass_estimate_g": 57.05,
+      "mass_target_pass": true,
       "bounds_mm": {
         "x": [
           -44.32,
@@ -123,8 +134,8 @@
       "interference": [
         {
           "part": "core",
-          "intersection_volume_mm3": 0.0,
-          "pass": true
+          "intersection_volume_mm3": 11.125,
+          "pass": false
         },
         {
           "part": "rear_cover",
@@ -152,7 +163,12 @@
           "pass": true
         },
         {
-          "part": "reference_lf_k2828b112a_speaker",
+          "part": "reference_head_battery_breakout",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_head_battery_plug_wire",
           "intersection_volume_mm3": 0.0,
           "pass": true
         },
@@ -172,6 +188,8 @@
     "low_wide": {
       "title": "C. ワイド低頭",
       "description": "扁平な球冠で幅広・低重心に見せる案。太い橙のアイラインを正面に巻く。",
+      "production_printable": false,
+      "archive_only": true,
       "stl_watertight": true,
       "part_stl_watertight": {
         "front": true,
@@ -179,8 +197,8 @@
       },
       "shell_volume_mm3": 15421.0,
       "shell_mass_estimate_g": 9.25,
-      "total_head_mass_estimate_g": 68.43,
-      "mass_target_pass": false,
+      "total_head_mass_estimate_g": 58.43,
+      "mass_target_pass": true,
       "bounds_mm": {
         "x": [
           -49.36,
@@ -198,8 +216,8 @@
       "interference": [
         {
           "part": "core",
-          "intersection_volume_mm3": 0.0,
-          "pass": true
+          "intersection_volume_mm3": 11.09,
+          "pass": false
         },
         {
           "part": "rear_cover",
@@ -227,7 +245,12 @@
           "pass": true
         },
         {
-          "part": "reference_lf_k2828b112a_speaker",
+          "part": "reference_head_battery_breakout",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_head_battery_plug_wire",
           "intersection_volume_mm3": 0.0,
           "pass": true
         },
@@ -247,6 +270,8 @@
     "sharp_mech": {
       "title": "D. シャープメカ",
       "description": "細高シルエットと灰パネルでメカ感を強めた案。橙は細いピンラインに抑制。",
+      "production_printable": false,
+      "archive_only": true,
       "stl_watertight": true,
       "part_stl_watertight": {
         "front": true,
@@ -254,8 +279,8 @@
       },
       "shell_volume_mm3": 14368.8,
       "shell_mass_estimate_g": 8.62,
-      "total_head_mass_estimate_g": 67.8,
-      "mass_target_pass": false,
+      "total_head_mass_estimate_g": 57.8,
+      "mass_target_pass": true,
       "bounds_mm": {
         "x": [
           -43.5,
@@ -273,8 +298,8 @@
       "interference": [
         {
           "part": "core",
-          "intersection_volume_mm3": 0.0,
-          "pass": true
+          "intersection_volume_mm3": 4.598,
+          "pass": false
         },
         {
           "part": "rear_cover",
@@ -302,7 +327,12 @@
           "pass": true
         },
         {
-          "part": "reference_lf_k2828b112a_speaker",
+          "part": "reference_head_battery_breakout",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_head_battery_plug_wire",
           "intersection_volume_mm3": 0.0,
           "pass": true
         },

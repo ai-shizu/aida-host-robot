@@ -46,7 +46,7 @@ CONCEPT_RENDERS = RENDERS / "concepts"
 CONCEPT_OUT.mkdir(parents=True, exist_ok=True)
 CONCEPT_RENDERS.mkdir(parents=True, exist_ok=True)
 
-FIXED_NON_SHELL_MASS_G = 12.57 + 0.71 + 13.0 + 5.0 + 7.5 + 10.0 + 7.9 + 2.5
+FIXED_NON_SHELL_MASS_G = 12.57 + 0.71 + 13.0 + 5.0 + 7.5 + 7.9 + 2.5
 MAIN_OPEN_RADIUS = 21.6
 CAMERA_OPEN_RADIUS = 4.8
 
@@ -402,6 +402,8 @@ def validate_concept(spec: ConceptSpec, meshes, core_mesh, cover_mesh, reference
     return {
         "title": spec.title,
         "description": spec.description,
+        "production_printable": spec.key == "canon",
+        "archive_only": spec.key != "canon",
         "stl_watertight": all_watertight,
         "part_stl_watertight": watertight_parts,
         "shell_volume_mm3": None if volume_mm3 is None else round(volume_mm3, 1),
@@ -782,6 +784,8 @@ def main():
     core_mesh, cover_mesh = load_core_meshes()
     references = make_reference_meshes(reference_info())
     validation = {
+        "production_concept": "canon",
+        "archive_note": "B/C/D are pre-selection visual archives and are not printable on the final microphone-duct core.",
         "fixed_non_shell_mass_estimate_g": round(FIXED_NON_SHELL_MASS_G, 2),
         "mass_target_g": [50.0, 60.0],
         "interface": {
