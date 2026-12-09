@@ -290,7 +290,15 @@ void BodyController::advanceReference(Vec2 desired_normalized, float dt_s, bool 
             )
         );
     }
-    const Vec2 desired_velocity = clamped(desired_normalized, -1.0f, 1.0f) * config_.max_speed_m_s;
+    Vec2 desired_clamped = clamped(desired_normalized, -1.0f, 1.0f);
+    if (config_.drive.layout == DriveLayout::Differential2) {
+        // Fixed differential wheels can never actuate the lateral axis, so the
+        // unachievable y component must not consume acceleration or speed
+        // budget that the x axis could use.  Higher layers steer by yawing
+        // first instead of commanding lateral translation.
+        desired_clamped.y = 0.0f;
+    }
+    const Vec2 desired_velocity = desired_clamped * config_.max_speed_m_s;
     const float max_delta = acceleration_limit * dt_s;
     Vec2 velocity_delta = desired_velocity - reference_velocity_m_s_;
     const float velocity_delta_norm = norm(velocity_delta);

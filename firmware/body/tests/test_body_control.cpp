@@ -360,6 +360,37 @@ void test_differential_controller_drives_only_two_wheel_slots() {
     expect(!controller.startWheelBench(2, 1.0f, 100), "differential layout rejects a wheel bench for an unpopulated slot");
 }
 
+void test_differential_diagonal_command_keeps_full_forward_authority() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.drive.layout = DriveLayout::Differential2;
+    BodyController diagonal(config);
+    diagonal.setVelocityCommand({1.0f, 1.0f});
+    BodyController forward(config);
+    forward.setVelocityCommand({1.0f, 0.0f});
+
+    ControlOutput diagonal_output;
+    ControlOutput forward_output;
+    WheelArray<float> diagonal_measured{};
+    WheelArray<float> forward_measured{};
+    for (int step = 1; step <= 400; ++step) {
+        diagonal_output = diagonal.update(makeFrame(step * 5000, diagonal_measured), 0.005f);
+        forward_output = forward.update(makeFrame(step * 5000, forward_measured), 0.005f);
+        diagonal_measured[0] = diagonal_output.target_wheel_speed_rad_s[0] * 0.8f;
+        diagonal_measured[1] = diagonal_output.target_wheel_speed_rad_s[1] * 0.8f;
+        forward_measured[0] = forward_output.target_wheel_speed_rad_s[0] * 0.8f;
+        forward_measured[1] = forward_output.target_wheel_speed_rad_s[1] * 0.8f;
+    }
+
+    expect_near(
+        diagonal_output.reference_velocity_m_s.x,
+        forward_output.reference_velocity_m_s.x,
+        1e-5f,
+        "unactuable lateral command must not eat the forward speed budget"
+    );
+    expect(forward_output.reference_velocity_m_s.x > 0.01f, "forward reference ramped up");
+    expect_near(diagonal_output.reference_velocity_m_s.y, 0.0f, 1e-7f, "lateral reference velocity stays zero in differential layout");
+}
+
 void test_head_retention_startup_ramps_torque_and_speed() {
     BodyController controller;
     controller.setVelocityCommand({1.0f, 0.0f});
@@ -982,6 +1013,7 @@ int main() {
         run("encoder odometry converts counts", test_encoder_odometry_converts_counts_to_output_shaft_speed);
         run("body controller velocity command produces wheel output", test_body_controller_velocity_command_produces_wheel_output);
         run("differential controller drives only two wheel slots", test_differential_controller_drives_only_two_wheel_slots);
+        run("differential diagonal command keeps full forward authority", test_differential_diagonal_command_keeps_full_forward_authority);
         run("head retention startup ramps torque and speed", test_head_retention_startup_ramps_torque_and_speed);
         run("head retention release restores operation envelope", test_head_retention_release_restores_operation_envelope);
         run("head retention torque ramp limits startup authority", test_head_retention_torque_ramp_limits_startup_authority);
