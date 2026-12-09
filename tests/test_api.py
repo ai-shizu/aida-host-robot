@@ -184,6 +184,15 @@ def test_participant_tokens_do_not_cross_sessions(service, participants):
     )
 
 
+def test_non_ascii_operator_token_does_not_break_auth(service, participants):
+    client = TestClient(create_app(service, api_token="運用-token"))
+    payload = {"participants": [profile.model_dump(mode="json") for profile in participants]}
+
+    response = client.post("/v1/sessions", json=payload, headers=bearer("wrong-token"))
+
+    assert response.status_code == 401
+
+
 def test_duplicate_session_and_participant_ids_are_rejected(service, participants):
     client = make_client(service)
     payload = {"participants": [profile.model_dump(mode="json") for profile in participants]}

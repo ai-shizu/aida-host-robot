@@ -65,7 +65,7 @@ def create_app(service: FacilitatorService | None = None, api_token: str | None 
     def authenticate_token(token: str | None, session_id: str | None = None) -> Caller | None:
         if not token:
             return None
-        if secrets.compare_digest(token, operator_token):
+        if secrets.compare_digest(token.encode("utf-8"), operator_token.encode("utf-8")):
             return Caller()
         if session_id is None:
             return None

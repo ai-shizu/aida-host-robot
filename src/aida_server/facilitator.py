@@ -232,7 +232,7 @@ class FacilitatorService:
     def participant_id_for_token(self, session_id: str, token: str) -> str | None:
         self.facilitator(session_id)
         for participant_id, expected in self._participant_tokens.get(session_id, {}).items():
-            if secrets.compare_digest(expected, token):
+            if secrets.compare_digest(expected.encode("utf-8"), token.encode("utf-8")):
                 return participant_id
         return None
 
