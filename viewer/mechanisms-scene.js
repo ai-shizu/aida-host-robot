@@ -49,7 +49,7 @@ export class MechanismScene {
     this.labelLayer = document.createElement('div');
     this.labelLayer.className = 'model-label-layer';
     this.labelLayer.setAttribute('aria-hidden', 'true');
-    container.append(this.labelLayer);
+    container.parentElement.append(this.labelLayer);
     this.build();
     this.view('iso');
     new ResizeObserver(() => this.resize()).observe(container);
@@ -83,6 +83,7 @@ export class MechanismScene {
   }
 
   build() {
+    this.container.parentElement.dataset.mechanism = this.id;
     this.root.traverse(object => { object.geometry?.dispose(); object.material?.map?.dispose(); object.material?.dispose(); });
     this.root.clear();
     this.labelLayer.replaceChildren();
