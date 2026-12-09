@@ -186,7 +186,7 @@
     "aida_head_core_m15x3": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 23030.3,
+      "volume_mm3": 23030.4,
       "bounds_mm": {
         "x": [
           -30.5,
@@ -224,7 +224,7 @@
     "aida_head_cosmetic_front": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 8698.9,
+      "volume_mm3": 8699.1,
       "bounds_mm": {
         "x": [
           -45.5,

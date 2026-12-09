@@ -177,6 +177,8 @@ def cylinder_along_vector(radius, height, direction, center=(0, 0, 0)):
 
 def speaker_hole_centers():
     cx, cy, _ = P.speaker_center
+    # Shift the grille 1 mm left so the outer holes clear the forward antenna boss.
+    cx -= 1.0
     centers = [(cx, cy)]
     for radius, angles in (
         (4.6, range(0, 360, 60)),
@@ -187,6 +189,16 @@ def speaker_hole_centers():
             a = math.radians(angle)
             centers.append((cx + radius * math.cos(a), cy + radius * math.sin(a)))
     return centers
+
+
+def validate_speaker_hole_antenna_clearance():
+    antenna_bosses = [((10.0, 3.0), max(2.1, 0.75 + 1.25)), ((16.0, 7.0), max(2.1, 1.0 + 1.25))]
+    clearances = []
+    for hx, hy in speaker_hole_centers():
+        for (ax, ay), boss_radius in antenna_bosses:
+            clearances.append(math.hypot(hx - ax, hy - ay) - boss_radius - 1.5)
+    if min(clearances) < 0.5:
+        raise ValueError("speaker sound holes overlap an antenna boss")
 
 
 def radial_point(radius, angle_deg, z):
@@ -940,6 +952,8 @@ def write_notes(validation, mass_rows, magnetic_rows):
 
 
 def main():
+    validate_speaker_hole_antenna_clearance()
+
     # Dummy heads, one per mast magnet variant.
     dummy20, dummy_lid20, dummy20_info = make_dummy_head(20.0, 5.0)
     dummy15, dummy_lid15, dummy15_info = make_dummy_head(15.0, 3.0)

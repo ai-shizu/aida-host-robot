@@ -27,7 +27,7 @@
         "front": true,
         "rear": true
       },
-      "shell_volume_mm3": 17285.5,
+      "shell_volume_mm3": 17284.6,
       "shell_mass_estimate_g": 10.37,
       "total_head_mass_estimate_g": 69.55,
       "mass_target_pass": false,
