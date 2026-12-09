@@ -25,7 +25,7 @@ constexpr long long kEncoderMotionThresholdCounts = 20;
 constexpr std::uint32_t kMaxTestDurationMs = 5000;
 constexpr std::uint8_t kServoLedcChannel = 7;
 constexpr std::uint32_t kServoPwmFrequencyHz = 50;
-constexpr std::uint8_t kServoPwmResolutionBits = 16;
+constexpr std::uint8_t kServoPwmResolutionBits = 14;
 constexpr std::uint32_t kServoPeriodUs = 20000;
 constexpr std::uint8_t kIcm42688WhoAmIRegister = 0x75;
 constexpr std::uint8_t kIcm42688ExpectedWhoAmI = 0x47;
@@ -79,6 +79,10 @@ void write_servo_pulse(int pulse_us) {
         (static_cast<std::uint64_t>(clamped_pulse) * max_duty) / kServoPeriodUs
     );
     ledcWrite(kServoLedcChannel, duty);
+}
+
+int neck_center_pulse_us() {
+    return aida::body::bringup::kNeckServoCenterPulseUs + aida::body::bringup::kNeckServoZeroOffsetPulseUs;
 }
 
 bool begin_motors() {
@@ -189,9 +193,12 @@ bool begin_servo() {
     if (servo_ready) {
         return true;
     }
-    ledcSetup(kServoLedcChannel, kServoPwmFrequencyHz, kServoPwmResolutionBits);
+    if (ledcSetup(kServoLedcChannel, kServoPwmFrequencyHz, kServoPwmResolutionBits) != kServoPwmFrequencyHz) {
+        Serial.println(F("error servo pwm init failed"));
+        return false;
+    }
     ledcAttachPin(aida::body::bringup::kNeckServoPin, kServoLedcChannel);
-    write_servo_pulse(aida::body::bringup::kNeckServoCenterPulseUs);
+    write_servo_pulse(neck_center_pulse_us());
     servo_ready = true;
     return true;
 }
@@ -252,6 +259,56 @@ std::uint32_t parse_duration(const char* text, std::uint32_t fallback) {
     ));
 }
 
+bool completed_line_is_stop() {
+    serial_line[serial_length] = '\0';
+    char* start = serial_line;
+    while (std::isspace(static_cast<unsigned char>(*start))) {
+        ++start;
+    }
+    char* end = start + std::strlen(start);
+    while (end > start && std::isspace(static_cast<unsigned char>(*(end - 1)))) {
+        --end;
+    }
+    *end = '\0';
+    for (char* cursor = start; *cursor != '\0'; ++cursor) {
+        *cursor = static_cast<char>(std::tolower(static_cast<unsigned char>(*cursor)));
+    }
+    return std::strcmp(start, "stop") == 0;
+}
+
+bool poll_serial_stop() {
+    bool stop_requested = false;
+    while (Serial.available() > 0) {
+        const char value = static_cast<char>(Serial.read());
+        if (value == '\r') {
+            continue;
+        }
+        if (value == '\n') {
+            stop_requested = stop_requested || completed_line_is_stop();
+            serial_length = 0;
+            continue;
+        }
+        if (serial_length + 1 >= sizeof(serial_line)) {
+            serial_length = 0;
+            continue;
+        }
+        serial_line[serial_length++] = value;
+    }
+    return stop_requested;
+}
+
+bool wait_or_stop(std::uint32_t duration_ms) {
+    const std::uint32_t started_ms = millis();
+    while (static_cast<std::uint32_t>(millis() - started_ms) < duration_ms) {
+        if (poll_serial_stop()) {
+            Serial.println(F("ok stop"));
+            return true;
+        }
+        delay(10);
+    }
+    return false;
+}
+
 void print_help() {
     Serial.println(F("commands: PINS | MOTOR <left|right|0|1> [duty] [ms] | ENCODER <left|right|0|1> [ms] | IMU [ms] | TOF <0|1|2|all> | SERVO [deg] [ms] | STOP | HELP"));
 }
@@ -302,10 +359,7 @@ void run_motor_test(std::size_t index, float duty, std::uint32_t duration_ms) {
     duration_ms = std::max<std::uint32_t>(200, duration_ms);
     const long long start = encoder_count(index);
     write_motor(index, duty);
-    const std::uint32_t started_ms = millis();
-    while (static_cast<std::uint32_t>(millis() - started_ms) < duration_ms) {
-        delay(20);
-    }
+    wait_or_stop(duration_ms);
     write_motor(index, 0.0f);
     delay(50);
     const long long delta = encoder_count(index) - start;
@@ -484,11 +538,13 @@ void run_servo_test(float angle_deg, std::uint32_t hold_ms) {
         aida::body::bringup::kNeckServoDirectionSign,
         aida::body::bringup::kNeckServoZeroOffsetPulseUs
     );
-    write_servo_pulse(aida::body::bringup::kNeckServoCenterPulseUs);
-    delay(300);
-    write_servo_pulse(pulse);
-    delay(std::max<std::uint32_t>(300, hold_ms));
-    write_servo_pulse(aida::body::bringup::kNeckServoCenterPulseUs);
+    write_servo_pulse(neck_center_pulse_us());
+    const bool stopped_before_motion = wait_or_stop(300);
+    if (!stopped_before_motion) {
+        write_servo_pulse(pulse);
+        wait_or_stop(std::max<std::uint32_t>(300, hold_ms));
+    }
+    write_servo_pulse(neck_center_pulse_us());
 
     char detail[96];
     std::snprintf(detail, sizeof(detail), "commanded_deg=%+.1f,pulse_us=%d", static_cast<double>(angle_deg), pulse);
@@ -565,7 +621,7 @@ void handle_serial_line(char* line) {
     if (std::strcmp(command, "stop") == 0) {
         stop_motors();
         if (begin_servo()) {
-            write_servo_pulse(aida::body::bringup::kNeckServoCenterPulseUs);
+            write_servo_pulse(neck_center_pulse_us());
         }
         Serial.println(F("ok stop"));
         return;
