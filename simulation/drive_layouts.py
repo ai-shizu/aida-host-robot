@@ -253,6 +253,7 @@ def layout_registry(internal_mass_kg: float = 0.607) -> dict[str, DriveLayout]:
             key="diff2",
             label="2輪差速（現行最終候補）",
             family="diff2",
+            wheel_radius_m=0.016,
             wheels=(
                 _wheel(0.0, track_half, 0.0, weight / 2.0, "fixed"),
                 _wheel(0.0, -track_half, 0.0, weight / 2.0, "fixed"),
@@ -262,6 +263,7 @@ def layout_registry(internal_mass_kg: float = 0.607) -> dict[str, DriveLayout]:
             key="car4",
             label="車型4輪（全輪前向き固定）",
             family="car4",
+            wheel_radius_m=0.016,
             wheels=tuple(
                 _wheel(x, y, 0.0, weight / 4.0, "fixed")
                 for x, y in (
@@ -306,6 +308,7 @@ def layout_registry(internal_mass_kg: float = 0.607) -> dict[str, DriveLayout]:
             key="x4_diff_overlay",
             label="X配置4輪へ2輪向きを重ねた固定輪",
             family="x4_fixed_overlay",
+            wheel_radius_m=0.016,
             wheels=tuple(
                 _wheel(x, y, 0.0, weight / 4.0, "fixed")
                 for x, y in (
@@ -322,6 +325,7 @@ def layout_registry(internal_mass_kg: float = 0.607) -> dict[str, DriveLayout]:
             key="x2_diff_overlay",
             label="X配置対角へ重ねた2輪差速",
             family="x2_fixed_overlay",
+            wheel_radius_m=0.016,
             wheels=(
                 _wheel(x_side, x_side, 0.0, weight / 2.0, "fixed"),
                 _wheel(-x_side, -x_side, 0.0, weight / 2.0, "fixed"),
