@@ -435,7 +435,6 @@ def simulate_layout(
         raise ValueError("sample_rate_hz must divide the 1 ms integration step")
     sample_count = int(round(duration_s * sample_rate_hz)) + 1
     time_values = np.linspace(0.0, duration_s, sample_count)
-    rng = np.random.default_rng(seed)
     noise_count = int(round(duration_s / integration_dt_s)) + 1
     noise_times = np.linspace(0.0, duration_s, noise_count)
     planar_scale = layout.sphere_radius_m / layout.wheel_radius_m
@@ -449,16 +448,22 @@ def simulate_layout(
     wheel_noise = np.column_stack(
         [
             _smooth_noise(
-                rng,
+                np.random.default_rng(np.random.SeedSequence([seed, 1000 + index])),
                 noise_count,
                 integration_dt_s,
                 motor_noise_sigma * (wheel.normal_force_n / reference_normal_n) ** noise_normal_scaling_exponent,
                 params.traction_noise_tau_s,
             )
-            for wheel in layout.wheels
+            for index, wheel in enumerate(layout.wheels)
         ]
     )
-    noise_yaw = _smooth_noise(rng, noise_count, integration_dt_s, 0.0008, 0.08)
+    noise_yaw = _smooth_noise(
+        np.random.default_rng(np.random.SeedSequence([seed, 2000])),
+        noise_count,
+        integration_dt_s,
+        0.0008,
+        0.08,
+    )
 
     mass_a = plant.translation_mass
     coupling_b = plant.coupling
