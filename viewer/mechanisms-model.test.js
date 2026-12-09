@@ -1,15 +1,45 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mechanisms, getMechanism, differentialWheelCenters, triOmniLayout, motionOptions, mechanismPose, wheelAngles } from './mechanisms-model.js';
+import { mechanisms, getMechanism, differentialWheelCenters, triOmniLayout, xOmniLayout, motionOptions, mechanismPose, wheelAngles } from './mechanisms-model.js';
 
-test('all nine selectable ideas resolve to a complete mechanism description', () => {
-  assert.equal(mechanisms.length, 9);
-  assert.equal(new Set(mechanisms.map(item => item.id)).size, 9);
+test('all ten selectable ideas resolve to a complete mechanism description', () => {
+  assert.equal(mechanisms.length, 10);
+  assert.equal(new Set(mechanisms.map(item => item.id)).size, 10);
   for (const item of mechanisms) {
     assert.equal(getMechanism(item.id), item);
     for (const field of ['title', 'lead', 'action', 'benefit', 'limit', 'spec', 'focus']) assert.ok(item[field]);
   }
   assert.throws(() => getMechanism('missing'), RangeError);
+});
+
+test('X45 matches the resimulation diagonals and rotates driving lines 45 degrees in plan', () => {
+  const layout = xOmniLayout();
+  assert.equal(layout.length, 4);
+  const offset = 52.64 / Math.sqrt(2);
+  const expectedCenters = [[-offset, -offset], [offset, offset], [-offset, offset], [offset, -offset]];
+  layout.forEach(({ center, radial, drive, angle }, i) => {
+    assert.ok(Math.abs(center[0] - expectedCenters[i][0]) < 1e-10);
+    assert.ok(Math.abs(center[2] - expectedCenters[i][1]) < 1e-10);
+    assert.equal(drive[1], 0);
+    assert.ok(Math.abs(Math.abs(radial[0] * drive[0] + radial[2] * drive[2]) - Math.SQRT1_2) < 1e-12);
+    assert.ok(Math.abs(drive[0] - Math.sin(angle)) < 1e-12);
+    assert.ok(Math.abs(drive[2] - Math.cos(angle)) < 1e-12);
+  });
+});
+
+test('X45 wheel animation cancels projected planar carrier motion for translation and yaw', () => {
+  const layout = xOmniLayout();
+  for (const motion of ['forward', 'lateral', 'turn']) {
+    const angles = wheelAngles('x45', motion, Math.PI / 2);
+    assert.ok(angles.some(angle => Math.abs(angle) > 0.1));
+    layout.forEach(({ center, drive }, i) => {
+      const velocity = motion === 'forward' ? [0, 28] : motion === 'lateral' ? [28, 0] : [0.6 * center[2], -0.6 * center[0]];
+      const projected = velocity[0] * drive[0] + velocity[1] * drive[2];
+      assert.ok(Math.abs(projected - angles[i] * 19.05) < 1e-10);
+    });
+  }
+  assert.deepEqual(wheelAngles('x45', 'mechanism', 1), [0, 0, 0, 0]);
+  assert.deepEqual(motionOptions('x45').map(option => option.value), ['mechanism', 'forward', 'lateral', 'turn']);
 });
 
 test('three tilted omni wheels touch the inner shell with tangent axles at 120 degrees', () => {

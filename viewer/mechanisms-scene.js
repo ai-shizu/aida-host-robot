@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import frontUrl from './assets/aida_head_cosmetic_front_lowpoly.stl?url';
 import rearUrl from './assets/aida_head_cosmetic_rear_lowpoly.stl?url';
-import { getMechanism, differentialWheelCenters, triOmniLayout, mechanismPose, wheelAngles } from './mechanisms-model.js';
+import { getMechanism, differentialWheelCenters, triOmniLayout, xOmniLayout, mechanismPose, wheelAngles } from './mechanisms-model.js';
 
 export class MechanismScene {
   constructor(container, onHeadLoad) {
@@ -49,7 +49,7 @@ export class MechanismScene {
     this.labelLayer = document.createElement('div');
     this.labelLayer.className = 'model-label-layer';
     this.labelLayer.setAttribute('aria-hidden', 'true');
-    container.append(this.labelLayer);
+    container.parentElement.append(this.labelLayer);
     this.build();
     this.view('iso');
     new ResizeObserver(() => this.resize()).observe(container);
@@ -83,7 +83,8 @@ export class MechanismScene {
   }
 
   build() {
-    this.root.traverse(object => { object.geometry?.dispose(); object.material?.dispose(); });
+    this.container.parentElement.dataset.layout = this.id;
+    this.root.traverse(object => { object.geometry?.dispose(); object.material?.map?.dispose(); object.material?.dispose(); });
     this.root.clear();
     this.labelLayer.replaceChildren();
     this.labels = [];
@@ -93,6 +94,7 @@ export class MechanismScene {
     this.ball = null;
     this.water = null;
     this.waterCG = null;
+    this.directionGuides = null;
     const mechanism = getMechanism(this.id);
     this.shell = this.group(this.root);
     this.shellMesh = this.mesh(this.shell, new THREE.SphereGeometry(75, 72, 48), '#c6daec', [0, 0, 0], {
@@ -122,6 +124,38 @@ export class MechanismScene {
         const mount = this.group(this.drive, [Math.sin(angle) * 35, -12, Math.cos(angle) * 35]);
         mount.rotation.y = angle;
         this.box(mount, [12, 10, 23], '#bcad86', [0, 0, 0]);
+      }
+    } else if (mechanism.drive === 'x45') {
+      this.directionGuides = this.group(this.internal);
+      for (const { center, angle, radial, drive } of xOmniLayout()) {
+        this.wheel(center, 19.05, 23.4, angle, true);
+        const spoke = this.box(this.drive, [5, 4, 52.64], '#8b9aac', [center[0] / 2, -14, center[2] / 2]);
+        spoke.rotation.y = Math.atan2(radial[0], radial[2]);
+        const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(0, 17, 0), new THREE.Vector3(radial[0] * 74, 17, radial[2] * 74),
+        ]), new THREE.LineDashedMaterial({ color: '#c47b18', dashSize: 3, gapSize: 2 }));
+        line.computeLineDistances();
+        this.directionGuides.add(line);
+        const origin = new THREE.Vector3(center[0], 17, center[2]);
+        for (const sign of [-1, 1]) this.directionGuides.add(new THREE.ArrowHelper(
+          new THREE.Vector3(...drive).multiplyScalar(sign), origin, 23, '#008eaa', 5, 3,
+        ));
+        const start = Math.atan2(radial[0], radial[2]);
+        const arc = Array.from({ length: 25 }, (_, i) => {
+          const a = start + Math.PI / 4 * i / 24;
+          return origin.clone().add(new THREE.Vector3(Math.sin(a) * 15, 1, Math.cos(a) * 15));
+        });
+        this.directionGuides.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(arc), new THREE.LineBasicMaterial({ color: '#ad6010' })));
+        const canvas = document.createElement('canvas');
+        canvas.width = 192; canvas.height = 96;
+        const context = canvas.getContext('2d');
+        context.fillStyle = '#ffffff'; context.fillRect(0, 0, 192, 96);
+        context.fillStyle = '#77410b'; context.font = 'bold 58px sans-serif'; context.textAlign = 'center';
+        context.fillText('45°', 96, 69);
+        const text = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), depthTest: false }));
+        text.position.copy(origin).add(new THREE.Vector3(Math.sin(start + Math.PI / 8) * 29, 5, Math.cos(start + Math.PI / 8) * 29));
+        text.scale.set(17, 8.5, 1);
+        this.directionGuides.add(text);
       }
     } else if (mechanism.drive === 'tri') {
       const layout = triOmniLayout();
@@ -217,7 +251,7 @@ export class MechanismScene {
       this.label('前タンク / ＋Z', [-23, 0, 34]);
       this.label('後タンク / −Z', [-23, 0, -34]);
     }
-    const focusPoints = { reaction: [28, 18, 18], battery: [-39, -37, 10], gyro: [32, 20, 18], turntable: [30, 59, 0], ball: [23, -55, 6], cross: [65, -9, 0], differential: [39, -53, 0], tri: [45, -40, 0], liquid: [30, 0, 34] };
+    const focusPoints = { reaction: [28, 18, 18], battery: [-39, -37, 10], gyro: [32, 20, 18], turntable: [30, 59, 0], ball: [23, -55, 6], cross: [65, -9, 0], differential: [39, -53, 0], tri: [45, -40, 0], liquid: [30, 0, 34], x45: [0, 18, 68] };
     this.label('A頭部 / 磁気結合', [-42, 118, 0], false, 'head');
     this.label('φ150 mm 球殻', [74, 34, -12]);
     this.label(mechanism.focus, focusPoints[this.id], true);
@@ -251,6 +285,7 @@ export class MechanismScene {
   setVariant(id) { getMechanism(id); this.id = id; this.phase = 0; this.build(); }
   setDisplay() {
     this.head.visible = this.showHead;
+    if (this.directionGuides) this.directionGuides.visible = this.showLabels;
     this.shellMesh.material.opacity = this.shellOpacity;
     this.shell.visible = this.shellOpacity > 0;
     const planes = this.cutaway ? [new THREE.Plane(new THREE.Vector3(0, 0, -1), 0)] : [];
@@ -274,9 +309,10 @@ export class MechanismScene {
     const delta = Math.min(this.clock.getDelta(), 0.05);
     if (this.running) this.phase += delta;
     const pose = mechanismPose(this.id, this.phase);
-    const triYaw = this.id === 'tri' && this.motion === 'turn' ? Math.sin(this.phase) * 0.6 : 0;
-    this.internal.rotation.set(0, triYaw, pose.tilt);
-    this.head.rotation.y = pose.headYaw + triYaw;
+    const internalYaw = ['tri', 'x45'].includes(this.id) && this.motion === 'turn';
+    const carrierYaw = internalYaw ? Math.sin(this.phase) * 0.6 : 0;
+    this.internal.rotation.set(0, carrierYaw, pose.tilt);
+    this.head.rotation.y = pose.headYaw + carrierYaw;
     this.head.rotation.z = pose.tilt * 0.3;
     this.magnet.rotation.y = pose.headYaw;
     this.battery.position.x = pose.battery;
@@ -293,7 +329,7 @@ export class MechanismScene {
     const moving = this.motion !== 'mechanism';
     this.root.position.z = this.motion === 'forward' ? Math.sin(this.phase) * 28 : 0;
     this.root.position.x = this.motion === 'lateral' ? Math.sin(this.phase) * 28 : 0;
-    this.root.rotation.y = this.motion === 'turn' && this.id !== 'tri' ? Math.sin(this.phase) * 0.6 : 0;
+    this.root.rotation.y = this.motion === 'turn' && !internalYaw ? Math.sin(this.phase) * 0.6 : 0;
     this.shell.rotation.x = this.motion === 'forward' ? Math.sin(this.phase) * 28 / 75 : 0;
     this.shell.rotation.z = this.motion === 'lateral' ? -Math.sin(this.phase) * 28 / 75 : 0;
     const angles = wheelAngles(getMechanism(this.id).drive, this.motion, this.phase);

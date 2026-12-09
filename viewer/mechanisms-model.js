@@ -48,6 +48,12 @@ export const mechanisms = [
     benefit: '固体のおもりをレールで動かさず、傾き補正や揺れの打ち消しを狙います。静音化は目標で、実証済みではありません。',
     limit: '液漏れ、気泡、スロッシング、応答遅れ、ポンプ音が課題です。揺れの打ち消しや実際の機体重心は計算していません。配管・防水・収納寸法は未設計です。',
     spec: '水 合計12 mL / 前後各1.8〜10.2 mL / タンク間68 mm（仮）', focus: '前後タンク・ポンプ・配管', color: '#169dad' },
+  { id: 'x45', title: 'X型4輪オムニ・45°', short: 'NEW / 放射方向からタイヤを45°回す', kind: 'concept', drive: 'x45', addon: null,
+    lead: 'Xの4隅に置いた車輪の向きを、上から見て45°回す。',
+    action: '橙の破線が球の中心からの放射方向、水色の両矢印がタイヤの駆動方向です。その間の小さい角度が45°。上下に45°傾ける3輪案とは別です。「上面」で平面配置を、「立体」で4輪の向きを確認できます。',
+    benefit: '前後・横移動に加え、内部ユニットと頭部のその場旋回を狙う4輪案です。',
+    limit: '再シミュレーションの平面配置を立体化した説明図です。車輪の高さ・支持は仮で、球面接触を成立させる車軸の上下傾斜、予圧、収納、実機の安定性は未検証です。',
+    spec: '対角線45° / 135°上の4輪・配置半径52.64 mm / 放射方向＋45° / φ38.1 mm / N20 × 4', focus: '橙：放射線 / 水色：駆動方向 / 間が45°', color: '#008eaa' },
 ];
 
 export function getMechanism(id) {
@@ -74,13 +80,24 @@ export function triOmniLayout() {
   });
 }
 
+export function xOmniLayout() {
+  return [Math.PI / 4, Math.PI * 3 / 4].flatMap(axis => [-1, 1].map(side => {
+    const angle = axis + Math.PI / 4;
+    const radial = [side * Math.sin(axis), 0, side * Math.cos(axis)];
+    return {
+      center: [radial[0] * 52.64, -9.2815, radial[2] * 52.64],
+      radial, angle, drive: [Math.sin(angle), 0, Math.cos(angle)],
+    };
+  }));
+}
+
 export function motionOptions(id) {
   const item = getMechanism(id);
   return [
     { value: 'mechanism', label: item.addon === 'liquid' ? '水を前後へ送る' : item.addon ? '追加機構の動き' : '静止して構成を見る' },
     { value: 'forward', label: '前後進' },
-    ...(item.drive === 'tri' ? [{ value: 'lateral', label: '横移動' }] : []),
-    ...(['differential', 'tri'].includes(item.drive) ? [{ value: 'turn', label: 'その場旋回' }] : []),
+    ...(['tri', 'x45'].includes(item.drive) ? [{ value: 'lateral', label: '横移動' }] : []),
+    ...(['differential', 'tri', 'x45'].includes(item.drive) ? [{ value: 'turn', label: 'その場旋回' }] : []),
   ];
 }
 
@@ -104,6 +121,14 @@ export function mechanismPose(id, phase) {
 export function wheelAngles(drive, motion, phase) {
   if (drive === 'ball') return [];
   const distance = Math.sin(phase) * 28;
+  if (drive === 'x45') {
+    return xOmniLayout().map(({ center, drive: direction }) => {
+      if (motion === 'forward') return distance * direction[2] / 19.05;
+      if (motion === 'lateral') return distance * direction[0] / 19.05;
+      if (motion === 'turn') return Math.sin(phase) * 0.6 * (center[2] * direction[0] - center[0] * direction[2]) / 19.05;
+      return 0;
+    });
+  }
   if (drive === 'tri') {
     // Project shell rolling onto each axle; yaw counters carrier motion.
     const rolling = sphere.innerRadius / sphere.radius * distance / sphere.wheelRadius;
