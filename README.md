@@ -180,12 +180,15 @@ python3 simulate_bb8.py --skip-animation --skip-robustness
 
 `compare_drive_architectures.py`は、150mm球と同じ質量条件で4輪クロスオムニ、Sphero型2輪差速、2軸振り子を比較します。詳細は[docs/drive-architecture-comparison-2026-12-05.md](docs/drive-architecture-comparison-2026-12-05.md)を参照してください。
 
+`compare_diff_drive_stability.py`は、2輪差速台車の低重心化、パッシブキャスター、車輪プリロード、S字加速度、IMUスウェー減衰、マスト頭部ヨーサーボを単独と組合せで比較します。結果と前提は[docs/diff-drive-stability-2026-12-08.md](docs/diff-drive-stability-2026-12-08.md)を参照してください。
+
 `simulate_yaw_coupling.py`は、2輪差速のその場ヨーについて、シャーシ、球殻、車輪、モーター速度、地面接触を連成させた感度解析を行います。90°ヨーは中央条件で0.42s、感度幅で0.31〜0.54sと出ますが、これは実機予測値ではありません。球殻滑りを避ける初期profileは0.8〜1.0s側を使います。仮定、実測項目、設計への反映は[docs/yaw-coupling-sensitivity-2026-12-05.md](docs/yaw-coupling-sensitivity-2026-12-05.md)を参照してください。
 
 ```sh
 python3 compare_drive_architectures.py
+python3 compare_diff_drive_stability.py
 python3 simulate_yaw_coupling.py
-python3 -m pytest tests/test_drive_architectures.py tests/test_yaw_coupling.py -q
+python3 -m pytest tests/test_drive_architectures.py tests/test_diff_drive_stability.py tests/test_yaw_coupling.py -q
 ```
 
 初回走行試験前の実測手順とCSV templateは[ヨー実測ブリングアップ手順](docs/yaw-bringup-measurements-2026-12-05.md)にまとめています。
