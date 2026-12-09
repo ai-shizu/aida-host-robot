@@ -73,7 +73,7 @@ jobs:
       - name: Install PlatformIO
         run: python -m pip install platformio
       - name: Build ESP32 body firmware
-        run: pio run --project-dir firmware/body
+        run: pio run --project-dir firmware/body -e esp32-s3-devkitc-1 -e esp32-s3-bringup
 
   firmware:
     runs-on: ubuntu-latest
