@@ -255,7 +255,7 @@
     "aida_head_core_m15x3": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 23503.4,
+      "volume_mm3": 23489.3,
       "bounds_mm": {
         "x": [
           -30.5,
@@ -675,6 +675,11 @@
     "part": "m2_screw_head_insertion",
     "clearance_below_flare_mm": 1.0,
     "required_clearance_mm": 0.75,
+    "pass": true
+  },
+  "microphone_bore": {
+    "part": "microphone_acoustic_bore",
+    "blocked_volume_mm3": 0.0,
     "pass": true
   }
 }

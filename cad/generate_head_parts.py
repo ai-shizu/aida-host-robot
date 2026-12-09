@@ -540,6 +540,13 @@ def make_core_front(magnet_diameter=15.0, magnet_thickness=3.0):
     duct = cyl_z(P.microphone_duct_outer_radius, mic_h, (mic["center_x"], mic["center_y"], mic_center_z))
     duct = duct.cut(cyl_z(P.microphone_duct_inner_radius, mic_h + 0.4, (mic["center_x"], mic["center_y"], mic_center_z)))
     core = core.union(duct)
+    core = core.cut(
+        cyl_z(
+            P.microphone_duct_inner_radius,
+            mic_h + 0.8,
+            (mic["center_x"], mic["center_y"], mic_center_z),
+        )
+    )
 
     # Rear cover screw bosses: four M2 self-tapping posts tied into the tray's
     # side/top/bottom walls.  The cover itself is a separate printed part.
@@ -1150,6 +1157,21 @@ def main():
         "pass": screw_head_clearance >= P.screw_head_insertion_clearance,
     }
 
+    mic = microphone_duct_dimensions()
+    mic_center_z = (mic["bottom_z"] + mic["top_z"]) / 2.0
+    mic_probe = trimesh.creation.cylinder(
+        radius=P.microphone_duct_inner_radius - 0.05,
+        height=mic["height"] + 0.2,
+        sections=32,
+    )
+    mic_probe.apply_translation((mic["center_x"], mic["center_y"], mic_center_z))
+    mic_bore_volume = intersection_volume_mm3(mic_probe, core_mesh)
+    microphone_bore_check = {
+        "part": "microphone_acoustic_bore",
+        "blocked_volume_mm3": None if mic_bore_volume is None else round(mic_bore_volume, 3),
+        "pass": None if mic_bore_volume is None else mic_bore_volume < 0.05,
+    }
+
     printed_mass = {
         name: (
             estimate_cosmetic_shell_mass(row["volume_mm3"] or 0.0)
@@ -1182,6 +1204,7 @@ def main():
         "reference_part_interference": reference_pair_interference,
         "m2_screw_clearance": screw_clearance_check,
         "m2_screw_head_insertion": screw_head_insertion_check,
+        "microphone_bore": microphone_bore_check,
     }
     (OUT / "head_validation.json").write_text(json.dumps(validation, indent=2, ensure_ascii=False), encoding="utf-8")
 
