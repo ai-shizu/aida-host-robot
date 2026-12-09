@@ -83,7 +83,7 @@ export class MechanismScene {
   }
 
   build() {
-    this.container.parentElement.dataset.mechanism = this.id;
+    this.container.parentElement.dataset.layout = this.id;
     this.root.traverse(object => { object.geometry?.dispose(); object.material?.map?.dispose(); object.material?.dispose(); });
     this.root.clear();
     this.labelLayer.replaceChildren();
