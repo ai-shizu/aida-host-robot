@@ -46,7 +46,7 @@ CONCEPT_RENDERS = RENDERS / "concepts"
 CONCEPT_OUT.mkdir(parents=True, exist_ok=True)
 CONCEPT_RENDERS.mkdir(parents=True, exist_ok=True)
 
-FIXED_NON_SHELL_MASS_G = 14.15 + 0.88 + 13.0 + 5.0 + 4.5 + 7.9 + 2.5
+FIXED_NON_SHELL_MASS_G = 12.57 + 0.71 + 13.0 + 5.0 + 7.5 + 10.0 + 7.9 + 2.5
 MAIN_OPEN_RADIUS = 21.6
 CAMERA_OPEN_RADIUS = 4.8
 

@@ -1,5 +1,5 @@
 {
-  "fixed_non_shell_mass_estimate_g": 47.93,
+  "fixed_non_shell_mass_estimate_g": 59.18,
   "mass_target_g": [
     50.0,
     60.0
@@ -27,10 +27,10 @@
         "front": true,
         "rear": true
       },
-      "shell_volume_mm3": 17420.8,
-      "shell_mass_estimate_g": 10.45,
-      "total_head_mass_estimate_g": 58.38,
-      "mass_target_pass": true,
+      "shell_volume_mm3": 17285.5,
+      "shell_mass_estimate_g": 10.37,
+      "total_head_mass_estimate_g": 69.55,
+      "mass_target_pass": false,
       "bounds_mm": {
         "x": [
           -45.5,
@@ -67,12 +67,17 @@
           "pass": true
         },
         {
-          "part": "reference_502030_lipo",
+          "part": "reference_dtp502035_lipo",
           "intersection_volume_mm3": 0.0,
           "pass": true
         },
         {
           "part": "reference_xiao_sense_stack",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_lf_k2828b112a_speaker",
           "intersection_volume_mm3": 0.0,
           "pass": true
         },
@@ -87,7 +92,7 @@
           "pass": true
         }
       ],
-      "pass": true
+      "pass": false
     },
     "compact": {
       "title": "B. まん丸コンパクト",
@@ -99,8 +104,8 @@
       },
       "shell_volume_mm3": 13116.9,
       "shell_mass_estimate_g": 7.87,
-      "total_head_mass_estimate_g": 55.8,
-      "mass_target_pass": true,
+      "total_head_mass_estimate_g": 67.05,
+      "mass_target_pass": false,
       "bounds_mm": {
         "x": [
           -44.32,
@@ -137,12 +142,17 @@
           "pass": true
         },
         {
-          "part": "reference_502030_lipo",
+          "part": "reference_dtp502035_lipo",
           "intersection_volume_mm3": 0.0,
           "pass": true
         },
         {
           "part": "reference_xiao_sense_stack",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_lf_k2828b112a_speaker",
           "intersection_volume_mm3": 0.0,
           "pass": true
         },
@@ -157,7 +167,7 @@
           "pass": true
         }
       ],
-      "pass": true
+      "pass": false
     },
     "low_wide": {
       "title": "C. ワイド低頭",
@@ -169,8 +179,8 @@
       },
       "shell_volume_mm3": 15421.0,
       "shell_mass_estimate_g": 9.25,
-      "total_head_mass_estimate_g": 57.18,
-      "mass_target_pass": true,
+      "total_head_mass_estimate_g": 68.43,
+      "mass_target_pass": false,
       "bounds_mm": {
         "x": [
           -49.36,
@@ -207,12 +217,17 @@
           "pass": true
         },
         {
-          "part": "reference_502030_lipo",
+          "part": "reference_dtp502035_lipo",
           "intersection_volume_mm3": 0.0,
           "pass": true
         },
         {
           "part": "reference_xiao_sense_stack",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_lf_k2828b112a_speaker",
           "intersection_volume_mm3": 0.0,
           "pass": true
         },
@@ -227,7 +242,7 @@
           "pass": true
         }
       ],
-      "pass": true
+      "pass": false
     },
     "sharp_mech": {
       "title": "D. シャープメカ",
@@ -239,8 +254,8 @@
       },
       "shell_volume_mm3": 14368.8,
       "shell_mass_estimate_g": 8.62,
-      "total_head_mass_estimate_g": 56.55,
-      "mass_target_pass": true,
+      "total_head_mass_estimate_g": 67.8,
+      "mass_target_pass": false,
       "bounds_mm": {
         "x": [
           -43.5,
@@ -277,12 +292,17 @@
           "pass": true
         },
         {
-          "part": "reference_502030_lipo",
+          "part": "reference_dtp502035_lipo",
           "intersection_volume_mm3": 0.0,
           "pass": true
         },
         {
           "part": "reference_xiao_sense_stack",
+          "intersection_volume_mm3": 0.0,
+          "pass": true
+        },
+        {
+          "part": "reference_lf_k2828b112a_speaker",
           "intersection_volume_mm3": 0.0,
           "pass": true
         },
@@ -297,8 +317,8 @@
           "pass": true
         }
       ],
-      "pass": true
+      "pass": false
     }
   },
-  "comparison_render": "/home/ubuntu/repos/aida-host-robot/cad/renders/concepts/aida_head_concept_comparison.png"
+  "comparison_render": "/tmp/aida-head-pr/cad/renders/concepts/aida_head_concept_comparison.png"
 }

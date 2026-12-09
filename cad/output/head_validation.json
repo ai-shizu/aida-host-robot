@@ -12,9 +12,9 @@
     "base_taper_start_z": 1.0,
     "base_taper_top_radius": 26.5,
     "tray_width": 44.0,
-    "tray_depth": 31.5,
+    "tray_depth": 33.0,
     "tray_front_y": -20.0,
-    "tray_rear_y": 11.5,
+    "tray_rear_y": 13.0,
     "tray_bottom_z": 3.2,
     "tray_top_z": 34.0,
     "wall": 1.4,
@@ -50,7 +50,7 @@
     ],
     "speaker_center": [
       0.0,
-      -4.3,
+      -2.5,
       26.65
     ],
     "cosmetic_outer_radius": 45.5,
@@ -186,7 +186,7 @@
     "aida_head_core_m15x3": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 22791.7,
+      "volume_mm3": 23030.3,
       "bounds_mm": {
         "x": [
           -30.5,
@@ -212,8 +212,8 @@
           20.3
         ],
         "y": [
-          10.3,
-          11.5
+          11.8,
+          13.0
         ],
         "z": [
           5.0,
@@ -224,7 +224,7 @@
     "aida_head_cosmetic_front": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 8690.2,
+      "volume_mm3": 8698.9,
       "bounds_mm": {
         "x": [
           -45.5,
@@ -243,7 +243,7 @@
     "aida_head_cosmetic_rear": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 8596.3,
+      "volume_mm3": 8588.0,
       "bounds_mm": {
         "x": [
           -45.46,
@@ -264,10 +264,10 @@
     "aida_dummy_head_m20x5": 27.95,
     "aida_dummy_head_m15x3": 29.41,
     "aida_dummy_ballast_lid": 1.75,
-    "aida_head_core_m15x3": 12.44,
+    "aida_head_core_m15x3": 12.57,
     "aida_head_core_rear_cover": 0.71,
-    "aida_head_cosmetic_front": 5.21,
-    "aida_head_cosmetic_rear": 5.16
+    "aida_head_cosmetic_front": 5.22,
+    "aida_head_cosmetic_rear": 5.15
   },
   "component_interference": [
     {
@@ -473,6 +473,68 @@
     {
       "part_a": "cosmetic_front",
       "part_b": "cosmetic_rear",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    }
+  ],
+  "reference_part_interference": [
+    {
+      "part_a": "reference_waveshare_display",
+      "part_b": "reference_camera_module",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_waveshare_display",
+      "part_b": "reference_dtp502035_lipo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_waveshare_display",
+      "part_b": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_waveshare_display",
+      "part_b": "reference_lf_k2828b112a_speaker",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_camera_module",
+      "part_b": "reference_dtp502035_lipo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_camera_module",
+      "part_b": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_camera_module",
+      "part_b": "reference_lf_k2828b112a_speaker",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_dtp502035_lipo",
+      "part_b": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_dtp502035_lipo",
+      "part_b": "reference_lf_k2828b112a_speaker",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_xiao_sense_stack",
+      "part_b": "reference_lf_k2828b112a_speaker",
       "intersection_volume_mm3": 0.0,
       "pass": true
     }

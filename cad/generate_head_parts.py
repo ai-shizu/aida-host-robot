@@ -73,9 +73,9 @@ class HeadParams:
     base_taper_start_z: float = 1.0
     base_taper_top_radius: float = 26.5
     tray_width: float = 44.0
-    tray_depth: float = 31.5
+    tray_depth: float = 33.0
     tray_front_y: float = -20.0
-    tray_rear_y: float = 11.5
+    tray_rear_y: float = 13.0
     tray_bottom_z: float = 3.2
     tray_top_z: float = 34.0
     wall: float = 1.4
@@ -102,7 +102,7 @@ class HeadParams:
     battery_size: tuple[float, float, float] = (37.0, 20.0, 5.6)  # DTP502035, x/y/z flat
     xiao_sense_size: tuple[float, float, float] = (22.5, 19.0, 8.8)  # x, y, z, flat
     speaker_size: tuple[float, float, float] = (28.0, 28.0, 11.2)  # LF-K2828B112A, x/y face, z thickness
-    speaker_center: tuple[float, float, float] = (0.0, -4.3, 26.65)
+    speaker_center: tuple[float, float, float] = (0.0, -2.5, 26.65)
 
     # Cosmetic shell: hemispherical dome plus neck/flared lower collar.
     cosmetic_outer_radius: float = 45.5
@@ -911,7 +911,7 @@ def write_notes(validation, mass_rows, magnetic_rows):
 
 ## スピーカー配置・音抜き穴
 
-- LF-K2828B112Aは28×28mmの面を水平、厚さ11.2mmを上下方向にし、トレイ最上段へ上向きで固定する。中心は(x,y,z)=(0.0,-4.3,26.65)、参照envelopeとの干渉は0。
+- LF-K2828B112Aは28×28mmの面を水平、厚さ11.2mmを上下方向にし、トレイ最上段へ上向きで固定する。中心は(x,y,z)=(0.0,-2.5,26.65)、参照envelopeとの干渉は0。
 - スピーカー前面は薄いfoam gasketでコア天面裏へ密着させる。コア天面の19穴Ø2.8と外装ドームの19穴Ø3.0が同じx/y位置に開く。外装穴はBB-8風の上面パネルベントとして扱う。
 - スピーカー端子/リード線はenvelope外の+X側へ逃がす。実機到着後に端子突起と振動板突出を実測し、必要なら中心を+Yへ0.5mm動かす。
 
@@ -1032,6 +1032,23 @@ def main():
             }
         )
 
+    reference_pair_interference = []
+    electronic_references = [
+        (name, mesh)
+        for name, mesh in references
+        if name != "reference_ptfe_contact_pads"
+    ]
+    for (name_a, mesh_a), (name_b, mesh_b) in itertools.combinations(electronic_references, 2):
+        volume = intersection_volume_mm3(mesh_a, mesh_b)
+        reference_pair_interference.append(
+            {
+                "part_a": name_a,
+                "part_b": name_b,
+                "intersection_volume_mm3": None if volume is None else round(volume, 3),
+                "pass": None if volume is None else volume < 0.5,
+            }
+        )
+
     # Verify that the radial M2 screws can actually pass through the split
     # cosmetic neck into the core pilots.  The probes are slightly narrower
     # than the nominal clearance holes and follow the full screw path.
@@ -1094,6 +1111,7 @@ def main():
         "printed_mass_estimate_g": {k: round(v, 2) for k, v in printed_mass.items()},
         "component_interference": interference,
         "printed_part_interference": printed_pair_interference,
+        "reference_part_interference": reference_pair_interference,
         "m2_screw_clearance": screw_clearance_check,
         "m2_screw_head_insertion": screw_head_insertion_check,
     }
