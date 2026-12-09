@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-09T16:35:14.682936</dc:date>
+    <dc:date>2026-12-09T16:38:04.446259</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -40,7 +40,7 @@ Q 37.026 192.0888 37.026 196.524
 L 37.026 257.508 
 Q 37.026 261.9432 41.49 261.9432 
 z
-" clip-path="url(#pa4ad950003)" style="fill: #fff3f0; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p36347c4f7a)" style="fill: #fff3f0; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_3">
     <path d="M 225.63 256.3992 
@@ -53,7 +53,7 @@ Q 221.166 197.6328 221.166 202.068
 L 221.166 251.964 
 Q 221.166 256.3992 225.63 256.3992 
 z
-" clip-path="url(#pa4ad950003)" style="fill: #ffffff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p36347c4f7a)" style="fill: #ffffff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_4">
     <path d="M 359.55 267.4872 
@@ -66,7 +66,7 @@ Q 355.086 186.5448 355.086 190.98
 L 355.086 263.052 
 Q 355.086 267.4872 359.55 267.4872 
 z
-" clip-path="url(#pa4ad950003)" style="fill: #fff4cc; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p36347c4f7a)" style="fill: #fff4cc; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_5">
     <path d="M 571.59 167.6952 
@@ -79,7 +79,7 @@ Q 567.126 97.8408 567.126 102.276
 L 567.126 163.26 
 Q 567.126 167.6952 571.59 167.6952 
 z
-" clip-path="url(#pa4ad950003)" style="fill: #eef5ff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p36347c4f7a)" style="fill: #eef5ff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_6">
     <path d="M 571.59 367.2792 
@@ -92,7 +92,7 @@ Q 567.126 297.4248 567.126 301.86
 L 567.126 362.844 
 Q 567.126 367.2792 571.59 367.2792 
 z
-" clip-path="url(#pa4ad950003)" style="fill: #eef5ff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p36347c4f7a)" style="fill: #eef5ff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_7">
     <path d="M 203.31 433.8072 
@@ -105,7 +105,7 @@ Q 198.846 375.0408 198.846 379.476
 L 198.846 429.372 
 Q 198.846 433.8072 203.31 433.8072 
 z
-" clip-path="url(#pa4ad950003)" style="fill: #ffffff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p36347c4f7a)" style="fill: #ffffff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_8">
     <path d="M 510.21 436.5792 
@@ -118,132 +118,132 @@ Q 505.746 383.3568 505.746 387.792
 L 505.746 432.144 
 Q 505.746 436.5792 510.21 436.5792 
 z
-" clip-path="url(#pa4ad950003)" style="fill: #fff4cc; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p36347c4f7a)" style="fill: #fff4cc; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="line2d_1">
     <path d="M 178.2 217.0368 
 L 222.84 217.0368 
-" clip-path="url(#pa4ad950003)" style="fill: none; stroke: #d62728; stroke-width: 2; stroke-linecap: round"/>
+" clip-path="url(#p36347c4f7a)" style="fill: none; stroke: #d62728; stroke-width: 2; stroke-linecap: round"/>
    </g>
    <g id="line2d_2">
     <path d="M 178.2 233.6688 
 L 222.84 233.6688 
-" clip-path="url(#pa4ad950003)" style="fill: none; stroke: #222222; stroke-width: 2; stroke-linecap: round"/>
+" clip-path="url(#p36347c4f7a)" style="fill: none; stroke: #222222; stroke-width: 2; stroke-linecap: round"/>
    </g>
    <g id="line2d_3">
     <path d="M 312.12 217.0368 
 L 356.76 217.0368 
-" clip-path="url(#pa4ad950003)" style="fill: none; stroke: #d62728; stroke-width: 2; stroke-linecap: round"/>
+" clip-path="url(#p36347c4f7a)" style="fill: none; stroke: #d62728; stroke-width: 2; stroke-linecap: round"/>
    </g>
    <g id="line2d_4">
     <path d="M 312.12 233.6688 
 L 356.76 233.6688 
-" clip-path="url(#pa4ad950003)" style="fill: none; stroke: #222222; stroke-width: 2; stroke-linecap: round"/>
+" clip-path="url(#p36347c4f7a)" style="fill: none; stroke: #222222; stroke-width: 2; stroke-linecap: round"/>
    </g>
    <g id="line2d_5">
     <path d="M 468.36 198.1872 
 L 501.84 198.1872 
 L 501.84 122.7888 
 L 568.8 122.7888 
-" clip-path="url(#pa4ad950003)" style="fill: none; stroke: #d62728; stroke-width: 2; stroke-linecap: round"/>
+" clip-path="url(#p36347c4f7a)" style="fill: none; stroke: #d62728; stroke-width: 2; stroke-linecap: round"/>
    </g>
    <g id="line2d_6">
     <path d="M 468.36 209.2752 
 L 493.47 209.2752 
 L 493.47 133.8768 
 L 568.8 133.8768 
-" clip-path="url(#pa4ad950003)" style="fill: none; stroke: #222222; stroke-width: 2; stroke-linecap: round"/>
+" clip-path="url(#p36347c4f7a)" style="fill: none; stroke: #222222; stroke-width: 2; stroke-linecap: round"/>
    </g>
    <g id="line2d_7">
     <path d="M 468.36 248.0832 
 L 501.84 248.0832 
 L 501.84 322.3728 
 L 568.8 322.3728 
-" clip-path="url(#pa4ad950003)" style="fill: none; stroke: #d62728; stroke-width: 2; stroke-linecap: round"/>
+" clip-path="url(#p36347c4f7a)" style="fill: none; stroke: #d62728; stroke-width: 2; stroke-linecap: round"/>
    </g>
    <g id="line2d_8">
     <path d="M 468.36 259.1712 
 L 493.47 259.1712 
 L 493.47 333.4608 
 L 568.8 333.4608 
-" clip-path="url(#pa4ad950003)" style="fill: none; stroke: #222222; stroke-width: 2; stroke-linecap: round"/>
+" clip-path="url(#p36347c4f7a)" style="fill: none; stroke: #222222; stroke-width: 2; stroke-linecap: round"/>
    </g>
    <g id="line2d_9">
     <path d="M 284.22 376.704 
 L 284.22 254.736 
-" clip-path="url(#pa4ad950003)" style="fill: none; stroke-dasharray: 7.4,3.2; stroke-dashoffset: 0; stroke: #9467bd; stroke-width: 2"/>
+" clip-path="url(#p36347c4f7a)" style="fill: none; stroke-dasharray: 7.4,3.2; stroke-dashoffset: 0; stroke: #9467bd; stroke-width: 2"/>
    </g>
    <g id="text_1">
-    <text style="font-weight: 700; font-size: 16px; font-family: 'IPAGothic'; text-anchor: middle" x="401.4" y="35.99275" transform="rotate(-0 401.4 35.99275)">AIDA頭部電源ハーネス</text>
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Noto Sans CJK JP'; text-anchor: middle" x="401.4" y="34.86775" transform="rotate(-0 401.4 34.86775)">AIDA頭部電源ハーネス</text>
    </g>
    <g id="text_2">
-    <text style="font-size: 10px; font-family: 'IPAGothic'" transform="translate(73.45 219.0335)">DTP502035(PHR)</text>
-    <text style="font-size: 10px; font-family: 'IPAGothic'" transform="translate(80.95 230.099281)">3.7V 300mAh</text>
-    <text style="font-size: 10px; font-family: 'IPAGothic'" transform="translate(78.45 242.101625)">保護回路付き</text>
+    <text style="font-size: 10px; font-family: 'Noto Sans CJK JP'" transform="translate(68.840625 216.814594)">DTP502035(PHR)</text>
+    <text style="font-size: 10px; font-family: 'Noto Sans CJK JP'" transform="translate(78.485156 229.850375)">3.7V 300mAh</text>
+    <text style="font-size: 10px; font-family: 'Noto Sans CJK JP'" transform="translate(78.45 242.886156)">保護回路付き</text>
    </g>
    <g id="text_3">
-    <text style="font-size: 9px; font-family: 'IPAGothic'" transform="translate(253.98 219.584566)">JST-PH</text>
-    <text style="font-size: 9px; font-family: 'IPAGothic'" transform="translate(238.23 229.54377)">Adafruit 1862</text>
-    <text style="font-size: 9px; font-family: 'IPAGothic'" transform="translate(253.98 240.370559)">脱着点</text>
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(252.009141 217.834734)">JST-PH</text>
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(239.548359 229.566938)">Adafruit 1862</text>
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(253.98 241.299141)">脱着点</text>
    </g>
    <g id="text_4">
-    <text style="font-size: 9px; font-family: 'IPAGothic'" transform="translate(385.56 219.801621)">分岐アダプタ</text>
-    <text style="font-size: 9px; font-family: 'IPAGothic'" transform="translate(399.06 230.544879)">PH分岐</text>
-    <text style="font-size: 9px; font-family: 'IPAGothic'" transform="translate(401.31 241.001473)">+ / -</text>
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(385.56 217.834734)">分岐アダプタ</text>
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(397.435781 229.566938)">PH分岐</text>
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(404.720156 241.299141)">+ / -</text>
    </g>
    <g id="text_5">
-    <text style="font-size: 10px; font-family: 'IPAGothic'" transform="translate(610 124.293742)">Waveshare display</text>
-    <text style="font-size: 10px; font-family: 'IPAGothic'" transform="translate(607.5 136.214289)">MX1.25 +を導通確認</text>
-    <text style="font-size: 10px; font-family: 'IPAGothic'" transform="translate(620 147.55007)">BAT_ADC GPIO1</text>
+    <text style="font-size: 10px; font-family: 'Noto Sans CJK JP'" transform="translate(609.145312 122.541594)">Waveshare display</text>
+    <text style="font-size: 10px; font-family: 'Noto Sans CJK JP'" transform="translate(606.964844 135.627375)">MX1.25 +を導通確認</text>
+    <text style="font-size: 10px; font-family: 'Noto Sans CJK JP'" transform="translate(615.034375 148.663156)">BAT_ADC GPIO1</text>
    </g>
    <g id="text_6">
-    <text style="font-size: 10px; font-family: 'IPAGothic'" transform="translate(607.5 323.74575)">XIAO ESP32S3 Sense</text>
-    <text style="font-size: 10px; font-family: 'IPAGothic'" transform="translate(620 335.642625)">BAT+はUSB遠側</text>
-    <text style="font-size: 10px; font-family: 'IPAGothic'" transform="translate(620 347.5395)">BAT-はUSB近側</text>
+    <text style="font-size: 10px; font-family: 'Noto Sans CJK JP'" transform="translate(604.875 322.150594)">XIAO ESP32S3 Sense</text>
+    <text style="font-size: 10px; font-family: 'Noto Sans CJK JP'" transform="translate(615.535156 335.186375)">BAT+はUSB遠側</text>
+    <text style="font-size: 10px; font-family: 'Noto Sans CJK JP'" transform="translate(616.575 348.222156)">BAT-はUSB近側</text>
    </g>
    <g id="text_7">
-    <text style="font-size: 8px; font-family: 'IPAGothic'; text-anchor: middle; fill: #d62728" x="200.52" y="207.4239" transform="rotate(-0 200.52 207.4239)">BAT+</text>
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #d62728" x="200.52" y="206.3339" transform="rotate(-0 200.52 206.3339)">BAT+</text>
    </g>
    <g id="text_8">
-    <text style="font-size: 8px; font-family: 'IPAGothic'; text-anchor: middle; fill: #222222" x="200.52" y="224.0559" transform="rotate(-0 200.52 224.0559)">BAT−</text>
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #222222" x="200.52" y="222.9659" transform="rotate(-0 200.52 222.9659)">BAT−</text>
    </g>
    <g id="text_9">
-    <text style="font-size: 8px; font-family: 'IPAGothic'; text-anchor: middle; fill: #d62728" x="334.44" y="207.4239" transform="rotate(-0 334.44 207.4239)">+</text>
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #d62728" x="334.44" y="206.3339" transform="rotate(-0 334.44 206.3339)">+</text>
    </g>
    <g id="text_10">
-    <text style="font-size: 8px; font-family: 'IPAGothic'; text-anchor: middle; fill: #222222" x="334.44" y="224.0559" transform="rotate(-0 334.44 224.0559)">−</text>
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #222222" x="334.44" y="222.9659" transform="rotate(-0 334.44 222.9659)">−</text>
    </g>
    <g id="text_11">
-    <text style="font-size: 8px; font-family: 'IPAGothic'; text-anchor: middle; fill: #d62728" x="501.84" y="134.2431" transform="rotate(-0 501.84 134.2431)">+</text>
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #d62728" x="501.84" y="133.1531" transform="rotate(-0 501.84 133.1531)">+</text>
    </g>
    <g id="text_12">
-    <text style="font-size: 8px; font-family: 'IPAGothic'; text-anchor: middle; fill: #222222" x="493.47" y="137.0151" transform="rotate(-0 493.47 137.0151)">−</text>
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #222222" x="493.47" y="135.9251" transform="rotate(-0 493.47 135.9251)">−</text>
    </g>
    <g id="text_13">
-    <text style="font-size: 8px; font-family: 'IPAGothic'; text-anchor: middle; fill: #d62728" x="501.84" y="292.2471" transform="rotate(-0 501.84 292.2471)">+</text>
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #d62728" x="501.84" y="291.1571" transform="rotate(-0 501.84 291.1571)">+</text>
    </g>
    <g id="text_14">
-    <text style="font-size: 8px; font-family: 'IPAGothic'; text-anchor: middle; fill: #222222" x="493.47" y="311.6511" transform="rotate(-0 493.47 311.6511)">−</text>
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #222222" x="493.47" y="310.5611" transform="rotate(-0 493.47 310.5611)">−</text>
    </g>
    <g id="text_15">
-    <text style="font-size: 9px; font-family: 'IPAGothic'" transform="translate(241.47 396.819387)">Adafruit Micro Lipo</text>
-    <text style="font-size: 9px; font-family: 'IPAGothic'" transform="translate(261.72 407.02159)">100mA only</text>
-    <text style="font-size: 9px; font-family: 'IPAGothic'" transform="translate(248.22 417.94752)">500mA jumper禁止</text>
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(244.413281 394.947563)">Adafruit Micro Lipo</text>
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(259.722422 406.679766)">100mA only</text>
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(244.651641 419.003719)">500mA jumper禁止</text>
    </g>
    <g id="text_16">
-    <text style="font-size: 8px; font-family: 'IPAGothic'; text-anchor: middle; fill: #9467bd" x="284.22" y="306.10335" transform="rotate(-0 284.22 306.10335)">charging only</text>
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #9467bd" x="284.22" y="304.8496" transform="rotate(-0 284.22 304.8496)">charging only</text>
    </g>
    <g id="text_17">
-    <text style="font-size: 9px; font-family: 'IPAGothic'" transform="translate(609.39 407.847445)">禁止事項</text>
-    <text style="font-size: 9px; font-family: 'IPAGothic'" transform="translate(512.64 418.61918)">バッテリー接続中はWaveshare/XIAOのUSB-Cへ接続しない</text>
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(609.39 406.652836)">禁止事項</text>
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(507.407344 418.385039)">バッテリー接続中はWaveshare/XIAOのUSB-Cへ接続しない</text>
    </g>
    <g id="text_18">
-    <text style="font-size: 9px; font-family: 'IPAGothic'; text-anchor: middle" x="401.4" y="451.548" transform="rotate(-0 401.4 451.548)">カメラ連続配信はしない。要求時撮影または短時間配信に制限する。</text>
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'; text-anchor: middle" x="401.4" y="451.548" transform="rotate(-0 401.4 451.548)">カメラ連続配信はしない。要求時撮影または短時間配信に制限する。</text>
    </g>
   </g>
  </g>
  <defs>
-  <clipPath id="pa4ad950003">
+  <clipPath id="p36347c4f7a">
    <rect x="10.8" y="10.8" width="781.2" height="443.52"/>
   </clipPath>
  </defs>

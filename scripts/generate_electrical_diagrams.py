@@ -11,7 +11,12 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "assets"
 OUT.mkdir(parents=True, exist_ok=True)
 
-JAPANESE_FONTS = ["IPAGothic", "Noto Sans CJK JP", "Source Han Sans JP", "Hiragino Sans", "Yu Gothic"]
+BUNDLED_FONTS = [ROOT / "fonts" / "NotoSansCJKjp-Regular.otf", ROOT / "fonts" / "NotoSansCJKjp-Bold.otf"]
+for font_path in BUNDLED_FONTS:
+    if font_path.exists():
+        font_manager.fontManager.addfont(str(font_path))
+
+JAPANESE_FONTS = ["Noto Sans CJK JP", "IPAGothic", "Source Han Sans JP", "Hiragino Sans", "Yu Gothic"]
 for font_name in JAPANESE_FONTS:
     try:
         font_manager.findfont(font_name, fallback_to_default=False)
