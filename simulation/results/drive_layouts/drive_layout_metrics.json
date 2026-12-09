@@ -50,9 +50,9 @@
       "family": "diff2",
       "wheel_count": 2,
       "capabilities": {
-        "planar_x_max_nm": 0.2700787401574803,
+        "planar_x_max_nm": 0.3215625,
         "planar_y_max_nm": -0.0,
-        "yaw_max_nm": 0.0990288713910761,
+        "yaw_max_nm": 0.11790624999999999,
         "planar_rank": 1,
         "wrench_rank": 2,
         "motor_torque_limit_min_mnm": 34.3,
@@ -62,140 +62,140 @@
       "seeds": [
         {
           "finite": true,
-          "max_tilt_deg": 3.1305279800104433,
-          "max_tilt_rate_deg_s": 22.314207574607305,
-          "rms_tilt_rate_deg_s": 7.509486387020303,
-          "max_lateral_error_mm": 2.1100835503221558,
-          "rms_lateral_error_mm": 1.5692681586545942,
-          "final_position_error_mm": 2.0662228857029286,
-          "max_abs_yaw_deg": 1.6626532646095324,
-          "final_abs_yaw_deg": 0.13545987356672587,
-          "max_acceleration_m_s2": 0.16600605667972468,
-          "max_head_shear_n": 0.009628351287424031,
-          "head_shear_margin_at_5mm": 19.733388856321277,
+          "max_tilt_deg": 3.404203565205233,
+          "max_tilt_rate_deg_s": 30.232311026615275,
+          "rms_tilt_rate_deg_s": 9.227133069356423,
+          "max_lateral_error_mm": 1.9206675461624725,
+          "rms_lateral_error_mm": 1.3504981689338427,
+          "final_position_error_mm": 1.7983145006942474,
+          "max_abs_yaw_deg": 1.4659106311479755,
+          "final_abs_yaw_deg": 0.6142102451851379,
+          "max_acceleration_m_s2": 0.175692875568476,
+          "max_head_shear_n": 0.010190186782971608,
+          "head_shear_margin_at_5mm": 18.64538933844677,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 22.560710909485653,
-          "rms_wrench_error_mnm": 11.295615706599735
+          "max_wrench_error_mnm": 25.623389587268292,
+          "rms_wrench_error_mnm": 9.83201847841131
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.231818108024941,
-          "max_tilt_rate_deg_s": 25.526056682292,
-          "rms_tilt_rate_deg_s": 8.322435939295529,
-          "max_lateral_error_mm": 0.5364461979402274,
-          "rms_lateral_error_mm": 0.22847425559213155,
-          "final_position_error_mm": 0.5202446655056194,
-          "max_abs_yaw_deg": 1.12492361704202,
-          "final_abs_yaw_deg": 0.5990669534584641,
-          "max_acceleration_m_s2": 0.1729136921459649,
-          "max_head_shear_n": 0.010028994144465965,
-          "head_shear_margin_at_5mm": 18.945070389221705,
+          "max_tilt_deg": 3.2335552779474805,
+          "max_tilt_rate_deg_s": 21.390128631009148,
+          "rms_tilt_rate_deg_s": 7.044531373449548,
+          "max_lateral_error_mm": 0.6243469441848107,
+          "rms_lateral_error_mm": 0.3337230612057024,
+          "final_position_error_mm": 0.34005506347063824,
+          "max_abs_yaw_deg": 2.33331447277513,
+          "final_abs_yaw_deg": 1.4501632168193337,
+          "max_acceleration_m_s2": 0.17007692122827836,
+          "max_head_shear_n": 0.009864461431240146,
+          "head_shear_margin_at_5mm": 19.261061673198054,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 13.611912768593111,
-          "rms_wrench_error_mnm": 5.609458938101236
+          "max_wrench_error_mnm": 17.55977740294466,
+          "rms_wrench_error_mnm": 6.3283276415611
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.333871231865906,
-          "max_tilt_rate_deg_s": 24.76056896841282,
-          "rms_tilt_rate_deg_s": 7.723135514020789,
-          "max_lateral_error_mm": 1.8399829659414109,
-          "rms_lateral_error_mm": 1.3762851586122749,
-          "final_position_error_mm": 1.7910891402332296,
-          "max_abs_yaw_deg": 1.149615508258567,
-          "final_abs_yaw_deg": 0.19922561780779455,
-          "max_acceleration_m_s2": 0.170433859551506,
-          "max_head_shear_n": 0.009885163853987348,
-          "head_shear_margin_at_5mm": 19.22072337964942,
+          "max_tilt_deg": 3.504919792228068,
+          "max_tilt_rate_deg_s": 29.682511497970374,
+          "rms_tilt_rate_deg_s": 7.739136852653567,
+          "max_lateral_error_mm": 0.9449844285776919,
+          "rms_lateral_error_mm": 0.7061854443496292,
+          "final_position_error_mm": 0.9547865624493429,
+          "max_abs_yaw_deg": 0.9356978440998612,
+          "final_abs_yaw_deg": 0.9356978440998612,
+          "max_acceleration_m_s2": 0.17353871997014744,
+          "max_head_shear_n": 0.010065245758268553,
+          "head_shear_margin_at_5mm": 18.87683664791949,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 20.8439987744789,
-          "rms_wrench_error_mnm": 10.152728320103934
+          "max_wrench_error_mnm": 17.536509382352225,
+          "rms_wrench_error_mnm": 6.548679247998288
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.162310436750448,
-          "max_tilt_rate_deg_s": 19.56796983735065,
-          "rms_tilt_rate_deg_s": 6.6657871846028245,
-          "max_lateral_error_mm": 0.9950660711359742,
-          "rms_lateral_error_mm": 0.7107114128391144,
-          "final_position_error_mm": 1.0424868695456542,
-          "max_abs_yaw_deg": 0.9542001106213767,
-          "final_abs_yaw_deg": 0.7590253591610597,
-          "max_acceleration_m_s2": 0.16621035316290886,
-          "max_head_shear_n": 0.009640200483448715,
-          "head_shear_margin_at_5mm": 19.70913367685781,
+          "max_tilt_deg": 3.4509921286026053,
+          "max_tilt_rate_deg_s": 29.895973885724192,
+          "rms_tilt_rate_deg_s": 8.916545884479389,
+          "max_lateral_error_mm": 0.8400149538829269,
+          "rms_lateral_error_mm": 0.5595103699755085,
+          "final_position_error_mm": 0.7554961294392191,
+          "max_abs_yaw_deg": 0.8335256321578327,
+          "final_abs_yaw_deg": 0.49551737169656623,
+          "max_acceleration_m_s2": 0.17882901193179235,
+          "max_head_shear_n": 0.010372082692043956,
+          "head_shear_margin_at_5mm": 18.318403896426897,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 17.680182004855755,
-          "rms_wrench_error_mnm": 6.435988114185959
+          "max_wrench_error_mnm": 15.61430014373267,
+          "rms_wrench_error_mnm": 6.492794924869198
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.318278795544183,
-          "max_tilt_rate_deg_s": 24.018509763740706,
-          "rms_tilt_rate_deg_s": 7.833588659269224,
-          "max_lateral_error_mm": 0.9499505192381426,
-          "rms_lateral_error_mm": 0.6921365782350142,
-          "final_position_error_mm": 0.8398067586070586,
-          "max_abs_yaw_deg": 1.0941071535641058,
-          "final_abs_yaw_deg": 0.666714026356099,
-          "max_acceleration_m_s2": 0.1674058088553152,
-          "max_head_shear_n": 0.009709536913608282,
-          "head_shear_margin_at_5mm": 19.568389480419796,
+          "max_tilt_deg": 3.2039632783664747,
+          "max_tilt_rate_deg_s": 23.798160325886386,
+          "rms_tilt_rate_deg_s": 7.3178880774711965,
+          "max_lateral_error_mm": 1.084017274537383,
+          "rms_lateral_error_mm": 0.825410036572361,
+          "final_position_error_mm": 1.1092370795200963,
+          "max_abs_yaw_deg": 1.1908767429016796,
+          "final_abs_yaw_deg": 0.16672111941033066,
+          "max_acceleration_m_s2": 0.1741757742058095,
+          "max_head_shear_n": 0.010102194903936953,
+          "head_shear_margin_at_5mm": 18.807793930599637,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 17.049127770684372,
-          "rms_wrench_error_mnm": 6.863524243860896
+          "max_wrench_error_mnm": 19.151538657126462,
+          "rms_wrench_error_mnm": 7.51029024881655
         }
       ],
       "summary": {
         "max_tilt_deg": {
-          "median": 3.231818108024941,
-          "min": 3.1305279800104433,
-          "max": 3.333871231865906
+          "median": 3.404203565205233,
+          "min": 3.2039632783664747,
+          "max": 3.504919792228068
         },
         "max_tilt_rate_deg_s": {
-          "median": 24.018509763740706,
-          "min": 19.56796983735065,
-          "max": 25.526056682292
+          "median": 29.682511497970374,
+          "min": 21.390128631009148,
+          "max": 30.232311026615275
         },
         "rms_tilt_rate_deg_s": {
-          "median": 7.723135514020789,
-          "min": 6.6657871846028245,
-          "max": 8.322435939295529
+          "median": 7.739136852653567,
+          "min": 7.044531373449548,
+          "max": 9.227133069356423
         },
         "max_lateral_error_mm": {
-          "median": 0.9950660711359742,
-          "min": 0.5364461979402274,
-          "max": 2.1100835503221558
+          "median": 0.9449844285776919,
+          "min": 0.6243469441848107,
+          "max": 1.9206675461624725
         },
         "rms_lateral_error_mm": {
-          "median": 0.7107114128391144,
-          "min": 0.22847425559213155,
-          "max": 1.5692681586545942
+          "median": 0.7061854443496292,
+          "min": 0.3337230612057024,
+          "max": 1.3504981689338427
         },
         "final_position_error_mm": {
-          "median": 1.0424868695456542,
-          "min": 0.5202446655056194,
-          "max": 2.0662228857029286
+          "median": 0.9547865624493429,
+          "min": 0.34005506347063824,
+          "max": 1.7983145006942474
         },
         "max_abs_yaw_deg": {
-          "median": 1.12492361704202,
-          "min": 0.9542001106213767,
-          "max": 1.6626532646095324
+          "median": 1.1908767429016796,
+          "min": 0.8335256321578327,
+          "max": 2.33331447277513
         },
         "final_abs_yaw_deg": {
-          "median": 0.5990669534584641,
-          "min": 0.13545987356672587,
-          "max": 0.7590253591610597
+          "median": 0.6142102451851379,
+          "min": 0.16672111941033066,
+          "max": 1.4501632168193337
         },
         "max_acceleration_m_s2": {
-          "median": 0.1674058088553152,
-          "min": 0.16600605667972468,
-          "max": 0.1729136921459649
+          "median": 0.1741757742058095,
+          "min": 0.17007692122827836,
+          "max": 0.17882901193179235
         },
         "head_shear_margin_at_5mm": {
-          "median": 19.568389480419796,
-          "min": 18.945070389221705,
-          "max": 19.733388856321277
+          "median": 18.807793930599637,
+          "min": 18.318403896426897,
+          "max": 19.261061673198054
         },
         "motor_saturation_fraction": {
           "median": 0.0,
@@ -203,14 +203,14 @@
           "max": 0.0
         },
         "max_wrench_error_mnm": {
-          "median": 17.680182004855755,
-          "min": 13.611912768593111,
-          "max": 22.560710909485653
+          "median": 17.55977740294466,
+          "min": 15.61430014373267,
+          "max": 25.623389587268292
         },
         "rms_wrench_error_mnm": {
-          "median": 6.863524243860896,
-          "min": 5.609458938101236,
-          "max": 11.295615706599735
+          "median": 6.548679247998288,
+          "min": 6.3283276415611,
+          "max": 9.83201847841131
         }
       }
     },
@@ -220,152 +220,152 @@
       "family": "car4",
       "wheel_count": 4,
       "capabilities": {
-        "planar_x_max_nm": 0.35728020000000005,
+        "planar_x_max_nm": 0.3572802000000001,
         "planar_y_max_nm": -0.0,
-        "yaw_max_nm": 0.13100274,
+        "yaw_max_nm": 0.13100274000000003,
         "planar_rank": 1,
         "wrench_rank": 2,
-        "motor_torque_limit_min_mnm": 22.687292700000004,
-        "motor_torque_limit_max_mnm": 22.687292700000004
+        "motor_torque_limit_min_mnm": 19.054944000000003,
+        "motor_torque_limit_max_mnm": 19.054944000000003
       },
       "finite": true,
       "seeds": [
         {
           "finite": true,
-          "max_tilt_deg": 3.0953698147057533,
-          "max_tilt_rate_deg_s": 19.936891154162037,
-          "rms_tilt_rate_deg_s": 6.704777814010586,
-          "max_lateral_error_mm": 0.34939134267406097,
-          "rms_lateral_error_mm": 0.16769596980572185,
-          "final_position_error_mm": 0.32660314207623353,
-          "max_abs_yaw_deg": 1.6327099333604476,
-          "final_abs_yaw_deg": 0.7014356061659675,
-          "max_acceleration_m_s2": 0.1690922205087679,
-          "max_head_shear_n": 0.009807348789508539,
-          "head_shear_margin_at_5mm": 19.373227574332166,
+          "max_tilt_deg": 3.386907917529837,
+          "max_tilt_rate_deg_s": 28.543281172233645,
+          "rms_tilt_rate_deg_s": 8.512823805661242,
+          "max_lateral_error_mm": 0.44567595457754694,
+          "rms_lateral_error_mm": 0.29699246421676373,
+          "final_position_error_mm": 0.512392192069426,
+          "max_abs_yaw_deg": 0.46359891735446207,
+          "final_abs_yaw_deg": 0.4541725115531819,
+          "max_acceleration_m_s2": 0.17637463942132434,
+          "max_head_shear_n": 0.010229729086436812,
+          "head_shear_margin_at_5mm": 18.57331688792359,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 12.757040334843202,
-          "rms_wrench_error_mnm": 5.12644187301792
+          "max_wrench_error_mnm": 15.779827961243258,
+          "rms_wrench_error_mnm": 5.684783464122032
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.2914845481901875,
-          "max_tilt_rate_deg_s": 26.80474418081076,
-          "rms_tilt_rate_deg_s": 8.294129234013058,
-          "max_lateral_error_mm": 0.2276892848691463,
-          "rms_lateral_error_mm": 0.1055294529971598,
-          "final_position_error_mm": 0.4494468976314977,
-          "max_abs_yaw_deg": 0.7728001434694916,
-          "final_abs_yaw_deg": 0.625236623706312,
-          "max_acceleration_m_s2": 0.17419894924706816,
-          "max_head_shear_n": 0.010103539056329955,
-          "head_shear_margin_at_5mm": 18.805291783472978,
+          "max_tilt_deg": 3.20333449711613,
+          "max_tilt_rate_deg_s": 22.741697351905117,
+          "rms_tilt_rate_deg_s": 7.2354514444922575,
+          "max_lateral_error_mm": 0.24065272244435368,
+          "rms_lateral_error_mm": 0.1654958986873686,
+          "final_position_error_mm": 0.3633987132008725,
+          "max_abs_yaw_deg": 0.43712757245690936,
+          "final_abs_yaw_deg": 0.42881685578925965,
+          "max_acceleration_m_s2": 0.1686483367185188,
+          "max_head_shear_n": 0.009781603529674091,
+          "head_shear_margin_at_5mm": 19.424218066455463,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 13.570784641833077,
-          "rms_wrench_error_mnm": 5.544309995568334
+          "max_wrench_error_mnm": 12.431488956603001,
+          "rms_wrench_error_mnm": 5.598449846755166
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.3173195212617723,
-          "max_tilt_rate_deg_s": 23.22514825759329,
-          "rms_tilt_rate_deg_s": 7.03872476833142,
-          "max_lateral_error_mm": 0.22207876328099824,
-          "rms_lateral_error_mm": 0.13935675041451587,
-          "final_position_error_mm": 0.2915910093055409,
-          "max_abs_yaw_deg": 0.5359483412568186,
-          "final_abs_yaw_deg": 0.20513451143831593,
-          "max_acceleration_m_s2": 0.16841914725422558,
-          "max_head_shear_n": 0.009768310540745085,
-          "head_shear_margin_at_5mm": 19.450651083161368,
+          "max_tilt_deg": 3.3996326995470523,
+          "max_tilt_rate_deg_s": 26.27246713264315,
+          "rms_tilt_rate_deg_s": 7.642471723049627,
+          "max_lateral_error_mm": 0.42379191281586126,
+          "rms_lateral_error_mm": 0.2958902752142368,
+          "final_position_error_mm": 0.4763507864873452,
+          "max_abs_yaw_deg": 0.40490423854707935,
+          "final_abs_yaw_deg": 0.40490423854707935,
+          "max_acceleration_m_s2": 0.17071551157318324,
+          "max_head_shear_n": 0.009901499671244629,
+          "head_shear_margin_at_5mm": 19.189012403018825,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 12.396633648005011,
-          "rms_wrench_error_mnm": 5.704772064448852
+          "max_wrench_error_mnm": 15.358902586437727,
+          "rms_wrench_error_mnm": 5.577964231857597
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.2803695694484394,
-          "max_tilt_rate_deg_s": 22.5485240142981,
-          "rms_tilt_rate_deg_s": 7.322740656929903,
-          "max_lateral_error_mm": 0.9697101248169798,
-          "rms_lateral_error_mm": 0.7570847642831651,
-          "final_position_error_mm": 0.9929955609345005,
-          "max_abs_yaw_deg": 1.1835166611878192,
-          "final_abs_yaw_deg": 0.6753356013110082,
-          "max_acceleration_m_s2": 0.16623620022695174,
-          "max_head_shear_n": 0.009641699613163201,
-          "head_shear_margin_at_5mm": 19.70606922254714,
+          "max_tilt_deg": 3.2884544099303397,
+          "max_tilt_rate_deg_s": 26.047129967013834,
+          "rms_tilt_rate_deg_s": 7.771163018397037,
+          "max_lateral_error_mm": 0.22285764056303883,
+          "rms_lateral_error_mm": 0.1444188359700832,
+          "final_position_error_mm": 0.30022883824078805,
+          "max_abs_yaw_deg": 0.2346523482470858,
+          "final_abs_yaw_deg": 0.17164010181944073,
+          "max_acceleration_m_s2": 0.171604059047166,
+          "max_head_shear_n": 0.009953035424735628,
+          "head_shear_margin_at_5mm": 19.08965374802198,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 19.141966797221954,
-          "rms_wrench_error_mnm": 7.224361367132244
+          "max_wrench_error_mnm": 12.178601302425133,
+          "rms_wrench_error_mnm": 5.486695502914553
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.22822190907748,
-          "max_tilt_rate_deg_s": 22.714224134182334,
-          "rms_tilt_rate_deg_s": 7.54420132783125,
-          "max_lateral_error_mm": 0.3163775317169666,
-          "rms_lateral_error_mm": 0.19024625543110069,
-          "final_position_error_mm": 0.333989984526359,
-          "max_abs_yaw_deg": 1.0358971311879448,
-          "final_abs_yaw_deg": 0.5406772584198234,
-          "max_acceleration_m_s2": 0.16616156792582967,
-          "max_head_shear_n": 0.00963737093969812,
-          "head_shear_margin_at_5mm": 19.714920302315512,
+          "max_tilt_deg": 3.1913141377325243,
+          "max_tilt_rate_deg_s": 22.482734490500697,
+          "rms_tilt_rate_deg_s": 6.941248694820352,
+          "max_lateral_error_mm": 0.17971551797848107,
+          "rms_lateral_error_mm": 0.12716455098033633,
+          "final_position_error_mm": 0.3676304428713164,
+          "max_abs_yaw_deg": 0.17511160488223795,
+          "final_abs_yaw_deg": 0.05445391521370856,
+          "max_acceleration_m_s2": 0.167638271967912,
+          "max_head_shear_n": 0.009723019774138896,
+          "head_shear_margin_at_5mm": 19.541254097349302,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 14.791548381244644,
-          "rms_wrench_error_mnm": 5.780020827360316
+          "max_wrench_error_mnm": 14.156544507243037,
+          "rms_wrench_error_mnm": 5.473299304081257
         }
       ],
       "summary": {
         "max_tilt_deg": {
-          "median": 3.2803695694484394,
-          "min": 3.0953698147057533,
-          "max": 3.3173195212617723
+          "median": 3.2884544099303397,
+          "min": 3.1913141377325243,
+          "max": 3.3996326995470523
         },
         "max_tilt_rate_deg_s": {
-          "median": 22.714224134182334,
-          "min": 19.936891154162037,
-          "max": 26.80474418081076
+          "median": 26.047129967013834,
+          "min": 22.482734490500697,
+          "max": 28.543281172233645
         },
         "rms_tilt_rate_deg_s": {
-          "median": 7.322740656929903,
-          "min": 6.704777814010586,
-          "max": 8.294129234013058
+          "median": 7.642471723049627,
+          "min": 6.941248694820352,
+          "max": 8.512823805661242
         },
         "max_lateral_error_mm": {
-          "median": 0.3163775317169666,
-          "min": 0.22207876328099824,
-          "max": 0.9697101248169798
+          "median": 0.24065272244435368,
+          "min": 0.17971551797848107,
+          "max": 0.44567595457754694
         },
         "rms_lateral_error_mm": {
-          "median": 0.16769596980572185,
-          "min": 0.1055294529971598,
-          "max": 0.7570847642831651
+          "median": 0.1654958986873686,
+          "min": 0.12716455098033633,
+          "max": 0.29699246421676373
         },
         "final_position_error_mm": {
-          "median": 0.333989984526359,
-          "min": 0.2915910093055409,
-          "max": 0.9929955609345005
+          "median": 0.3676304428713164,
+          "min": 0.30022883824078805,
+          "max": 0.512392192069426
         },
         "max_abs_yaw_deg": {
-          "median": 1.0358971311879448,
-          "min": 0.5359483412568186,
-          "max": 1.6327099333604476
+          "median": 0.40490423854707935,
+          "min": 0.17511160488223795,
+          "max": 0.46359891735446207
         },
         "final_abs_yaw_deg": {
-          "median": 0.625236623706312,
-          "min": 0.20513451143831593,
-          "max": 0.7014356061659675
+          "median": 0.40490423854707935,
+          "min": 0.05445391521370856,
+          "max": 0.4541725115531819
         },
         "max_acceleration_m_s2": {
-          "median": 0.16841914725422558,
-          "min": 0.16616156792582967,
-          "max": 0.17419894924706816
+          "median": 0.17071551157318324,
+          "min": 0.167638271967912,
+          "max": 0.17637463942132434
         },
         "head_shear_margin_at_5mm": {
-          "median": 19.450651083161368,
-          "min": 18.805291783472978,
-          "max": 19.714920302315512
+          "median": 19.189012403018825,
+          "min": 18.57331688792359,
+          "max": 19.541254097349302
         },
         "motor_saturation_fraction": {
           "median": 0.0,
@@ -373,14 +373,14 @@
           "max": 0.0
         },
         "max_wrench_error_mnm": {
-          "median": 13.570784641833077,
-          "min": 12.396633648005011,
-          "max": 19.141966797221954
+          "median": 14.156544507243037,
+          "min": 12.178601302425133,
+          "max": 15.779827961243258
         },
         "rms_wrench_error_mnm": {
-          "median": 5.704772064448852,
-          "min": 5.12644187301792,
-          "max": 7.224361367132244
+          "median": 5.577964231857597,
+          "min": 5.473299304081257,
+          "max": 5.684783464122032
         }
       }
     },
@@ -402,140 +402,140 @@
       "seeds": [
         {
           "finite": true,
-          "max_tilt_deg": 3.9273470564328927,
-          "max_tilt_rate_deg_s": 19.711139729414455,
-          "rms_tilt_rate_deg_s": 6.386285064755545,
-          "max_lateral_error_mm": 0.08441525096670263,
-          "rms_lateral_error_mm": 0.04254081791251844,
-          "final_position_error_mm": 0.3460452061429153,
-          "max_abs_yaw_deg": 3.1227447859554682,
-          "final_abs_yaw_deg": 1.2389594631507685,
-          "max_acceleration_m_s2": 0.1493579278547761,
-          "max_head_shear_n": 0.008662759815577015,
-          "head_shear_margin_at_5mm": 21.932964095154745,
+          "max_tilt_deg": 3.975341274620802,
+          "max_tilt_rate_deg_s": 22.79920624787323,
+          "rms_tilt_rate_deg_s": 7.405899462155096,
+          "max_lateral_error_mm": 0.2679782078137946,
+          "rms_lateral_error_mm": 0.11337846118029261,
+          "final_position_error_mm": 0.3549268479827687,
+          "max_abs_yaw_deg": 4.040576310554697,
+          "final_abs_yaw_deg": 4.040576310554697,
+          "max_acceleration_m_s2": 0.15333711530010938,
+          "max_head_shear_n": 0.008893552687406344,
+          "head_shear_margin_at_5mm": 21.363790903161593,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 2.062154302581198,
-          "rms_wrench_error_mnm": 0.8661600934942101
+          "max_wrench_error_mnm": 2.2218083378429987,
+          "rms_wrench_error_mnm": 1.3042018650792297
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.9066464685616076,
-          "max_tilt_rate_deg_s": 20.52896897369711,
-          "rms_tilt_rate_deg_s": 7.0589242590595305,
-          "max_lateral_error_mm": 0.06848752937435204,
-          "rms_lateral_error_mm": 0.04485299466976321,
-          "final_position_error_mm": 0.2864814809595234,
-          "max_abs_yaw_deg": 1.6157465483874525,
-          "final_abs_yaw_deg": 1.563142855498609,
-          "max_acceleration_m_s2": 0.15120413333386643,
-          "max_head_shear_n": 0.008769839733364253,
-          "head_shear_margin_at_5mm": 21.66516216677918,
+          "max_tilt_deg": 3.953506800590463,
+          "max_tilt_rate_deg_s": 19.424327410585263,
+          "rms_tilt_rate_deg_s": 6.555189496639087,
+          "max_lateral_error_mm": 0.17482746304699773,
+          "rms_lateral_error_mm": 0.07612005691081034,
+          "final_position_error_mm": 0.38514094183215625,
+          "max_abs_yaw_deg": 3.695933782545271,
+          "final_abs_yaw_deg": 3.5242256955971425,
+          "max_acceleration_m_s2": 0.14906003811233579,
+          "max_head_shear_n": 0.008645482210515476,
+          "head_shear_margin_at_5mm": 21.976796131614673,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 1.2746687614163998,
-          "rms_wrench_error_mnm": 0.5895584771373437
+          "max_wrench_error_mnm": 2.056132674610293,
+          "rms_wrench_error_mnm": 1.0665017160532504
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.989786303885953,
-          "max_tilt_rate_deg_s": 20.5321264514427,
-          "rms_tilt_rate_deg_s": 7.005446102320965,
-          "max_lateral_error_mm": 0.10062184869961369,
-          "rms_lateral_error_mm": 0.04202421210272553,
-          "final_position_error_mm": 0.41298813147114016,
-          "max_abs_yaw_deg": 2.7164525265077146,
-          "final_abs_yaw_deg": 2.069149587822315,
-          "max_acceleration_m_s2": 0.1506869150786361,
-          "max_head_shear_n": 0.008739841074560894,
-          "head_shear_margin_at_5mm": 21.739525739550814,
+          "max_tilt_deg": 4.051829175135661,
+          "max_tilt_rate_deg_s": 21.660193333375872,
+          "rms_tilt_rate_deg_s": 6.8260347966277735,
+          "max_lateral_error_mm": 0.3066593156073424,
+          "rms_lateral_error_mm": 0.12446173776385602,
+          "final_position_error_mm": 0.32931693752093444,
+          "max_abs_yaw_deg": 2.4230848321616527,
+          "final_abs_yaw_deg": 2.4230848321616527,
+          "max_acceleration_m_s2": 0.14972110779886869,
+          "max_head_shear_n": 0.008683824252334384,
+          "head_shear_margin_at_5mm": 21.879761091309998,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 1.9461638504071512,
-          "rms_wrench_error_mnm": 0.839211102460819
+          "max_wrench_error_mnm": 1.5690737994841397,
+          "rms_wrench_error_mnm": 0.6660886905054376
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.923376614431864,
-          "max_tilt_rate_deg_s": 19.5014624307729,
-          "rms_tilt_rate_deg_s": 6.626971696658845,
-          "max_lateral_error_mm": 0.10278882906295542,
-          "rms_lateral_error_mm": 0.05394201618972426,
-          "final_position_error_mm": 0.3313850309808815,
-          "max_abs_yaw_deg": 2.457636407575268,
-          "final_abs_yaw_deg": 0.533562120594892,
-          "max_acceleration_m_s2": 0.14758742790636578,
-          "max_head_shear_n": 0.008560070818569215,
-          "head_shear_margin_at_5mm": 22.19607804970915,
+          "max_tilt_deg": 3.915278764715654,
+          "max_tilt_rate_deg_s": 22.74940982284948,
+          "rms_tilt_rate_deg_s": 7.296260579365683,
+          "max_lateral_error_mm": 0.24160626467018692,
+          "rms_lateral_error_mm": 0.10178104919249514,
+          "final_position_error_mm": 0.40546184435893906,
+          "max_abs_yaw_deg": 1.595352686960781,
+          "final_abs_yaw_deg": 1.595352686960781,
+          "max_acceleration_m_s2": 0.1544352524930644,
+          "max_head_shear_n": 0.008957244644597736,
+          "head_shear_margin_at_5mm": 21.21188016390645,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 1.8503238160277697,
-          "rms_wrench_error_mnm": 0.793143292736187
+          "max_wrench_error_mnm": 1.0641762508094128,
+          "rms_wrench_error_mnm": 0.5237173136080372
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.9851212100522,
-          "max_tilt_rate_deg_s": 20.12137465241707,
-          "rms_tilt_rate_deg_s": 6.8935977489334075,
-          "max_lateral_error_mm": 0.0888955519988935,
-          "rms_lateral_error_mm": 0.04343510293970177,
-          "final_position_error_mm": 0.37587442530999765,
-          "max_abs_yaw_deg": 1.3165145883408413,
-          "final_abs_yaw_deg": 1.1515494336018086,
-          "max_acceleration_m_s2": 0.14895753585832888,
-          "max_head_shear_n": 0.008639537079783075,
-          "head_shear_margin_at_5mm": 21.991919039807,
+          "max_tilt_deg": 3.8961173012189656,
+          "max_tilt_rate_deg_s": 21.52284029662796,
+          "rms_tilt_rate_deg_s": 6.699372461762067,
+          "max_lateral_error_mm": 0.24505711847999384,
+          "rms_lateral_error_mm": 0.10607340916848236,
+          "final_position_error_mm": 0.34831306280587954,
+          "max_abs_yaw_deg": 1.200702120956305,
+          "final_abs_yaw_deg": 0.12080599330348109,
+          "max_acceleration_m_s2": 0.15061675756215012,
+          "max_head_shear_n": 0.008735771938604708,
+          "head_shear_margin_at_5mm": 21.74965204395516,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 1.2807659598477361,
-          "rms_wrench_error_mnm": 0.5395426589542304
+          "max_wrench_error_mnm": 1.1487358721297773,
+          "rms_wrench_error_mnm": 0.4004612651396009
         }
       ],
       "summary": {
         "max_tilt_deg": {
-          "median": 3.9273470564328927,
-          "min": 3.9066464685616076,
-          "max": 3.989786303885953
+          "median": 3.953506800590463,
+          "min": 3.8961173012189656,
+          "max": 4.051829175135661
         },
         "max_tilt_rate_deg_s": {
-          "median": 20.12137465241707,
-          "min": 19.5014624307729,
-          "max": 20.5321264514427
+          "median": 21.660193333375872,
+          "min": 19.424327410585263,
+          "max": 22.79920624787323
         },
         "rms_tilt_rate_deg_s": {
-          "median": 6.8935977489334075,
-          "min": 6.386285064755545,
-          "max": 7.0589242590595305
+          "median": 6.8260347966277735,
+          "min": 6.555189496639087,
+          "max": 7.405899462155096
         },
         "max_lateral_error_mm": {
-          "median": 0.0888955519988935,
-          "min": 0.06848752937435204,
-          "max": 0.10278882906295542
+          "median": 0.24505711847999384,
+          "min": 0.17482746304699773,
+          "max": 0.3066593156073424
         },
         "rms_lateral_error_mm": {
-          "median": 0.04343510293970177,
-          "min": 0.04202421210272553,
-          "max": 0.05394201618972426
+          "median": 0.10607340916848236,
+          "min": 0.07612005691081034,
+          "max": 0.12446173776385602
         },
         "final_position_error_mm": {
-          "median": 0.3460452061429153,
-          "min": 0.2864814809595234,
-          "max": 0.41298813147114016
+          "median": 0.3549268479827687,
+          "min": 0.32931693752093444,
+          "max": 0.40546184435893906
         },
         "max_abs_yaw_deg": {
-          "median": 2.457636407575268,
-          "min": 1.3165145883408413,
-          "max": 3.1227447859554682
+          "median": 2.4230848321616527,
+          "min": 1.200702120956305,
+          "max": 4.040576310554697
         },
         "final_abs_yaw_deg": {
-          "median": 1.2389594631507685,
-          "min": 0.533562120594892,
-          "max": 2.069149587822315
+          "median": 2.4230848321616527,
+          "min": 0.12080599330348109,
+          "max": 4.040576310554697
         },
         "max_acceleration_m_s2": {
-          "median": 0.1493579278547761,
-          "min": 0.14758742790636578,
-          "max": 0.15120413333386643
+          "median": 0.15061675756215012,
+          "min": 0.14906003811233579,
+          "max": 0.1544352524930644
         },
         "head_shear_margin_at_5mm": {
-          "median": 21.932964095154745,
-          "min": 21.66516216677918,
-          "max": 22.19607804970915
+          "median": 21.74965204395516,
+          "min": 21.21188016390645,
+          "max": 21.976796131614673
         },
         "motor_saturation_fraction": {
           "median": 0.0,
@@ -543,14 +543,14 @@
           "max": 0.0
         },
         "max_wrench_error_mnm": {
-          "median": 1.8503238160277697,
-          "min": 1.2746687614163998,
-          "max": 2.062154302581198
+          "median": 1.5690737994841397,
+          "min": 1.0641762508094128,
+          "max": 2.2218083378429987
         },
         "rms_wrench_error_mnm": {
-          "median": 0.793143292736187,
-          "min": 0.5395426589542304,
-          "max": 0.8661600934942101
+          "median": 0.6660886905054376,
+          "min": 0.4004612651396009,
+          "max": 1.3042018650792297
         }
       }
     },
@@ -572,140 +572,140 @@
       "seeds": [
         {
           "finite": true,
-          "max_tilt_deg": 4.035568712940247,
-          "max_tilt_rate_deg_s": 19.970935542942804,
-          "rms_tilt_rate_deg_s": 6.640761675611978,
-          "max_lateral_error_mm": 0.026722909989832698,
-          "rms_lateral_error_mm": 0.014670341975928878,
-          "final_position_error_mm": 0.30803099424495944,
-          "max_abs_yaw_deg": 3.1227447859554682,
-          "final_abs_yaw_deg": 1.2389594631507685,
-          "max_acceleration_m_s2": 0.14434419294965264,
-          "max_head_shear_n": 0.008371963191079853,
-          "head_shear_margin_at_5mm": 22.694796389267566,
+          "max_tilt_deg": 4.0060398049197214,
+          "max_tilt_rate_deg_s": 22.37580730800269,
+          "rms_tilt_rate_deg_s": 7.046256094505638,
+          "max_lateral_error_mm": 0.29130452442533816,
+          "rms_lateral_error_mm": 0.12264986992829516,
+          "final_position_error_mm": 0.336013568483097,
+          "max_abs_yaw_deg": 4.197392859975798,
+          "final_abs_yaw_deg": 4.197392859975798,
+          "max_acceleration_m_s2": 0.14765855715629575,
+          "max_head_shear_n": 0.008564196315065154,
+          "head_shear_margin_at_5mm": 22.185385879790466,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 2.062154302581198,
-          "rms_wrench_error_mnm": 0.8661600934942101
+          "max_wrench_error_mnm": 2.340382382151072,
+          "rms_wrench_error_mnm": 1.3609161507594847
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.999999582158102,
-          "max_tilt_rate_deg_s": 19.91440695003188,
-          "rms_tilt_rate_deg_s": 6.755003955223943,
-          "max_lateral_error_mm": 0.06770639113512505,
-          "rms_lateral_error_mm": 0.03329347473645898,
-          "final_position_error_mm": 0.28632727754864434,
-          "max_abs_yaw_deg": 1.6157465483874522,
-          "final_abs_yaw_deg": 1.5631428554986089,
-          "max_acceleration_m_s2": 0.14404533609572695,
-          "max_head_shear_n": 0.008354629493552163,
-          "head_shear_margin_at_5mm": 22.741882227887658,
+          "max_tilt_deg": 4.02037029980604,
+          "max_tilt_rate_deg_s": 19.405612243161464,
+          "rms_tilt_rate_deg_s": 6.516898665406199,
+          "max_lateral_error_mm": 0.2902614685722715,
+          "rms_lateral_error_mm": 0.12065408146432947,
+          "final_position_error_mm": 0.3492155131358479,
+          "max_abs_yaw_deg": 3.8035256966391877,
+          "final_abs_yaw_deg": 3.6318200446455133,
+          "max_acceleration_m_s2": 0.14429473659069075,
+          "max_head_shear_n": 0.008369094722260065,
+          "head_shear_margin_at_5mm": 22.70257492660935,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 1.2746687614163998,
-          "rms_wrench_error_mnm": 0.5895584771373437
+          "max_wrench_error_mnm": 2.1057492178881416,
+          "rms_wrench_error_mnm": 1.0975919178520708
         },
         {
           "finite": true,
-          "max_tilt_deg": 4.015531017126649,
-          "max_tilt_rate_deg_s": 21.291305121868984,
-          "rms_tilt_rate_deg_s": 7.200987219550147,
-          "max_lateral_error_mm": 0.11181078350337001,
-          "rms_lateral_error_mm": 0.06396867167802914,
-          "final_position_error_mm": 0.3556412634170857,
-          "max_abs_yaw_deg": 2.716452526507715,
-          "final_abs_yaw_deg": 2.0691495878223156,
-          "max_acceleration_m_s2": 0.14565244659347293,
-          "max_head_shear_n": 0.00844784190242143,
-          "head_shear_margin_at_5mm": 22.490951203234488,
+          "max_tilt_deg": 4.057224937394766,
+          "max_tilt_rate_deg_s": 20.12672251983153,
+          "rms_tilt_rate_deg_s": 6.754466163977531,
+          "max_lateral_error_mm": 0.2273857796643487,
+          "rms_lateral_error_mm": 0.11099119368046707,
+          "final_position_error_mm": 0.27087780963770564,
+          "max_abs_yaw_deg": 2.424969261856318,
+          "final_abs_yaw_deg": 2.424969261856318,
+          "max_acceleration_m_s2": 0.1449083734851887,
+          "max_head_shear_n": 0.008404685662140945,
+          "head_shear_margin_at_5mm": 22.606437365749247,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 1.9461638504071512,
-          "rms_wrench_error_mnm": 0.839211102460819
+          "max_wrench_error_mnm": 1.5698888004408498,
+          "rms_wrench_error_mnm": 0.6689437115005092
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.9507136092201485,
-          "max_tilt_rate_deg_s": 19.529543433472313,
-          "rms_tilt_rate_deg_s": 6.504535605732589,
-          "max_lateral_error_mm": 0.15583640392066092,
-          "rms_lateral_error_mm": 0.07368063537805604,
-          "final_position_error_mm": 0.27651993986983037,
-          "max_abs_yaw_deg": 2.4576364075752677,
-          "final_abs_yaw_deg": 0.5335621205948917,
-          "max_acceleration_m_s2": 0.14366134700574804,
-          "max_head_shear_n": 0.008332358126333386,
-          "head_shear_margin_at_5mm": 22.80266847863014,
+          "max_tilt_deg": 4.025651900865547,
+          "max_tilt_rate_deg_s": 22.101780763411742,
+          "rms_tilt_rate_deg_s": 7.281395262628608,
+          "max_lateral_error_mm": 0.2947527811581408,
+          "rms_lateral_error_mm": 0.12369679146170237,
+          "final_position_error_mm": 0.3624717787957297,
+          "max_abs_yaw_deg": 1.6182161331768994,
+          "final_abs_yaw_deg": 1.6182161331768994,
+          "max_acceleration_m_s2": 0.1487963360892446,
+          "max_head_shear_n": 0.008630187493176188,
+          "head_shear_margin_at_5mm": 22.015744171286116,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 1.8503238160277697,
-          "rms_wrench_error_mnm": 0.793143292736187
+          "max_wrench_error_mnm": 1.0641589674285723,
+          "rms_wrench_error_mnm": 0.5315553175911467
         },
         {
           "finite": true,
-          "max_tilt_deg": 4.043021436880942,
-          "max_tilt_rate_deg_s": 19.520477123848114,
-          "rms_tilt_rate_deg_s": 6.768998923446778,
-          "max_lateral_error_mm": 0.09793920437339794,
-          "rms_lateral_error_mm": 0.04947223717482816,
-          "final_position_error_mm": 0.32009611508563696,
-          "max_abs_yaw_deg": 1.3165145883408413,
-          "final_abs_yaw_deg": 1.1515494336018086,
-          "max_acceleration_m_s2": 0.1446891209994954,
-          "max_head_shear_n": 0.008391969017970733,
-          "head_shear_margin_at_5mm": 22.640693690971705,
+          "max_tilt_deg": 3.9811171993015817,
+          "max_tilt_rate_deg_s": 21.099551376482623,
+          "rms_tilt_rate_deg_s": 6.812231005454037,
+          "max_lateral_error_mm": 0.21210430156159935,
+          "rms_lateral_error_mm": 0.09147435693904675,
+          "final_position_error_mm": 0.3207288510913153,
+          "max_abs_yaw_deg": 1.2680813395987875,
+          "final_abs_yaw_deg": 0.1269495290569307,
+          "max_acceleration_m_s2": 0.14641867767299277,
+          "max_head_shear_n": 0.008492283305033582,
+          "head_shear_margin_at_5mm": 22.373252654840474,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 1.2807659598477361,
-          "rms_wrench_error_mnm": 0.5395426589542304
+          "max_wrench_error_mnm": 1.1845593250128656,
+          "rms_wrench_error_mnm": 0.41188084297931815
         }
       ],
       "summary": {
         "max_tilt_deg": {
-          "median": 4.015531017126649,
-          "min": 3.9507136092201485,
-          "max": 4.043021436880942
+          "median": 4.02037029980604,
+          "min": 3.9811171993015817,
+          "max": 4.057224937394766
         },
         "max_tilt_rate_deg_s": {
-          "median": 19.91440695003188,
-          "min": 19.520477123848114,
-          "max": 21.291305121868984
+          "median": 21.099551376482623,
+          "min": 19.405612243161464,
+          "max": 22.37580730800269
         },
         "rms_tilt_rate_deg_s": {
-          "median": 6.755003955223943,
-          "min": 6.504535605732589,
-          "max": 7.200987219550147
+          "median": 6.812231005454037,
+          "min": 6.516898665406199,
+          "max": 7.281395262628608
         },
         "max_lateral_error_mm": {
-          "median": 0.09793920437339794,
-          "min": 0.026722909989832698,
-          "max": 0.15583640392066092
+          "median": 0.2902614685722715,
+          "min": 0.21210430156159935,
+          "max": 0.2947527811581408
         },
         "rms_lateral_error_mm": {
-          "median": 0.04947223717482816,
-          "min": 0.014670341975928878,
-          "max": 0.07368063537805604
+          "median": 0.12065408146432947,
+          "min": 0.09147435693904675,
+          "max": 0.12369679146170237
         },
         "final_position_error_mm": {
-          "median": 0.30803099424495944,
-          "min": 0.27651993986983037,
-          "max": 0.3556412634170857
+          "median": 0.336013568483097,
+          "min": 0.27087780963770564,
+          "max": 0.3624717787957297
         },
         "max_abs_yaw_deg": {
-          "median": 2.4576364075752677,
-          "min": 1.3165145883408413,
-          "max": 3.1227447859554682
+          "median": 2.424969261856318,
+          "min": 1.2680813395987875,
+          "max": 4.197392859975798
         },
         "final_abs_yaw_deg": {
-          "median": 1.2389594631507685,
-          "min": 0.5335621205948917,
-          "max": 2.0691495878223156
+          "median": 2.424969261856318,
+          "min": 0.1269495290569307,
+          "max": 4.197392859975798
         },
         "max_acceleration_m_s2": {
-          "median": 0.14434419294965264,
-          "min": 0.14366134700574804,
-          "max": 0.14565244659347293
+          "median": 0.14641867767299277,
+          "min": 0.14429473659069075,
+          "max": 0.1487963360892446
         },
         "head_shear_margin_at_5mm": {
-          "median": 22.694796389267566,
-          "min": 22.490951203234488,
-          "max": 22.80266847863014
+          "median": 22.373252654840474,
+          "min": 22.015744171286116,
+          "max": 22.70257492660935
         },
         "motor_saturation_fraction": {
           "median": 0.0,
@@ -713,14 +713,14 @@
           "max": 0.0
         },
         "max_wrench_error_mnm": {
-          "median": 1.8503238160277697,
-          "min": 1.2746687614163998,
-          "max": 2.062154302581198
+          "median": 1.5698888004408498,
+          "min": 1.0641589674285723,
+          "max": 2.340382382151072
         },
         "rms_wrench_error_mnm": {
-          "median": 0.793143292736187,
-          "min": 0.5395426589542304,
-          "max": 0.8661600934942101
+          "median": 0.6689437115005092,
+          "min": 0.41188084297931815,
+          "max": 1.3609161507594847
         }
       }
     },
@@ -742,140 +742,140 @@
       "seeds": [
         {
           "finite": true,
-          "max_tilt_deg": 4.032639364008123,
-          "max_tilt_rate_deg_s": 20.743199709605378,
-          "rms_tilt_rate_deg_s": 6.96522440049247,
-          "max_lateral_error_mm": 0.8939017407579678,
-          "rms_lateral_error_mm": 0.468693059401822,
-          "final_position_error_mm": 0.3387912898870197,
-          "max_abs_yaw_deg": 0.6829521416358414,
-          "final_abs_yaw_deg": 0.4589340443536836,
-          "max_acceleration_m_s2": 0.14726403422035497,
-          "max_head_shear_n": 0.008541313984780589,
-          "head_shear_margin_at_5mm": 22.2448209184855,
+          "max_tilt_deg": 3.9657610751111725,
+          "max_tilt_rate_deg_s": 21.39650937398808,
+          "rms_tilt_rate_deg_s": 6.71780430571753,
+          "max_lateral_error_mm": 1.079850595494817,
+          "rms_lateral_error_mm": 0.5405807951835927,
+          "final_position_error_mm": 0.36952203223990154,
+          "max_abs_yaw_deg": 1.2712644727796472,
+          "final_abs_yaw_deg": 0.5192922708497796,
+          "max_acceleration_m_s2": 0.14857922809003846,
+          "max_head_shear_n": 0.00861759522922223,
+          "head_shear_margin_at_5mm": 22.047914173981017,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 7.32719357857638e-15,
-          "rms_wrench_error_mnm": 1.3865848772755192e-15
+          "max_wrench_error_mnm": 4.482097550874244e-15,
+          "rms_wrench_error_mnm": 1.2595127146421616e-15
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.9995272964241466,
-          "max_tilt_rate_deg_s": 20.029899260876977,
-          "rms_tilt_rate_deg_s": 6.601051446038468,
-          "max_lateral_error_mm": 0.880029878701952,
-          "rms_lateral_error_mm": 0.47699699614599345,
-          "final_position_error_mm": 0.35431297867307016,
-          "max_abs_yaw_deg": 0.7894680437348611,
-          "final_abs_yaw_deg": 0.3656204046114271,
-          "max_acceleration_m_s2": 0.1459209335394403,
-          "max_head_shear_n": 0.008463414145287538,
-          "head_shear_margin_at_5mm": 22.44956902006181,
+          "max_tilt_deg": 3.9951834113500078,
+          "max_tilt_rate_deg_s": 19.753889841752713,
+          "rms_tilt_rate_deg_s": 6.628417316034592,
+          "max_lateral_error_mm": 1.0124198251739431,
+          "rms_lateral_error_mm": 0.5124188711741418,
+          "final_position_error_mm": 0.3652631467914195,
+          "max_abs_yaw_deg": 1.7457662872197828,
+          "final_abs_yaw_deg": 0.7798485565856152,
+          "max_acceleration_m_s2": 0.1465247970686017,
+          "max_head_shear_n": 0.0084984382299789,
+          "head_shear_margin_at_5mm": 22.357049008106017,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 7.270270845621463e-15,
-          "rms_wrench_error_mnm": 1.228214304885105e-15
+          "max_wrench_error_mnm": 7.490073602906912e-15,
+          "rms_wrench_error_mnm": 1.3475786856322828e-15
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.96298175220742,
-          "max_tilt_rate_deg_s": 21.342334553618283,
-          "rms_tilt_rate_deg_s": 7.229463308142808,
-          "max_lateral_error_mm": 0.9081524257666214,
-          "rms_lateral_error_mm": 0.4750573366141669,
-          "final_position_error_mm": 0.35055830411038,
-          "max_abs_yaw_deg": 1.3624162819874959,
-          "final_abs_yaw_deg": 0.3281205691641713,
-          "max_acceleration_m_s2": 0.14830079278540978,
-          "max_head_shear_n": 0.008601445981553768,
-          "head_shear_margin_at_5mm": 22.0893092170159,
+          "max_tilt_deg": 3.975958048290372,
+          "max_tilt_rate_deg_s": 20.530009422586364,
+          "rms_tilt_rate_deg_s": 6.767642517930171,
+          "max_lateral_error_mm": 1.0394634933757527,
+          "rms_lateral_error_mm": 0.517467071072529,
+          "final_position_error_mm": 0.3013589972958776,
+          "max_abs_yaw_deg": 0.7239793141970868,
+          "final_abs_yaw_deg": 0.7239793141970868,
+          "max_acceleration_m_s2": 0.14837683732056875,
+          "max_head_shear_n": 0.008605856564592987,
+          "head_shear_margin_at_5mm": 22.07798823672191,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 7.306106929879967e-15,
-          "rms_wrench_error_mnm": 1.3643097589296827e-15
+          "max_wrench_error_mnm": 7.170964723151984e-15,
+          "rms_wrench_error_mnm": 1.3031627560723412e-15
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.9255109840890667,
-          "max_tilt_rate_deg_s": 19.515647368775568,
-          "rms_tilt_rate_deg_s": 6.56167636798799,
-          "max_lateral_error_mm": 0.8774615988997208,
-          "rms_lateral_error_mm": 0.4607323239876139,
-          "final_position_error_mm": 0.30686535065106463,
-          "max_abs_yaw_deg": 1.120149091672626,
-          "final_abs_yaw_deg": 0.6435321458591521,
-          "max_acceleration_m_s2": 0.14653720386141691,
-          "max_head_shear_n": 0.008499157823962182,
-          "head_shear_margin_at_5mm": 22.355156114917843,
+          "max_tilt_deg": 4.026499186187224,
+          "max_tilt_rate_deg_s": 21.078988161780025,
+          "rms_tilt_rate_deg_s": 7.163126623913541,
+          "max_lateral_error_mm": 1.0408886491360536,
+          "rms_lateral_error_mm": 0.5280417910634371,
+          "final_position_error_mm": 0.3718065982007641,
+          "max_abs_yaw_deg": 0.5259529292259153,
+          "final_abs_yaw_deg": 0.42603830609133225,
+          "max_acceleration_m_s2": 0.1507463557498211,
+          "max_head_shear_n": 0.008743288633489624,
+          "head_shear_margin_at_5mm": 21.730953645089393,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 7.794388159847626e-15,
-          "rms_wrench_error_mnm": 1.320405768894983e-15
+          "max_wrench_error_mnm": 7.690960650879544e-15,
+          "rms_wrench_error_mnm": 1.359962519036703e-15
         },
         {
           "finite": true,
-          "max_tilt_deg": 4.005516521985986,
-          "max_tilt_rate_deg_s": 20.123193412623618,
-          "rms_tilt_rate_deg_s": 6.748622850852994,
-          "max_lateral_error_mm": 0.8750522854567069,
-          "rms_lateral_error_mm": 0.4631500170374831,
-          "final_position_error_mm": 0.3319172171146783,
-          "max_abs_yaw_deg": 0.7255722669905073,
-          "final_abs_yaw_deg": 0.20539101730416545,
-          "max_acceleration_m_s2": 0.1474984606465529,
-          "max_head_shear_n": 0.008554910717500069,
-          "head_shear_margin_at_5mm": 22.209466150398605,
+          "max_tilt_deg": 3.9824392344287034,
+          "max_tilt_rate_deg_s": 20.548420380739568,
+          "rms_tilt_rate_deg_s": 6.930899458451797,
+          "max_lateral_error_mm": 1.0109878723016554,
+          "rms_lateral_error_mm": 0.5201158054204272,
+          "final_position_error_mm": 0.35512285340793504,
+          "max_abs_yaw_deg": 0.8542316593105523,
+          "final_abs_yaw_deg": 0.217647331421288,
+          "max_acceleration_m_s2": 0.14929778963345816,
+          "max_head_shear_n": 0.008659271798740573,
+          "head_shear_margin_at_5mm": 21.94179885052622,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 7.33440933064858e-15,
-          "rms_wrench_error_mnm": 1.3438986034688879e-15
+          "max_wrench_error_mnm": 7.469917049427534e-15,
+          "rms_wrench_error_mnm": 1.3771334681971498e-15
         }
       ],
       "summary": {
         "max_tilt_deg": {
-          "median": 3.9995272964241466,
-          "min": 3.9255109840890667,
-          "max": 4.032639364008123
+          "median": 3.9824392344287034,
+          "min": 3.9657610751111725,
+          "max": 4.026499186187224
         },
         "max_tilt_rate_deg_s": {
-          "median": 20.123193412623618,
-          "min": 19.515647368775568,
-          "max": 21.342334553618283
+          "median": 20.548420380739568,
+          "min": 19.753889841752713,
+          "max": 21.39650937398808
         },
         "rms_tilt_rate_deg_s": {
-          "median": 6.748622850852994,
-          "min": 6.56167636798799,
-          "max": 7.229463308142808
+          "median": 6.767642517930171,
+          "min": 6.628417316034592,
+          "max": 7.163126623913541
         },
         "max_lateral_error_mm": {
-          "median": 0.880029878701952,
-          "min": 0.8750522854567069,
-          "max": 0.9081524257666214
+          "median": 1.0394634933757527,
+          "min": 1.0109878723016554,
+          "max": 1.079850595494817
         },
         "rms_lateral_error_mm": {
-          "median": 0.468693059401822,
-          "min": 0.4607323239876139,
-          "max": 0.47699699614599345
+          "median": 0.5201158054204272,
+          "min": 0.5124188711741418,
+          "max": 0.5405807951835927
         },
         "final_position_error_mm": {
-          "median": 0.3387912898870197,
-          "min": 0.30686535065106463,
-          "max": 0.35431297867307016
+          "median": 0.3652631467914195,
+          "min": 0.3013589972958776,
+          "max": 0.3718065982007641
         },
         "max_abs_yaw_deg": {
-          "median": 0.7894680437348611,
-          "min": 0.6829521416358414,
-          "max": 1.3624162819874959
+          "median": 0.8542316593105523,
+          "min": 0.5259529292259153,
+          "max": 1.7457662872197828
         },
         "final_abs_yaw_deg": {
-          "median": 0.3656204046114271,
-          "min": 0.20539101730416545,
-          "max": 0.6435321458591521
+          "median": 0.5192922708497796,
+          "min": 0.217647331421288,
+          "max": 0.7798485565856152
         },
         "max_acceleration_m_s2": {
-          "median": 0.14726403422035497,
-          "min": 0.1459209335394403,
-          "max": 0.14830079278540978
+          "median": 0.14857922809003846,
+          "min": 0.1465247970686017,
+          "max": 0.1507463557498211
         },
         "head_shear_margin_at_5mm": {
-          "median": 22.2448209184855,
-          "min": 22.0893092170159,
-          "max": 22.44956902006181
+          "median": 22.047914173981017,
+          "min": 21.730953645089393,
+          "max": 22.357049008106017
         },
         "motor_saturation_fraction": {
           "median": 0.0,
@@ -883,14 +883,14 @@
           "max": 0.0
         },
         "max_wrench_error_mnm": {
-          "median": 7.32719357857638e-15,
-          "min": 7.270270845621463e-15,
-          "max": 7.794388159847626e-15
+          "median": 7.469917049427534e-15,
+          "min": 4.482097550874244e-15,
+          "max": 7.690960650879544e-15
         },
         "rms_wrench_error_mnm": {
-          "median": 1.3438986034688879e-15,
-          "min": 1.228214304885105e-15,
-          "max": 1.3865848772755192e-15
+          "median": 1.3475786856322828e-15,
+          "min": 1.2595127146421616e-15,
+          "max": 1.3771334681971498e-15
         }
       }
     },
@@ -912,140 +912,140 @@
       "seeds": [
         {
           "finite": true,
-          "max_tilt_deg": 4.032620385123927,
-          "max_tilt_rate_deg_s": 21.153666982659086,
-          "rms_tilt_rate_deg_s": 7.141793935917499,
-          "max_lateral_error_mm": 0.04036578207808289,
-          "rms_lateral_error_mm": 0.01774966277678273,
-          "final_position_error_mm": 0.34802034891709654,
-          "max_abs_yaw_deg": 0.5629474922372362,
-          "final_abs_yaw_deg": 0.4196262667385008,
-          "max_acceleration_m_s2": 0.1484546055192934,
-          "max_head_shear_n": 0.008610367120119018,
-          "head_shear_margin_at_5mm": 22.066422644865543,
+          "max_tilt_deg": 3.9525525847496485,
+          "max_tilt_rate_deg_s": 20.90123644511945,
+          "rms_tilt_rate_deg_s": 6.570942897433423,
+          "max_lateral_error_mm": 0.3066506712564426,
+          "rms_lateral_error_mm": 0.1289978727649989,
+          "final_position_error_mm": 0.38034613419481855,
+          "max_abs_yaw_deg": 1.3240304245439394,
+          "final_abs_yaw_deg": 0.4456521461474192,
+          "max_acceleration_m_s2": 0.14926414657464743,
+          "max_head_shear_n": 0.00865732050132955,
+          "head_shear_margin_at_5mm": 21.946744373252752,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 1.0564470920154561e-14,
-          "rms_wrench_error_mnm": 1.6462403110912392e-15
+          "max_wrench_error_mnm": 7.1934179166233e-15,
+          "rms_wrench_error_mnm": 1.4406595984405657e-15
         },
         {
           "finite": true,
-          "max_tilt_deg": 4.004736191059509,
-          "max_tilt_rate_deg_s": 20.129645343781785,
-          "rms_tilt_rate_deg_s": 6.547592738366968,
-          "max_lateral_error_mm": 0.07372290333740095,
-          "rms_lateral_error_mm": 0.02753501583449684,
-          "final_position_error_mm": 0.37477182800312,
-          "max_abs_yaw_deg": 0.80932509587921,
-          "final_abs_yaw_deg": 0.32353846283253,
-          "max_acceleration_m_s2": 0.1465922571370005,
-          "max_head_shear_n": 0.008502350913946029,
-          "head_shear_margin_at_5mm": 22.346760551643598,
+          "max_tilt_deg": 3.9866101221548895,
+          "max_tilt_rate_deg_s": 20.100635592551868,
+          "rms_tilt_rate_deg_s": 6.722488777302717,
+          "max_lateral_error_mm": 0.22654908088068856,
+          "rms_lateral_error_mm": 0.09938962325721151,
+          "final_position_error_mm": 0.3697933156451205,
+          "max_abs_yaw_deg": 1.8513379813701294,
+          "final_abs_yaw_deg": 0.7195028762781334,
+          "max_acceleration_m_s2": 0.14841882202322365,
+          "max_head_shear_n": 0.008608291677346972,
+          "head_shear_margin_at_5mm": 22.07174281745027,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 1.0538333921112316e-14,
-          "rms_wrench_error_mnm": 1.3993961299697712e-15
+          "max_wrench_error_mnm": 7.214070959602907e-15,
+          "rms_wrench_error_mnm": 1.5401768306510083e-15
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.942510198386634,
-          "max_tilt_rate_deg_s": 21.295744053908624,
-          "rms_tilt_rate_deg_s": 7.205340017772827,
-          "max_lateral_error_mm": 0.07483258273309655,
-          "rms_lateral_error_mm": 0.041103078481074126,
-          "final_position_error_mm": 0.3477978636526011,
-          "max_abs_yaw_deg": 1.535446134018747,
-          "final_abs_yaw_deg": 0.41455742327694717,
-          "max_acceleration_m_s2": 0.1492379792811203,
-          "max_head_shear_n": 0.008655802798304977,
-          "head_shear_margin_at_5mm": 21.950592501622932,
+          "max_tilt_deg": 3.9394258377384856,
+          "max_tilt_rate_deg_s": 21.160511394288726,
+          "rms_tilt_rate_deg_s": 6.7946266028378,
+          "max_lateral_error_mm": 0.19356880136543025,
+          "rms_lateral_error_mm": 0.09063080916483461,
+          "final_position_error_mm": 0.3152393267438843,
+          "max_abs_yaw_deg": 0.704146556598398,
+          "final_abs_yaw_deg": 0.704146556598398,
+          "max_acceleration_m_s2": 0.14998943413100416,
+          "max_head_shear_n": 0.008699387179598242,
+          "head_shear_margin_at_5mm": 21.84061889389025,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 1.047546354034692e-14,
-          "rms_wrench_error_mnm": 1.5967926194940926e-15
+          "max_wrench_error_mnm": 7.280772791009229e-15,
+          "rms_wrench_error_mnm": 1.5149882921199283e-15
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.922534530274833,
-          "max_tilt_rate_deg_s": 19.48786202412124,
-          "rms_tilt_rate_deg_s": 6.624764555524163,
-          "max_lateral_error_mm": 0.046211748022369346,
-          "rms_lateral_error_mm": 0.020691285406672217,
-          "final_position_error_mm": 0.31851396359525513,
-          "max_abs_yaw_deg": 1.1128302543488937,
-          "final_abs_yaw_deg": 0.6383770320324482,
-          "max_acceleration_m_s2": 0.1478566922661792,
-          "max_head_shear_n": 0.008575688151438395,
-          "head_shear_margin_at_5mm": 22.15565639104209,
+          "max_tilt_deg": 4.029377799040107,
+          "max_tilt_rate_deg_s": 20.817604983388087,
+          "rms_tilt_rate_deg_s": 7.081837807176958,
+          "max_lateral_error_mm": 0.1979174429481628,
+          "rms_lateral_error_mm": 0.08508583069159623,
+          "final_position_error_mm": 0.3722780131779497,
+          "max_abs_yaw_deg": 0.5370082553036527,
+          "final_abs_yaw_deg": 0.46013586091810404,
+          "max_acceleration_m_s2": 0.15124971464342787,
+          "max_head_shear_n": 0.008772483449318818,
+          "head_shear_margin_at_5mm": 21.65863305387638,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 7.107935508876113e-15,
-          "rms_wrench_error_mnm": 1.4320595563156316e-15
+          "max_wrench_error_mnm": 1.0538116058293273e-14,
+          "rms_wrench_error_mnm": 1.560364094869654e-15
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.987726076604304,
-          "max_tilt_rate_deg_s": 20.389237692394982,
-          "rms_tilt_rate_deg_s": 6.758369761898782,
-          "max_lateral_error_mm": 0.03983736010160858,
-          "rms_lateral_error_mm": 0.02268502727276541,
-          "final_position_error_mm": 0.33524583854442996,
-          "max_abs_yaw_deg": 0.7663049799085769,
-          "final_abs_yaw_deg": 0.15104350339657774,
-          "max_acceleration_m_s2": 0.14845660873067482,
-          "max_head_shear_n": 0.00861048330637914,
-          "head_shear_margin_at_5mm": 22.066124889788373,
+          "max_tilt_deg": 3.988205742070001,
+          "max_tilt_rate_deg_s": 20.475387061984037,
+          "rms_tilt_rate_deg_s": 6.99321198566084,
+          "max_lateral_error_mm": 0.23477545023445495,
+          "rms_lateral_error_mm": 0.09407718988238446,
+          "final_position_error_mm": 0.36572933764726817,
+          "max_abs_yaw_deg": 0.9043013800146111,
+          "final_abs_yaw_deg": 0.3175817496964025,
+          "max_acceleration_m_s2": 0.15047734436230362,
+          "max_head_shear_n": 0.00872768597301361,
+          "head_shear_margin_at_5mm": 21.76980250979336,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 7.234155686644313e-15,
-          "rms_wrench_error_mnm": 1.5548337321387553e-15
+          "max_wrench_error_mnm": 1.0507046270261385e-14,
+          "rms_wrench_error_mnm": 1.5820699369363702e-15
         }
       ],
       "summary": {
         "max_tilt_deg": {
-          "median": 3.987726076604304,
-          "min": 3.922534530274833,
-          "max": 4.032620385123927
+          "median": 3.9866101221548895,
+          "min": 3.9394258377384856,
+          "max": 4.029377799040107
         },
         "max_tilt_rate_deg_s": {
-          "median": 20.389237692394982,
-          "min": 19.48786202412124,
-          "max": 21.295744053908624
+          "median": 20.817604983388087,
+          "min": 20.100635592551868,
+          "max": 21.160511394288726
         },
         "rms_tilt_rate_deg_s": {
-          "median": 6.758369761898782,
-          "min": 6.547592738366968,
-          "max": 7.205340017772827
+          "median": 6.7946266028378,
+          "min": 6.570942897433423,
+          "max": 7.081837807176958
         },
         "max_lateral_error_mm": {
-          "median": 0.046211748022369346,
-          "min": 0.03983736010160858,
-          "max": 0.07483258273309655
+          "median": 0.22654908088068856,
+          "min": 0.19356880136543025,
+          "max": 0.3066506712564426
         },
         "rms_lateral_error_mm": {
-          "median": 0.02268502727276541,
-          "min": 0.01774966277678273,
-          "max": 0.041103078481074126
+          "median": 0.09407718988238446,
+          "min": 0.08508583069159623,
+          "max": 0.1289978727649989
         },
         "final_position_error_mm": {
-          "median": 0.3477978636526011,
-          "min": 0.31851396359525513,
-          "max": 0.37477182800312
+          "median": 0.3697933156451205,
+          "min": 0.3152393267438843,
+          "max": 0.38034613419481855
         },
         "max_abs_yaw_deg": {
-          "median": 0.80932509587921,
-          "min": 0.5629474922372362,
-          "max": 1.535446134018747
+          "median": 0.9043013800146111,
+          "min": 0.5370082553036527,
+          "max": 1.8513379813701294
         },
         "final_abs_yaw_deg": {
-          "median": 0.41455742327694717,
-          "min": 0.15104350339657774,
-          "max": 0.6383770320324482
+          "median": 0.46013586091810404,
+          "min": 0.3175817496964025,
+          "max": 0.7195028762781334
         },
         "max_acceleration_m_s2": {
-          "median": 0.1484546055192934,
-          "min": 0.1465922571370005,
-          "max": 0.1492379792811203
+          "median": 0.14998943413100416,
+          "min": 0.14841882202322365,
+          "max": 0.15124971464342787
         },
         "head_shear_margin_at_5mm": {
-          "median": 22.066422644865543,
-          "min": 21.950592501622932,
-          "max": 22.346760551643598
+          "median": 21.84061889389025,
+          "min": 21.65863305387638,
+          "max": 22.07174281745027
         },
         "motor_saturation_fraction": {
           "median": 0.0,
@@ -1053,14 +1053,14 @@
           "max": 0.0
         },
         "max_wrench_error_mnm": {
-          "median": 1.047546354034692e-14,
-          "min": 7.107935508876113e-15,
-          "max": 1.0564470920154561e-14
+          "median": 7.280772791009229e-15,
+          "min": 7.1934179166233e-15,
+          "max": 1.0538116058293273e-14
         },
         "rms_wrench_error_mnm": {
-          "median": 1.5548337321387553e-15,
-          "min": 1.3993961299697712e-15,
-          "max": 1.6462403110912392e-15
+          "median": 1.5401768306510083e-15,
+          "min": 1.4406595984405657e-15,
+          "max": 1.5820699369363702e-15
         }
       }
     },
@@ -1082,140 +1082,140 @@
       "seeds": [
         {
           "finite": true,
-          "max_tilt_deg": 4.050653568971639,
-          "max_tilt_rate_deg_s": 21.190177849390054,
-          "rms_tilt_rate_deg_s": 7.307490159023526,
-          "max_lateral_error_mm": 0.8920326318559241,
-          "rms_lateral_error_mm": 0.4677034769463193,
-          "final_position_error_mm": 0.3373593288399097,
-          "max_abs_yaw_deg": 0.47971974345600454,
-          "final_abs_yaw_deg": 0.3894643481368965,
-          "max_acceleration_m_s2": 0.1477484661949615,
-          "max_head_shear_n": 0.008569411039307766,
-          "head_shear_margin_at_5mm": 22.171885457293705,
+          "max_tilt_deg": 3.9627583335130945,
+          "max_tilt_rate_deg_s": 20.513402049266137,
+          "rms_tilt_rate_deg_s": 6.444007586566276,
+          "max_lateral_error_mm": 0.8474030007957691,
+          "rms_lateral_error_mm": 0.40646119761214494,
+          "final_position_error_mm": 0.37040342851229896,
+          "max_abs_yaw_deg": 1.3770187832468201,
+          "final_abs_yaw_deg": 0.3852959468188627,
+          "max_acceleration_m_s2": 0.14775800661746583,
+          "max_head_shear_n": 0.008569964383813019,
+          "head_shear_margin_at_5mm": 22.17045386546445,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 7.563864405083555e-15,
-          "rms_wrench_error_mnm": 1.7051848343008166e-15
+          "max_wrench_error_mnm": 7.205472254539302e-15,
+          "rms_wrench_error_mnm": 1.309387370927267e-15
         },
         {
           "finite": true,
-          "max_tilt_deg": 4.029787844127814,
-          "max_tilt_rate_deg_s": 20.32035757236618,
-          "rms_tilt_rate_deg_s": 6.516073166566849,
-          "max_lateral_error_mm": 0.9488538982445305,
-          "rms_lateral_error_mm": 0.48688182607430003,
-          "final_position_error_mm": 0.37445387633133986,
-          "max_abs_yaw_deg": 0.8247564432397535,
-          "final_abs_yaw_deg": 0.29124785319902335,
-          "max_acceleration_m_s2": 0.14550951701676634,
-          "max_head_shear_n": 0.008439551986972448,
-          "head_shear_margin_at_5mm": 22.513043381128504,
+          "max_tilt_deg": 3.9992769052940234,
+          "max_tilt_rate_deg_s": 20.587073845640234,
+          "rms_tilt_rate_deg_s": 6.82842378444691,
+          "max_lateral_error_mm": 0.9021548618194568,
+          "rms_lateral_error_mm": 0.4458849381327093,
+          "final_position_error_mm": 0.35383103565556057,
+          "max_abs_yaw_deg": 1.9589645933482902,
+          "final_abs_yaw_deg": 0.6601059519680403,
+          "max_acceleration_m_s2": 0.14815756884657064,
+          "max_head_shear_n": 0.008593138993101098,
+          "head_shear_margin_at_5mm": 22.110662954775815,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 7.389496013367374e-15,
-          "rms_wrench_error_mnm": 1.3377509784498565e-15
+          "max_wrench_error_mnm": 7.463739811209757e-15,
+          "rms_wrench_error_mnm": 1.4690047150516802e-15
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.946572182785181,
-          "max_tilt_rate_deg_s": 21.265155015034683,
-          "rms_tilt_rate_deg_s": 7.1561853434753075,
-          "max_lateral_error_mm": 0.8646072897393924,
-          "rms_lateral_error_mm": 0.4566865130304837,
-          "final_position_error_mm": 0.3258852970958132,
-          "max_abs_yaw_deg": 1.6683248695658264,
-          "final_abs_yaw_deg": 0.4808827541936813,
-          "max_acceleration_m_s2": 0.1479070104318102,
-          "max_head_shear_n": 0.008578606605044992,
-          "head_shear_margin_at_5mm": 22.148119006676787,
+          "max_tilt_deg": 3.927981381275723,
+          "max_tilt_rate_deg_s": 21.853214354148797,
+          "rms_tilt_rate_deg_s": 6.828719301674892,
+          "max_lateral_error_mm": 0.8981606251539448,
+          "rms_lateral_error_mm": 0.4522174524996942,
+          "final_position_error_mm": 0.3103393224851818,
+          "max_abs_yaw_deg": 0.6969114913643172,
+          "final_abs_yaw_deg": 0.6969114913643172,
+          "max_acceleration_m_s2": 0.1492870016004544,
+          "max_head_shear_n": 0.008658646092826357,
+          "head_shear_margin_at_5mm": 21.943384446375976,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 7.043977324509837e-15,
-          "rms_wrench_error_mnm": 1.3306890016385926e-15
+          "max_wrench_error_mnm": 7.27841369796587e-15,
+          "rms_wrench_error_mnm": 1.5343941172575737e-15
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.946216568821529,
-          "max_tilt_rate_deg_s": 19.467729861584868,
-          "rms_tilt_rate_deg_s": 6.702862510144994,
-          "max_lateral_error_mm": 0.9104786149584746,
-          "rms_lateral_error_mm": 0.4818738104367568,
-          "final_position_error_mm": 0.31136370715597894,
-          "max_abs_yaw_deg": 1.1072977185975448,
-          "final_abs_yaw_deg": 0.634421374067114,
-          "max_acceleration_m_s2": 0.14704147835745343,
-          "max_head_shear_n": 0.0085284057447323,
-          "head_shear_margin_at_5mm": 22.278489753768625,
+          "max_tilt_deg": 4.0514565285471,
+          "max_tilt_rate_deg_s": 21.20032388511939,
+          "rms_tilt_rate_deg_s": 6.990863489988143,
+          "max_lateral_error_mm": 0.915108805602661,
+          "rms_lateral_error_mm": 0.4459916637201251,
+          "final_position_error_mm": 0.3522983671943741,
+          "max_abs_yaw_deg": 0.5746405016300247,
+          "final_abs_yaw_deg": 0.49458636929987493,
+          "max_acceleration_m_s2": 0.14932716455520698,
+          "max_head_shear_n": 0.008660975544202004,
+          "head_shear_margin_at_5mm": 21.937482565366835,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 7.3350103229059e-15,
-          "rms_wrench_error_mnm": 1.4319509590132543e-15
+          "max_wrench_error_mnm": 7.46920088697752e-15,
+          "rms_wrench_error_mnm": 1.4520626713243946e-15
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.990464318552814,
-          "max_tilt_rate_deg_s": 20.606949548460346,
-          "rms_tilt_rate_deg_s": 6.778377027375267,
-          "max_lateral_error_mm": 0.9348536954679332,
-          "rms_lateral_error_mm": 0.48438074665753944,
-          "final_position_error_mm": 0.3192787678051697,
-          "max_abs_yaw_deg": 0.811620828188174,
-          "final_abs_yaw_deg": 0.10934118924572439,
-          "max_acceleration_m_s2": 0.14722819328589895,
-          "max_head_shear_n": 0.00853923521058214,
-          "head_shear_margin_at_5mm": 22.250236152828407,
+          "max_tilt_deg": 4.015069643647671,
+          "max_tilt_rate_deg_s": 21.047770400410986,
+          "rms_tilt_rate_deg_s": 7.048543746304318,
+          "max_lateral_error_mm": 0.9135451337857886,
+          "rms_lateral_error_mm": 0.44041421325949637,
+          "final_position_error_mm": 0.3557897026212247,
+          "max_abs_yaw_deg": 0.9530099235039747,
+          "final_abs_yaw_deg": 0.41315204062017347,
+          "max_acceleration_m_s2": 0.14950974105535142,
+          "max_head_shear_n": 0.008671564981210383,
+          "head_shear_margin_at_5mm": 21.910693215318517,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 7.267390259401608e-15,
-          "rms_wrench_error_mnm": 1.4604838480511981e-15
+          "max_wrench_error_mnm": 7.34022937250137e-15,
+          "rms_wrench_error_mnm": 1.5091206404169288e-15
         }
       ],
       "summary": {
         "max_tilt_deg": {
-          "median": 3.990464318552814,
-          "min": 3.946216568821529,
-          "max": 4.050653568971639
+          "median": 3.9992769052940234,
+          "min": 3.927981381275723,
+          "max": 4.0514565285471
         },
         "max_tilt_rate_deg_s": {
-          "median": 20.606949548460346,
-          "min": 19.467729861584868,
-          "max": 21.265155015034683
+          "median": 21.047770400410986,
+          "min": 20.513402049266137,
+          "max": 21.853214354148797
         },
         "rms_tilt_rate_deg_s": {
-          "median": 6.778377027375267,
-          "min": 6.516073166566849,
-          "max": 7.307490159023526
+          "median": 6.828719301674892,
+          "min": 6.444007586566276,
+          "max": 7.048543746304318
         },
         "max_lateral_error_mm": {
-          "median": 0.9104786149584746,
-          "min": 0.8646072897393924,
-          "max": 0.9488538982445305
+          "median": 0.9021548618194568,
+          "min": 0.8474030007957691,
+          "max": 0.915108805602661
         },
         "rms_lateral_error_mm": {
-          "median": 0.4818738104367568,
-          "min": 0.4566865130304837,
-          "max": 0.48688182607430003
+          "median": 0.4458849381327093,
+          "min": 0.40646119761214494,
+          "max": 0.4522174524996942
         },
         "final_position_error_mm": {
-          "median": 0.3258852970958132,
-          "min": 0.31136370715597894,
-          "max": 0.37445387633133986
+          "median": 0.35383103565556057,
+          "min": 0.3103393224851818,
+          "max": 0.37040342851229896
         },
         "max_abs_yaw_deg": {
-          "median": 0.8247564432397535,
-          "min": 0.47971974345600454,
-          "max": 1.6683248695658264
+          "median": 0.9530099235039747,
+          "min": 0.5746405016300247,
+          "max": 1.9589645933482902
         },
         "final_abs_yaw_deg": {
-          "median": 0.3894643481368965,
-          "min": 0.10934118924572439,
-          "max": 0.634421374067114
+          "median": 0.49458636929987493,
+          "min": 0.3852959468188627,
+          "max": 0.6969114913643172
         },
         "max_acceleration_m_s2": {
-          "median": 0.14722819328589895,
-          "min": 0.14550951701676634,
-          "max": 0.1479070104318102
+          "median": 0.1492870016004544,
+          "min": 0.14775800661746583,
+          "max": 0.14950974105535142
         },
         "head_shear_margin_at_5mm": {
-          "median": 22.250236152828407,
-          "min": 22.148119006676787,
-          "max": 22.513043381128504
+          "median": 21.943384446375976,
+          "min": 21.910693215318517,
+          "max": 22.17045386546445
         },
         "motor_saturation_fraction": {
           "median": 0.0,
@@ -1223,14 +1223,14 @@
           "max": 0.0
         },
         "max_wrench_error_mnm": {
-          "median": 7.3350103229059e-15,
-          "min": 7.043977324509837e-15,
-          "max": 7.563864405083555e-15
+          "median": 7.34022937250137e-15,
+          "min": 7.205472254539302e-15,
+          "max": 7.46920088697752e-15
         },
         "rms_wrench_error_mnm": {
-          "median": 1.4319509590132543e-15,
-          "min": 1.3306890016385926e-15,
-          "max": 1.7051848343008166e-15
+          "median": 1.4690047150516802e-15,
+          "min": 1.309387370927267e-15,
+          "max": 1.5343941172575737e-15
         }
       }
     },
@@ -1252,140 +1252,140 @@
       "seeds": [
         {
           "finite": true,
-          "max_tilt_deg": 4.081096227067238,
-          "max_tilt_rate_deg_s": 21.420452072813738,
-          "rms_tilt_rate_deg_s": 7.568589057898637,
-          "max_lateral_error_mm": 0.06573790753303874,
-          "rms_lateral_error_mm": 0.026664961557452377,
-          "final_position_error_mm": 0.30361760663703485,
-          "max_abs_yaw_deg": 0.4097902658016866,
-          "final_abs_yaw_deg": 0.3640366745283643,
-          "max_acceleration_m_s2": 0.14528821186786053,
-          "max_head_shear_n": 0.008426716288335911,
-          "head_shear_margin_at_5mm": 22.54733558112003,
+          "max_tilt_deg": 3.996346030112856,
+          "max_tilt_rate_deg_s": 19.84556141031061,
+          "rms_tilt_rate_deg_s": 6.272359355037601,
+          "max_lateral_error_mm": 0.26437825222727107,
+          "rms_lateral_error_mm": 0.11886567846571822,
+          "final_position_error_mm": 0.3243842042828258,
+          "max_abs_yaw_deg": 1.424354088776335,
+          "final_abs_yaw_deg": 0.33088272859274304,
+          "max_acceleration_m_s2": 0.14285282015343703,
+          "max_head_shear_n": 0.008285463568899348,
+          "head_shear_margin_at_5mm": 22.93172837222913,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 1.0685795971378584e-14,
-          "rms_wrench_error_mnm": 1.9127237525721577e-15
+          "max_wrench_error_mnm": 7.834064082992405e-15,
+          "rms_wrench_error_mnm": 1.6235208953551119e-15
         },
         {
           "finite": true,
-          "max_tilt_deg": 4.076069430031661,
-          "max_tilt_rate_deg_s": 20.74930966981333,
-          "rms_tilt_rate_deg_s": 6.534986719642011,
-          "max_lateral_error_mm": 0.12210599060188691,
-          "rms_lateral_error_mm": 0.058303435660396724,
-          "final_position_error_mm": 0.362522808020167,
-          "max_abs_yaw_deg": 0.837889922662472,
-          "final_abs_yaw_deg": 0.2640256100378188,
-          "max_acceleration_m_s2": 0.1434114006455749,
-          "max_head_shear_n": 0.008317861237443344,
-          "head_shear_margin_at_5mm": 22.842410395680055,
+          "max_tilt_deg": 4.029478926143673,
+          "max_tilt_rate_deg_s": 21.612531381941995,
+          "rms_tilt_rate_deg_s": 7.031483301305223,
+          "max_lateral_error_mm": 0.27697960825301865,
+          "rms_lateral_error_mm": 0.12078800328633096,
+          "final_position_error_mm": 0.2961509309471456,
+          "max_abs_yaw_deg": 2.068287780951678,
+          "final_abs_yaw_deg": 0.5943622656289308,
+          "max_acceleration_m_s2": 0.14710499980992764,
+          "max_head_shear_n": 0.008532089988975804,
+          "head_shear_margin_at_5mm": 22.268869672670636,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 7.467085809025326e-15,
-          "rms_wrench_error_mnm": 1.6238855558686109e-15
+          "max_wrench_error_mnm": 7.450735225570145e-15,
+          "rms_wrench_error_mnm": 1.7775551433693824e-15
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.9718470979863825,
-          "max_tilt_rate_deg_s": 21.06224876426095,
-          "rms_tilt_rate_deg_s": 6.9955228731174115,
-          "max_lateral_error_mm": 0.0902950842191512,
-          "rms_lateral_error_mm": 0.04285450366440483,
-          "final_position_error_mm": 0.25581147675620486,
-          "max_abs_yaw_deg": 1.7803613994409921,
-          "final_abs_yaw_deg": 0.5367975946521005,
-          "max_acceleration_m_s2": 0.14419431955306597,
-          "max_head_shear_n": 0.008363270534077826,
-          "head_shear_margin_at_5mm": 22.71838501765629,
+          "max_tilt_deg": 3.9284802400654835,
+          "max_tilt_rate_deg_s": 22.920731802459002,
+          "rms_tilt_rate_deg_s": 6.896173935272893,
+          "max_lateral_error_mm": 0.21101604436524735,
+          "rms_lateral_error_mm": 0.09596644981374819,
+          "final_position_error_mm": 0.29686621197068275,
+          "max_abs_yaw_deg": 0.6973067237682392,
+          "final_abs_yaw_deg": 0.6973067237682392,
+          "max_acceleration_m_s2": 0.14636417756165468,
+          "max_head_shear_n": 0.008489122298575971,
+          "head_shear_margin_at_5mm": 22.381583550972287,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 1.0591939427813923e-14,
-          "rms_wrench_error_mnm": 1.7000808572134217e-15
+          "max_wrench_error_mnm": 7.622365861615565e-15,
+          "rms_wrench_error_mnm": 1.7710219657746827e-15
         },
         {
           "finite": true,
-          "max_tilt_deg": 4.008907692620138,
-          "max_tilt_rate_deg_s": 20.21262411500291,
-          "rms_tilt_rate_deg_s": 6.881891046984414,
-          "max_lateral_error_mm": 0.07755290097777905,
-          "rms_lateral_error_mm": 0.03519619804020686,
-          "final_position_error_mm": 0.29409287378138493,
-          "max_abs_yaw_deg": 1.102633575206304,
-          "final_abs_yaw_deg": 0.6310866001431438,
-          "max_acceleration_m_s2": 0.14489677307992943,
-          "max_head_shear_n": 0.008404012838635908,
-          "head_shear_margin_at_5mm": 22.608247232382826,
+          "max_tilt_deg": 4.087788606724153,
+          "max_tilt_rate_deg_s": 21.587532812733986,
+          "rms_tilt_rate_deg_s": 6.7877602706201,
+          "max_lateral_error_mm": 0.2076315862970888,
+          "rms_lateral_error_mm": 0.0910038058372741,
+          "final_position_error_mm": 0.28446154715577854,
+          "max_abs_yaw_deg": 0.6172103409768058,
+          "final_abs_yaw_deg": 0.5310233913669138,
+          "max_acceleration_m_s2": 0.1453021510497126,
+          "max_head_shear_n": 0.008427524760883333,
+          "head_shear_margin_at_5mm": 22.545172561449125,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 7.652847005777877e-15,
-          "rms_wrench_error_mnm": 1.7854844732010492e-15
+          "max_wrench_error_mnm": 1.060223476354634e-14,
+          "rms_wrench_error_mnm": 1.7034489409065261e-15
         },
         {
           "finite": true,
-          "max_tilt_deg": 4.006524242119001,
-          "max_tilt_rate_deg_s": 20.830099727326427,
-          "rms_tilt_rate_deg_s": 6.840153495666052,
-          "max_lateral_error_mm": 0.0993419356909023,
-          "rms_lateral_error_mm": 0.042224522877701946,
-          "final_position_error_mm": 0.2725054004566737,
-          "max_abs_yaw_deg": 0.8518351153666196,
-          "final_abs_yaw_deg": 0.07418451214720703,
-          "max_acceleration_m_s2": 0.14387095620468504,
-          "max_head_shear_n": 0.008344515459871733,
-          "head_shear_margin_at_5mm": 22.76944669989509,
+          "max_tilt_deg": 4.0697461074864725,
+          "max_tilt_rate_deg_s": 21.830114258139684,
+          "rms_tilt_rate_deg_s": 7.117832128272894,
+          "max_lateral_error_mm": 0.2518791581398947,
+          "rms_lateral_error_mm": 0.0999204514621932,
+          "final_position_error_mm": 0.3173909038854354,
+          "max_abs_yaw_deg": 0.9993491767980978,
+          "final_abs_yaw_deg": 0.5140914132562375,
+          "max_acceleration_m_s2": 0.14619329472079032,
+          "max_head_shear_n": 0.008479211093805838,
+          "head_shear_margin_at_5mm": 22.4077450010411,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 7.489632195324383e-15,
-          "rms_wrench_error_mnm": 1.7594245648835388e-15
+          "max_wrench_error_mnm": 7.661865822374145e-15,
+          "rms_wrench_error_mnm": 1.7427296410889715e-15
         }
       ],
       "summary": {
         "max_tilt_deg": {
-          "median": 4.008907692620138,
-          "min": 3.9718470979863825,
-          "max": 4.081096227067238
+          "median": 4.029478926143673,
+          "min": 3.9284802400654835,
+          "max": 4.087788606724153
         },
         "max_tilt_rate_deg_s": {
-          "median": 20.830099727326427,
-          "min": 20.21262411500291,
-          "max": 21.420452072813738
+          "median": 21.612531381941995,
+          "min": 19.84556141031061,
+          "max": 22.920731802459002
         },
         "rms_tilt_rate_deg_s": {
-          "median": 6.881891046984414,
-          "min": 6.534986719642011,
-          "max": 7.568589057898637
+          "median": 6.896173935272893,
+          "min": 6.272359355037601,
+          "max": 7.117832128272894
         },
         "max_lateral_error_mm": {
-          "median": 0.0902950842191512,
-          "min": 0.06573790753303874,
-          "max": 0.12210599060188691
+          "median": 0.2518791581398947,
+          "min": 0.2076315862970888,
+          "max": 0.27697960825301865
         },
         "rms_lateral_error_mm": {
-          "median": 0.042224522877701946,
-          "min": 0.026664961557452377,
-          "max": 0.058303435660396724
+          "median": 0.0999204514621932,
+          "min": 0.0910038058372741,
+          "max": 0.12078800328633096
         },
         "final_position_error_mm": {
-          "median": 0.29409287378138493,
-          "min": 0.25581147675620486,
-          "max": 0.362522808020167
+          "median": 0.29686621197068275,
+          "min": 0.28446154715577854,
+          "max": 0.3243842042828258
         },
         "max_abs_yaw_deg": {
-          "median": 0.8518351153666196,
-          "min": 0.4097902658016866,
-          "max": 1.7803613994409921
+          "median": 0.9993491767980978,
+          "min": 0.6172103409768058,
+          "max": 2.068287780951678
         },
         "final_abs_yaw_deg": {
-          "median": 0.3640366745283643,
-          "min": 0.07418451214720703,
-          "max": 0.6310866001431438
+          "median": 0.5310233913669138,
+          "min": 0.33088272859274304,
+          "max": 0.6973067237682392
         },
         "max_acceleration_m_s2": {
-          "median": 0.14419431955306597,
-          "min": 0.1434114006455749,
-          "max": 0.14528821186786053
+          "median": 0.14619329472079032,
+          "min": 0.14285282015343703,
+          "max": 0.14710499980992764
         },
         "head_shear_margin_at_5mm": {
-          "median": 22.71838501765629,
-          "min": 22.54733558112003,
-          "max": 22.842410395680055
+          "median": 22.4077450010411,
+          "min": 22.268869672670636,
+          "max": 22.93172837222913
         },
         "motor_saturation_fraction": {
           "median": 0.0,
@@ -1393,14 +1393,14 @@
           "max": 0.0
         },
         "max_wrench_error_mnm": {
-          "median": 7.652847005777877e-15,
-          "min": 7.467085809025326e-15,
-          "max": 1.0685795971378584e-14
+          "median": 7.661865822374145e-15,
+          "min": 7.450735225570145e-15,
+          "max": 1.060223476354634e-14
         },
         "rms_wrench_error_mnm": {
-          "median": 1.7594245648835388e-15,
-          "min": 1.6238855558686109e-15,
-          "max": 1.9127237525721577e-15
+          "median": 1.7427296410889715e-15,
+          "min": 1.6235208953551119e-15,
+          "max": 1.7775551433693824e-15
         }
       }
     },
@@ -1410,152 +1410,152 @@
       "family": "x4_fixed_overlay",
       "wheel_count": 4,
       "capabilities": {
-        "planar_x_max_nm": 0.35728020000000005,
+        "planar_x_max_nm": 0.3572802000000001,
         "planar_y_max_nm": -0.0,
         "yaw_max_nm": 0.17731626234669373,
         "planar_rank": 1,
         "wrench_rank": 2,
-        "motor_torque_limit_min_mnm": 22.687292700000004,
-        "motor_torque_limit_max_mnm": 22.687292700000004
+        "motor_torque_limit_min_mnm": 19.054944000000003,
+        "motor_torque_limit_max_mnm": 19.054944000000003
       },
       "finite": true,
       "seeds": [
         {
           "finite": true,
-          "max_tilt_deg": 3.095276949046936,
-          "max_tilt_rate_deg_s": 19.934685404009436,
-          "rms_tilt_rate_deg_s": 6.703257466073727,
-          "max_lateral_error_mm": 0.37402438463461624,
-          "rms_lateral_error_mm": 0.16906870215666822,
-          "final_position_error_mm": 0.3216504653985361,
-          "max_abs_yaw_deg": 1.8466519944264586,
-          "final_abs_yaw_deg": 0.7536182555063862,
-          "max_acceleration_m_s2": 0.16909438326113427,
-          "max_head_shear_n": 0.009807474229145787,
-          "head_shear_margin_at_5mm": 19.372979786718098,
+          "max_tilt_deg": 3.3869749472729365,
+          "max_tilt_rate_deg_s": 28.54233201410283,
+          "rms_tilt_rate_deg_s": 8.512605884501182,
+          "max_lateral_error_mm": 0.3838828378445009,
+          "rms_lateral_error_mm": 0.25323282510138484,
+          "final_position_error_mm": 0.4717904835668583,
+          "max_abs_yaw_deg": 0.45339586438820306,
+          "final_abs_yaw_deg": 0.4421027545983818,
+          "max_acceleration_m_s2": 0.17637656781837704,
+          "max_head_shear_n": 0.01022984093346587,
+          "head_shear_margin_at_5mm": 18.573113818264233,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 13.023314522648139,
-          "rms_wrench_error_mnm": 5.166880015102705
+          "max_wrench_error_mnm": 15.432847976579882,
+          "rms_wrench_error_mnm": 5.612537708974382
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.291433052375984,
-          "max_tilt_rate_deg_s": 26.80338201141611,
-          "rms_tilt_rate_deg_s": 8.29657898555023,
-          "max_lateral_error_mm": 0.2622680503545103,
-          "rms_lateral_error_mm": 0.1190108303907911,
-          "final_position_error_mm": 0.45151851962157435,
-          "max_abs_yaw_deg": 0.8543544154741107,
-          "final_abs_yaw_deg": 0.6811020870990795,
-          "max_acceleration_m_s2": 0.17419620195348878,
-          "max_head_shear_n": 0.01010337971330235,
-          "head_shear_margin_at_5mm": 18.805588366617705,
+          "max_tilt_deg": 3.203332702776655,
+          "max_tilt_rate_deg_s": 22.73933117383484,
+          "rms_tilt_rate_deg_s": 7.2349958364361315,
+          "max_lateral_error_mm": 0.23723853456182994,
+          "rms_lateral_error_mm": 0.16543225924234098,
+          "final_position_error_mm": 0.36130586027625994,
+          "max_abs_yaw_deg": 0.39900281221401923,
+          "final_abs_yaw_deg": 0.39784292861137066,
+          "max_acceleration_m_s2": 0.16864817330121412,
+          "max_head_shear_n": 0.00978159405147042,
+          "head_shear_margin_at_5mm": 19.42423688820313,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 13.470412919419408,
-          "rms_wrench_error_mnm": 5.602080662688154
+          "max_wrench_error_mnm": 12.422833758004593,
+          "rms_wrench_error_mnm": 5.590751998880895
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.3173546866429575,
-          "max_tilt_rate_deg_s": 23.22217161684234,
-          "rms_tilt_rate_deg_s": 7.034854444037584,
-          "max_lateral_error_mm": 0.5681017463255543,
-          "rms_lateral_error_mm": 0.37765819323914246,
-          "final_position_error_mm": 0.5869193632010602,
-          "max_abs_yaw_deg": 0.7327232724252652,
-          "final_abs_yaw_deg": 0.31988289768424055,
-          "max_acceleration_m_s2": 0.16840762314498753,
-          "max_head_shear_n": 0.009767642142409277,
-          "head_shear_margin_at_5mm": 19.451982088395265,
+          "max_tilt_deg": 3.399630276473544,
+          "max_tilt_rate_deg_s": 26.27245692803959,
+          "rms_tilt_rate_deg_s": 7.642386756258706,
+          "max_lateral_error_mm": 0.4543430242485668,
+          "rms_lateral_error_mm": 0.3172863318779196,
+          "final_position_error_mm": 0.49918249657665215,
+          "max_abs_yaw_deg": 0.4104113624100334,
+          "final_abs_yaw_deg": 0.4104113624100334,
+          "max_acceleration_m_s2": 0.17071541884412372,
+          "max_head_shear_n": 0.009901494292959176,
+          "head_shear_margin_at_5mm": 19.189022826090657,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 13.902307430443308,
-          "rms_wrench_error_mnm": 6.0431380324935535
+          "max_wrench_error_mnm": 15.513363856639621,
+          "rms_wrench_error_mnm": 5.619480287702437
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.2801146367874496,
-          "max_tilt_rate_deg_s": 22.54547938225496,
-          "rms_tilt_rate_deg_s": 7.324063908846019,
-          "max_lateral_error_mm": 1.0155742446801894,
-          "rms_lateral_error_mm": 0.7969321944925365,
-          "final_position_error_mm": 1.0372046723657642,
-          "max_abs_yaw_deg": 1.2410957366363058,
-          "final_abs_yaw_deg": 0.6821792214149585,
-          "max_acceleration_m_s2": 0.16624042863472507,
-          "max_head_shear_n": 0.009641944860814055,
-          "head_shear_margin_at_5mm": 19.705567988900384,
+          "max_tilt_deg": 3.2884074595229866,
+          "max_tilt_rate_deg_s": 26.046718348333805,
+          "rms_tilt_rate_deg_s": 7.7703585245010744,
+          "max_lateral_error_mm": 0.21737989785373601,
+          "rms_lateral_error_mm": 0.13972187812170853,
+          "final_position_error_mm": 0.296597094656872,
+          "max_abs_yaw_deg": 0.24601490341018495,
+          "final_abs_yaw_deg": 0.1619047775162189,
+          "max_acceleration_m_s2": 0.17160259884794984,
+          "max_head_shear_n": 0.00995295073318109,
+          "head_shear_margin_at_5mm": 19.089816185523663,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 19.379676234073987,
-          "rms_wrench_error_mnm": 7.410189627966733
+          "max_wrench_error_mnm": 12.149898372282081,
+          "rms_wrench_error_mnm": 5.47492239444426
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.228271861286741,
-          "max_tilt_rate_deg_s": 22.713659760761704,
-          "rms_tilt_rate_deg_s": 7.55309656963552,
-          "max_lateral_error_mm": 0.25602863098736234,
-          "rms_lateral_error_mm": 0.11827299103293192,
-          "final_position_error_mm": 0.2628348984998712,
-          "max_abs_yaw_deg": 1.117955148433669,
-          "final_abs_yaw_deg": 0.612825760136892,
-          "max_acceleration_m_s2": 0.16614848624590484,
-          "max_head_shear_n": 0.00963661220226248,
-          "head_shear_margin_at_5mm": 19.716472554057106,
+          "max_tilt_deg": 3.1913155909794964,
+          "max_tilt_rate_deg_s": 22.482559730432566,
+          "rms_tilt_rate_deg_s": 6.941611643979838,
+          "max_lateral_error_mm": 0.17022616321234307,
+          "rms_lateral_error_mm": 0.11926402700261524,
+          "final_position_error_mm": 0.36258573505226965,
+          "max_abs_yaw_deg": 0.17541063136804172,
+          "final_abs_yaw_deg": 0.06005421916533388,
+          "max_acceleration_m_s2": 0.1676379418897131,
+          "max_head_shear_n": 0.00972300062960336,
+          "head_shear_margin_at_5mm": 19.541292573972697,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 14.244284299379752,
-          "rms_wrench_error_mnm": 5.782587990811876
+          "max_wrench_error_mnm": 14.10973480120139,
+          "rms_wrench_error_mnm": 5.4681207075598595
         }
       ],
       "summary": {
         "max_tilt_deg": {
-          "median": 3.2801146367874496,
-          "min": 3.095276949046936,
-          "max": 3.3173546866429575
+          "median": 3.2884074595229866,
+          "min": 3.1913155909794964,
+          "max": 3.399630276473544
         },
         "max_tilt_rate_deg_s": {
-          "median": 22.713659760761704,
-          "min": 19.934685404009436,
-          "max": 26.80338201141611
+          "median": 26.046718348333805,
+          "min": 22.482559730432566,
+          "max": 28.54233201410283
         },
         "rms_tilt_rate_deg_s": {
-          "median": 7.324063908846019,
-          "min": 6.703257466073727,
-          "max": 8.29657898555023
+          "median": 7.642386756258706,
+          "min": 6.941611643979838,
+          "max": 8.512605884501182
         },
         "max_lateral_error_mm": {
-          "median": 0.37402438463461624,
-          "min": 0.25602863098736234,
-          "max": 1.0155742446801894
+          "median": 0.23723853456182994,
+          "min": 0.17022616321234307,
+          "max": 0.4543430242485668
         },
         "rms_lateral_error_mm": {
-          "median": 0.16906870215666822,
-          "min": 0.11827299103293192,
-          "max": 0.7969321944925365
+          "median": 0.16543225924234098,
+          "min": 0.11926402700261524,
+          "max": 0.3172863318779196
         },
         "final_position_error_mm": {
-          "median": 0.45151851962157435,
-          "min": 0.2628348984998712,
-          "max": 1.0372046723657642
+          "median": 0.36258573505226965,
+          "min": 0.296597094656872,
+          "max": 0.49918249657665215
         },
         "max_abs_yaw_deg": {
-          "median": 1.117955148433669,
-          "min": 0.7327232724252652,
-          "max": 1.8466519944264586
+          "median": 0.39900281221401923,
+          "min": 0.17541063136804172,
+          "max": 0.45339586438820306
         },
         "final_abs_yaw_deg": {
-          "median": 0.6811020870990795,
-          "min": 0.31988289768424055,
-          "max": 0.7536182555063862
+          "median": 0.39784292861137066,
+          "min": 0.06005421916533388,
+          "max": 0.4421027545983818
         },
         "max_acceleration_m_s2": {
-          "median": 0.16840762314498753,
-          "min": 0.16614848624590484,
-          "max": 0.17419620195348878
+          "median": 0.17071541884412372,
+          "min": 0.1676379418897131,
+          "max": 0.17637656781837704
         },
         "head_shear_margin_at_5mm": {
-          "median": 19.451982088395265,
-          "min": 18.805588366617705,
-          "max": 19.716472554057106
+          "median": 19.189022826090657,
+          "min": 18.573113818264233,
+          "max": 19.541292573972697
         },
         "motor_saturation_fraction": {
           "median": 0.0,
@@ -1563,14 +1563,14 @@
           "max": 0.0
         },
         "max_wrench_error_mnm": {
-          "median": 13.902307430443308,
-          "min": 13.023314522648139,
-          "max": 19.379676234073987
+          "median": 14.10973480120139,
+          "min": 12.149898372282081,
+          "max": 15.513363856639621
         },
         "rms_wrench_error_mnm": {
-          "median": 5.782587990811876,
-          "min": 5.166880015102705,
-          "max": 7.410189627966733
+          "median": 5.590751998880895,
+          "min": 5.4681207075598595,
+          "max": 5.619480287702437
         }
       }
     },
@@ -1580,9 +1580,9 @@
       "family": "x2_fixed_overlay",
       "wheel_count": 2,
       "capabilities": {
-        "planar_x_max_nm": 0.2700787401574803,
+        "planar_x_max_nm": 0.3215625,
         "planar_y_max_nm": -0.0,
-        "yaw_max_nm": 0.13403864178319508,
+        "yaw_max_nm": 0.15958975787311663,
         "planar_rank": 1,
         "wrench_rank": 2,
         "motor_torque_limit_min_mnm": 34.3,
@@ -1592,140 +1592,140 @@
       "seeds": [
         {
           "finite": true,
-          "max_tilt_deg": 3.130402579237386,
-          "max_tilt_rate_deg_s": 22.328083256367428,
-          "rms_tilt_rate_deg_s": 7.510063990270458,
-          "max_lateral_error_mm": 2.3798053284245597,
-          "rms_lateral_error_mm": 1.7638733111452911,
-          "final_position_error_mm": 2.3099788136828243,
-          "max_abs_yaw_deg": 1.8939971998653955,
-          "final_abs_yaw_deg": 0.09842307101126395,
-          "max_acceleration_m_s2": 0.1660091684058947,
-          "max_head_shear_n": 0.009628531767541892,
-          "head_shear_margin_at_5mm": 19.73301896769936,
+          "max_tilt_deg": 3.4071510384442387,
+          "max_tilt_rate_deg_s": 30.156648070196074,
+          "rms_tilt_rate_deg_s": 9.174880743834041,
+          "max_lateral_error_mm": 0.45256492136808646,
+          "rms_lateral_error_mm": 0.2968075493958835,
+          "final_position_error_mm": 0.4641502909246257,
+          "max_abs_yaw_deg": 0.4216269903764972,
+          "final_abs_yaw_deg": 0.3916650863259776,
+          "max_acceleration_m_s2": 0.1757508144213105,
+          "max_head_shear_n": 0.010193547236436009,
+          "head_shear_margin_at_5mm": 18.639242610350635,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 23.838131911519937,
-          "rms_wrench_error_mnm": 12.316422008084825
+          "max_wrench_error_mnm": 15.915251915779304,
+          "rms_wrench_error_mnm": 5.7011627783261405
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.2318394784686277,
-          "max_tilt_rate_deg_s": 25.52557314921039,
-          "rms_tilt_rate_deg_s": 8.31667869574883,
-          "max_lateral_error_mm": 0.582917827467186,
-          "rms_lateral_error_mm": 0.24610688105075992,
-          "final_position_error_mm": 0.520990814931884,
-          "max_abs_yaw_deg": 1.1901856398598718,
-          "final_abs_yaw_deg": 0.680327393668028,
-          "max_acceleration_m_s2": 0.17291241922063494,
-          "max_head_shear_n": 0.010028920314796828,
-          "head_shear_margin_at_5mm": 18.945209856705212,
+          "max_tilt_deg": 3.233812906033597,
+          "max_tilt_rate_deg_s": 21.281507658322976,
+          "rms_tilt_rate_deg_s": 6.984581224145507,
+          "max_lateral_error_mm": 0.08642715160600704,
+          "rms_lateral_error_mm": 0.04492761202136151,
+          "final_position_error_mm": 0.17561417672510518,
+          "max_abs_yaw_deg": 0.6810860418435275,
+          "final_abs_yaw_deg": 0.6804743561766379,
+          "max_acceleration_m_s2": 0.17007788762455386,
+          "max_head_shear_n": 0.009864517482224125,
+          "head_shear_margin_at_5mm": 19.260952230292084,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 13.647013114688868,
-          "rms_wrench_error_mnm": 5.63709537345055
+          "max_wrench_error_mnm": 13.716918997502914,
+          "rms_wrench_error_mnm": 5.523534472946063
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.333830390102704,
-          "max_tilt_rate_deg_s": 24.750977379205505,
-          "rms_tilt_rate_deg_s": 7.7123302064268175,
-          "max_lateral_error_mm": 2.4290810071587763,
-          "rms_lateral_error_mm": 1.8002726333801131,
-          "final_position_error_mm": 2.3595797913423486,
-          "max_abs_yaw_deg": 1.426182116223393,
-          "final_abs_yaw_deg": 0.3281530554132728,
-          "max_acceleration_m_s2": 0.17043249882935324,
-          "max_head_shear_n": 0.009885084932102488,
-          "head_shear_margin_at_5mm": 19.220876836673607,
+          "max_tilt_deg": 3.505080815175673,
+          "max_tilt_rate_deg_s": 29.679435055673668,
+          "rms_tilt_rate_deg_s": 7.767018267181112,
+          "max_lateral_error_mm": 0.3543075284830574,
+          "rms_lateral_error_mm": 0.24698820182151204,
+          "final_position_error_mm": 0.48635143291319183,
+          "max_abs_yaw_deg": 0.32780953643521576,
+          "final_abs_yaw_deg": 0.32780953643521576,
+          "max_acceleration_m_s2": 0.1735488021119736,
+          "max_head_shear_n": 0.01006583052249447,
+          "head_shear_margin_at_5mm": 18.875740017219666,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 23.738058860940605,
-          "rms_wrench_error_mnm": 12.350466831642944
+          "max_wrench_error_mnm": 14.868198542750902,
+          "rms_wrench_error_mnm": 5.483840031710117
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.162335800396504,
-          "max_tilt_rate_deg_s": 19.56777370282379,
-          "rms_tilt_rate_deg_s": 6.665385291354195,
-          "max_lateral_error_mm": 1.2328934390874866,
-          "rms_lateral_error_mm": 0.8904816521060411,
-          "final_position_error_mm": 1.270359648354571,
-          "max_abs_yaw_deg": 1.0765303516255949,
-          "final_abs_yaw_deg": 0.8238740085705359,
-          "max_acceleration_m_s2": 0.16620841690902244,
-          "max_head_shear_n": 0.009640088180723302,
-          "head_shear_margin_at_5mm": 19.709363279469937,
+          "max_tilt_deg": 3.4499834387218433,
+          "max_tilt_rate_deg_s": 29.920106367818892,
+          "rms_tilt_rate_deg_s": 8.892055880187929,
+          "max_lateral_error_mm": 0.2537388130284803,
+          "rms_lateral_error_mm": 0.15796380483936995,
+          "final_position_error_mm": 0.22346921546612836,
+          "max_abs_yaw_deg": 0.3048124515904702,
+          "final_abs_yaw_deg": 0.28362901955985237,
+          "max_acceleration_m_s2": 0.17885285501887893,
+          "max_head_shear_n": 0.010373465591094979,
+          "head_shear_margin_at_5mm": 18.315961848189293,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 18.977521680981198,
-          "rms_wrench_error_mnm": 7.187365260699818
+          "max_wrench_error_mnm": 12.230561116615899,
+          "rms_wrench_error_mnm": 5.455196757646188
         },
         {
           "finite": true,
-          "max_tilt_deg": 3.3180331488522117,
-          "max_tilt_rate_deg_s": 24.01700105187098,
-          "rms_tilt_rate_deg_s": 7.835485709763807,
-          "max_lateral_error_mm": 1.0983669782034842,
-          "rms_lateral_error_mm": 0.850166333450085,
-          "final_position_error_mm": 1.044556531100957,
-          "max_abs_yaw_deg": 1.2348868176199994,
-          "final_abs_yaw_deg": 0.8471548069636785,
-          "max_acceleration_m_s2": 0.16739275658261232,
-          "max_head_shear_n": 0.009708779881791516,
-          "head_shear_margin_at_5mm": 19.56991530484057,
+          "max_tilt_deg": 3.202980736519308,
+          "max_tilt_rate_deg_s": 23.75207195311041,
+          "rms_tilt_rate_deg_s": 7.2876935162893774,
+          "max_lateral_error_mm": 0.3928658832929364,
+          "rms_lateral_error_mm": 0.27669102741942453,
+          "final_position_error_mm": 0.4564294046846115,
+          "max_abs_yaw_deg": 0.2970156399696008,
+          "final_abs_yaw_deg": 0.035202791163050216,
+          "max_acceleration_m_s2": 0.174164633629067,
+          "max_head_shear_n": 0.010101548750485887,
+          "head_shear_margin_at_5mm": 18.808996985819718,
           "motor_saturation_fraction": 0.0,
-          "max_wrench_error_mnm": 18.264013055098335,
-          "rms_wrench_error_mnm": 7.5702057264649785
+          "max_wrench_error_mnm": 15.247675914424724,
+          "rms_wrench_error_mnm": 5.636365830401418
         }
       ],
       "summary": {
         "max_tilt_deg": {
-          "median": 3.2318394784686277,
-          "min": 3.130402579237386,
-          "max": 3.333830390102704
+          "median": 3.4071510384442387,
+          "min": 3.202980736519308,
+          "max": 3.505080815175673
         },
         "max_tilt_rate_deg_s": {
-          "median": 24.01700105187098,
-          "min": 19.56777370282379,
-          "max": 25.52557314921039
+          "median": 29.679435055673668,
+          "min": 21.281507658322976,
+          "max": 30.156648070196074
         },
         "rms_tilt_rate_deg_s": {
-          "median": 7.7123302064268175,
-          "min": 6.665385291354195,
-          "max": 8.31667869574883
+          "median": 7.767018267181112,
+          "min": 6.984581224145507,
+          "max": 9.174880743834041
         },
         "max_lateral_error_mm": {
-          "median": 1.2328934390874866,
-          "min": 0.582917827467186,
-          "max": 2.4290810071587763
+          "median": 0.3543075284830574,
+          "min": 0.08642715160600704,
+          "max": 0.45256492136808646
         },
         "rms_lateral_error_mm": {
-          "median": 0.8904816521060411,
-          "min": 0.24610688105075992,
-          "max": 1.8002726333801131
+          "median": 0.24698820182151204,
+          "min": 0.04492761202136151,
+          "max": 0.2968075493958835
         },
         "final_position_error_mm": {
-          "median": 1.270359648354571,
-          "min": 0.520990814931884,
-          "max": 2.3595797913423486
+          "median": 0.4564294046846115,
+          "min": 0.17561417672510518,
+          "max": 0.48635143291319183
         },
         "max_abs_yaw_deg": {
-          "median": 1.2348868176199994,
-          "min": 1.0765303516255949,
-          "max": 1.8939971998653955
+          "median": 0.32780953643521576,
+          "min": 0.2970156399696008,
+          "max": 0.6810860418435275
         },
         "final_abs_yaw_deg": {
-          "median": 0.680327393668028,
-          "min": 0.09842307101126395,
-          "max": 0.8471548069636785
+          "median": 0.32780953643521576,
+          "min": 0.035202791163050216,
+          "max": 0.6804743561766379
         },
         "max_acceleration_m_s2": {
-          "median": 0.16739275658261232,
-          "min": 0.1660091684058947,
-          "max": 0.17291241922063494
+          "median": 0.174164633629067,
+          "min": 0.17007788762455386,
+          "max": 0.17885285501887893
         },
         "head_shear_margin_at_5mm": {
-          "median": 19.56991530484057,
-          "min": 18.945209856705212,
-          "max": 19.73301896769936
+          "median": 18.808996985819718,
+          "min": 18.315961848189293,
+          "max": 19.260952230292084
         },
         "motor_saturation_fraction": {
           "median": 0.0,
@@ -1733,14 +1733,14 @@
           "max": 0.0
         },
         "max_wrench_error_mnm": {
-          "median": 18.977521680981198,
-          "min": 13.647013114688868,
-          "max": 23.838131911519937
+          "median": 14.868198542750902,
+          "min": 12.230561116615899,
+          "max": 15.915251915779304
         },
         "rms_wrench_error_mnm": {
-          "median": 7.5702057264649785,
-          "min": 5.63709537345055,
-          "max": 12.350466831642944
+          "median": 5.523534472946063,
+          "min": 5.455196757646188,
+          "max": 5.7011627783261405
         }
       }
     }
@@ -1987,25 +1987,25 @@
         "key": "diff2",
         "label": "2輪差速（現行最終候補）",
         "median": {
-          "max_tilt_rate_deg_s": 22.13729121688167,
-          "max_tilt_deg": 3.2396778482720325,
-          "max_lateral_error_mm": 1.024075359871886,
-          "final_position_error_mm": 1.0071126663011107,
-          "max_abs_yaw_deg": 0.9429849304881192,
-          "head_shear_margin_at_5mm": 20.007557100534545
+          "max_tilt_rate_deg_s": 22.532867648917136,
+          "max_tilt_deg": 3.2398241863188013,
+          "max_lateral_error_mm": 0.5046945641669824,
+          "final_position_error_mm": 0.5296800333847993,
+          "max_abs_yaw_deg": 0.9332836556536307,
+          "head_shear_margin_at_5mm": 19.821480284615813
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 22.113755275309106,
-            "max": 22.224260648660856
+            "min": 22.498027768571955,
+            "max": 22.607825662049915
           },
           "max_lateral_error_mm": {
-            "min": 0.14415986295160482,
-            "max": 1.9186583968781206
+            "min": 0.3774272060004347,
+            "max": 1.828497682979425
           },
           "max_abs_yaw_deg": {
-            "min": 0.5933485651192751,
-            "max": 1.2754504173106276
+            "min": 0.6552984972344992,
+            "max": 1.8577622616416685
           }
         }
       },
@@ -2013,25 +2013,25 @@
         "key": "car4",
         "label": "車型4輪（全輪前向き固定）",
         "median": {
-          "max_tilt_rate_deg_s": 22.137291216881632,
-          "max_tilt_deg": 3.2396778482720316,
-          "max_lateral_error_mm": 1.0240753598718861,
-          "final_position_error_mm": 1.007112666301111,
-          "max_abs_yaw_deg": 0.9429849304881183,
-          "head_shear_margin_at_5mm": 20.00755710053456
+          "max_tilt_rate_deg_s": 22.505579519330574,
+          "max_tilt_deg": 3.2398099945870698,
+          "max_lateral_error_mm": 0.19814062417866382,
+          "final_position_error_mm": 0.35800089730953244,
+          "max_abs_yaw_deg": 0.297091750484655,
+          "head_shear_margin_at_5mm": 19.821514034529383
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 22.11375527530913,
-            "max": 22.22426064866084
+            "min": 22.49611137962227,
+            "max": 22.52080473553839
           },
           "max_lateral_error_mm": {
-            "min": 0.14415986295160396,
-            "max": 1.9186583968781203
+            "min": 0.16853895601208876,
+            "max": 0.5177204168807886
           },
           "max_abs_yaw_deg": {
-            "min": 0.5933485651192748,
-            "max": 1.2754504173106274
+            "min": 0.16811981987912666,
+            "max": 0.46507929679984045
           }
         }
       },
@@ -2039,25 +2039,25 @@
         "key": "x4_omni_0deg",
         "label": "X型4輪オムニ（放射+0°）",
         "median": {
-          "max_tilt_rate_deg_s": 20.47476078923674,
-          "max_tilt_deg": 4.004847784780381,
-          "max_lateral_error_mm": 0.1641611103318392,
-          "final_position_error_mm": 0.3020369563338051,
-          "max_abs_yaw_deg": 3.168061539938717,
-          "head_shear_margin_at_5mm": 22.70036863750615
+          "max_tilt_rate_deg_s": 21.137057187612225,
+          "max_tilt_deg": 4.004611365926307,
+          "max_lateral_error_mm": 0.25945089453412895,
+          "final_position_error_mm": 0.30443233580491097,
+          "max_abs_yaw_deg": 2.425145605631634,
+          "head_shear_margin_at_5mm": 22.52117415809434
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 20.47218175557413,
-            "max": 20.482468079177995
+            "min": 21.118626477136754,
+            "max": 21.14164601618847
           },
           "max_lateral_error_mm": {
-            "min": 0.04103937858091476,
-            "max": 0.21962316154956116
+            "min": 0.21356060086063047,
+            "max": 0.2913996013325733
           },
           "max_abs_yaw_deg": {
-            "min": 1.0965497434190823,
-            "max": 4.239095825971393
+            "min": 1.268089210368338,
+            "max": 4.19808167521724
           }
         }
       },
@@ -2065,25 +2065,25 @@
         "key": "x4_omni_45deg",
         "label": "X型4輪オムニ（放射+45°）",
         "median": {
-          "max_tilt_rate_deg_s": 20.32059546864841,
-          "max_tilt_deg": 3.958884644231234,
-          "max_lateral_error_mm": 0.03638355616461746,
-          "final_position_error_mm": 0.3426684778994146,
-          "max_abs_yaw_deg": 0.9429849304881185,
-          "head_shear_margin_at_5mm": 22.02616817315704
+          "max_tilt_rate_deg_s": 20.961785299555007,
+          "max_tilt_deg": 3.9587858153037714,
+          "max_lateral_error_mm": 0.23503766681554983,
+          "final_position_error_mm": 0.34532170228328657,
+          "max_abs_yaw_deg": 0.868305696074349,
+          "head_shear_margin_at_5mm": 21.859019701074175
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 20.319672576249655,
-            "max": 20.32125826498504
+            "min": 20.95953335318242,
+            "max": 20.964051901877173
           },
           "max_lateral_error_mm": {
-            "min": 0.02446349520257649,
-            "max": 0.08054176134317817
+            "min": 0.21498119083955258,
+            "max": 0.269822438698899
           },
           "max_abs_yaw_deg": {
-            "min": 0.5933485651192748,
-            "max": 1.2754504173106274
+            "min": 0.5890020184036077,
+            "max": 1.744038504431404
           }
         }
       },
@@ -2091,25 +2091,25 @@
         "key": "x4_omni_90deg",
         "label": "X型4輪オムニ（放射+90°）",
         "median": {
-          "max_tilt_rate_deg_s": 20.475040550089286,
-          "max_tilt_deg": 4.0048894136843245,
-          "max_lateral_error_mm": 0.058143957678512145,
-          "final_position_error_mm": 0.30187979373706586,
-          "max_abs_yaw_deg": 0.9429849304881185,
-          "head_shear_margin_at_5mm": 22.703045791906323
+          "max_tilt_rate_deg_s": 21.14047786443676,
+          "max_tilt_deg": 4.004880857059924,
+          "max_lateral_error_mm": 0.2402179119557763,
+          "final_position_error_mm": 0.30442096449101813,
+          "max_abs_yaw_deg": 0.933283655653631,
+          "head_shear_margin_at_5mm": 22.52564175405291
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 20.474513097635406,
-            "max": 20.475832068332657
+            "min": 21.140050222087517,
+            "max": 21.141639217242467
           },
           "max_lateral_error_mm": {
-            "min": 0.03828617851872934,
-            "max": 0.08382819837627781
+            "min": 0.2047062347551261,
+            "max": 0.26057021492137683
           },
           "max_abs_yaw_deg": {
-            "min": 0.5933485651192749,
-            "max": 1.2754504173106274
+            "min": 0.6552984972344992,
+            "max": 1.8577622616416685
           }
         }
       }
@@ -2119,25 +2119,25 @@
         "key": "diff2",
         "label": "2輪差速（現行最終候補）",
         "median": {
-          "max_tilt_rate_deg_s": 27.415315175155758,
-          "max_tilt_deg": 3.287961486866335,
-          "max_lateral_error_mm": 1.6677278150230148,
-          "final_position_error_mm": 1.7006037955989182,
-          "max_abs_yaw_deg": 1.4944804161988774,
-          "head_shear_margin_at_5mm": 18.77759109086399
+          "max_tilt_rate_deg_s": 37.396528005298954,
+          "max_tilt_deg": 3.6354953291382057,
+          "max_lateral_error_mm": 1.3955602296259417,
+          "final_position_error_mm": 1.3979571809263402,
+          "max_abs_yaw_deg": 1.7313589712492101,
+          "head_shear_margin_at_5mm": 17.560008648324047
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 20.12863598921071,
-            "max": 30.42119482530088
+            "min": 20.912727188925068,
+            "max": 38.32327614135376
           },
           "max_lateral_error_mm": {
-            "min": 0.6648566384517254,
-            "max": 3.507235418960217
+            "min": 1.217475632719885,
+            "max": 2.014442598124934
           },
           "max_abs_yaw_deg": {
-            "min": 1.3002943193604088,
-            "max": 2.3181841209710257
+            "min": 1.2465423390724881,
+            "max": 2.8157079474886397
           }
         }
       },
@@ -2145,25 +2145,25 @@
         "key": "car4",
         "label": "車型4輪（全輪前向き固定）",
         "median": {
-          "max_tilt_rate_deg_s": 24.93065966783627,
-          "max_tilt_deg": 3.3436626877731817,
-          "max_lateral_error_mm": 0.41996288552291827,
-          "final_position_error_mm": 0.6052228710530186,
-          "max_abs_yaw_deg": 1.2680069892481034,
-          "head_shear_margin_at_5mm": 18.73647756553364
+          "max_tilt_rate_deg_s": 29.63373860664111,
+          "max_tilt_deg": 3.400986603274414,
+          "max_lateral_error_mm": 0.2834118146082343,
+          "final_position_error_mm": 0.3913926188894124,
+          "max_abs_yaw_deg": 0.4456854550572025,
+          "head_shear_margin_at_5mm": 18.375836045533518
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 23.279893933210893,
-            "max": 31.790740378130728
+            "min": 23.302807217853037,
+            "max": 34.70873493709365
           },
           "max_lateral_error_mm": {
-            "min": 0.23145065169610332,
-            "max": 1.2197309170806894
+            "min": 0.1920976977037449,
+            "max": 0.6226487443895372
           },
           "max_abs_yaw_deg": {
-            "min": 1.0035851132479277,
-            "max": 2.2379656028065456
+            "min": 0.2266746442602404,
+            "max": 0.5381508185170792
           }
         }
       },
@@ -2171,25 +2171,25 @@
         "key": "x4_omni_0deg",
         "label": "X型4輪オムニ（放射+0°）",
         "median": {
-          "max_tilt_rate_deg_s": 19.886264411812487,
-          "max_tilt_deg": 4.02674454284577,
-          "max_lateral_error_mm": 0.13654904678763807,
-          "final_position_error_mm": 0.3141616334810513,
-          "max_abs_yaw_deg": 2.4576364075752677,
-          "head_shear_margin_at_5mm": 22.440747632742177
+          "max_tilt_rate_deg_s": 22.119101307489842,
+          "max_tilt_deg": 4.036234451177783,
+          "max_lateral_error_mm": 0.2903024746313929,
+          "final_position_error_mm": 0.3676330383477781,
+          "max_abs_yaw_deg": 2.424797213065224,
+          "head_shear_margin_at_5mm": 21.97120858736159
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 19.37418386125112,
-            "max": 22.12867782245413
+            "min": 19.012344987294686,
+            "max": 23.706416009896213
           },
           "max_lateral_error_mm": {
-            "min": 0.0408352451605195,
-            "max": 0.19186830990062587
+            "min": 0.2049792936183789,
+            "max": 0.33208685596876186
           },
           "max_abs_yaw_deg": {
-            "min": 1.3165145883408413,
-            "max": 3.1227447859554682
+            "min": 1.2680737573229641,
+            "max": 4.196705724448614
           }
         }
       },
@@ -2197,25 +2197,25 @@
         "key": "x4_omni_45deg",
         "label": "X型4輪オムニ（放射+45°）",
         "median": {
-          "max_tilt_rate_deg_s": 21.487462193142633,
-          "max_tilt_deg": 4.01744333123725,
-          "max_lateral_error_mm": 0.0927279376306594,
-          "final_position_error_mm": 0.35329727552885,
-          "max_abs_yaw_deg": 0.9789044851874956,
-          "head_shear_margin_at_5mm": 21.869599044893835
+          "max_tilt_rate_deg_s": 21.890422302408307,
+          "max_tilt_deg": 4.0143651942970235,
+          "max_lateral_error_mm": 0.2284073677736013,
+          "final_position_error_mm": 0.39801697293090704,
+          "max_abs_yaw_deg": 0.9713417089258054,
+          "head_shear_margin_at_5mm": 21.816662241003286
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 19.75963740679936,
-            "max": 23.4281204800305
+            "min": 20.607680780844362,
+            "max": 22.674183064442072
           },
           "max_lateral_error_mm": {
-            "min": 0.07121541984861472,
-            "max": 0.1504669721575098
+            "min": 0.16428356215445908,
+            "max": 0.355185985139725
           },
           "max_abs_yaw_deg": {
-            "min": 0.4051257299701057,
-            "max": 2.12713088400045
+            "min": 0.6181751518049796,
+            "max": 2.057479278749307
           }
         }
       },
@@ -2223,25 +2223,25 @@
         "key": "x4_omni_90deg",
         "label": "X型4輪オムニ（放射+90°）",
         "median": {
-          "max_tilt_rate_deg_s": 21.75317367958995,
-          "max_tilt_deg": 4.023906578523729,
-          "max_lateral_error_mm": 0.138898325092356,
-          "final_position_error_mm": 0.28881021683380254,
-          "max_abs_yaw_deg": 1.1936284646381308,
-          "head_shear_margin_at_5mm": 22.443239197134037
+          "max_tilt_rate_deg_s": 24.040766687258074,
+          "max_tilt_deg": 4.054473444612343,
+          "max_lateral_error_mm": 0.2694990047729843,
+          "final_position_error_mm": 0.2950003135963439,
+          "max_abs_yaw_deg": 1.1821650304286035,
+          "head_shear_margin_at_5mm": 22.22745437590322
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 20.719516442442345,
-            "max": 23.149860162121517
+            "min": 18.835885038139672,
+            "max": 25.118839802722714
           },
           "max_lateral_error_mm": {
-            "min": 0.10686299037710185,
-            "max": 0.21402450486726807
+            "min": 0.16395767145591367,
+            "max": 0.3241836751912675
           },
           "max_abs_yaw_deg": {
-            "min": 0.6286997841746469,
-            "max": 2.617860459317823
+            "min": 0.7672742817035395,
+            "max": 2.4080754993824107
           }
         }
       }
@@ -2251,25 +2251,25 @@
         "key": "diff2",
         "label": "2輪差速（現行最終候補）",
         "median": {
-          "max_tilt_rate_deg_s": 24.018576102141136,
-          "max_tilt_deg": 3.2319432489223336,
-          "max_lateral_error_mm": 0.9969131296961918,
-          "final_position_error_mm": 1.0491099022904427,
-          "max_abs_yaw_deg": 1.1249236170420198,
-          "head_shear_margin_at_5mm": 19.569240642814982
+          "max_tilt_rate_deg_s": 29.682533408019808,
+          "max_tilt_deg": 3.404399620503368,
+          "max_lateral_error_mm": 0.9357466047743142,
+          "final_position_error_mm": 0.9537801062316985,
+          "max_abs_yaw_deg": 1.1908767429016796,
+          "head_shear_margin_at_5mm": 18.808182872928242
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 19.567969314408607,
-            "max": 25.53786297482391
+            "min": 21.411643102316884,
+            "max": 30.251725572775772
           },
           "max_lateral_error_mm": {
-            "min": 0.5203495826084615,
-            "max": 2.1035490910524373
+            "min": 0.6345190747502423,
+            "max": 1.923607629448037
           },
           "max_abs_yaw_deg": {
-            "min": 0.9542001106213767,
-            "max": 1.6626532646095324
+            "min": 0.8335256321578326,
+            "max": 2.33331447277513
           }
         }
       },
@@ -2277,25 +2277,25 @@
         "key": "car4",
         "label": "車型4輪（全輪前向き固定）",
         "median": {
-          "max_tilt_rate_deg_s": 22.714235573565087,
-          "max_tilt_deg": 3.280357948927235,
-          "max_lateral_error_mm": 0.32557918638337746,
-          "final_position_error_mm": 0.3360988903640549,
-          "max_abs_yaw_deg": 1.0358971311879448,
-          "head_shear_margin_at_5mm": 19.45102937701889
+          "max_tilt_rate_deg_s": 26.064036719208637,
+          "max_tilt_deg": 3.2884471249852165,
+          "max_lateral_error_mm": 0.14702824684284832,
+          "final_position_error_mm": 0.34347492545763486,
+          "max_abs_yaw_deg": 0.25060894530007044,
+          "head_shear_margin_at_5mm": 19.18894995639074
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 19.95122513594666,
-            "max": 26.815763568289345
+            "min": 22.486352946759958,
+            "max": 28.548622876170533
           },
           "max_lateral_error_mm": {
-            "min": 0.21836615411308233,
-            "max": 0.9607383178130607
+            "min": 0.10553183809739008,
+            "max": 0.256134827845966
           },
           "max_abs_yaw_deg": {
-            "min": 0.5359483412568186,
-            "max": 1.6327099333604473
+            "min": 0.09869334805557972,
+            "max": 0.28854815177141313
           }
         }
       },
@@ -2303,25 +2303,25 @@
         "key": "x4_omni_0deg",
         "label": "X型4輪オムニ（放射+0°）",
         "median": {
-          "max_tilt_rate_deg_s": 19.817228711651733,
-          "max_tilt_deg": 4.4760217050285735,
-          "max_lateral_error_mm": 0.1888423109048874,
-          "final_position_error_mm": 0.13121380563376497,
-          "max_abs_yaw_deg": 2.4576364075752677,
-          "head_shear_margin_at_5mm": 22.54798147597865
+          "max_tilt_rate_deg_s": 20.9611960697416,
+          "max_tilt_deg": 4.480604317210395,
+          "max_lateral_error_mm": 0.32441920334364255,
+          "final_position_error_mm": 0.17604857711975713,
+          "max_abs_yaw_deg": 1.7939579529914094,
+          "head_shear_margin_at_5mm": 22.332539500421728
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 19.773419320581517,
-            "max": 21.189778585386602
+            "min": 19.274937029807816,
+            "max": 22.26108197485268
           },
           "max_lateral_error_mm": {
-            "min": 0.07499388914301569,
-            "max": 0.3050940871159613
+            "min": 0.21209050091009413,
+            "max": 0.5523774722429611
           },
           "max_abs_yaw_deg": {
-            "min": 1.3165145883408413,
-            "max": 3.1227447859554682
+            "min": 1.3264282288987574,
+            "max": 4.155596686613561
           }
         }
       },
@@ -2329,25 +2329,25 @@
         "key": "x4_omni_45deg",
         "label": "X型4輪オムニ（放射+45°）",
         "median": {
-          "max_tilt_rate_deg_s": 20.642346665165107,
-          "max_tilt_deg": 4.327108262435657,
-          "max_lateral_error_mm": 0.05994145073980617,
-          "final_position_error_mm": 0.4242460300445189,
-          "max_abs_yaw_deg": 0.8093250958792101,
-          "head_shear_margin_at_5mm": 21.31358409139518
+          "max_tilt_rate_deg_s": 20.76673895998857,
+          "max_tilt_deg": 4.326931469698869,
+          "max_lateral_error_mm": 0.1761798768242339,
+          "final_position_error_mm": 0.45799696875943335,
+          "max_abs_yaw_deg": 0.851064315266177,
+          "head_shear_margin_at_5mm": 21.05374169626063
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 19.77400339021144,
-            "max": 21.184615606309276
+            "min": 19.98025031371604,
+            "max": 21.063646286251323
           },
           "max_lateral_error_mm": {
-            "min": 0.056135468130316286,
-            "max": 0.21213710787313014
+            "min": 0.1539132447911274,
+            "max": 0.36938124823143076
           },
           "max_abs_yaw_deg": {
-            "min": 0.5629474922372362,
-            "max": 1.5354461340187469
+            "min": 0.5110944507931483,
+            "max": 1.758550712962506
           }
         }
       },
@@ -2355,25 +2355,25 @@
         "key": "x4_omni_90deg",
         "label": "X型4輪オムニ（放射+90°）",
         "median": {
-          "max_tilt_rate_deg_s": 20.965353020711927,
-          "max_tilt_deg": 4.473212566002583,
-          "max_lateral_error_mm": 0.13972696733909706,
-          "final_position_error_mm": 0.12380981833995497,
-          "max_abs_yaw_deg": 0.8518351153666196,
-          "head_shear_margin_at_5mm": 22.47160371778212
+          "max_tilt_rate_deg_s": 21.82646749379244,
+          "max_tilt_deg": 4.49048207310048,
+          "max_lateral_error_mm": 0.24985738654158599,
+          "final_position_error_mm": 0.14112227589898607,
+          "max_abs_yaw_deg": 0.9993491767980978,
+          "head_shear_margin_at_5mm": 22.20520802098138
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 20.119049421960387,
-            "max": 21.33108953702079
+            "min": 19.718438418290138,
+            "max": 22.78222249634399
           },
           "max_lateral_error_mm": {
-            "min": 0.06575428748914128,
-            "max": 0.20658537930779175
+            "min": 0.23071243213083703,
+            "max": 0.30436563171283076
           },
           "max_abs_yaw_deg": {
-            "min": 0.40979026580168654,
-            "max": 1.7803613994409921
+            "min": 0.6172103409768058,
+            "max": 2.0682877809516778
           }
         }
       }
@@ -2383,25 +2383,25 @@
         "key": "diff2",
         "label": "2輪差速（現行最終候補）",
         "median": {
-          "max_tilt_rate_deg_s": 24.018404115431164,
-          "max_tilt_deg": 3.2316778014034613,
-          "max_lateral_error_mm": 0.990188565734359,
-          "final_position_error_mm": 1.0309553223866001,
-          "max_abs_yaw_deg": 1.12492361704202,
-          "head_shear_margin_at_5mm": 19.566141300986335
+          "max_tilt_rate_deg_s": 29.682473688278904,
+          "max_tilt_deg": 3.403983280627851,
+          "max_lateral_error_mm": 0.9628013074391624,
+          "final_position_error_mm": 0.9584004595721777,
+          "max_abs_yaw_deg": 1.1908767429016796,
+          "head_shear_margin_at_5mm": 18.806320825042928
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 19.567970467056867,
-            "max": 25.50364816189528
+            "min": 21.35034845227955,
+            "max": 30.19623057346913
           },
           "max_lateral_error_mm": {
-            "min": 0.5695444250964519,
-            "max": 2.1221788894714915
+            "min": 0.6082986966624349,
+            "max": 1.9173427793993802
           },
           "max_abs_yaw_deg": {
-            "min": 0.9542001106213767,
-            "max": 1.6626532646095324
+            "min": 0.8335256321578326,
+            "max": 2.3333144727751303
           }
         }
       },
@@ -2409,25 +2409,25 @@
         "key": "car4",
         "label": "車型4輪（全輪前向き固定）",
         "median": {
-          "max_tilt_rate_deg_s": 22.714215968442858,
-          "max_tilt_deg": 3.2803902793394837,
-          "max_lateral_error_mm": 0.300954532602919,
-          "final_position_error_mm": 0.3313264606380435,
-          "max_abs_yaw_deg": 1.0358971311879448,
-          "head_shear_margin_at_5mm": 19.449680651289295
+          "max_tilt_rate_deg_s": 26.017804261156947,
+          "max_tilt_deg": 3.2885382749660717,
+          "max_lateral_error_mm": 0.34813861163145443,
+          "final_position_error_mm": 0.4405883389019276,
+          "max_abs_yaw_deg": 0.5844606681270202,
+          "head_shear_margin_at_5mm": 19.189154704227835
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 19.91082842280333,
-            "max": 26.783364685968404
+            "min": 22.477249608824945,
+            "max": 28.52878076784246
           },
           "max_lateral_error_mm": {
-            "min": 0.2278711515225187,
-            "max": 0.9854224984707154
+            "min": 0.27674704409008477,
+            "max": 0.7058473785487078
           },
           "max_abs_yaw_deg": {
-            "min": 0.5359483412568186,
-            "max": 1.6327099333604476
+            "min": 0.2858376390112802,
+            "max": 0.721246330895653
           }
         }
       },
@@ -2435,25 +2435,25 @@
         "key": "x4_omni_0deg",
         "label": "X型4輪オムニ（放射+0°）",
         "median": {
-          "max_tilt_rate_deg_s": 20.0673039194157,
-          "max_tilt_deg": 3.6724399966414865,
-          "max_lateral_error_mm": 0.06627151880933535,
-          "final_position_error_mm": 0.19237529233535186,
-          "max_abs_yaw_deg": 2.4576364075752677,
-          "head_shear_margin_at_5mm": 21.624767434838013
+          "max_tilt_rate_deg_s": 21.20665845624948,
+          "max_tilt_deg": 3.6779122725118096,
+          "max_lateral_error_mm": 0.25442090700139397,
+          "final_position_error_mm": 0.21767361154967674,
+          "max_abs_yaw_deg": 2.872785394449531,
+          "head_shear_margin_at_5mm": 21.295689871906173
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 19.38664079741514,
-            "max": 21.20759327542812
+            "min": 19.787545639405412,
+            "max": 22.315921961609817
           },
           "max_lateral_error_mm": {
-            "min": 0.028953423303780583,
-            "max": 0.08150723200791239
+            "min": 0.22163244190909956,
+            "max": 0.2764162648074932
           },
           "max_abs_yaw_deg": {
-            "min": 1.3165145883408413,
-            "max": 3.1227447859554682
+            "min": 1.3236167284725826,
+            "max": 4.520108228443737
           }
         }
       },
@@ -2461,25 +2461,25 @@
         "key": "x4_omni_45deg",
         "label": "X型4輪オムニ（放射+45°）",
         "median": {
-          "max_tilt_rate_deg_s": 20.52155420105855,
-          "max_tilt_deg": 3.6851424295087556,
-          "max_lateral_error_mm": 0.06533509396768783,
-          "final_position_error_mm": 0.18998080232739473,
-          "max_abs_yaw_deg": 0.8093250958792101,
-          "head_shear_margin_at_5mm": 21.531241751251336
+          "max_tilt_rate_deg_s": 21.07055876022861,
+          "max_tilt_deg": 3.6810527912738595,
+          "max_lateral_error_mm": 0.24827700871115596,
+          "final_position_error_mm": 0.20855033805330128,
+          "max_abs_yaw_deg": 0.935311248510661,
+          "head_shear_margin_at_5mm": 21.400017590770208
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 19.59392902078931,
-            "max": 21.85728319368308
+            "min": 20.462793093201537,
+            "max": 21.183186526313904
           },
           "max_lateral_error_mm": {
-            "min": 0.04380703887500294,
-            "max": 0.07837818931501223
+            "min": 0.21506175599442995,
+            "max": 0.29387159744437347
           },
           "max_abs_yaw_deg": {
-            "min": 0.5629474922372362,
-            "max": 1.5354461340187469
+            "min": 0.5636834944831696,
+            "max": 1.9070433539111529
           }
         }
       },
@@ -2487,25 +2487,25 @@
         "key": "x4_omni_90deg",
         "label": "X型4輪オムニ（放射+90°）",
         "median": {
-          "max_tilt_rate_deg_s": 20.873617765457915,
-          "max_tilt_deg": 3.665853623717583,
-          "max_lateral_error_mm": 0.06819216874042722,
-          "final_position_error_mm": 0.17577945561385275,
-          "max_abs_yaw_deg": 0.8518351153666196,
-          "head_shear_margin_at_5mm": 21.64915647579623
+          "max_tilt_rate_deg_s": 21.531162869916702,
+          "max_tilt_deg": 3.6856339749953126,
+          "max_lateral_error_mm": 0.25836202123108065,
+          "final_position_error_mm": 0.1790809835141577,
+          "max_abs_yaw_deg": 0.9993491767980978,
+          "head_shear_margin_at_5mm": 21.408323147941513
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 20.66612789840979,
-            "max": 21.83927062043183
+            "min": 19.766791348290287,
+            "max": 22.843721672171853
           },
           "max_lateral_error_mm": {
-            "min": 0.0575071981819682,
-            "max": 0.10464128591638393
+            "min": 0.19936414345246728,
+            "max": 0.30261937065508693
           },
           "max_abs_yaw_deg": {
-            "min": 0.4097902658016865,
-            "max": 1.7803613994409921
+            "min": 0.6172103409768059,
+            "max": 2.0682877809516778
           }
         }
       }
@@ -2515,25 +2515,25 @@
         "key": "diff2",
         "label": "2輪差速（現行最終候補）",
         "median": {
-          "max_tilt_rate_deg_s": 24.018509763740706,
-          "max_tilt_deg": 3.231818108024941,
-          "max_lateral_error_mm": 0.9950660711359742,
-          "final_position_error_mm": 1.0424868695456542,
-          "max_abs_yaw_deg": 1.12492361704202,
-          "head_shear_margin_at_5mm": 19.568389480419796
+          "max_tilt_rate_deg_s": 29.682511497970374,
+          "max_tilt_deg": 3.404203565205233,
+          "max_lateral_error_mm": 0.9449844285776919,
+          "final_position_error_mm": 0.9547865624493429,
+          "max_abs_yaw_deg": 1.1908767429016796,
+          "head_shear_margin_at_5mm": 18.807793930599637
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 19.56796983735065,
-            "max": 25.526056682292
+            "min": 21.390128631009148,
+            "max": 30.232311026615275
           },
           "max_lateral_error_mm": {
-            "min": 0.5364461979402274,
-            "max": 2.1100835503221558
+            "min": 0.6243469441848107,
+            "max": 1.9206675461624725
           },
           "max_abs_yaw_deg": {
-            "min": 0.9542001106213767,
-            "max": 1.6626532646095324
+            "min": 0.8335256321578327,
+            "max": 2.33331447277513
           }
         }
       },
@@ -2541,25 +2541,25 @@
         "key": "car4",
         "label": "車型4輪（全輪前向き固定）",
         "median": {
-          "max_tilt_rate_deg_s": 24.93065966783627,
-          "max_tilt_deg": 3.3436626877731817,
-          "max_lateral_error_mm": 0.41996288552291827,
-          "final_position_error_mm": 0.6052228710530186,
-          "max_abs_yaw_deg": 1.2680069892481034,
-          "head_shear_margin_at_5mm": 18.73647756553364
+          "max_tilt_rate_deg_s": 29.63373860664111,
+          "max_tilt_deg": 3.400986603274414,
+          "max_lateral_error_mm": 0.2834118146082343,
+          "final_position_error_mm": 0.3913926188894124,
+          "max_abs_yaw_deg": 0.4456854550572025,
+          "head_shear_margin_at_5mm": 18.375836045533518
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 23.279893933210893,
-            "max": 31.790740378130728
+            "min": 23.302807217853037,
+            "max": 34.70873493709365
           },
           "max_lateral_error_mm": {
-            "min": 0.23145065169610332,
-            "max": 1.2197309170806894
+            "min": 0.1920976977037449,
+            "max": 0.6226487443895372
           },
           "max_abs_yaw_deg": {
-            "min": 1.0035851132479277,
-            "max": 2.2379656028065456
+            "min": 0.2266746442602404,
+            "max": 0.5381508185170792
           }
         }
       },
@@ -2567,25 +2567,25 @@
         "key": "x4_omni_0deg",
         "label": "X型4輪オムニ（放射+0°）",
         "median": {
-          "max_tilt_rate_deg_s": 20.385364390418022,
-          "max_tilt_deg": 4.038400248037638,
-          "max_lateral_error_mm": 0.19926940861469358,
-          "final_position_error_mm": 0.3201577391082144,
-          "max_abs_yaw_deg": 2.4576364075752677,
-          "head_shear_margin_at_5mm": 22.078428959287187
+          "max_tilt_rate_deg_s": 24.28554252054124,
+          "max_tilt_deg": 4.051879189103752,
+          "max_lateral_error_mm": 0.2918585476757685,
+          "final_position_error_mm": 0.3993000723725725,
+          "max_abs_yaw_deg": 2.4246332134140114,
+          "head_shear_margin_at_5mm": 21.536755935357235
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 19.238217764585595,
-            "max": 22.973741329596614
+            "min": 19.36986570509359,
+            "max": 25.246906937325804
           },
           "max_lateral_error_mm": {
-            "min": 0.060923570698336114,
-            "max": 0.22721672844101143
+            "min": 0.19808032926133615,
+            "max": 0.3733371537476153
           },
           "max_abs_yaw_deg": {
-            "min": 1.3165145883408413,
-            "max": 3.1227447859554682
+            "min": 1.2680666257559527,
+            "max": 4.19603579878969
           }
         }
       },
@@ -2593,25 +2593,25 @@
         "key": "x4_omni_45deg",
         "label": "X型4輪オムニ（放射+45°）",
         "median": {
-          "max_tilt_rate_deg_s": 22.598128351265306,
-          "max_tilt_deg": 4.047273996553551,
-          "max_lateral_error_mm": 0.13853107909643186,
-          "final_position_error_mm": 0.35838122812808865,
-          "max_abs_yaw_deg": 1.2200140474549601,
-          "head_shear_margin_at_5mm": 21.787729200888027
+          "max_tilt_rate_deg_s": 23.360191692988337,
+          "max_tilt_deg": 4.04185396691286,
+          "max_lateral_error_mm": 0.22228005751153893,
+          "final_position_error_mm": 0.42868399384239997,
+          "max_abs_yaw_deg": 1.1476147263992262,
+          "head_shear_margin_at_5mm": 21.75042929439536
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 20.28478099025121,
-            "max": 25.70649265566728
+            "min": 21.310050684158938,
+            "max": 24.778718723257434
           },
           "max_lateral_error_mm": {
-            "min": 0.10201906638468422,
-            "max": 0.22591364386410134
+            "min": 0.19759035713082626,
+            "max": 0.40536927379643456
           },
           "max_abs_yaw_deg": {
-            "min": 0.6859740055118664,
-            "max": 2.706093325148565
+            "min": 0.7380218006984979,
+            "max": 2.2648141952226686
           }
         }
       },
@@ -2619,25 +2619,25 @@
         "key": "x4_omni_90deg",
         "label": "X型4輪オムニ（放射+90°）",
         "median": {
-          "max_tilt_rate_deg_s": 22.53213961465469,
-          "max_tilt_deg": 4.048765950515602,
-          "max_lateral_error_mm": 0.18707845747609872,
-          "final_position_error_mm": 0.28619634418054496,
-          "max_abs_yaw_deg": 1.386885145656958,
-          "head_shear_margin_at_5mm": 22.130392100304665
+          "max_tilt_rate_deg_s": 26.604173592837913,
+          "max_tilt_deg": 4.079657543027884,
+          "max_lateral_error_mm": 0.2895850251648206,
+          "final_position_error_mm": 0.30099565255392946,
+          "max_abs_yaw_deg": 1.7252574368756879,
+          "head_shear_margin_at_5mm": 22.077018223616147
         },
         "spread": {
           "max_tilt_rate_deg_s": {
-            "min": 21.763864143194887,
-            "max": 25.521009544066857
+            "min": 18.30221502806326,
+            "max": 27.56425804283643
           },
           "max_lateral_error_mm": {
-            "min": 0.1432369646784077,
-            "max": 0.3038077565165201
+            "min": 0.20260177340592325,
+            "max": 0.38904101898445087
           },
           "max_abs_yaw_deg": {
-            "min": 1.222318840404983,
-            "max": 3.4369835321478397
+            "min": 1.2644895469059085,
+            "max": 2.7454961979073267
           }
         }
       }
