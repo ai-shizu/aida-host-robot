@@ -1,7 +1,7 @@
 {
   "production_concept": "canon",
   "archive_note": "B/C/D are pre-selection visual archives and are not printable on the final microphone-duct core.",
-  "fixed_non_shell_mass_estimate_g": 49.18,
+  "fixed_non_shell_mass_estimate_g": 50.09,
   "mass_target_g": [
     50.0,
     60.0
@@ -33,7 +33,7 @@
       },
       "shell_volume_mm3": 15123.2,
       "shell_mass_estimate_g": 9.07,
-      "total_head_mass_estimate_g": 58.25,
+      "total_head_mass_estimate_g": 59.16,
       "mass_target_pass": true,
       "bounds_mm": {
         "x": [
@@ -115,7 +115,7 @@
       },
       "shell_volume_mm3": 13116.9,
       "shell_mass_estimate_g": 7.87,
-      "total_head_mass_estimate_g": 57.05,
+      "total_head_mass_estimate_g": 57.96,
       "mass_target_pass": true,
       "bounds_mm": {
         "x": [
@@ -197,7 +197,7 @@
       },
       "shell_volume_mm3": 15421.0,
       "shell_mass_estimate_g": 9.25,
-      "total_head_mass_estimate_g": 58.43,
+      "total_head_mass_estimate_g": 59.34,
       "mass_target_pass": true,
       "bounds_mm": {
         "x": [
@@ -279,7 +279,7 @@
       },
       "shell_volume_mm3": 14368.8,
       "shell_mass_estimate_g": 8.62,
-      "total_head_mass_estimate_g": 57.8,
+      "total_head_mass_estimate_g": 58.71,
       "mass_target_pass": true,
       "bounds_mm": {
         "x": [

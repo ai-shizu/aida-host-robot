@@ -46,7 +46,24 @@ CONCEPT_RENDERS = RENDERS / "concepts"
 CONCEPT_OUT.mkdir(parents=True, exist_ok=True)
 CONCEPT_RENDERS.mkdir(parents=True, exist_ok=True)
 
-FIXED_NON_SHELL_MASS_G = 12.57 + 0.71 + 13.0 + 5.0 + 7.5 + 7.9 + 2.5
+def fixed_non_shell_mass_g():
+    validation_path = OUT / "head_validation.json"
+    if not validation_path.exists():
+        raise FileNotFoundError("run cad/generate_head_parts.py before generating concepts")
+    printed = json.loads(validation_path.read_text(encoding="utf-8"))["printed_mass_estimate_g"]
+    return (
+        printed["aida_head_core_m15x3"]
+        + printed["aida_head_core_rear_cover"]
+        + 13.0
+        + 5.0
+        + 7.5
+        + 0.7
+        + 7.9
+        + 2.5
+    )
+
+
+FIXED_NON_SHELL_MASS_G = fixed_non_shell_mass_g()
 MAIN_OPEN_RADIUS = 21.6
 CAMERA_OPEN_RADIUS = 4.8
 
