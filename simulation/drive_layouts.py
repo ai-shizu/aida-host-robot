@@ -132,7 +132,13 @@ class DriveLayout:
             values.append(abs(float(axle @ radial)))
         return float(np.mean(values)) if values else 0.0
 
-    def passive_side_wrench(self, velocity_xy_m_s: np.ndarray, yaw_rad: float, slip_velocity_scale_m_s: float) -> np.ndarray:
+    def passive_side_wrench(
+        self,
+        velocity_xy_m_s: np.ndarray,
+        yaw_rad: float,
+        slip_velocity_scale_m_s: float,
+        yaw_rate_rad_s: float = 0.0,
+    ) -> np.ndarray:
         """Regularized Coulomb resistance along each wheel axle.
 
         A fixed wheel resists sideways shell slip with roughly the wheel-shell
@@ -158,7 +164,8 @@ class DriveLayout:
             position = rotation @ np.array([wheel.x_m, wheel.y_m])
             friction_coefficient = 0.8 if wheel.wheel_kind == "fixed" else 0.03
             force_limit = friction_coefficient * wheel.normal_force_n
-            slip_speed = float(velocity @ axle)
+            rotational_velocity = np.array([-yaw_rate_rad_s * position[1], yaw_rate_rad_s * position[0]])
+            slip_speed = float((velocity + rotational_velocity) @ axle)
             force_along_axle = -force_limit * math.tanh(slip_speed / slip_velocity_scale_m_s)
             force = axle * force_along_axle
             force_xy += force
@@ -535,6 +542,7 @@ def simulate_layout(
             np.array([vx, vy]),
             yaw,
             slip_velocity_scale_m_s,
+            yaw_rate,
         )
         torque_x = achieved[0] + noise_wrench[0]
         torque_y = achieved[1] + noise_wrench[1]

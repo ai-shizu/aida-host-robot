@@ -70,6 +70,16 @@ def test_fixed_wheel_side_friction_opposes_lateral_motion():
     assert abs(fixed[1]) > 10.0 * abs(omni[1])
 
 
+def test_car_wheel_yaw_rotation_adds_side_friction():
+    layouts = layout_registry()
+    zero_translation = np.zeros(2)
+    diff = layouts["diff2"].passive_side_wrench(zero_translation, 0.0, 0.05, yaw_rate_rad_s=1.0)
+    car = layouts["car4"].passive_side_wrench(zero_translation, 0.0, 0.05, yaw_rate_rad_s=1.0)
+
+    assert car[2] < 0.0
+    assert abs(car[2]) > 10.0 * abs(diff[2])
+
+
 def test_short_layout_simulation_is_finite_and_tracks():
     layout = layout_registry()["diff2"]
     run = simulate_layout(layout, seed=0, duration_s=1.0, sample_rate_hz=250.0)
