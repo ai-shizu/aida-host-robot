@@ -812,6 +812,8 @@ def render_views(render_items, output_prefix):
         "motor": "#8f8f8f",
         "battery": "#7a4fc9",
         "electronics": "#2fbf9a",
+        "speaker": "#e45756",
+        "audio_amp": "#9c6ade",
         "carrier": "#234b70",
         "sensor": "#ff6f61",
         "shell": "#9fd8ff",

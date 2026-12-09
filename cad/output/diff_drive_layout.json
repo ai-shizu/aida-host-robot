@@ -186,5 +186,382 @@
       ],
       "rotation_z_deg": 0.0
     }
-  ]
+  ],
+  "audio": {
+    "speaker_lf_k2828b112a": {
+      "size_xyz": [
+        11.2,
+        28.0,
+        28.0
+      ],
+      "center": [
+        23.0,
+        0.0,
+        -2.75
+      ],
+      "orientation": "vertical_yz_panel_front_plus_x",
+      "bracket": "integrated_into_aida_diff_upper_frame"
+    },
+    "amplifier_dev14809_max98357a": {
+      "size_xyz": [
+        20.4,
+        4.0,
+        21.0
+      ],
+      "center": [
+        0.0,
+        -20.0,
+        -6.25
+      ],
+      "orientation": "vertical_xz_panel_direct_solder",
+      "bracket": "integrated_into_aida_diff_upper_frame"
+    },
+    "shell_sound_holes": {
+      "status": "optional_after_undrilled_shell_acoustic_test",
+      "hole_count": 21,
+      "hole_diameter_mm": 2.0,
+      "cluster_count": 3,
+      "total_open_area_mm2": 65.97,
+      "min_same_cluster_center_distance_mm": 5.98,
+      "min_same_cluster_ligament_mm": 3.98,
+      "holes": [
+        {
+          "cluster": 1,
+          "hole": 1,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            74.33,
+            0.0,
+            10.0
+          ],
+          "surface_normal_xyz": [
+            0.99107,
+            0.0,
+            0.13333
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 1,
+          "hole": 2,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            74.094,
+            5.981,
+            9.968
+          ],
+          "surface_normal_xyz": [
+            0.98791,
+            0.07975,
+            0.13291
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 1,
+          "hole": 3,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            73.403,
+            2.99,
+            15.102
+          ],
+          "surface_normal_xyz": [
+            0.97871,
+            0.03987,
+            0.20135
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 1,
+          "hole": 4,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            73.403,
+            -2.99,
+            15.102
+          ],
+          "surface_normal_xyz": [
+            0.97871,
+            -0.03987,
+            0.20135
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 1,
+          "hole": 5,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            74.094,
+            -5.981,
+            9.968
+          ],
+          "surface_normal_xyz": [
+            0.98791,
+            -0.07975,
+            0.13291
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 1,
+          "hole": 6,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            74.784,
+            -2.99,
+            4.835
+          ],
+          "surface_normal_xyz": [
+            0.99712,
+            -0.03987,
+            0.06446
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 1,
+          "hole": 7,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            74.784,
+            2.99,
+            4.835
+          ],
+          "surface_normal_xyz": [
+            0.99712,
+            0.03987,
+            0.06446
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 2,
+          "hole": 1,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -37.165,
+            64.372,
+            -10.0
+          ],
+          "surface_normal_xyz": [
+            -0.49554,
+            0.85829,
+            -0.13333
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 2,
+          "hole": 2,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -42.226,
+            61.177,
+            -9.968
+          ],
+          "surface_normal_xyz": [
+            -0.56302,
+            0.81569,
+            -0.13291
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 2,
+          "hole": 3,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -39.982,
+            63.27,
+            -4.835
+          ],
+          "surface_normal_xyz": [
+            -0.53309,
+            0.8436,
+            -0.06446
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 2,
+          "hole": 4,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -34.802,
+            66.26,
+            -4.835
+          ],
+          "surface_normal_xyz": [
+            -0.46403,
+            0.88347,
+            -0.06446
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 2,
+          "hole": 5,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -31.867,
+            67.157,
+            -9.968
+          ],
+          "surface_normal_xyz": [
+            -0.4249,
+            0.89543,
+            -0.13291
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 2,
+          "hole": 6,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -34.112,
+            65.064,
+            -15.102
+          ],
+          "surface_normal_xyz": [
+            -0.45482,
+            0.86752,
+            -0.20135
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 2,
+          "hole": 7,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -39.291,
+            62.074,
+            -15.102
+          ],
+          "surface_normal_xyz": [
+            -0.52388,
+            0.82765,
+            -0.20135
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 3,
+          "hole": 1,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -37.165,
+            -64.372,
+            10.0
+          ],
+          "surface_normal_xyz": [
+            -0.49554,
+            -0.85829,
+            0.13333
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 3,
+          "hole": 2,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -31.867,
+            -67.157,
+            9.968
+          ],
+          "surface_normal_xyz": [
+            -0.4249,
+            -0.89543,
+            0.13291
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 3,
+          "hole": 3,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -34.112,
+            -65.064,
+            15.102
+          ],
+          "surface_normal_xyz": [
+            -0.45482,
+            -0.86752,
+            0.20135
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 3,
+          "hole": 4,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -39.291,
+            -62.074,
+            15.102
+          ],
+          "surface_normal_xyz": [
+            -0.52388,
+            -0.82765,
+            0.20135
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 3,
+          "hole": 5,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -42.226,
+            -61.177,
+            9.968
+          ],
+          "surface_normal_xyz": [
+            -0.56302,
+            -0.81569,
+            0.13291
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 3,
+          "hole": 6,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -39.982,
+            -63.27,
+            4.835
+          ],
+          "surface_normal_xyz": [
+            -0.53309,
+            -0.8436,
+            0.06446
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 3,
+          "hole": 7,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -34.802,
+            -66.26,
+            4.835
+          ],
+          "surface_normal_xyz": [
+            -0.46403,
+            -0.88347,
+            0.06446
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        }
+      ]
+    }
+  }
 }
