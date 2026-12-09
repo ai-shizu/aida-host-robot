@@ -1,0 +1,140 @@
+{
+  "units": "mm",
+  "coordinate_system": "sphere_center_x_forward_y_left_z_up",
+  "power_carrier": {
+    "size": [
+      58.0,
+      1.2,
+      24.0
+    ],
+    "center": [
+      0.0,
+      -32.1,
+      -38.5
+    ],
+    "source": "Takachi PCB32-73 cut to 58 x 24 mm"
+  },
+  "modules": [
+    {
+      "name": "d24v22f5_logic",
+      "part": "Pololu D24V22F5",
+      "size": [
+        17.8,
+        8.0,
+        17.8
+      ],
+      "center": [
+        -19.0,
+        -39.2,
+        -38.5
+      ],
+      "mounting_face": "power carrier outer face with standard 2.54 mm pin-header spacing"
+    },
+    {
+      "name": "d24v22f6_servo",
+      "part": "Pololu D24V22F6",
+      "size": [
+        17.8,
+        8.0,
+        17.8
+      ],
+      "center": [
+        19.0,
+        -39.2,
+        -38.5
+      ],
+      "mounting_face": "power carrier outer face with standard 2.54 mm pin-header spacing"
+    },
+    {
+      "name": "drv8833",
+      "part": "Pololu DRV8833 carrier",
+      "size": [
+        12.7,
+        5.0,
+        20.3
+      ],
+      "center": [
+        0.0,
+        -37.7,
+        -38.5
+      ],
+      "mounting_face": "power carrier outer face with standard 2.54 mm pin-header spacing"
+    }
+  ],
+  "battery_reference": {
+    "part": "Keystone 1047 with two protected 18650 cells",
+    "conservative_validation_envelope": [
+      86.0,
+      42.0,
+      20.5
+    ],
+    "actual_holder_size": [
+      77.0,
+      40.0,
+      15.0
+    ]
+  },
+  "validation_result": {
+    "printed_reference_interference_pairs": 51,
+    "printed_reference_interference_failures": 0,
+    "reference_reference_interference_pairs": 134,
+    "reference_reference_interference_failures": 0,
+    "battery_shell_clearance_mm": 5.71,
+    "source": "Hard Bot cad diff_drive commit 544f8265 modified only for electrical reference geometry",
+    "module_gap_mm": 2.54,
+    "speaker_position": "validated interference-free as a reference box; bracket design remains open",
+    "audio_amp_position": "validated interference-free as a reference box; bracket design remains open"
+  },
+  "mounting": {
+    "carrier_holes": "x +/-25 mm and z +/-8 mm relative to carrier center, matching Hard Bot bosses",
+    "module_gap_mm": 2.54,
+    "assembly_order": "mount empty carrier with low-head M2 screws first, then solder modules"
+  },
+  "speaker_reference": {
+    "part": "Kyoritsu LF-K2828B112A",
+    "size": [
+      11.2,
+      28.0,
+      28.0
+    ],
+    "center": [
+      23.0,
+      0.0,
+      -2.75
+    ],
+    "orientation": "vertical front-facing panel; x dimension is speaker depth",
+    "mounting": "small bracket at upper-deck front edge remains Hard Bot mechanical design work"
+  },
+  "head_battery_breakout_reference": {
+    "part": "Adafruit 1862 JST-PH right-angle breakout",
+    "size": [
+      13.5,
+      10.5,
+      8.0
+    ],
+    "center": [
+      3.0,
+      -3.0,
+      26.0
+    ],
+    "orientation": "board horizontal; connector mating direction +X",
+    "plug_wire_envelope": "10 mm beyond the mating edge in +X, slim 7 mm cross-section",
+    "source": "Adafruit nominal 13 x 10 mm, height 7.3 mm, plus 0.5 mm tolerance margin"
+  },
+  "audio_amp_reference": {
+    "part": "SparkFun DEV-14809 MAX98357A I2S audio breakout",
+    "size": [
+      20.4,
+      4.0,
+      21.0
+    ],
+    "center": [
+      0.0,
+      -20.0,
+      -6.25
+    ],
+    "orientation": "vertical x-z panel beside the mast; y dimension is board thickness envelope",
+    "mounting": "solder wires directly; no pin header or terminal block; small bracket remains Hard Bot mechanical design work",
+    "source": "SparkFun PCB outline 20.32 x 20.32 mm plus tolerance and solder/wire thickness envelope"
+  }
+}
