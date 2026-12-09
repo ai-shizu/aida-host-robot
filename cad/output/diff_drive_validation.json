@@ -210,7 +210,7 @@
     "aida_diff_mast_horn_coupler": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 1721.7,
+      "volume_mm3": 1737.0,
       "bounds_mm": {
         "x": [
           -11.5,

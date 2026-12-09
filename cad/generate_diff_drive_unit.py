@@ -540,9 +540,9 @@ def make_mast_servo_coupler(p: DiffDriveParams):
             )
         )
 
-    # Blind socket for the separate 9.9 mm shaft.  The shaft bottoms out at
-    # z=16.5; the extra 0.2 mm depth prevents a printing skin at the seat.
-    socket_bottom = p.mast_shaft_bottom_z - 0.2
+    # Blind socket for the separate 9.9 mm shaft.  Its floor is the nominal
+    # shaft bottom so bottoming out also aligns the transverse pin holes.
+    socket_bottom = p.mast_shaft_bottom_z
     socket_top = p.mast_coupler_transition_top_z + 0.1
     coupler = coupler.cut(
         cyl_z(
