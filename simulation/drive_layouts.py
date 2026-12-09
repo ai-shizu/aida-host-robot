@@ -18,13 +18,14 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from functools import lru_cache
 
 import numpy as np
 from scipy.optimize import linprog
 
 from .diff_drive_stability import StabilityParameters, TrapezoidalReference1D, design_controller_gains
+from .spherical_contact import omni_spherical_contact, orientation_angle_modulo_pi_rad
 
 
 @dataclass(frozen=True)
@@ -42,6 +43,8 @@ class WheelContact:
     drive_angle_rad: float
     normal_force_n: float
     wheel_kind: str
+    motor_scale: float = 1.0
+    radius_scale: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -54,13 +57,21 @@ class DriveLayout:
     sphere_radius_m: float = 0.075
     motor_rated_torque_nm: float = 0.0343
     traction_friction: float = 0.8
+    fixed_side_friction: float = 0.8
+    omni_axial_friction: float = 0.03
+    shell_inner_radius_m: float = 0.0725
+    omni_contact_elevation_deg: float = -10.0
 
     def motor_torque_limits_nm(self) -> np.ndarray:
         return np.asarray(
             [
                 min(
                     self.motor_rated_torque_nm,
-                    self.traction_friction * wheel.normal_force_n * self.wheel_radius_m,
+                    self.traction_friction
+                    * wheel.normal_force_n
+                    * self.wheel_radius_m
+                    * wheel.radius_scale
+                    / wheel.motor_scale,
                 )
                 for wheel in self.wheels
             ],
@@ -71,10 +82,11 @@ class DriveLayout:
         """Map motor torque to planar sphere torque and chassis yaw torque.
 
         Rows are conceptual x/y rolling torque and z yaw torque, all in N m.
-        A wheel torque q produces force q/r_wheel.  The rolling-torque scale is
-        sphere_radius/r_wheel; the yaw scale is the horizontal moment arm.  The
-        absolute rolling sign is immaterial here because every layout uses the
-        same sign convention and the controller is feedback-corrected.
+        Fixed wheels keep the planar bottom-contact approximation.  Omni side
+        contacts use the spherical tangent basis at the CAD contact elevation,
+        so their force direction, roll/yaw coupling, and loss of rolling
+        authority follow the actual shell geometry instead of a horizontal
+        projection.
         """
         rotation = np.array(
             [
@@ -83,23 +95,31 @@ class DriveLayout:
             ]
         )
         columns: list[np.ndarray] = []
-        for wheel in self.wheels:
-            direction_body = np.array([math.cos(wheel.drive_angle_rad), math.sin(wheel.drive_angle_rad)])
-            direction = rotation @ direction_body
-            position = rotation @ np.array([wheel.x_m, wheel.y_m])
-            planar_scale = self.sphere_radius_m / self.wheel_radius_m
-            yaw_scale = (
-                position[0] * direction[1] - position[1] * direction[0]
-            ) / self.wheel_radius_m
-            columns.append(
-                np.array(
+        contacts = _omni_contacts(self)
+        for index, wheel in enumerate(self.wheels):
+            if wheel.wheel_kind == "omni":
+                contact = contacts[index]
+                if contact is None:
+                    raise ValueError("missing omni contact geometry")
+                body_column = contact.reduced_wrench_column(self.wheel_radius_m * wheel.radius_scale)
+            else:
+                direction_body = np.array([math.cos(wheel.drive_angle_rad), math.sin(wheel.drive_angle_rad)])
+                position = np.array([wheel.x_m, wheel.y_m])
+                wheel_radius = self.wheel_radius_m * wheel.radius_scale
+                planar_scale = self.sphere_radius_m / wheel_radius
+                yaw_scale = (
+                    position[0] * direction_body[1] - position[1] * direction_body[0]
+                ) / wheel_radius
+                body_column = np.array(
                     [
-                        planar_scale * direction[0],
-                        planar_scale * direction[1],
+                        planar_scale * direction_body[0],
+                        planar_scale * direction_body[1],
                         yaw_scale,
                     ]
                 )
-            )
+            body_column = body_column * wheel.motor_scale
+            planar = rotation @ body_column[:2]
+            columns.append(np.array([planar[0], planar[1], body_column[2]]))
         return np.column_stack(columns)
 
     def allocate(self, desired_wrench_nm: np.ndarray, yaw_rad: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -115,17 +135,27 @@ class DriveLayout:
 
 
     def axial_radial_slip_index(self) -> float:
-        """Mean radial component of each wheel axle, from 0 (tangential) to 1 (radial).
+        """Mean freedom of omni rollers along the shell meridian, from 0 to 1.
 
-        For an omni wheel the axle is the low-resistance roller direction.  A
-        radial axle therefore lets the contact move along the same direction
-        used to preload the wheel against the shell.  The index is geometric
-        only; it is a risk flag for preload loss, not a force measurement.
+        A meridional roller direction lets the contact migrate toward a higher or
+        lower contact latitude, the same direction in which preload and contact
+        geometry change.  For fixed wheels this falls back to the horizontal
+        radial axle index used in the planar approximation.
         """
         values = []
         for wheel in self.wheels:
             radius = math.hypot(wheel.x_m, wheel.y_m)
             if radius < 1e-12:
+                continue
+            if wheel.wheel_kind == "omni":
+                contact = omni_spherical_contact(
+                    wheel.x_m,
+                    wheel.y_m,
+                    wheel.drive_angle_rad,
+                    contact_elevation_deg=self.omni_contact_elevation_deg,
+                    shell_inner_radius_m=self.shell_inner_radius_m,
+                )
+                values.append(contact.meridional_roller_slip)
                 continue
             radial = np.array([wheel.x_m / radius, wheel.y_m / radius])
             axle = np.array([-math.sin(wheel.drive_angle_rad), math.cos(wheel.drive_angle_rad)])
@@ -139,14 +169,16 @@ class DriveLayout:
         slip_velocity_scale_m_s: float,
         yaw_rate_rad_s: float = 0.0,
     ) -> np.ndarray:
-        """Regularized Coulomb resistance along each wheel axle.
+        """Regularized Coulomb resistance along the low-friction contact direction.
 
-        A fixed wheel resists sideways shell slip with roughly the wheel-shell
-        friction coefficient.  An omni wheel instead lets rollers move along
-        the axle, represented by the same 0.03 axial-friction upper bound used
-        in the earlier architecture model.  This reduced term captures the
-        passive stability difference that a pure actuation-rank comparison
-        misses; it is not a contact-patch model.
+        This term is deliberately limited to dissipative side/roller friction.
+        The constrained rolling direction is represented through actuation and
+        the rolling plant, not as a passive high-friction force.  For a spherical
+        omni contact the roller axle can point partly vertical; only its
+        horizontal projection contributes horizontal roller freedom, so the
+        low-friction force fades as the axle becomes vertical.  The resulting
+        loss of helpful damping is conservative; the accompanying scrub and
+        preload risk are reported separately as geometric safety measures.
         """
         rotation = np.array(
             [
@@ -157,17 +189,33 @@ class DriveLayout:
         velocity = np.asarray(velocity_xy_m_s, dtype=float)
         force_xy = np.zeros(2)
         yaw_torque = 0.0
-        for wheel in self.wheels:
+        contacts = _omni_contacts(self)
+        for index, wheel in enumerate(self.wheels):
             direction_body = np.array([math.cos(wheel.drive_angle_rad), math.sin(wheel.drive_angle_rad)])
-            direction = rotation @ direction_body
-            axle = np.array([-direction[1], direction[0]])
-            position = rotation @ np.array([wheel.x_m, wheel.y_m])
-            friction_coefficient = 0.8 if wheel.wheel_kind == "fixed" else 0.03
-            force_limit = friction_coefficient * wheel.normal_force_n
+            free_direction_body = np.array([-direction_body[1], direction_body[0]])
+            friction_coefficient = self.fixed_side_friction
+            position_body = np.array([wheel.x_m, wheel.y_m])
+            if wheel.wheel_kind == "omni":
+                contact = contacts[index]
+                if contact is None:
+                    raise ValueError("missing omni contact geometry")
+                axle_horizontal = contact.axle_direction[:2]
+                horizontal_freedom = float(np.linalg.norm(axle_horizontal))
+                if horizontal_freedom > 1e-9:
+                    free_direction_body = axle_horizontal / horizontal_freedom
+                friction_coefficient = self.omni_axial_friction * horizontal_freedom
+                position_body = contact.contact_point_m[:2]
+            free_direction = rotation @ free_direction_body
+            position = rotation @ position_body
             rotational_velocity = np.array([-yaw_rate_rad_s * position[1], yaw_rate_rad_s * position[0]])
-            slip_speed = float((velocity + rotational_velocity) @ axle)
-            force_along_axle = -force_limit * math.tanh(slip_speed / slip_velocity_scale_m_s)
-            force = axle * force_along_axle
+            relative_velocity = velocity + rotational_velocity
+            slip_speed = float(relative_velocity @ free_direction)
+            force = (
+                -friction_coefficient
+                * wheel.normal_force_n
+                * math.tanh(slip_speed / slip_velocity_scale_m_s)
+                * free_direction
+            )
             force_xy += force
             yaw_torque += float(position[0] * force[1] - position[1] * force[0])
         return np.array(
@@ -177,6 +225,22 @@ class DriveLayout:
                 yaw_torque,
             ]
         )
+
+
+@lru_cache(maxsize=128)
+def _omni_contacts(layout: DriveLayout):
+    return tuple(
+        omni_spherical_contact(
+            wheel.x_m,
+            wheel.y_m,
+            wheel.drive_angle_rad,
+            contact_elevation_deg=layout.omni_contact_elevation_deg,
+            shell_inner_radius_m=layout.shell_inner_radius_m,
+        )
+        if wheel.wheel_kind == "omni"
+        else None
+        for wheel in layout.wheels
+    )
 
 
 @lru_cache(maxsize=64)
@@ -189,6 +253,48 @@ def _planar_yaw_rotation(yaw_rad: float) -> np.ndarray:
     cosine = math.cos(yaw_rad)
     sine = math.sin(yaw_rad)
     return np.array([[cosine, -sine, 0.0], [sine, cosine, 0.0], [0.0, 0.0, 1.0]])
+
+
+def spherical_contact_summary(layout: DriveLayout) -> dict[str, float]:
+    """Aggregate spherical-contact safety measures for omni wheels in a layout."""
+    rows = []
+    for wheel in layout.wheels:
+        if wheel.wheel_kind != "omni":
+            continue
+        contact = omni_spherical_contact(
+            wheel.x_m,
+            wheel.y_m,
+            wheel.drive_angle_rad,
+            contact_elevation_deg=layout.omni_contact_elevation_deg,
+            shell_inner_radius_m=layout.shell_inner_radius_m,
+        )
+        phi = math.atan2(wheel.y_m, wheel.x_m)
+        effective_relative = orientation_angle_modulo_pi_rad(contact.traction_horizontal_angle_rad - phi)
+        rows.append(
+            {
+                "mount_orientation_deg": math.degrees(contact.mount_orientation_rad),
+                "effective_horizontal_drive_angle_deg": abs(math.degrees(effective_relative)),
+                "traction_horizontal_projection": contact.traction_horizontal_projection,
+                "axle_horizontal_projection": contact.axle_horizontal_projection,
+                "required_axle_pitch_deg": math.degrees(contact.required_axle_pitch_rad),
+                "meridional_roller_slip": contact.meridional_roller_slip,
+                "horizontal_mount_tangency_error_deg": math.degrees(contact.horizontal_mount_tangency_error_rad),
+            }
+        )
+    if not rows:
+        return {
+            "mount_orientation_deg": 0.0,
+            "effective_horizontal_drive_angle_deg": 0.0,
+            "traction_horizontal_projection": 0.0,
+            "axle_horizontal_projection": 0.0,
+            "required_axle_pitch_deg": 0.0,
+            "meridional_roller_slip": 0.0,
+            "horizontal_mount_tangency_error_deg": 0.0,
+        }
+    return {
+        key: float(np.mean([row[key] for row in rows]))
+        for key in rows[0]
+    }
 
 
 def _wheel(x_m: float, y_m: float, angle_deg: float, normal_n: float, kind: str) -> WheelContact:
@@ -222,9 +328,11 @@ def make_x_layout(
 ) -> DriveLayout:
     """Four omni wheels on the two diagonals of an X.
 
-    ``orientation_deg`` rotates both positive drive axes from the radial X
-    direction toward the tangential direction.  Opposite wheels share the same
-    positive direction, as in the mirrored production wiring.
+    ``orientation_deg`` rotates the horizontal projection of both positive drive
+    axes from the radial X direction toward the tangential direction.  The
+    spherical contact solver converts that projection into the required tangent
+    mount rotation and axle pitch.  Opposite wheels share the same positive
+    direction, as in the mirrored production wiring.
     """
     wheels: list[WheelContact] = []
     for axis_deg in (45.0, 135.0):
@@ -299,7 +407,7 @@ def layout_registry(internal_mass_kg: float = 0.607) -> dict[str, DriveLayout]:
         layouts.append(
             make_x_layout(
                 f"x4_omni_{orientation:.0f}deg",
-                f"X型4輪オムニ（放射+{orientation:.0f}°）",
+                f"X型4輪オムニ（水平投影{orientation:.0f}°）",
                 orientation,
             )
         )
@@ -335,6 +443,38 @@ def layout_registry(internal_mass_kg: float = 0.607) -> dict[str, DriveLayout]:
     return {layout.key: layout for layout in layouts}
 
 
+def perturb_layout_manufacturing(
+    layout: DriveLayout,
+    rng: np.random.Generator,
+    *,
+    motor_torque_tolerance: float = 0.05,
+    mount_angle_tolerance_deg: float = 1.5,
+    normal_force_tolerance: float = 0.15,
+    wheel_radius_tolerance: float = 0.01,
+) -> DriveLayout:
+    """Return one bounded manufacturing-variation instance of a layout.
+
+    The defaults are screening tolerances, not measured production capability:
+    motor gain +/-5%, printed/slotted wheel azimuth +/-1.5 deg, per-wheel
+    preload or load imbalance +/-15%, and per-wheel radius +/-1%.  Per-wheel errors
+    are independent because differential errors create yaw and lateral drift.
+    Contact-height error is excluded here because a fixed machined mount does
+    not re-optimize its tangent angle when the shell contact moves.
+    """
+    angle_tolerance = math.radians(mount_angle_tolerance_deg)
+    wheels = tuple(
+        replace(
+            wheel,
+            drive_angle_rad=wheel.drive_angle_rad + rng.uniform(-angle_tolerance, angle_tolerance),
+            normal_force_n=max(0.05, wheel.normal_force_n * (1.0 + rng.uniform(-normal_force_tolerance, normal_force_tolerance))),
+            motor_scale=max(0.5, wheel.motor_scale * (1.0 + rng.uniform(-motor_torque_tolerance, motor_torque_tolerance))),
+            radius_scale=max(0.5, wheel.radius_scale * (1.0 + rng.uniform(-wheel_radius_tolerance, wheel_radius_tolerance))),
+        )
+        for wheel in layout.wheels
+    )
+    return replace(layout, wheels=wheels)
+
+
 def wrench_capabilities(layout: DriveLayout) -> dict[str, float | int]:
     matrix = layout.wrench_matrix(0.0)
     limits = layout.motor_torque_limits_nm()
@@ -351,7 +491,8 @@ def wrench_capabilities(layout: DriveLayout) -> dict[str, float | int]:
         )
         if not result.success:
             return 0.0
-        return float(-result.fun)
+        value = float(-result.fun)
+        return 0.0 if abs(value) < 1e-12 else value
 
     return {
         "planar_x_max_nm": maximum(0),
@@ -378,6 +519,7 @@ def x_orientation_sweep(preload_n: float = 1.0) -> list[dict[str, object]]:
             {
                 "orientation_deg": float(orientation),
                 **capability,
+                **spherical_contact_summary(layout),
                 "min_planar_max_nm": float(min(capability["planar_x_max_nm"], capability["planar_y_max_nm"])),
                 "axial_radial_slip_index": layout.axial_radial_slip_index(),
             }
@@ -426,16 +568,24 @@ def simulate_layout(
     sample_rate_hz: float = 500.0,
     slip_velocity_scale_m_s: float = 0.05,
     noise_normal_scaling_exponent: float = 1.0,
+    controller_layout: DriveLayout | None = None,
+    steer_lateral_with_yaw: bool | None = None,
+    steer_lateral_gain_rad_per_m: float = 80.0,
+    steer_lateral_rate_gain_s: float = 0.5,
 ) -> LayoutRun:
     """Simulate straight-line stable running with lateral disturbances.
 
     The target is a 0.12 m x move in 2.2 s.  Wheel traction noise is independent
     per wheel, while bump pulses are common external torques.  The controller is
     the PR #39 baseline position/velocity/tilt feedback in x and y, plus a
-    yaw-holding loop.  Layout differences enter through the achievable wheel
-    wrench, motor saturation, noise mapping, and regularized axial side friction.
+    yaw loop.  Layouts without lateral actuation steer small lateral errors
+    through a bounded yaw reference, as a real differential driver would;
+    omni layouts correct lateral error directly.  Layout differences enter
+    through the achievable wheel wrench, motor saturation, noise mapping,
+    and regularized axial side friction.
     """
     params = StabilityParameters() if params is None else params
+    controller_layout = layout if controller_layout is None else controller_layout
     plant = params.plant()
     gains = design_controller_gains(params)
     reference = TrapezoidalReference1D(distance_m, start_time_s=0.25, duration_s=2.2)
@@ -475,6 +625,78 @@ def simulate_layout(
         0.0008,
         0.08,
     )
+    base_wrench_matrix = layout.wrench_matrix(0.0)
+    if steer_lateral_with_yaw is None:
+        steer_lateral_with_yaw = all(wheel.wheel_kind == "fixed" for wheel in controller_layout.wheels)
+    _nominal_wrench_matrix, controller_pinv = _allocation_matrices(controller_layout)
+    controller_motor_limits = controller_layout.motor_torque_limits_nm()
+    actual_motor_limits = layout.motor_torque_limits_nm()
+
+    def allocate_fast(desired_wrench_nm: np.ndarray, yaw_rad: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        rotation = _planar_yaw_rotation(yaw_rad)
+        desired = rotation.T @ desired_wrench_nm
+        raw = controller_pinv @ desired
+        commanded = np.clip(raw, -controller_motor_limits, controller_motor_limits)
+        motor = np.clip(commanded, -actual_motor_limits, actual_motor_limits)
+        achieved = rotation @ (base_wrench_matrix @ motor)
+        saturation = np.abs(commanded) >= actual_motor_limits - 1e-12
+        return achieved, motor, saturation
+
+    def wrench_matrix_at(yaw_rad: float) -> np.ndarray:
+        rotation = _planar_yaw_rotation(yaw_rad)
+        planar = rotation[:2, :2] @ base_wrench_matrix[:2]
+        return np.vstack((planar, base_wrench_matrix[2]))
+
+    contacts = _omni_contacts(layout)
+    passive_entries = []
+    for index, wheel in enumerate(layout.wheels):
+        direction_body = np.array([math.cos(wheel.drive_angle_rad), math.sin(wheel.drive_angle_rad)])
+        free_direction_body = np.array([-direction_body[1], direction_body[0]])
+        friction_coefficient = layout.fixed_side_friction
+        position_body = np.array([wheel.x_m, wheel.y_m])
+        if wheel.wheel_kind == "omni":
+            contact = contacts[index]
+            if contact is None:
+                raise ValueError("missing omni contact geometry")
+            axle_horizontal = contact.axle_direction[:2]
+            horizontal_freedom = float(np.linalg.norm(axle_horizontal))
+            if horizontal_freedom > 1e-9:
+                free_direction_body = axle_horizontal / horizontal_freedom
+            friction_coefficient = layout.omni_axial_friction * horizontal_freedom
+            position_body = contact.contact_point_m[:2]
+        passive_entries.append((free_direction_body, position_body, friction_coefficient, wheel.normal_force_n))
+    passive_entries = tuple(passive_entries)
+
+    def passive_fast(
+        velocity_xy_m_s: np.ndarray,
+        yaw_rad: float,
+        yaw_rate_rad_s: float,
+    ) -> np.ndarray:
+        cosine = math.cos(yaw_rad)
+        sine = math.sin(yaw_rad)
+        rotation = np.array([[cosine, -sine], [sine, cosine]])
+        force_xy = np.zeros(2)
+        yaw_torque = 0.0
+        for free_direction_body, position_body, friction_coefficient, normal_force in passive_entries:
+            free_direction = rotation @ free_direction_body
+            position = rotation @ position_body
+            rotational_velocity = np.array([-yaw_rate_rad_s * position[1], yaw_rate_rad_s * position[0]])
+            slip_speed = float((velocity_xy_m_s + rotational_velocity) @ free_direction)
+            force = (
+                -friction_coefficient
+                * normal_force
+                * math.tanh(slip_speed / slip_velocity_scale_m_s)
+                * free_direction
+            )
+            force_xy += force
+            yaw_torque += float(position[0] * force[1] - position[1] * force[0])
+        return np.array(
+            [
+                layout.sphere_radius_m * force_xy[0],
+                layout.sphere_radius_m * force_xy[1],
+                yaw_torque,
+            ]
+        )
 
     mass_a = plant.translation_mass
     coupling_b = plant.coupling
@@ -500,6 +722,24 @@ def simulate_layout(
             dtype=float,
         )
 
+    yaw_reference_limit_rad = math.radians(8.0)
+
+    def lateral_yaw_reference(y_m: float, vy_m_s: float) -> float:
+        if not steer_lateral_with_yaw:
+            return 0.0
+        return float(
+            np.clip(
+                -steer_lateral_gain_rad_per_m * y_m - steer_lateral_rate_gain_s * vy_m_s,
+                -yaw_reference_limit_rad,
+                yaw_reference_limit_rad,
+            )
+        )
+
+    def yaw_control_torque(y_m: float, vy_m_s: float, yaw_rad: float, yaw_rate_rad_s: float) -> float:
+        yaw_reference = lateral_yaw_reference(y_m, vy_m_s)
+        desired = -yaw_position_gain * (yaw_rad - yaw_reference) - yaw_rate_gain * yaw_rate_rad_s
+        return float(np.clip(desired, -yaw_torque_limit, yaw_torque_limit))
+
     def control(state: np.ndarray, t: float) -> tuple[np.ndarray, np.ndarray]:
         x, vx, theta_x, omega_x, y, vy, theta_y, omega_y, yaw, yaw_rate = state
         ref_x, ref_vx = reference_at(t)
@@ -507,10 +747,9 @@ def simulate_layout(
         desired_y = -gains.position * y - gains.velocity * vy - gains.tilt * theta_y
         desired_x = float(np.clip(desired_x, -params.torque_limit_nm, params.torque_limit_nm))
         desired_y = float(np.clip(desired_y, -params.torque_limit_nm, params.torque_limit_nm))
-        desired_yaw = -yaw_position_gain * yaw - yaw_rate_gain * yaw_rate
-        desired_yaw = float(np.clip(desired_yaw, -yaw_torque_limit, yaw_torque_limit))
+        desired_yaw = yaw_control_torque(y, vy, yaw, yaw_rate)
         desired = np.array([desired_x, desired_y, desired_yaw])
-        achieved, motor, saturation = layout.allocate(desired, yaw)
+        achieved, motor, saturation = allocate_fast(desired, yaw)
         return achieved, np.concatenate((motor, saturation.astype(float)))
 
     def axis_derivative(
@@ -541,13 +780,8 @@ def simulate_layout(
         achieved, _packed = control(state, t)
         bump_x = params.bump_torque_nm * (_pulse(t, 0.95, 0.055) - 0.65 * _pulse(t, 1.65, 0.05))
         bump_y = params.bump_torque_nm * (0.75 * _pulse(t, 1.20, 0.06) - 0.55 * _pulse(t, 2.15, 0.055))
-        noise_wrench = layout.wrench_matrix(yaw) @ wheel_noise_at(t)
-        passive_wrench = layout.passive_side_wrench(
-            np.array([vx, vy]),
-            yaw,
-            slip_velocity_scale_m_s,
-            yaw_rate,
-        )
+        noise_wrench = wrench_matrix_at(yaw) @ wheel_noise_at(t)
+        passive_wrench = passive_fast(np.array([vx, vy]), yaw, yaw_rate)
         torque_x = achieved[0] + noise_wrench[0]
         torque_y = achieved[1] + noise_wrench[1]
         passive_force_x = passive_wrench[0] / layout.sphere_radius_m
@@ -594,13 +828,9 @@ def simulate_layout(
                 -params.torque_limit_nm,
                 params.torque_limit_nm,
             )
-            desired_yaw = np.clip(
-                -yaw_position_gain * yaw - yaw_rate_gain * yaw_rate,
-                -yaw_torque_limit,
-                yaw_torque_limit,
-            )
+            desired_yaw = yaw_control_torque(y, vy, yaw, yaw_rate)
             desired = np.array([desired_x, desired_y, desired_yaw])
-            achieved, motor, saturation = layout.allocate(desired, yaw)
+            achieved, motor, saturation = allocate_fast(desired, yaw)
             desired_rows[sample_index] = desired
             achieved_rows[sample_index] = achieved
             motor_rows[sample_index] = motor
@@ -721,7 +951,7 @@ def run_layout_campaign(
         with ProcessPoolExecutor(max_workers=jobs) as executor:
             rows = list(executor.map(_worker, payloads, chunksize=1))
     return {
-        "model": "reduced_order_wheel_wrench_layout_screening_v1",
+        "model": "reduced_order_spherical_contact_layout_screening_v2",
         "seed_count": len(seed_tuple),
         "seeds": list(seed_tuple),
         "parameters": asdict(params),
@@ -732,8 +962,11 @@ def run_layout_campaign(
         "notes": [
             "Disturbance torques and the rolling-sphere plant are common across layouts.",
             "Omni X/cross wheels use 1 N per-wheel preload; fixed 2/4-wheel layouts carry the internal mass.",
+            "Omni wheel wrenches use the spherical tangent basis at the CAD contact elevation; "
+            "high orientations require tilted axles and lose planar rolling authority.",
             "Axial side friction is a regularized Coulomb approximation; "
             "slip stiffness, suspension compliance, and contact-patch deformation are not modeled.",
+            "All-fixed layouts steer lateral error through a bounded yaw reference instead of direct lateral actuation.",
             "CPU is sufficient because the 1 ms scalar model is not GPU-bound.",
         ],
     }
