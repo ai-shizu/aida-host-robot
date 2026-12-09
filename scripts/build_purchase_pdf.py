@@ -132,7 +132,7 @@ def render_html(sections: dict[str, list[dict[str, object]]]) -> str:
 </header>
 <div class="summary">
   <div><strong>構成</strong><br>PR #34の2輪差速カート、マスト頭部ヨーサーボ、低重心バラスト。</div>
-  <div><strong>本番構成の概算</strong><br>商品小計 ¥31,090+送料。アクリ屋送料込みの既知額は¥31,990。</div>
+  <div><strong>本番構成の概算</strong><br>商品小計 ¥31,683+送料。アクリ屋送料込みの既知額は¥32,583。</div>
   <div><strong>注文前確認</strong><br>数量は構成必要数。12/14用に購入済みの部品は差し引く。</div>
 </div>
 {''.join(section_html)}
