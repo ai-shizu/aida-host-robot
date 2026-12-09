@@ -96,6 +96,16 @@ python3 scripts/replay_run_log.py body.csv --output-json replay-report.json --ti
 # CUDA/MJXが入っているhostでは --gpu を足す
 ```
 
+## 2輪台車+首振りサーボ bring-up
+
+Hard Botの現在構成は2輪差速台車と首振りサーボです。上記の制御コアはクロス型4輪の実装を残していますが、初回配線確認は専用の`esp32-s3-bringup`環境を使います。モーター左右、エンコーダ、IMU、ToF、首振りサーボを1つずつ確認し、配線・方向・符号を`BRINGUP_RESULT`形式で出します。手順とキャリブレーションへの写し方は[ハードウェアbring-up手順](../../docs/hardware-bringup-2026-12-09.md)を参照してください。
+
+```sh
+cd firmware/body
+pio run -e esp32-s3-bringup -t upload
+pio device monitor -e esp32-s3-bringup -b 115200
+```
+
 ## ピンと調整箇所
 
 初期ピンは`docs/bom-order-2026-12.md`のたたき台です。実機配線に合わせる場所は`esp32/board_config.h`に集約します。
