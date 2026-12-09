@@ -99,7 +99,7 @@ python3 scripts/render_explainer.py --deterministic --outdir artifacts/explainer
 - ASRキーワード検知入力、通常声量TTS向け発話計画と`tts.speak`コマンド出力
 - 発話生成と並列に300ms以内を目標として返す先行非言語反応ストリーム
 - 顔の向きを保った接近・退避、その場旋回による頭の舵取りを表すBB-8動作コマンド
-- 同意前提・削除可能で、セッション参加者に限定された参加者メモリ
+- 同意前提・削除可能で、operator/participant tokenで認可された参加者メモリ
 
 セットアップはPython 3.10以降で、リポジトリのルートから実行します。
 
@@ -119,9 +119,9 @@ python3 -m aida_server --host 127.0.0.1 --port 8000
 aida-jev-benchmark --iterations 30
 ```
 
-HTTP APIはセッション作成、utterance/event入力、decision取得、参加者メモリのexport/delete、latency metricsを提供します。WebSocket endpointは`/v1/ws/{session_id}`です。API例、動作コマンド契約、プライバシー方針は[docs/server-decision-layer.md](docs/server-decision-layer.md)を参照してください。
+HTTP APIはセッション作成、utterance/event入力、decision取得、参加者メモリのexport/delete、latency metricsを提供します。`/health`以外はBearer token認証で、operator tokenは`AIDA_API_TOKEN`で設定します。WebSocket endpointは`/v1/ws/{session_id}`です。API例、参加者token、動作コマンド契約、プライバシー方針は[docs/server-decision-layer.md](docs/server-decision-layer.md)を参照してください。
 
-`.env.example`には`AIDA_LLM_API_KEY`、`AIDA_LLM_BASE_URL`、`AIDA_LLM_MODEL`、`AIDA_LLM_ORGANIZATION`、`AIDA_HOST`、`AIDA_PORT`、`AIDA_MEMORY_PATH`の例があります。サーバーはプロセスの環境変数を読みますが、`.env`ファイルを自動読込しません。APIキーがなくてもdeterministic fallbackで起動し、`OPENAI_API_KEY`もfallbackとして読みます。参加者メモリは`--memory-path`または`AIDA_MEMORY_PATH`を指定した場合だけファイルへ永続化します。
+`.env.example`には`AIDA_API_TOKEN`、`AIDA_LLM_API_KEY`、`AIDA_LLM_BASE_URL`、`AIDA_LLM_MODEL`、`AIDA_LLM_ORGANIZATION`、`AIDA_HOST`、`AIDA_PORT`、`AIDA_MEMORY_PATH`の例があります。サーバーはプロセスの環境変数を読みますが、`.env`ファイルを自動読込しません。APIキーがなくてもdeterministic fallbackで起動し、`OPENAI_API_KEY`もfallbackとして読みます。参加者メモリは`--memory-path`または`AIDA_MEMORY_PATH`を指定した場合だけファイルへ永続化します。
 
 ## 設計資料の必要環境
 

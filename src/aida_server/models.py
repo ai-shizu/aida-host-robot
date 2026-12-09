@@ -229,6 +229,10 @@ class SessionCreateRequest(BaseModel):
     session_id: str | None = None
 
 
+class SessionCreateResponse(ConversationState):
+    participant_tokens: dict[str, str] = Field(default_factory=dict)
+
+
 class UtteranceIngestResponse(BaseModel):
     session_id: str
     keywords: list[str]
