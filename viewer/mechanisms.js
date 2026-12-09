@@ -41,7 +41,7 @@ function selectMechanism(id) {
   }
   const status = item.kind === 'concept' ? '概念案 / 寸法は仮' : item.kind === 'baseline' ? '本番候補 / 公称寸法を参照' : '初回試作 / 公称寸法を参照';
   document.querySelector('#mechanism-detail').innerHTML = `<span class="status ${item.kind}">${status}</span><h2>${item.title}</h2><p class="lead">${item.lead}</p><p class="explanation">${item.action}</p><div class="detail"><h3>この案で狙うこと</h3><p>${item.benefit}</p></div><div class="detail"><h3>まだ確かめていないこと</h3><p>${item.limit}</p></div><div class="spec">${item.spec}</div>`;
-  document.querySelector('#stage-caption').textContent = item.kind === 'concept' ? 'CONCEPT / 着色部が追加・変更する機構' : 'REFERENCE / 形状は配置の説明用';
+  document.querySelector('#stage-caption').textContent = id === 'x45' ? '45° = 上から見た放射線と駆動方向の角度 / 上下の傾斜ではありません' : item.kind === 'concept' ? 'CONCEPT / 着色部が追加・変更する機構' : 'REFERENCE / 形状は配置の説明用';
   document.querySelector('#motion').innerHTML = motionOptions(id).map(option => `<option value="${option.value}">${option.label}</option>`).join('');
   document.querySelector('#motion').value = item.addon ? 'mechanism' : 'forward';
   document.querySelector('#mechanism-detail').insertAdjacentHTML('beforeend', '<p id="mechanism-state" class="spec" aria-live="off"></p>');
