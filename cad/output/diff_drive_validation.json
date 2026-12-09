@@ -48,7 +48,38 @@
     "motor_face_gap": 0.8,
     "battery_bottom_z": -46.6,
     "power_carrier_boss_height": 6.5,
-    "fixed_frame_bottom_z": -22.18
+    "fixed_frame_bottom_z": -22.18,
+    "servo_body_bottom_z": -15.2,
+    "servo_body_length": 23.6,
+    "servo_body_width": 11.6,
+    "servo_hole_negative_x": -19.2,
+    "servo_hole_positive_x": 7.8,
+    "servo_hole_half_width": 3.0,
+    "servo_hole_diameter": 2.0,
+    "servo_ear_lift": 17.0,
+    "servo_output_lift": 26.0,
+    "servo_horn_height": 4.3,
+    "mast_shaft_diameter": 9.9,
+    "mast_shaft_top_z": 52.0,
+    "mast_crosspin_z": 47.5,
+    "mast_cap_interface_bottom_z": 45.0,
+    "mast_bearing_outer_diameter": 19.0,
+    "mast_bearing_width": 5.0,
+    "mast_lower_bearing_bottom_z": 28.0,
+    "mast_upper_bearing_bottom_z": 38.0,
+    "mast_tower_bottom_z": 26.0,
+    "mast_tower_top_z": 44.0,
+    "mast_coupler_bottom_z": 10.6,
+    "mast_coupler_top_z": 17.5,
+    "mast_coupler_transition_top_z": 20.0,
+    "mast_coupler_radius": 11.5,
+    "mast_coupler_horn_pocket_radius": 9.3,
+    "mast_coupler_horn_pocket_depth": 4.8,
+    "ubec_size_xyz": [
+      43.0,
+      7.0,
+      17.0
+    ]
   },
   "derived": {
     "inner_radius": 72.5,
@@ -93,7 +124,7 @@
     "aida_diff_upper_frame": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 21846.5,
+      "volume_mm3": 24619.0,
       "bounds_mm": {
         "x": [
           -47.67,
@@ -105,7 +136,7 @@
         ],
         "z": [
           -22.18,
-          0.0
+          44.0
         ]
       }
     },
@@ -128,10 +159,10 @@
         ]
       }
     },
-    "aida_diff_mast_m15x3": {
+    "aida_diff_mast_cap_m15x3": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 7905.5,
+      "volume_mm3": 4073.1,
       "bounds_mm": {
         "x": [
           -17.25,
@@ -142,8 +173,27 @@
           9.0
         ],
         "z": [
-          -16.0,
+          45.0,
           69.62
+        ]
+      }
+    },
+    "aida_diff_mast_servo_shaft": {
+      "watertight": true,
+      "solid_count": 1,
+      "volume_mm3": 4501.5,
+      "bounds_mm": {
+        "x": [
+          -11.5,
+          11.5
+        ],
+        "y": [
+          -11.5,
+          11.5
+        ],
+        "z": [
+          10.6,
+          52.0
         ]
       }
     }
@@ -154,7 +204,7 @@
       "max_radius_mm": 56.05,
       "shell_clearance_mm": 16.45,
       "min_z_mm": -22.18,
-      "max_z_mm": 0.0,
+      "max_z_mm": 44.0,
       "inside_inner_shell": true
     },
     {
@@ -166,11 +216,19 @@
       "inside_inner_shell": true
     },
     {
-      "name": "mast",
+      "name": "mast_cap",
       "max_radius_mm": 71.72,
       "shell_clearance_mm": 0.78,
-      "min_z_mm": -16.0,
+      "min_z_mm": 45.0,
       "max_z_mm": 69.62,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "mast_servo_shaft",
+      "max_radius_mm": 52.24,
+      "shell_clearance_mm": 20.26,
+      "min_z_mm": 10.6,
+      "max_z_mm": 52.0,
       "inside_inner_shell": true
     }
   ],
@@ -213,6 +271,46 @@
       "shell_clearance_mm": 4.4,
       "min_z_mm": -46.6,
       "max_z_mm": -27.8,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_yaw_servo_body",
+      "max_radius_mm": 23.89,
+      "shell_clearance_mm": 48.61,
+      "min_z_mm": -15.2,
+      "max_z_mm": 1.8,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_yaw_servo_output",
+      "max_radius_mm": 11.74,
+      "shell_clearance_mm": 60.76,
+      "min_z_mm": 1.8,
+      "max_z_mm": 10.8,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_yaw_servo_horn",
+      "max_radius_mm": 17.58,
+      "shell_clearance_mm": 54.92,
+      "min_z_mm": 10.8,
+      "max_z_mm": 15.1,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_mast_bearing_lower",
+      "max_radius_mm": 34.34,
+      "shell_clearance_mm": 38.16,
+      "min_z_mm": 28.0,
+      "max_z_mm": 33.0,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_mast_bearing_upper",
+      "max_radius_mm": 44.04,
+      "shell_clearance_mm": 28.46,
+      "min_z_mm": 38.0,
+      "max_z_mm": 43.0,
       "inside_inner_shell": true
     },
     {
@@ -265,8 +363,8 @@
     },
     {
       "name": "reference_icm42688_imu",
-      "max_radius_mm": 39.79,
-      "shell_clearance_mm": 32.71,
+      "max_radius_mm": 31.69,
+      "shell_clearance_mm": 40.81,
       "min_z_mm": -16.0,
       "max_z_mm": -13.4,
       "inside_inner_shell": true
@@ -296,12 +394,58 @@
       "inside_inner_shell": true
     },
     {
+      "name": "reference_ubec_3a",
+      "max_radius_mm": 36.53,
+      "shell_clearance_mm": 35.97,
+      "min_z_mm": -5.5,
+      "max_z_mm": 11.5,
+      "inside_inner_shell": true
+    },
+    {
       "name": "reference_shell_outer",
       "max_radius_mm": 75.0,
       "shell_clearance_mm": -2.5,
       "min_z_mm": -75.0,
       "max_z_mm": 75.0,
       "inside_inner_shell": false
+    }
+  ],
+  "printed_printed_interference": [
+    {
+      "printed_a": "frame",
+      "printed_b": "lower_chassis",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_a": "frame",
+      "printed_b": "mast_cap",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_a": "frame",
+      "printed_b": "mast_servo_shaft",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_a": "lower_chassis",
+      "printed_b": "mast_cap",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_a": "lower_chassis",
+      "printed_b": "mast_servo_shaft",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_a": "mast_cap",
+      "printed_b": "mast_servo_shaft",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
     }
   ],
   "printed_reference_interference": [
@@ -337,6 +481,36 @@
     },
     {
       "printed_part": "frame",
+      "reference_part": "reference_yaw_servo_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_yaw_servo_output",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_yaw_servo_horn",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_mast_bearing_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_mast_bearing_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
       "reference_part": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -392,6 +566,12 @@
     {
       "printed_part": "frame",
       "reference_part": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_ubec_3a",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -427,6 +607,36 @@
     },
     {
       "printed_part": "lower_chassis",
+      "reference_part": "reference_yaw_servo_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_yaw_servo_output",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_yaw_servo_horn",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_mast_bearing_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_mast_bearing_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
       "reference_part": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -486,92 +696,260 @@
       "pass": true
     },
     {
-      "printed_part": "mast",
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_ubec_3a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
       "reference_part": "reference_wheel_left",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "printed_part": "mast",
+      "printed_part": "mast_cap",
       "reference_part": "reference_motor_left",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "printed_part": "mast",
+      "printed_part": "mast_cap",
       "reference_part": "reference_wheel_right",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "printed_part": "mast",
+      "printed_part": "mast_cap",
       "reference_part": "reference_motor_right",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "printed_part": "mast",
+      "printed_part": "mast_cap",
       "reference_part": "reference_battery_box",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "printed_part": "mast",
+      "printed_part": "mast_cap",
+      "reference_part": "reference_yaw_servo_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_yaw_servo_output",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_yaw_servo_horn",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_mast_bearing_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_mast_bearing_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
       "reference_part": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "printed_part": "mast",
+      "printed_part": "mast_cap",
       "reference_part": "reference_esp32_s3_devkitc",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "printed_part": "mast",
+      "printed_part": "mast_cap",
       "reference_part": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "printed_part": "mast",
+      "printed_part": "mast_cap",
       "reference_part": "reference_drv8833_1",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "printed_part": "mast",
+      "printed_part": "mast_cap",
       "reference_part": "reference_drv8833_2",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "printed_part": "mast",
+      "printed_part": "mast_cap",
       "reference_part": "reference_buck_regulator_5v",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "printed_part": "mast",
+      "printed_part": "mast_cap",
       "reference_part": "reference_icm42688_imu",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "printed_part": "mast",
+      "printed_part": "mast_cap",
       "reference_part": "reference_vl53l4cd_30",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "printed_part": "mast",
+      "printed_part": "mast_cap",
       "reference_part": "reference_vl53l4cd_150",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "printed_part": "mast",
+      "printed_part": "mast_cap",
       "reference_part": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_ubec_3a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_wheel_left",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_motor_left",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_wheel_right",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_motor_right",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_battery_box",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_yaw_servo_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_yaw_servo_output",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_yaw_servo_horn",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_mast_bearing_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_mast_bearing_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_ubec_3a",
       "intersection_volume_mm3": 0.0,
       "pass": true
     }
@@ -597,6 +975,36 @@
     },
     {
       "reference_a": "reference_wheel_left",
+      "reference_b": "reference_yaw_servo_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_yaw_servo_output",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_yaw_servo_horn",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_mast_bearing_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_mast_bearing_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
       "reference_b": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -652,6 +1060,12 @@
     {
       "reference_a": "reference_wheel_left",
       "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_ubec_3a",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -675,6 +1089,36 @@
     },
     {
       "reference_a": "reference_motor_left",
+      "reference_b": "reference_yaw_servo_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_yaw_servo_output",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_yaw_servo_horn",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_mast_bearing_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_mast_bearing_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
       "reference_b": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -730,6 +1174,12 @@
     {
       "reference_a": "reference_motor_left",
       "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_ubec_3a",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -741,6 +1191,36 @@
     },
     {
       "reference_a": "reference_wheel_right",
+      "reference_b": "reference_yaw_servo_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_yaw_servo_output",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_yaw_servo_horn",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_mast_bearing_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_mast_bearing_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
       "reference_b": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -796,6 +1276,12 @@
     {
       "reference_a": "reference_wheel_right",
       "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_ubec_3a",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -807,6 +1293,36 @@
     },
     {
       "reference_a": "reference_motor_right",
+      "reference_b": "reference_yaw_servo_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_yaw_servo_output",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_yaw_servo_horn",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_mast_bearing_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_mast_bearing_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
       "reference_b": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -866,6 +1382,42 @@
       "pass": true
     },
     {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_ubec_3a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_yaw_servo_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_yaw_servo_output",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_yaw_servo_horn",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_mast_bearing_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_mast_bearing_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_battery_box",
       "reference_b": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
@@ -926,6 +1478,402 @@
       "pass": true
     },
     {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_ubec_3a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_yaw_servo_output",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_yaw_servo_horn",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_mast_bearing_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_mast_bearing_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_ubec_3a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_yaw_servo_horn",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_mast_bearing_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_mast_bearing_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_ubec_3a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_mast_bearing_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_mast_bearing_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_ubec_3a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_mast_bearing_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_ubec_3a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_ubec_3a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_esp32_carrier",
       "reference_b": "reference_esp32_s3_devkitc",
       "intersection_volume_mm3": 0.0,
@@ -980,6 +1928,12 @@
       "pass": true
     },
     {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_ubec_3a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_esp32_s3_devkitc",
       "reference_b": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
@@ -1028,6 +1982,12 @@
       "pass": true
     },
     {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_ubec_3a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_power_carrier",
       "reference_b": "reference_drv8833_1",
       "intersection_volume_mm3": 0.0,
@@ -1070,6 +2030,12 @@
       "pass": true
     },
     {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_ubec_3a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_drv8833_1",
       "reference_b": "reference_drv8833_2",
       "intersection_volume_mm3": 0.0,
@@ -1106,6 +2072,12 @@
       "pass": true
     },
     {
+      "reference_a": "reference_drv8833_1",
+      "reference_b": "reference_ubec_3a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_drv8833_2",
       "reference_b": "reference_buck_regulator_5v",
       "intersection_volume_mm3": 0.0,
@@ -1136,6 +2108,12 @@
       "pass": true
     },
     {
+      "reference_a": "reference_drv8833_2",
+      "reference_b": "reference_ubec_3a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_buck_regulator_5v",
       "reference_b": "reference_icm42688_imu",
       "intersection_volume_mm3": 0.0,
@@ -1160,6 +2138,12 @@
       "pass": true
     },
     {
+      "reference_a": "reference_buck_regulator_5v",
+      "reference_b": "reference_ubec_3a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_icm42688_imu",
       "reference_b": "reference_vl53l4cd_30",
       "intersection_volume_mm3": 0.0,
@@ -1174,6 +2158,12 @@
     {
       "reference_a": "reference_icm42688_imu",
       "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_ubec_3a",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1186,12 +2176,30 @@
     {
       "reference_a": "reference_vl53l4cd_30",
       "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_ubec_3a",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_vl53l4cd_150",
       "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_ubec_3a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_ubec_3a",
       "intersection_volume_mm3": 0.0,
       "pass": true
     }

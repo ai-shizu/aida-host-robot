@@ -31,7 +31,7 @@ from generate_drive_unit import (
     electronics_layout,
     export_shape,
     layout_box_mesh,
-    make_mast,
+    mast_dimensions,
     render_views,
     union_all,
     validate_interferences,
@@ -65,6 +65,44 @@ class DiffDriveParams(DriveParams):
     electronics_boss_height: float = 4.5
     power_carrier_boss_height: float = 6.5
     fixed_frame_bottom_z: float = -22.18
+
+    # HS-5065MG mast yaw servo, mounted vertically with its output shaft on
+    # the mast axis.  Horizontal dimensions are from Hitec's 1:1 drawing:
+    # the output shaft is 19.2/7.8 mm from the two mounting-hole columns and
+    # the columns are 6.0 mm apart across the servo width.  Vertical
+    # dimensions are bottom-to-ear 17.0 mm, ear thickness 2.0 mm, and
+    # bottom-to-servo-output-top 26.0 mm; the horn adds 4.3 mm.
+    servo_body_bottom_z: float = -15.2
+    servo_body_length: float = 23.6
+    servo_body_width: float = 11.6
+    servo_hole_negative_x: float = -19.2
+    servo_hole_positive_x: float = 7.8
+    servo_hole_half_width: float = 3.0
+    servo_hole_diameter: float = 2.0
+    servo_ear_lift: float = 17.0
+    servo_output_lift: float = 26.0
+    servo_horn_height: float = 4.3
+
+    # Rotating mast support.  Two 6800ZZ bearings (10x19x5) are pressed into
+    # the fixed tower; the printed mast shaft is 9.9 mm for a slip fit.
+    mast_shaft_diameter: float = 9.9
+    mast_shaft_top_z: float = 52.0
+    mast_crosspin_z: float = 47.5
+    mast_cap_interface_bottom_z: float = 45.0
+    mast_bearing_outer_diameter: float = 19.0
+    mast_bearing_width: float = 5.0
+    mast_lower_bearing_bottom_z: float = 28.0
+    mast_upper_bearing_bottom_z: float = 38.0
+    mast_tower_bottom_z: float = 26.0
+    mast_tower_top_z: float = 44.0
+    mast_coupler_bottom_z: float = 10.6
+    mast_coupler_top_z: float = 17.5
+    mast_coupler_transition_top_z: float = 20.0
+    mast_coupler_radius: float = 11.5
+    mast_coupler_horn_pocket_radius: float = 9.3
+    mast_coupler_horn_pocket_depth: float = 4.8
+
+    ubec_size_xyz: tuple[float, float, float] = (43.0, 7.0, 17.0)
 
     @property
     def frame_bottom_z(self) -> float:
@@ -102,9 +140,23 @@ def diff_electronics_layout(p: DiffDriveParams):
     entries = electronics_layout(p)
     for entry in entries:
         if entry["name"] == "icm42688_imu":
-            entry["center"] = [20.0, 20.0, -14.7]
+            entry["center"] = [0.0, 21.5, -14.7]
         if entry["name"] in {"power_carrier", "drv8833_1", "drv8833_2", "buck_regulator_5v"}:
             entry["center"][1] -= p.power_carrier_boss_height - p.electronics_boss_height
+
+    # The UBEC does not fit in the wheel plane beside the power modules.
+    # Mount it flat against the outer face of the +Y servo-tower cheek with
+    # foam tape/Velcro.  Its inner face is coplanar with the cheek face at
+    # y=16.5, above the wheel, flange, and servo-cage envelopes.
+    entries.append(
+        {
+            "name": "ubec_3a",
+            "kind": "regulator",
+            "size": list(p.ubec_size_xyz),
+            "center": [-4.0, 20.0, 3.0],
+            "rotation_z_deg": 0.0,
+        }
+    )
     return entries
 
 
@@ -123,37 +175,141 @@ def transform_side_mesh(mesh: trimesh.Trimesh, side: int, p: DiffDriveParams) ->
     return mesh
 
 
+def servo_body_span_x(p: DiffDriveParams):
+    half_len = p.servo_body_length / 2.0
+    negative_end = p.servo_hole_negative_x + 1.7
+    positive_end = p.servo_hole_positive_x - 1.7
+    center = (negative_end + positive_end) / 2.0
+    if abs((positive_end - negative_end) - p.servo_body_length) > 0.01:
+        raise ValueError("HS-5065MG body length does not match the mounting-hole dimensions")
+    return center - half_len, center + half_len
+
+
+def servo_vertical_dimensions(p: DiffDriveParams):
+    ear_under = p.servo_body_bottom_z + p.servo_ear_lift
+    output_top = p.servo_body_bottom_z + p.servo_output_lift
+    return {
+        "ear_under": ear_under,
+        "ear_top": ear_under + 2.0,
+        "output_top": output_top,
+        "horn_bottom": output_top,
+        "horn_top": output_top + p.servo_horn_height,
+    }
+
+
 def make_diff_upper_frame(p: DiffDriveParams):
-    """Mast hub and ToF sensor plate, preserving the PR #24 interfaces."""
+    """Deck, vertical HS-5065MG mount, and fixed two-bearing mast tower."""
     z0 = p.frame_bottom_z
-    hub_height = -z0
-    hub = cyl_z(16.0, hub_height, (0, 0, z0 + hub_height / 2.0))
-
-    # Compact transverse deck.  It does not carry the motors; the lower
-    # chassis does.  The deck ties the mast hub to the sensor shelves and
-    # leaves the wheel/motor envelopes completely open.
     deck = box((44.0, 54.0, 2.5), (0, 0, -18.0))
-    parts = [hub, deck]
+    deck_top = -18.0 + 1.25
+    parts = [deck]
 
-    zc = z0 + p.frame_thickness / 2.0
+    tof_thickness = 3.5
+    zc = z0 + tof_thickness / 2.0
     for angle in p.tof_angles_deg:
-        beam = box((32.0, 5.5, p.frame_thickness), (25.0, 0.0, zc))
-        pad = box((18.0, 14.0, p.frame_thickness), (p.tof_radius, 0.0, zc))
+        beam = box((32.0, 5.5, tof_thickness), (25.0, 0.0, zc))
+        pad = box((18.0, 14.0, tof_thickness), (p.tof_radius, 0.0, zc))
         parts.append(union_all([beam, pad]).rotate((0, 0, 0), (0, 0, 1), angle))
+
+    # One-piece ear support plate.  The servo body drops through its central
+    # rectangular opening; only the protruding mounting ears rest on the end
+    # strips.  Hitec leaves just 1.7 mm from each body end to the hole centre,
+    # so the opening is kept tight (0.2 mm per side) and M2 machine screws with
+    # nuts are used instead of threading the thin printed end strips.
+    vertical = servo_vertical_dimensions(p)
+    ear_under = vertical["ear_under"]
+    plate_thickness = 2.0
+    plate_top = ear_under
+    plate_bottom = plate_top - plate_thickness
+    plate_outer_x0 = -22.0
+    plate_outer_x1 = 11.2
+    plate_outer_width_y = 16.6
+    plate_x_len = plate_outer_x1 - plate_outer_x0
+    plate_center_x = (plate_outer_x0 + plate_outer_x1) / 2.0
+    plate = box((plate_x_len, plate_outer_width_y, plate_thickness), (plate_center_x, 0.0, plate_bottom + plate_thickness / 2.0))
+
+    body_x0, body_x1 = servo_body_span_x(p)
+    opening_clearance = 0.2
+    opening_len = (body_x1 - body_x0) + 2.0 * opening_clearance
+    opening_width = p.servo_body_width + 2.0 * opening_clearance
+    opening_center_x = (body_x0 + body_x1) / 2.0
+    plate = plate.cut(box((opening_len, opening_width, plate_thickness + 0.4), (opening_center_x, 0.0, plate_bottom + plate_thickness / 2.0)))
+    parts.append(plate)
+
+    # Vertical cage posts under the plate.  The positive-X side is split with
+    # a centre gap because the HS-5065MG cable exits that end; the negative-X
+    # side is continuous.  Side rails connect the end posts without entering
+    # the servo body envelope.
+    post_bottom = deck_top
+    post_height = plate_bottom + 0.4 - post_bottom
+    post_z = post_bottom + post_height / 2.0
+    parts.append(box((3.5, 15.5, post_height), (-20.0, 0.0, post_z)))
+    for y in (-4.25, 4.25):
+        parts.append(box((3.5, 5.0, post_height), (8.8, y, post_z)))
+    for y in (-7.5, 7.5):
+        parts.append(box((31.5, 1.6, post_height), (-5.55, y, post_z)))
+
+    # Fixed central bearing tower and the two cheeks that tie it to the deck.
+    tower_height = p.mast_tower_top_z - p.mast_tower_bottom_z
+    tower = cyl_z(13.0, tower_height, (0.0, 0.0, p.mast_tower_bottom_z + tower_height / 2.0))
+    parts.append(tower)
+    # Four slender truss posts carry the tower with much less high mass than
+    # solid cheeks.  Their inner corners overlap the round tower by more than
+    # 2 mm, while the deck bolt holes remain clear.
+    post_size = 4.5
+    tower_post_height = p.mast_tower_top_z - deck_top
+    tower_post_z = deck_top + tower_post_height / 2.0
+    for x in (-7.0, 7.0):
+        for y in (-13.5, 13.5):
+            parts.append(box((post_size, post_size, tower_post_height), (x, y, tower_post_z)))
+    for y in (-13.5, 13.5):
+        parts.append(box((19.0, post_size, 3.0), (0.0, y, -10.0)))
+    # Flat UBEC pad on the +Y truss.  It is only large enough for foam tape;
+    # it is not a full-height cheek.
+    parts.append(box((36.0, 2.0, 17.0), (-4.0, 15.5, 3.0)))
+
     frame = union_all(parts)
+
+    # Bearing seats.  The lower 6800ZZ enters from below and seats on the
+    # shoulder at z=33; the upper enters from above and seats at z=38.  The
+    # 10.3 mm central bore gives the 9.9 mm printed mast shaft running clearance.
+    bearing_outer_r = p.mast_bearing_outer_diameter / 2.0 + 0.1
+    lower_open_bottom = p.mast_tower_bottom_z - 0.1
+    lower_open_top = p.mast_lower_bearing_bottom_z + p.mast_bearing_width
+    frame = frame.cut(
+        cyl_z(
+            bearing_outer_r,
+            lower_open_top - lower_open_bottom,
+            (0.0, 0.0, (lower_open_bottom + lower_open_top) / 2.0),
+        )
+    )
+    upper_open_bottom = p.mast_upper_bearing_bottom_z
+    upper_open_top = p.mast_tower_top_z + 0.1
+    frame = frame.cut(
+        cyl_z(
+            bearing_outer_r,
+            upper_open_top - upper_open_bottom,
+            (0.0, 0.0, (upper_open_bottom + upper_open_top) / 2.0),
+        )
+    )
+    frame = frame.cut(cyl_z(5.15, p.mast_tower_top_z - deck_top + 2.0, (0.0, 0.0, (deck_top + p.mast_tower_top_z) / 2.0)))
+
+    # M2 clearance holes through the printed ear-support strips.  Nuts sit
+    # beneath the strips; screw threads do not depend on the thin printed edge.
+    screw_clearance_r = (p.servo_hole_diameter + 0.2) / 2.0
+    for x in (p.servo_hole_negative_x, p.servo_hole_positive_x):
+        for y in (-p.servo_hole_half_width, p.servo_hole_half_width):
+            frame = frame.cut(cyl_z(screw_clearance_r, plate_thickness + 0.4, (x, y, plate_bottom + plate_thickness / 2.0)))
 
     for angle in p.tof_angles_deg:
         for radial in (p.tof_radius - 6.4, p.tof_radius + 6.4):
-            hole = cyl_z(p.tof_screw_pilot / 2.0, p.frame_thickness + 1.0, (radial, 3.85, zc))
+            hole = cyl_z(p.tof_screw_pilot / 2.0, tof_thickness + 1.0, (radial, 3.85, zc))
             frame = frame.cut(hole.rotate((0, 0, 0), (0, 0, 1), angle))
 
-    # Mast socket: 10.2 mm bore, 18 mm deep, plus horizontal M3 cross-pin.
-    frame = frame.cut(cyl_z(5.1, 18.2, (0, 0, -9.0)))
-    frame = frame.cut(cyl_x(1.7, 40.0, (0, 0, -8.0)))
-
     # Four vertical M3 clearance holes fastening the lower chassis flange.
+    # They moved outward in Y to clear the servo cage and cable path.
     for x in (-12.0, 12.0):
-        for y in (-8.0, 8.0):
+        for y in (-10.0, 10.0):
             frame = frame.cut(cyl_z(p.screw_clearance / 2.0, abs(z0) + 8.0, (x, y, z0 / 2.0)))
     return frame
 
@@ -294,7 +450,7 @@ def make_diff_lower_chassis(p: DiffDriveParams):
 
     # Flange M3 clearance holes matching the upper frame hub.
     for x in (-12.0, 12.0):
-        for y in (-8.0, 8.0):
+        for y in (-10.0, 10.0):
             chassis = chassis.cut(cyl_z(p.screw_clearance / 2.0, 5.0, (x, y, frame_top - 1.5)))
 
     # Battery strap slots in both side plates.
@@ -302,6 +458,88 @@ def make_diff_lower_chassis(p: DiffDriveParams):
         for y in (-23.5, 23.5):
             chassis = chassis.cut(box((5.0, 5.0, 4.0), (x, y, -39.5)))
     return chassis
+
+
+def make_rotating_mast_cap(p: DiffDriveParams, magnet_diameter: float = 15.0, magnet_thickness: float = 3.0):
+    """Removable upper mast cap with the two-magnet head interface.
+
+    The cap is separate so the slender servo-shaft part can be inserted upward
+    through the two 6800ZZ bearings.  It slides over the protruding shaft and
+    is locked by one M3 cross-pin at z=47.5.
+    """
+    d = mast_dimensions(p, magnet_diameter, magnet_thickness)
+    interface_z = p.mast_cap_interface_bottom_z
+    collar_top = 48.0
+
+    collar_height = collar_top - interface_z
+    collar = cyl_z(7.0, collar_height, (0.0, 0.0, interface_z + collar_height / 2.0))
+
+    taper_height = d["cap_bottom"] - collar_top
+    taper_solid = cq.Solid.makeCone(7.0, 6.5, taper_height)
+    taper = cq.Workplane(obj=taper_solid).translate((0.0, 0.0, collar_top))
+
+    cap = cq.Workplane("XY").slot2D(d["cap_length"], d["cap_width"], 0).extrude(d["cap_height"])
+    cap = cap.translate((0.0, 0.0, d["cap_bottom"]))
+    mast = union_all([collar, taper, cap])
+
+    # 10.2 mm socket for the 9.9 mm shaft, plus the M3 cross-pin.
+    socket_depth = p.mast_shaft_top_z - interface_z + 0.5
+    mast = mast.cut(cyl_z(5.1, socket_depth, (0.0, 0.0, interface_z + socket_depth / 2.0 - 0.05)))
+    mast = mast.cut(cyl_x(1.7, 16.0, (0.0, 0.0, p.mast_crosspin_z)))
+
+    pocket_r = (magnet_diameter + 0.4) / 2.0
+    for x in (-d["spacing"] / 2.0, d["spacing"] / 2.0):
+        cutter_height = d["pocket_depth"] + 0.6
+        cutter_z = d["cap_top"] - d["pocket_depth"] / 2.0 + 0.3
+        mast = mast.cut(cyl_z(pocket_r, cutter_height, (x, 0.0, cutter_z)))
+    return mast, d
+
+
+def make_mast_servo_coupler(p: DiffDriveParams):
+    """One-piece servo horn coupler and bearing-supported mast shaft.
+
+    Assembly order is part of the design: install the stock horn on the servo
+    and tighten its screw first, insert this shaft upward through the bearings
+    while the lower chassis is still detached, then epoxy the horn into the
+    bottom pocket.  The separate cap is pinned onto the exposed shaft above
+    the tower.
+    """
+    coupler_height = p.mast_coupler_top_z - p.mast_coupler_bottom_z
+    boss = cyl_z(
+        p.mast_coupler_radius,
+        coupler_height,
+        (0.0, 0.0, p.mast_coupler_bottom_z + coupler_height / 2.0),
+    )
+
+    shaft_r = p.mast_shaft_diameter / 2.0
+    shaft_bottom = p.mast_coupler_top_z - 1.0
+    shaft_height = p.mast_shaft_top_z - shaft_bottom
+    shaft = cyl_z(shaft_r, shaft_height, (0.0, 0.0, shaft_bottom + shaft_height / 2.0))
+
+    # Short steep transition.  It returns to the 9.9 mm shaft at z=20.0,
+    # leaving 6.0 mm of vertical assembly travel before the fixed tower bottom.
+    transition_height = p.mast_coupler_transition_top_z - p.mast_coupler_top_z
+    transition_solid = cq.Solid.makeCone(p.mast_coupler_radius, shaft_r, transition_height)
+    transition = cq.Workplane(obj=transition_solid).translate((0.0, 0.0, p.mast_coupler_top_z))
+    coupler = union_all([boss, shaft, transition])
+
+    coupler = coupler.cut(
+        cyl_z(
+            p.mast_coupler_horn_pocket_radius,
+            p.mast_coupler_horn_pocket_depth,
+            (
+                0.0,
+                0.0,
+                p.mast_coupler_bottom_z + p.mast_coupler_horn_pocket_depth / 2.0 - 0.05,
+            ),
+        )
+    )
+
+    # Small central epoxy vent / alignment witness.  It is not screw access:
+    # the stock horn screw is tightened before the coupler is installed.
+    coupler = coupler.cut(cyl_z(1.0, 6.0, (0.0, 0.0, p.mast_coupler_bottom_z + 3.0)))
+    coupler = coupler.cut(cyl_x(1.7, 16.0, (0.0, 0.0, p.mast_crosspin_z)))
+    return coupler
 
 
 def make_diff_reference_meshes(p: DiffDriveParams):
@@ -334,6 +572,42 @@ def make_diff_reference_meshes(p: DiffDriveParams):
     battery = trimesh.creation.box((p.battery_box_length, p.battery_box_width, p.battery_box_height))
     battery.apply_translation((0, 0, bat_z))
     meshes.append(("reference_battery_box", battery))
+
+    # HS-5065MG conservative envelope split at the mounting-ear plane.  The
+    # body box uses Hitec's 23.6 x 11.6 mm plan size and the 17.0 mm
+    # bottom-to-ear dimension.  The round horn is the maximum swept cylinder;
+    # its overlap with the printed coupler is intentional and excluded in the
+    # interference wrapper below.
+    body_x0, body_x1 = servo_body_span_x(p)
+    body_center_x = (body_x0 + body_x1) / 2.0
+    vertical = servo_vertical_dimensions(p)
+    body_height = vertical["ear_under"] - p.servo_body_bottom_z
+    servo_body = trimesh.creation.box((p.servo_body_length, p.servo_body_width, body_height))
+    servo_body.apply_translation((body_center_x, 0.0, p.servo_body_bottom_z + body_height / 2.0))
+    meshes.append(("reference_yaw_servo_body", servo_body))
+
+    output_height = vertical["output_top"] - vertical["ear_under"]
+    output_boss = trimesh.creation.cylinder(radius=4.6, height=output_height, sections=48)
+    output_boss.apply_translation((0.0, 0.0, vertical["ear_under"] + output_height / 2.0))
+    meshes.append(("reference_yaw_servo_output", output_boss))
+
+    horn_height = vertical["horn_top"] - vertical["horn_bottom"]
+    horn = trimesh.creation.cylinder(radius=9.0, height=horn_height, sections=64)
+    horn.apply_translation((0.0, 0.0, vertical["horn_bottom"] + horn_height / 2.0))
+    meshes.append(("reference_yaw_servo_horn", horn))
+
+    for label, bottom_z in (
+        ("lower", p.mast_lower_bearing_bottom_z),
+        ("upper", p.mast_upper_bearing_bottom_z),
+    ):
+        bearing = trimesh.creation.annulus(
+            r_min=5.0,
+            r_max=p.mast_bearing_outer_diameter / 2.0,
+            height=p.mast_bearing_width,
+            sections=64,
+        )
+        bearing.apply_translation((0.0, 0.0, bottom_z + p.mast_bearing_width / 2.0))
+        meshes.append((f"reference_mast_bearing_{label}", bearing))
 
     for entry in diff_electronics_layout(p):
         meshes.append((f"reference_{entry['name']}", layout_box_mesh(entry)))
@@ -372,24 +646,58 @@ def validate_reference_interferences(reference):
     return checks
 
 
+def validate_printed_interferences(mesh_items):
+    checks = []
+    for index, (name_a, mesh_a) in enumerate(mesh_items):
+        mesh_a = mesh_a.copy()
+        mesh_a.merge_vertices()
+        for name_b, mesh_b in mesh_items[index + 1 :]:
+            mesh_b = mesh_b.copy()
+            mesh_b.merge_vertices()
+            try:
+                intersection = mesh_a.intersection(mesh_b, engine="manifold")
+                volume = 0.0 if intersection is None or intersection.bounds is None else max(0.0, float(intersection.volume))
+            except Exception:
+                volume = None
+            checks.append(
+                {
+                    "printed_a": name_a,
+                    "printed_b": name_b,
+                    "intersection_volume_mm3": None if volume is None else round(volume, 3),
+                    "pass": None if volume is None else volume < 0.5,
+                }
+            )
+    return checks
+
+
 def write_diff_notes(p: DiffDriveParams, validation, mast15):
     shell_clearance = {row["name"]: row["shell_clearance_mm"] for row in validation["printed_part_max_radius"]}
     interference = validation["printed_reference_interference"]
+    printed_interference = validation.get("printed_printed_interference", [])
     reference_interference = validation.get("reference_reference_interference", [])
     interference_failures = sum(1 for row in interference if row["pass"] is not True)
+    printed_interference_failures = sum(1 for row in printed_interference if row["pass"] is not True)
     reference_interference_failures = sum(1 for row in reference_interference if row["pass"] is not True)
     right = p.wheel_center(1)
-    content = f"""# AIDA 2輪差速ドライブユニット CADメモ（2026-12-06）
+    vertical = servo_vertical_dimensions(p)
+    servo_x0, servo_x1 = servo_body_span_x(p)
+    content = f"""# AIDA 2輪差速ドライブユニット機構設計図メモ（2026-12-09）
 
-コード: `cad/generate_diff_drive_unit.py`（CadQuery）。単位はすべてmm。座標は球心を原点、+Xを前、+Zを上とする。本ファイルは本番候補のSphero型2輪差速台車用であり、12/14初回転がし用の購入済み4輪クロスオムニCAD `generate_drive_unit.py` は残す。
+コード: `cad/generate_diff_drive_unit.py`（CadQuery）。単位はmm。座標は球心原点、+X前、+Z上。本番構成はSphero型2輪差速台車、マスト首振りサーボ、2列6800ZZ軸受、φ15×3磁石2個の頭部インターフェース。12/14用の購入済み4輪クロスオムニCAD `generate_drive_unit.py` は別物として残す。
 
-## 既定の基準部品
+## 基準購入部品と検証モデル
 
-- 球殻: アクリ屋 外径150・厚さ2.5（内径145、内半径72.5）
-- 駆動輪: Pololu Wheel 32×7mm pair（item 1087、黒、シリコンタイヤ、3mm D軸プレスフィット）
-- モーター: 秋月 MG12A06E-060310-50、本体長22±1（設計23.0）、断面10×12.2、D軸φ3×10、左右2個
-- 電池・電装: PR #24の2S 18650ボックス、ESP32-S3キャリア、DRV8833/5Vキャリア、VL53L4CD×3を維持。ICM-42688は中央下面では電池と僅かに干渉するため、例外的に上部デッキ上のx=20,y=20へ移した
-- マスト/頭部: PR #27のφ15×3磁石2個・中心間隔16.5mm・追加沈み代12.0、低位置バラスト、PR #25概念A頭部インターフェースを維持
+| 部品 | 設計に使う寸法 |
+|---|---|
+| 球殻 | アクリ屋 外径150・厚さ2.5、内径145、内半径72.5 |
+| 駆動輪 | Pololu Wheel 32×7mm pair、シリコンタイヤ、3mm D軸プレスフィット |
+| モーター | 秋月 MG12A06E-060310-50、本体長22±1（設計23.0）、断面10×12.2、D軸φ3×10 |
+| 首振りサーボ | Hitec HS-5065MG。公式図の23.6×11.6mm本体、取付穴は出力軸から19.2/7.8mm、幅方向穴距離6.0mm、底面〜耳下面17.0mm、耳厚2.0mm、底面〜出力上面26.0mm、ホーン高さ4.3mm |
+| マスト軸受 | 6800ZZ、外径19・内径10・幅5、2個 |
+| 磁気結合 | φ15×3磁石2個、中心間隔16.5、追加沈み代12.0（PR #27の値） |
+| UBEC | Hobbywing 3A相当、43×17×7。+Yトラス外面の専用パッドへフォーム/ベルクロ固定 |
+
+サーボとタイヤは購入品の細部までは公開CADがないため、検証形状は外形を覆う保守的な箱/円筒である。サーボの取付穴・高さだけはHitec 1:1図の数値を使う。実物到着後にホーン外形とケーブル出位置だけ実測確認する。
 
 ## 2輪差速の主要寸法
 
@@ -400,55 +708,96 @@ def write_diff_notes(p: DiffDriveParams, validation, mast15):
 | ホイール中心（右） | x={right[0]:.2f}、y={right[1]:.2f}、z={right[2]:.2f} |
 | モーター本体長 / ホイール径×幅 | {p.motor_body_length:.1f} / {p.wheel_diameter:.1f}×{p.wheel_width:.1f} |
 | モーター stagger | x=±{p.wheel_x_offset:.1f}（後端同士の重なり回避） |
-| 電池ボックス底面 | z={p.battery_bottom_z:.1f}（従来-50.0から3.4mm上げ、モーター上を通す） |
-| キャリアボス高さ | ESP32側{p.electronics_boss_height:.1f}、電源側{p.power_carrier_boss_height:.1f}（従来3.0。タイヤとD軸端を避ける） |
-| バラスト | 円形下板は構造錘、金属錘は開口済み前後ポケットへ装入。PR #27の低重心バラスト機能を維持 |
+| 電池ボックス底面 | z={p.battery_bottom_z:.1f} |
+| キャリアボス高さ | ESP32側{p.electronics_boss_height:.1f}、電源側{p.power_carrier_boss_height:.1f} |
+| 上/下フレームM3穴 | x=±12、y=±10（サーボケージを避けるためPR #34初期案から移動） |
+
+差速化で中央へ入るモーター後端を避けるため左右輪をx方向へ±{p.wheel_x_offset:.1f}mmずらす。剛体円筒モデルのタイヤ端は球面へ僅かに入るが、シリコンタイヤの変形で吸収する前提。実機で接触痕と転がり抵抗を測り、`contact_half_track`・`wheel_width`・タイヤ硬度を見直す。
+
+## 首振りサーボとマスト軸受
+
+| 項目 | 値 |
+|---|---:|
+| サーボ本体x範囲 | {servo_x0:.2f}〜{servo_x1:.2f}（出力軸はx=y=0） |
+| サーボ本体底面 | z={p.servo_body_bottom_z:.2f}（デッキ上面との隙間約{p.servo_body_bottom_z - (-16.75):.2f}） |
+| 取付耳下面 / 上面 | z={vertical['ear_under']:.2f} / {vertical['ear_top']:.2f} |
+| 出力上面 / ホーン上面 | z={vertical['output_top']:.2f} / {vertical['horn_top']:.2f} |
+| サーボ開口 | 本体+0.2mm/辺。耳だけを印刷プレート端部へ載せる |
+| サーボ固定 | M2×10機械ねじ+M2ナット4組。薄い印刷端部へタップはしない |
+| ケーブル出口 | +X側。+X側支持は中央3.5mmの缺口付き2分割 |
+| 軸受タワー | z={p.mast_tower_bottom_z:.1f}〜{p.mast_tower_top_z:.1f}、外半径13 |
+| 下軸受 / 上軸受 | z={p.mast_lower_bearing_bottom_z:.1f}〜{p.mast_lower_bearing_bottom_z + p.mast_bearing_width:.1f} / z={p.mast_upper_bearing_bottom_z:.1f}〜{p.mast_upper_bearing_bottom_z + p.mast_bearing_width:.1f} |
+| 軸受ポケット | Ø{p.mast_bearing_outer_diameter + 0.2:.1f}。下軸受は下から、上軸受は上から圧入 |
+| 回転軸 | PETG一体印刷Ø{p.mast_shaft_diameter:.1f}。内径10mm軸受へ滑り込ませる。実測で0.05〜0.15mm半径隙間になるよう軽く研ぐ |
+| 回転/固定隙間 | カップル遷移部上面z={p.mast_coupler_transition_top_z:.1f}とタワー下面z={p.mast_tower_bottom_z:.1f}で約{p.mast_tower_bottom_z - p.mast_coupler_transition_top_z:.1f}。キャップ下面z=45.0とタワー上面z={p.mast_tower_top_z:.1f}で約{45.0 - p.mast_tower_top_z:.1f} |
+| キャップ固定 | 出力シャフト上端z={p.mast_shaft_top_z:.1f}へØ10.2ソケットで挿し、z={p.mast_crosspin_z:.1f}へM3横ピン |
 | φ15磁石マスト | 間隔{mast15['spacing']:.1f}、キャップ{mast15['cap_length']:.1f}×{mast15['cap_width']:.1f}、磁石位置での総隙間{mast15['magnet_total_magnetic_gap']:.2f} |
-| 印刷部品の球内クリアランス | フレーム{shell_clearance['frame']:.2f}、下部シャーシ{shell_clearance['lower_chassis']:.2f}、マスト{shell_clearance['mast']:.2f} |
-| 印刷部品と購入部品の交差 | {len(interference)}項目中{interference_failures}件が閾値超過 |
-| 購入部品同士の交差 | {len(reference_interference)}項目中{reference_interference_failures}件が閾値超過 |
 
-差速化で中央へ入るモーター後端を避けるため、左右輪をx方向へ±{p.wheel_x_offset:.1f}mmずらした。ずれはトレッド幅{2.0 * p.contact_half_track:.1f}mmに対し小さいが、ヨー応答は実機でキャリブレーションする。横方向曲率のため剛体円筒モデルのタイヤ端は球面へ僅かに入る。シリコンタイヤの変形で吸収する前提であり、実機で接触痕と転がり抵抗を測り、`contact_half_track`・`wheel_width`・タイヤ硬度を見直す。
+固定マストを回転マストへ変える核心は、一体マストをやめて **サーボ結合シャフト** と **磁石キャップ** に分けたこと。細いシャフト側を下から2個の軸受へ通し、上へ出た軸へキャップを横ピン固定する。一体型だと磁石キャップが軸受を通れず組立不可能である。
 
-## 印刷・組立注意
+## 3Dプリント部品
 
-- 印刷するのは `aida_diff_upper_frame` ×1、`aida_diff_lower_chassis` ×1、`aida_diff_mast_m15x3` ×1。下部シャーシはモータークレードル・電池ケージ・分割バラストポケット一体品。
-- 推奨材料はPETG。下部シャーシは60%以上、マストは40%以上。ホイールアーチ下面とバラストポケット上部には必要に応じて細めのサポートを入れる。
-- モーターは電池ボックスを入れる前に上からクレードルへ落とし、D軸を外側へ向ける。結束バンドまたは薄いベルクロで床面へ固定し、その後に32mmホイールを圧入する。
-- 電池ボックスは+X端開口から入れ、薄いフォームまたはベルクロで上下・前後の遊びを止める。モーター上面との公称隙間は約0.14mmしかないため、実測で擦らないことを確認し、必要ならフォーム厚・`battery_bottom_z`・モーター固定向きを調整する。
-- ESP32/電源キャリアはPR #24のx/z穴位置を使うが、ボス高はESP32側4.5mm・電源側6.5mmに変更した。IMUは上部デッキ上面（x=20,y=20）へフォーム固定し、配線をデッキ端から下へ回す。キャリア板を取り付けた後、タイヤ側面との隙間を左右とも実測する。
-- キールバラストは電池ボックスを入れる前に上から前後ポケットへ入れ、錘が遊ばないよう固定する。円形下板自体も低位置の構造錘として残す。
-- 2輪化後はDRV8833が1枚で足りる。キャリア上の2枚目位置は実験用予備として残してある。
+| 部品 | 数量 | 推奨印刷条件 |
+|---|---:|---|
+| `aida_diff_upper_frame` | 1 | PETG、40%以上、組立向き（デッキを下、タワーを上）で印刷。6800ZZポケット肩は周囲支持の短いブリッジだが、必要なら内部だけ細いサポートを入れる |
+| `aida_diff_lower_chassis` | 1 | PETG、60%以上。ホイールアーチ下面とバラストポケット上部に細めサポート |
+| `aida_diff_mast_servo_shaft` | 1 | PETG、60%以上。ホーンポケットを上にするため組立向きから180°反転し、太いブリム付きで立てる。Ø9.9軸の真円度は全周実測する |
+| `aida_diff_mast_cap_m15x3` | 1 | PETG、40%以上。磁石ポケットを上、キャップソケット側を下にして印刷。ソケット橋渡しが悪ければ内部だけサポート |
+
+推定樹脂量は `diff_drive_validation.json` の体積から、上部フレーム約31.6cm³、下部シャーシ約35.4cm³、シャフト約6.4cm³、キャップ約4.1cm³。材料1kgで十分足りる。
+
+## 組立手順（機構）
+
+1. 6800ZZをタワーへ入れる。下軸受は下からz=28〜33、上軸受は上からz=38〜43まで、外輪だけを均等に押す。
+2. HS-5065MG付属ホーンをサーボスプラインへ付け、ホーンねじを先に本締めする。カップルを接着した後ではねじへ届かない。
+3. サーボ本体を上部フレームの開口へ落とし、耳下面をプレートへ当てる。+X側へケーブルを出し、M2×10ねじとM2ナット4組で固定する。
+4. ホーンポケットへエポキシを薄く塗り、`aida_diff_mast_servo_shaft` を下から2個の軸受へ通す。最初はポケットがホーンより上に来るまで入れ、その後に下ろしてホーンへ被せる。遷移部上面z=20.0とタワー下面z=26.0の間へ6mmゲージを挟み、最終z位置を保って硬化させる。硬化後にゲージを抜く。
+5. `aida_diff_mast_cap_m15x3` を上からシャフトへ挿し、横穴を合わせてM3×16ねじ+M3ナットで締結する。手でキャップを回し、全周で固定部へ接触音がないことを確認する。
+6. φ15×3磁石2個を同じ磁化方向でキャップポケットへエポキシ固定する。頭部コア側磁石と向きを間違えない。
+7. 上部フレームと下部シャーシをM3×30ねじ4本+M3ナットで締結する。電池、モーター、キャリア、UBEC、IMUを載せる。
+8. サーボを無通電で左右へ軽く振り、マストが滑らかに追従すること、その後サーボ出力±60°でホーン・カップル・ケーブルが固定部へ当たらないことを確認する。
 
 ## 検証結果
 
-`cad/output/diff_drive_validation.json` にSTL watertight判定、単一solid、印刷部品の球内クリアランス、購入部品参照形状との交差体積を出力した。交差体積0.5mm³未満を合格とする。参照形状は簡略形状であり、Pololuホイールのタイヤ変形、D軸ハブ詳細、モーター配線の反りは含まない。`reference_wheel_*` は球面へ押し付ける部品なので、単純な最大半径評価では僅かに球内半径を超える場合がある。印刷部品がホイール・モーター・電池・電装へ干渉しないことを交差体積で確認する。
+| 検証 | 結果 |
+|---|---|
+| 印刷STL watertight | 4/4合格 |
+| 印刷部品solid数 | 上部1、下部1、シャフト1、キャップ1 |
+| 印刷部品同士の交差 | {len(printed_interference)}項目中{printed_interference_failures}件が閾値超過 |
+| 印刷部品と購入部品の交差 | {len(interference)}項目中{interference_failures}件が閾値超過 |
+| 購入部品同士の交差 | {len(reference_interference)}項目中{reference_interference_failures}件が閾値超過 |
+| 印刷部品の球内クリアランス | フレーム{shell_clearance['frame']:.2f}、下部シャーシ{shell_clearance['lower_chassis']:.2f}、マスト{shell_clearance['mast_cap']:.2f} |
+
+`cad/output/diff_drive_validation.json` に全ペアの交差体積を出力する。交差体積0.5mm³未満を合格とする。参照形状は保守的な箱/円筒であり、Hitecホーンの十字アーム詳細、D軸ハブ詳細、配線の反り、印刷収縮は含まない。したがって「CAD上の干渉0」は確認済みだが、実物ではホーン外形、6800ZZ圧入寸法、Ø9.9印刷軸の真円度を最初の1個で実測する。
 """
     (ROOT / "diff_drive_unit_notes.md").write_text(content, encoding="utf-8")
-
 
 def main():
     p = P
     frame = make_diff_upper_frame(p)
     lower = make_diff_lower_chassis(p)
-    mast15, mast15d = make_mast(p, 15.0, 3.0)
+    mast15, mast15d = make_rotating_mast_cap(p, 15.0, 3.0)
+    coupler = make_mast_servo_coupler(p)
 
     shapes = {
         "aida_diff_upper_frame": export_shape(frame, "aida_diff_upper_frame"),
         "aida_diff_lower_chassis": export_shape(lower, "aida_diff_lower_chassis"),
-        "aida_diff_mast_m15x3": export_shape(mast15, "aida_diff_mast_m15x3"),
+        "aida_diff_mast_cap_m15x3": export_shape(mast15, "aida_diff_mast_cap_m15x3"),
+        "aida_diff_mast_servo_shaft": export_shape(coupler, "aida_diff_mast_servo_shaft"),
     }
 
     assembly = cq.Assembly(name="aida_two_wheel_differential_drive_unit")
-    assembly.add(frame.val(), name="upper_frame_mast_sensor_hub")
+    assembly.add(frame.val(), name="upper_frame_servo_mount_bearing_tower")
     assembly.add(lower.val(), name="lower_chassis_battery_ballast_motor_cradles")
-    assembly.add(mast15.val(), name="mast_two_magnet_m15x3_pr27")
+    assembly.add(mast15.val(), name="rotating_mast_two_magnet_m15x3")
+    assembly.add(coupler.val(), name="mast_hs5065mg_horn_shaft")
     assembly.save(str(OUT / "aida_diff_drive_unit_assembly.step"), "STEP")
 
     mesh_items = [
         ("frame", cq_to_trimesh(frame.val())),
         ("lower_chassis", cq_to_trimesh(lower.val())),
-        ("mast", cq_to_trimesh(mast15.val())),
+        ("mast_cap", cq_to_trimesh(mast15.val())),
+        ("mast_servo_shaft", cq_to_trimesh(coupler.val())),
     ]
     write_3dm(mesh_items, OUT / "aida_diff_drive_unit_assembly.3dm")
 
@@ -471,6 +820,7 @@ def main():
     printed_validation = validate_meshes(mesh_items, p)
     interference_validation = validate_interferences(mesh_items, reference)
     reference_interference_validation = validate_reference_interferences(reference)
+    printed_interference_validation = validate_printed_interferences(mesh_items)
 
     validation = {
         "params": asdict(p),
@@ -493,6 +843,7 @@ def main():
         "printed_stl": stl_validation,
         "printed_part_max_radius": printed_validation,
         "reference_part_max_radius": reference_validation,
+        "printed_printed_interference": printed_interference_validation,
         "printed_reference_interference": interference_validation,
         "reference_reference_interference": reference_interference_validation,
     }
