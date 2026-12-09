@@ -16,9 +16,8 @@ OUTPUT = ROOT / "docs" / "purchase-list-2026-12.pdf"
 DEFAULT_CHROME = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 
 SECTION_TITLES = {
-    "A": "A. 12/14 転がり実測の発注品",
-    "B": "B. 12/21 頭部保持実測の発注品",
-    "C": "C. 統合・頭部・音声の発注品",
+    "production": "本番2輪差速カートの発注品",
+    "fallback": "車型4輪フォールバックの追加発注品",
 }
 
 
@@ -33,29 +32,26 @@ def markdown_link(cell: str) -> str | None:
 
 
 def parse_purchase_sections(path: Path) -> dict[str, list[dict[str, object]]]:
-    sections: dict[str, list[dict[str, object]]] = {"A": [], "B": [], "C": []}
+    sections: dict[str, list[dict[str, object]]] = {"production": [], "fallback": []}
     current: str | None = None
     for line in path.read_text().splitlines():
-        if line.startswith("## A."):
-            current = "A"
+        if line.startswith("## 本番2輪差速カートの発注品"):
+            current = "production"
             continue
-        if line.startswith("## B."):
-            current = "B"
+        if line.startswith("## 車型4輪フォールバックの追加発注品"):
+            current = "fallback"
             continue
-        if line.startswith("## C."):
-            current = "C"
-            continue
-        if line.startswith("## ") and not line.startswith(("## A.", "## B.", "## C.")):
+        if line.startswith("## "):
             current = None
         if current is None or not line.startswith("|"):
             continue
         cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        if len(cells) != 8 or cells[0] == "判定" or set(cells[0]) <= {"-", ":"}:
+        if len(cells) != 8 or cells[0] == "部位" or set(cells[0]) <= {"-", ":"}:
             continue
         sections[current].append({
-            "status": markdown_text(cells[0]),
-            "part": markdown_text(cells[1]),
+            "part": f"{markdown_text(cells[0])}: {markdown_text(cells[1])}",
             "quantity": markdown_text(cells[2]),
+            "unit_price": markdown_text(cells[3]),
             "subtotal": markdown_text(cells[4]),
             "shop": markdown_text(cells[5]),
             "shop_url": markdown_link(cells[5]),
@@ -65,35 +61,13 @@ def parse_purchase_sections(path: Path) -> dict[str, list[dict[str, object]]]:
     return sections
 
 
-def parse_delivery_risks(path: Path) -> list[dict[str, str]]:
-    risks = []
-    in_section = False
-    for line in path.read_text().splitlines():
-        if line.startswith("## 納期リスク"):
-            in_section = True
-            continue
-        if in_section and line.startswith("## "):
-            break
-        if not in_section or not line.startswith("|"):
-            continue
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        if len(cells) != 3 or cells[0] == "リスク" or set(cells[0]) <= {"-", ":"}:
-            continue
-        risks.append({
-            "risk": markdown_text(cells[0]),
-            "impact": markdown_text(cells[1]),
-            "response": markdown_text(cells[2]),
-        })
-    return risks
-
-
 def esc(value: object) -> str:
     return html.escape(str(value), quote=True)
 
 
-def render_html(sections: dict[str, list[dict[str, object]]], risks: list[dict[str, str]]) -> str:
+def render_html(sections: dict[str, list[dict[str, object]]]) -> str:
     section_html = []
-    for key in ("A", "B", "C"):
+    for key in ("production", "fallback"):
         rows = []
         for row in sections[key]:
             shop = esc(row["shop"])
@@ -101,9 +75,9 @@ def render_html(sections: dict[str, list[dict[str, object]]], risks: list[dict[s
                 shop = f'<a href="{esc(row["shop_url"])}">{shop}</a>'
             rows.append(
                 "<tr>"
-                f'<td class="status">{esc(row["status"])}</td>'
                 f"<td>{esc(row['part'])}</td>"
                 f'<td class="qty">{esc(row["quantity"])}</td>'
+                f'<td class="price">{esc(row["unit_price"])}</td>'
                 f'<td class="price">{esc(row["subtotal"])}</td>'
                 f"<td>{shop}</td>"
                 f"<td>{esc(row['delivery'])}</td>"
@@ -115,20 +89,16 @@ def render_html(sections: dict[str, list[dict[str, object]]], risks: list[dict[s
   <h2>{esc(SECTION_TITLES[key])}</h2>
   <table>
     <thead>
-      <tr><th>判定</th><th>部品</th><th>数量</th><th>小計</th><th>店舗</th><th>納期</th><th>用途・注意</th></tr>
+      <tr><th>部品</th><th>数量</th><th>単価</th><th>小計</th><th>店舗</th><th>在庫・納期</th><th>用途・注意</th></tr>
     </thead>
     <tbody>{''.join(rows)}</tbody>
   </table>
 </section>""")
-    risk_html = "".join(
-        f"<li><strong>{esc(risk['risk'])}</strong> {esc(risk['impact'])} {esc(risk['response'])}</li>"
-        for risk in risks
-    )
     return f"""<!doctype html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>AIDA 購入品一覧</title>
+<title>AIDA 本番機構 購入品一覧</title>
 <style>
   @page {{ size: A4 landscape; margin: 9mm 9mm 10mm; }}
   * {{ box-sizing: border-box; }}
@@ -145,52 +115,42 @@ def render_html(sections: dict[str, list[dict[str, object]]], risks: list[dict[s
   th, td {{ border: 0.4pt solid #9aa5b1; padding: 0.9mm 1.2mm; vertical-align: top; overflow-wrap: anywhere; }}
   th {{ background: #d9e2ec; text-align: left; font-weight: 700; }}
   tbody tr:nth-child(even) {{ background: #f7f8fa; }}
-  th:nth-child(1), td:nth-child(1) {{ width: 13mm; }}
-  th:nth-child(2), td:nth-child(2) {{ width: 59mm; }}
-  th:nth-child(3), td:nth-child(3) {{ width: 10mm; }}
-  th:nth-child(4), td:nth-child(4) {{ width: 19mm; }}
-  th:nth-child(5), td:nth-child(5) {{ width: 29mm; }}
-  th:nth-child(6), td:nth-child(6) {{ width: 32mm; }}
-  .status {{ font-weight: 700; }}
+  th:nth-child(1), td:nth-child(1) {{ width: 63mm; }}
+  th:nth-child(2), td:nth-child(2) {{ width: 11mm; }}
+  th:nth-child(3), td:nth-child(3) {{ width: 17mm; }}
+  th:nth-child(4), td:nth-child(4) {{ width: 18mm; }}
+  th:nth-child(5), td:nth-child(5) {{ width: 27mm; }}
+  th:nth-child(6), td:nth-child(6) {{ width: 31mm; }}
   .qty, .price {{ text-align: right; }}
   a {{ color: #0b5cad; text-decoration: none; }}
-  .risks {{ margin-top: 4mm; break-inside: avoid; }}
-  .risks ul {{ margin: 1mm 0 0 5mm; padding: 0; }}
 </style>
 </head>
 <body>
 <header>
-  <h1>AIDA 購入品一覧</h1>
-  <div class="source">正本: docs/bom-order-2026-12.md ・ 価格・在庫表示は2026-12-04午後時点</div>
+  <h1>AIDA 本番機構 購入品一覧</h1>
+  <div class="source">正本: docs/bom-order-2026-12.md ・ 価格・在庫表示は2026-12-09 18時台</div>
 </header>
 <div class="summary">
-  <div><strong>方針</strong><br>納期と性能を優先する。期限クリティカル品には即納バックアップも買う。</div>
-  <div><strong>Aの概算</strong><br>商品小計 約¥53,200+送料。バックアップなしは約¥45,000。</div>
-  <div><strong>注文前確認</strong><br>秋月モーター、アクリル半球、18650、丸液晶の配送日を再確認する。</div>
+  <div><strong>構成</strong><br>PR #34の2輪差速カート、マスト頭部ヨーサーボ、低重心バラスト。</div>
+  <div><strong>本番構成の概算</strong><br>商品小計 ¥27,675+送料。アクリ屋送料込みの既知額は¥28,575。</div>
+  <div><strong>注文前確認</strong><br>数量は構成必要数。12/14用に購入済みの部品は差し引く。</div>
 </div>
 {''.join(section_html)}
-<section class="risks">
-  <h2>納期リスクと注文時確認</h2>
-  <ul>{risk_html}</ul>
-</section>
 </body>
 </html>"""
 
 
 def build_pdf(source: Path, output: Path, chrome: Path) -> None:
     sections = parse_purchase_sections(source)
-    risks = parse_delivery_risks(source)
     missing = [key for key, rows in sections.items() if not rows]
     if missing:
         raise ValueError(f"purchase sections are empty: {', '.join(missing)}")
-    if not risks:
-        raise ValueError("delivery risks are empty")
     if not chrome.exists():
         raise FileNotFoundError(f"Chrome not found: {chrome}")
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as directory:
         html_path = Path(directory) / "purchase-list.html"
-        html_path.write_text(render_html(sections, risks))
+        html_path.write_text(render_html(sections))
         command = [
             str(chrome),
             "--headless=new",
