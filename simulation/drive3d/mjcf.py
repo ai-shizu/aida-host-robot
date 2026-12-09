@@ -54,11 +54,33 @@ def head_pad_geometry(params: Drive3DParameters) -> list[tuple[np.ndarray, np.nd
 
 
 def wheel_geometry(params: Drive3DParameters) -> list[dict[str, object]]:
+    wheels: list[dict[str, object]] = []
+    if params.drive_layout == "differential2":
+        # PR #34's production cart places the left/right fixed wheels on a
+        # 50 mm contact track and staggers the motor bodies by x=±6.5 mm.
+        for index, side in enumerate((1.0, -1.0)):
+            x = side * params.differential_wheel_x_offset_m
+            y = side * params.differential_contact_half_track_m
+            shell_z = -math.sqrt(max(params.inner_radius_m**2 - x * x - y * y, 0.0))
+            sphere_relative = np.array([x, y, shell_z + params.active_wheel_radius_m])
+            chassis_relative = sphere_relative + np.array([0.0, 0.0, params.chassis_com_below_center_m])
+            axle = np.array([0.0, 1.0 if index == 0 else -1.0, 0.0])
+            wheels.append(
+                {
+                    "index": index,
+                    "angle_deg": 90.0 if index == 0 else 270.0,
+                    "position": chassis_relative,
+                    "sphere_relative": sphere_relative,
+                    "axle": axle,
+                    "quat": quat_z_to(axle),
+                }
+            )
+        return wheels
+
     beta = math.radians(params.contact_elevation_deg)
-    center_radius = params.inner_radius_m - params.wheel_radius_m + params.wheel_preload_m
+    center_radius = params.inner_radius_m - params.active_wheel_radius_m + params.wheel_preload_m
     horizontal_radius = center_radius * math.cos(beta)
     sphere_relative_z = center_radius * math.sin(beta)
-    wheels: list[dict[str, object]] = []
     for index, angle_deg in enumerate((0.0, 180.0, 90.0, 270.0)):
         phi = math.radians(angle_deg)
         radial = np.array([math.cos(phi), math.sin(phi), 0.0])
@@ -88,7 +110,9 @@ def wheel_geometry(params: Drive3DParameters) -> list[dict[str, object]]:
 
 
 def generate_mjcf(params: Drive3DParameters) -> str:
-    """Generate MJCF for the hollow sphere, keel, four omni wheels, and head."""
+    """Generate MJCF for the hollow sphere, keel, selected drive wheels, and head."""
+    if params.drive_layout not in {"cross4", "differential2"}:
+        raise ValueError(f"unsupported drive layout: {params.drive_layout}")
     radius = params.sphere_radius_m
     bead_radius = params.inner_bead_radius_m
     bead_center_radius = params.inner_radius_m + bead_radius
@@ -122,9 +146,9 @@ def generate_mjcf(params: Drive3DParameters) -> str:
     chassis_inertia_x = base_inertia_xy + ballast_inertia_roll + parallel_axis
     chassis_inertia_y = base_inertia_xy + ballast_inertia_pitch + parallel_axis
     chassis_inertia_z += ballast_inertia_z
-    wheel_axial_inertia = 0.5 * params.wheel_mass_kg * params.wheel_radius_m**2
+    wheel_axial_inertia = 0.5 * params.wheel_mass_kg * params.active_wheel_radius_m**2
     wheel_radial_inertia = (params.wheel_mass_kg / 12.0) * (
-        3.0 * params.wheel_radius_m**2 + (2.0 * params.wheel_half_width_m) ** 2
+        3.0 * params.active_wheel_radius_m**2 + (2.0 * params.active_wheel_half_width_m) ** 2
     )
 
     wheel_bodies: list[str] = []
@@ -137,10 +161,10 @@ def generate_mjcf(params: Drive3DParameters) -> str:
             f'''<body name="wheel_{index}" pos="{position[0]:.8f} {position[1]:.8f} {position[2]:.8f}" quat="{quat[0]:.9f} {quat[1]:.9f} {quat[2]:.9f} {quat[3]:.9f}">
       <joint name="wheel_{index}_spin" type="hinge" axis="0 0 1" damping="{params.wheel_damping_nm_s:.8f}" frictionloss="{params.wheel_friction_loss_nm:.8f}"/>
       <inertial mass="{params.wheel_mass_kg:.8f}" pos="0 0 0" diaginertia="{wheel_radial_inertia:.10f} {wheel_radial_inertia:.10f} {wheel_axial_inertia:.10f}"/>
-      <geom name="wheel_{index}_visual" type="cylinder" size="{params.wheel_radius_m:.8f} {params.wheel_half_width_m:.8f}" contype="0" conaffinity="0" rgba="0.9 0.08 0.06 0.75"/>
-      <geom name="wheel_{index}_contact_0" type="cylinder" size="{params.wheel_radius_m:.8f} 0.0018" pos="0 0 -0.0065" contype="16" conaffinity="4" friction="{params.wheel_friction:.4f} 0.002 0.0002" rgba="0.5 0 0 0.5"/>
-      <geom name="wheel_{index}_contact_1" type="cylinder" size="{params.wheel_radius_m:.8f} 0.0018" pos="0 0 0" contype="16" conaffinity="4" friction="{params.wheel_friction:.4f} 0.002 0.0002" rgba="0.5 0 0 0.5"/>
-      <geom name="wheel_{index}_contact_2" type="cylinder" size="{params.wheel_radius_m:.8f} 0.0018" pos="0 0 0.0065" contype="16" conaffinity="4" friction="{params.wheel_friction:.4f} 0.002 0.0002" rgba="0.5 0 0 0.5"/>
+      <geom name="wheel_{index}_visual" type="cylinder" size="{params.active_wheel_radius_m:.8f} {params.active_wheel_half_width_m:.8f}" contype="0" conaffinity="0" rgba="0.9 0.08 0.06 0.75"/>
+      <geom name="wheel_{index}_contact_0" type="cylinder" size="{params.active_wheel_radius_m:.8f} 0.0018" pos="0 0 -0.0065" contype="16" conaffinity="4" friction="{params.wheel_friction:.4f} 0.002 0.0002" rgba="0.5 0 0 0.5"/>
+      <geom name="wheel_{index}_contact_1" type="cylinder" size="{params.active_wheel_radius_m:.8f} 0.0018" pos="0 0 0" contype="16" conaffinity="4" friction="{params.wheel_friction:.4f} 0.002 0.0002" rgba="0.5 0 0 0.5"/>
+      <geom name="wheel_{index}_contact_2" type="cylinder" size="{params.active_wheel_radius_m:.8f} 0.0018" pos="0 0 0.0065" contype="16" conaffinity="4" friction="{params.wheel_friction:.4f} 0.002 0.0002" rgba="0.5 0 0 0.5"/>
     </body>'''
         )
         actuators.append(

@@ -8,7 +8,7 @@
 #include "body_controller.h"
 #include "body_firmware.h"
 #include "control_constants.h"
-#include "cross_drive_kinematics.h"
+#include "drive_kinematics.h"
 #include "encoder_odometry.h"
 #include "lqr_stabilizer.h"
 #include "motion_primitives.h"
@@ -111,7 +111,7 @@ void test_lqr_uses_simulation_gains_and_saturation() {
 }
 
 void test_cross_drive_maps_axes_to_wheel_pairs() {
-    CrossDriveKinematics kinematics;
+    DriveKinematics kinematics;
     const WheelArray<float> speeds = kinematics.bodyToWheelSpeeds({0.038f, 0.0f}, 0.0f);
     const float expected_x_wheel_speed = 0.038f / constants::kWheelRadiusM;
     expect_near(speeds[0], expected_x_wheel_speed, 1e-5f, "positive x wheel speed");
@@ -122,6 +122,28 @@ void test_cross_drive_maps_axes_to_wheel_pairs() {
     const Vec2 body = kinematics.wheelToBodyVelocity(speeds);
     expect_near(body.x, 0.038f, 1e-5f, "x odometry round trip");
     expect_near(body.y, 0.0f, 1e-7f, "y odometry round trip");
+}
+
+void test_differential_drive_allocates_forward_and_yaw_to_two_wheels() {
+    DriveConfig config;
+    config.layout = DriveLayout::Differential2;
+    DriveKinematics kinematics(config);
+
+    const WheelArray<float> forward_speeds = kinematics.bodyToWheelSpeeds({0.032f, 0.02f}, 0.0f);
+    const float expected_forward = 0.032f / 0.016f;
+    expect_near(forward_speeds[0], expected_forward, 1e-5f, "left differential wheel forward speed");
+    expect_near(forward_speeds[1], expected_forward, 1e-5f, "right differential wheel forward speed");
+    expect_near(forward_speeds[2], 0.0f, 1e-7f, "differential layout has no third wheel");
+    expect_near(forward_speeds[3], 0.0f, 1e-7f, "differential layout has no fourth wheel");
+
+    const Vec2 body = kinematics.wheelToBodyVelocity(forward_speeds);
+    expect_near(body.x, 0.032f, 1e-5f, "differential odometry forward round trip");
+    expect_near(body.y, 0.0f, 1e-7f, "fixed differential wheels cannot measure lateral drive");
+
+    const WheelArray<float> yaw_speeds = kinematics.bodyToWheelSpeeds({0.032f, 0.0f}, 0.5f);
+    const float yaw_delta = 0.5f * 0.025f / 0.016f;
+    expect_near(yaw_speeds[0], expected_forward - yaw_delta, 1e-5f, "positive yaw slows the left wheel");
+    expect_near(yaw_speeds[1], expected_forward + yaw_delta, 1e-5f, "positive yaw speeds the right wheel");
 }
 
 void test_attitude_removes_gravity_for_static_tilt() {
@@ -313,6 +335,29 @@ void test_body_controller_velocity_command_produces_wheel_output() {
     expect(output.target_wheel_speed_rad_s[1] > 1.0f, "x-negative wheel receives forward target");
     expect(output.motor_duty[0] > 0.0f, "x-positive motor receives positive duty");
     expect(output.motor_duty[1] > 0.0f, "x-negative motor receives positive duty");
+}
+
+void test_differential_controller_drives_only_two_wheel_slots() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.drive.layout = DriveLayout::Differential2;
+    BodyController controller(config);
+    controller.setVelocityCommand({1.0f, 0.0f});
+
+    ControlOutput output;
+    WheelArray<float> measured{};
+    for (int step = 1; step <= 200; ++step) {
+        output = controller.update(makeFrame(step * 5000, measured), 0.005f);
+        measured[0] = output.target_wheel_speed_rad_s[0] * 0.8f;
+        measured[1] = output.target_wheel_speed_rad_s[1] * 0.8f;
+    }
+
+    expect(output.target_wheel_speed_rad_s[0] > 1.0f, "differential left wheel receives forward target");
+    expect(output.target_wheel_speed_rad_s[1] > 1.0f, "differential right wheel receives forward target");
+    expect_near(output.target_wheel_speed_rad_s[2], 0.0f, 1e-7f, "unpopulated wheel slot stays stopped");
+    expect_near(output.target_wheel_speed_rad_s[3], 0.0f, 1e-7f, "unpopulated wheel slot stays stopped");
+    expect_near(output.motor_duty[2], 0.0f, 1e-7f, "unpopulated motor slot receives no duty");
+    expect_near(output.motor_duty[3], 0.0f, 1e-7f, "unpopulated motor slot receives no duty");
+    expect(!controller.startWheelBench(2, 1.0f, 100), "differential layout rejects a wheel bench for an unpopulated slot");
 }
 
 void test_head_retention_startup_ramps_torque_and_speed() {
@@ -926,6 +971,7 @@ int main() {
         run("generated constants match ballasted production drive", test_generated_constants_match_ballasted_production_drive);
         run("lqr uses simulation gains and saturation", test_lqr_uses_simulation_gains_and_saturation);
         run("cross drive maps axes to wheel pairs", test_cross_drive_maps_axes_to_wheel_pairs);
+        run("differential drive allocates forward and yaw", test_differential_drive_allocates_forward_and_yaw_to_two_wheels);
         run("attitude removes gravity for static tilt", test_attitude_removes_gravity_for_static_tilt);
         run("forward internal mass tilt gets restoring torque", test_forward_internal_mass_tilt_gets_restoring_torque);
         run("tof edge braking has hysteresis", test_tof_edge_braking_has_hysteresis);
@@ -935,6 +981,7 @@ int main() {
         run("wheel velocity controller tracks and limits output", test_wheel_velocity_controller_tracks_and_limits_output);
         run("encoder odometry converts counts", test_encoder_odometry_converts_counts_to_output_shaft_speed);
         run("body controller velocity command produces wheel output", test_body_controller_velocity_command_produces_wheel_output);
+        run("differential controller drives only two wheel slots", test_differential_controller_drives_only_two_wheel_slots);
         run("head retention startup ramps torque and speed", test_head_retention_startup_ramps_torque_and_speed);
         run("head retention release restores operation envelope", test_head_retention_release_restores_operation_envelope);
         run("head retention torque ramp limits startup authority", test_head_retention_torque_ramp_limits_startup_authority);

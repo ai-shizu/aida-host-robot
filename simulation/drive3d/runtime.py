@@ -193,7 +193,7 @@ class Drive3DSimulator:
                         mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, f"wheel_{index}_spin")
                     ]
                 )
-                for index in range(4)
+                for index in range(params.wheel_count)
             ],
             dtype=int,
         )
@@ -204,7 +204,7 @@ class Drive3DSimulator:
         self.wheel_positions_chassis = np.array([entry["position"] for entry in geometry], dtype=float)
         self.wheel_axles_chassis = np.array([entry["axle"] for entry in geometry], dtype=float)
 
-        self.motor_speed_state_rad_s = np.zeros(4)
+        self.motor_speed_state_rad_s = np.zeros(params.wheel_count)
         self.head_detached_latch = False
         self.previous_chassis_linear_velocity: np.ndarray | None = None
         self._gpu_model: Any | None = None
@@ -333,13 +333,26 @@ class Drive3DSimulator:
         traction_torque_limit = (
             self.params.omni_drive_friction
             * self.params.traction_normal_force_n
-            * self.params.wheel_radius_m
+            * self.params.active_wheel_radius_m
         )
         actuator_torque = np.clip(actuator_torque, -traction_torque_limit, traction_torque_limit)
         x_axis_torque = float(np.mean(actuator_torque[:2])) * self.params.x_traction_sign
-        y_axis_torque = float(np.mean(actuator_torque[2:])) * self.params.y_traction_sign
         chassis_x_axis = chassis_rotation @ np.array([1.0, 0.0, 0.0])
         chassis_y_axis = chassis_rotation @ np.array([0.0, 1.0, 0.0])
+        chassis_z_axis = chassis_rotation @ np.array([0.0, 0.0, 1.0])
+        if self.params.drive_layout == "differential2":
+            y_axis_torque = 0.0
+            # Positive yaw is left-turning: the right (-y) wheel drives faster
+            # than the left (+y) wheel.  The reduced-order z torque steers the
+            # internal cart; contact physics still supplies the shell reaction.
+            yaw_axis_torque = (
+                float(actuator_torque[1] - actuator_torque[0])
+                * self.params.differential_contact_half_track_m
+                / self.params.active_wheel_radius_m
+            )
+        else:
+            y_axis_torque = float(np.mean(actuator_torque[2:])) * self.params.y_traction_sign
+            yaw_axis_torque = 0.0
         # The ground contact supplies the external reaction in the real roller.
         # Applying the net drive torque to the shell is therefore a reduced-order
         # traction model rather than a momentum-conserving internal torque pair.
@@ -349,9 +362,9 @@ class Drive3DSimulator:
             chassis_y_axis * x_axis_torque + chassis_x_axis * y_axis_torque
         ) * self.params.traction_effectiveness
         # MuJoCo's joint actuators already apply the equal and opposite motor
-        # reaction to the chassis; only the ground-reaction shell torque needs
-        # the reduced-order traction proxy.
-        chassis_torque_total = np.zeros(3)
+        # reaction to the chassis.  Cross-layout yaw coupling is unmeasured and
+        # remains zero; differential yaw is the layout's primary steering DOF.
+        chassis_torque_total = chassis_z_axis * yaw_axis_torque * self.params.traction_effectiveness
         mean_axis = chassis_x_axis + chassis_y_axis
         traction = np.zeros(12)
         traction[3:6] = shell_torque_total
@@ -427,15 +440,18 @@ class Drive3DSimulator:
         accel_noise = self.rng.normal(0.0, self.params.accel_noise_m_s2, size=3)
         gyro_noise = self.rng.normal(0.0, self.params.gyro_noise_rad_s, size=3)
         shell_velocity_xy = qvel[self.qveladr["shell"] : self.qveladr["shell"] + 2]
-        rolling_encoder = np.array(
-            [
-                shell_velocity_xy[0] / self.params.wheel_radius_m,
-                shell_velocity_xy[0] / self.params.wheel_radius_m,
-                shell_velocity_xy[1] / self.params.wheel_radius_m,
-                shell_velocity_xy[1] / self.params.wheel_radius_m,
+        rolling_encoder = np.zeros(4)
+        if self.params.drive_layout == "differential2":
+            rolling_encoder[:2] = shell_velocity_xy[0] / self.params.active_wheel_radius_m
+        else:
+            rolling_encoder[:] = [
+                shell_velocity_xy[0] / self.params.active_wheel_radius_m,
+                shell_velocity_xy[0] / self.params.active_wheel_radius_m,
+                shell_velocity_xy[1] / self.params.active_wheel_radius_m,
+                shell_velocity_xy[1] / self.params.active_wheel_radius_m,
             ]
-        )
-        joint_encoder = qvel[self.wheel_qveladr].copy()
+        joint_encoder = np.zeros(4)
+        joint_encoder[: self.params.wheel_count] = qvel[self.wheel_qveladr]
         traction_fraction = self.params.encoder_traction_fraction
         wheel_speed = traction_fraction * rolling_encoder + (1.0 - traction_fraction) * joint_encoder
         if self.params.simulated_encoder_stall:
@@ -466,7 +482,7 @@ class Drive3DSimulator:
         # state before enabling the firmware.  This removes the artificial
         # encoder transient that would otherwise be interpreted as motion.
         settle_steps = int(round(self.params.settle_time_s / self.params.control_dt_s))
-        zero_input = np.zeros(4)
+        zero_input = np.zeros(self.params.wheel_count)
         for _ in range(settle_steps):
             qpos, _qvel = self.state()
             shell_xyz, chassis_xyz, head_xyz = self.body_positions(qpos)
@@ -501,6 +517,7 @@ class Drive3DSimulator:
             head_retention_operation_acceleration_limit_m_s2=self.params.controller_head_retention_operation_acceleration_limit_m_s2,
             head_retention_operation_speed_limit_m_s=self.params.controller_head_retention_operation_speed_limit_m_s,
             head_retention_operation_torque_limit_nm=self.params.controller_head_retention_operation_torque_limit_nm,
+            drive_layout=self.params.drive_layout,
         ) as controller:
             controller.reset()
             controller.set_velocity(*velocity_command_xy)
@@ -552,7 +569,7 @@ class Drive3DSimulator:
                 if step == steps:
                     break
 
-                duties = np.asarray(control_output[4:8], dtype=float)
+                duties = np.asarray(control_output[4 : 4 + self.params.wheel_count], dtype=float)
                 target_wheel_speed = duties * self.params.motor_rated_speed_rad_s * self.params.motor_torque_scale
                 alpha = min(1.0, self.params.control_dt_s / max(self.params.motor_time_constant_s, 1e-5))
                 self.motor_speed_state_rad_s += alpha * (target_wheel_speed - self.motor_speed_state_rad_s)

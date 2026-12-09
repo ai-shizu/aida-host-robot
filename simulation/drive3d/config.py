@@ -78,8 +78,13 @@ class Drive3DParameters:
     keel_ballast_mass_kg: float = 0.0
     keel_ballast_center_below_chassis_origin_m: float = 0.03175
 
+    drive_layout: str = "cross4"
     wheel_radius_m: float = 0.01905
     wheel_half_width_m: float = 0.0117
+    differential_wheel_radius_m: float = 0.016
+    differential_wheel_half_width_m: float = 0.0035
+    differential_contact_half_track_m: float = 0.025
+    differential_wheel_x_offset_m: float = 0.0065
     contact_elevation_deg: float = -10.0
     wheel_preload_m: float = 0.0001
     wheel_friction: float = 0.03
@@ -173,7 +178,19 @@ class Drive3DParameters:
 
     @property
     def total_internal_mass_kg(self) -> float:
-        return self.chassis_mass_kg + 4.0 * self.wheel_mass_kg
+        return self.chassis_mass_kg + self.wheel_count * self.wheel_mass_kg
+
+    @property
+    def wheel_count(self) -> int:
+        return 2 if self.drive_layout == "differential2" else 4
+
+    @property
+    def active_wheel_radius_m(self) -> float:
+        return self.differential_wheel_radius_m if self.drive_layout == "differential2" else self.wheel_radius_m
+
+    @property
+    def active_wheel_half_width_m(self) -> float:
+        return self.differential_wheel_half_width_m if self.drive_layout == "differential2" else self.wheel_half_width_m
 
     @property
     def magnet_spec(self) -> MagnetSpec:

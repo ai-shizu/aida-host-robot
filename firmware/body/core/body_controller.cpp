@@ -98,14 +98,20 @@ bool BodyController::startYawBench(float wheel_delta_rad_s, std::uint32_t durati
     reference_position_m_ = estimated_position_m_;
     reference_velocity_m_s_ = {};
     wheel_bench_mode_ = WheelBenchMode::Yaw;
-    wheel_bench_targets_rad_s_ = {delta, -delta, delta, -delta};
+    wheel_bench_targets_rad_s_.fill(0.0f);
+    if (config_.drive.layout == DriveLayout::Differential2) {
+        wheel_bench_targets_rad_s_[0] = -delta;
+        wheel_bench_targets_rad_s_[1] = delta;
+    } else {
+        wheel_bench_targets_rad_s_ = {delta, -delta, delta, -delta};
+    }
     wheel_bench_elapsed_s_ = 0.0f;
     wheel_bench_duration_s_ = static_cast<float>(duration_ms) * 0.001f;
     return true;
 }
 
 bool BodyController::startWheelBench(std::size_t wheel_index, float wheel_speed_rad_s, std::uint32_t duration_ms) {
-    if (wheel_index >= kWheelCount || duration_ms == 0 || std::fabs(wheel_speed_rad_s) < 0.001f) {
+    if (wheel_index >= kinematics_.activeWheelCount() || duration_ms == 0 || std::fabs(wheel_speed_rad_s) < 0.001f) {
         return false;
     }
     if (emergency_stop_active_ || control_elapsed_s_ < config_.head_retention_startup_time_s) {
@@ -539,6 +545,12 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     output.target_wheel_speed_rad_s = target_wheel_speeds;
     output.measured_wheel_speed_rad_s = frame.wheel_speed_rad_s;
     for (std::size_t index = 0; index < kWheelCount; ++index) {
+        if (index >= kinematics_.activeWheelCount()) {
+            // Unpopulated slots must never be driven, even if noise or wiring
+            // faults put non-zero values on their encoder inputs.
+            output.motor_duty[index] = 0.0f;
+            continue;
+        }
         output.motor_duty[index] = wheel_controllers_[index].update(
             target_wheel_speeds[index],
             frame.wheel_speed_rad_s[index],

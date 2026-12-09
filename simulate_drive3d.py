@@ -116,6 +116,7 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--velocity-x", type=float, default=0.0)
     parser.add_argument("--magnet-option", choices=("b15x3", "a20x5"), default="b15x3")
+    parser.add_argument("--drive-layout", choices=("cross4", "differential2"), default="cross4")
     parser.add_argument("--controller-acceleration", type=float, default=None)
     parser.add_argument("--head-retention-startup-time", type=float, default=None)
     parser.add_argument("--head-retention-torque-ramp", type=float, default=None)
@@ -141,7 +142,11 @@ def main() -> int:
     args = parser.parse_args()
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    base = DEFAULT_PARAMETERS.with_overrides(magnet_option=args.magnet_option, keel_ballast_mass_kg=args.keel_ballast)
+    base = DEFAULT_PARAMETERS.with_overrides(
+        magnet_option=args.magnet_option,
+        keel_ballast_mass_kg=args.keel_ballast,
+        drive_layout=args.drive_layout,
+    )
     if args.keel_ballast:
         base = base.with_overrides(chassis_mass_kg=base.chassis_mass_kg + args.keel_ballast)
     if args.controller_acceleration is not None:

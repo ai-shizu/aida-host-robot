@@ -28,6 +28,7 @@ constexpr std::uint32_t kManualVelocityTimeoutMs = 1000;
 BodyControllerConfig makeControllerConfig() {
     BodyControllerConfig config;
     config.wheel_pid.max_duty = aida::body::board::kMaxDuty;
+    config.drive.layout = aida::body::board::kDriveLayout;
     config.drive.yaw_rate_to_wheel_delta = aida::body::board::kYawRateToWheelDelta;
     config.head_retention_startup_time_s = aida::body::board::kHeadRetentionStartupTimeS;
     config.head_retention_torque_ramp_s = aida::body::board::kHeadRetentionTorqueRampS;

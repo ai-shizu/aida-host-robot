@@ -38,7 +38,7 @@ std::uint32_t Esp32BoardHal::micros() {
 }
 
 bool Esp32BoardHal::beginMotors() {
-    for (std::size_t index = 0; index < kWheelCount; ++index) {
+    for (std::size_t index = 0; index < board::kActiveWheelCount; ++index) {
         const board::MotorPins pins = board::kMotorPins[index];
         pinMode(pins.in1, OUTPUT);
         pinMode(pins.in2, OUTPUT);
@@ -55,7 +55,7 @@ bool Esp32BoardHal::beginMotors() {
 
 bool Esp32BoardHal::beginEncoders() {
     ESP32Encoder::useInternalWeakPullResistors = puType::none;
-    for (std::size_t index = 0; index < kWheelCount; ++index) {
+    for (std::size_t index = 0; index < board::kActiveWheelCount; ++index) {
         const board::EncoderPins pins = board::kEncoderPins[index];
         encoders_[index].attachFullQuad(pins.a, pins.b);
         encoders_[index].setCount(0);
@@ -149,7 +149,7 @@ bool Esp32BoardHal::readEncoderCounts(WheelArray<std::int64_t>& counts) {
     if (!encoders_ready_) {
         return false;
     }
-    for (std::size_t index = 0; index < kWheelCount; ++index) {
+    for (std::size_t index = 0; index < board::kActiveWheelCount; ++index) {
         counts[index] = encoders_[index].getCount();
     }
     return true;
@@ -210,7 +210,7 @@ void Esp32BoardHal::writePwm(std::uint8_t channel, float duty) {
 }
 
 void Esp32BoardHal::writeMotorDuty(const WheelArray<float>& duty) {
-    for (std::size_t index = 0; index < kWheelCount; ++index) {
+    for (std::size_t index = 0; index < board::kActiveWheelCount; ++index) {
         const float signed_duty = clamp(duty[index], -board::kMaxDuty, board::kMaxDuty)
             * board::kMotorDirectionSign[index];
         writePwm(index * 2, signed_duty > 0.0f ? signed_duty : 0.0f);
@@ -219,7 +219,7 @@ void Esp32BoardHal::writeMotorDuty(const WheelArray<float>& duty) {
 }
 
 void Esp32BoardHal::writeMotorBrake() {
-    for (std::size_t index = 0; index < kWheelCount; ++index) {
+    for (std::size_t index = 0; index < board::kActiveWheelCount; ++index) {
         ledcWrite(index * 2, kPwmMax);
         ledcWrite(index * 2 + 1, kPwmMax);
     }

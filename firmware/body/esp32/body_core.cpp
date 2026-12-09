@@ -1,7 +1,7 @@
 #include "../core/attitude_estimator.cpp"
 #include "../core/body_controller.cpp"
 #include "../core/body_firmware.cpp"
-#include "../core/cross_drive_kinematics.cpp"
+#include "../core/drive_kinematics.cpp"
 #include "../core/encoder_odometry.cpp"
 #include "../core/lqr_stabilizer.cpp"
 #include "../core/motion_primitives.cpp"
