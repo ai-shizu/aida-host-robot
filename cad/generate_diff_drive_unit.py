@@ -277,13 +277,15 @@ def make_audio_retainers(p: DiffDriveParams, deck_top: float):
         inner_y = scy + ysign * (sy / 2.0 + clearance)
         center_y = inner_y + ysign * wall / 2.0
         cheek = box((cheek_len, wall, frame_height), (cheek_center_x, center_y, cheek_center_z))
+        strap_zs = (-9.0, 2.0)
+        window_center_z = sum(strap_zs) / 2.0
         cheek = cheek.cut(
             box(
-                (cheek_len - 5.0, wall + 0.4, frame_height - 9.0),
-                (cheek_center_x + 1.0, center_y, cheek_center_z - 0.5),
+                (cheek_len - 5.0, wall + 0.4, 5.0),
+                (cheek_center_x + 1.0, center_y, window_center_z),
             )
         )
-        for z in (-9.0, 2.0):
+        for z in strap_zs:
             cheek = cheek.cut(box((5.5, wall + 0.5, 2.2), (23.2, center_y, z)))
         parts.append(cheek)
 
@@ -307,13 +309,15 @@ def make_audio_retainers(p: DiffDriveParams, deck_top: float):
             (center_x, acy, amp_frame_center_z),
         )
         # Lightening window and two strap slots through the x thickness.
+        strap_zs = (-9.0, -1.0)
+        window_center_z = sum(strap_zs) / 2.0
         tower = tower.cut(
             box(
-                (amp_wall + 0.4, tower_width_y - 2.2, amp_frame_height - 8.0),
-                (center_x, acy, amp_frame_center_z - 0.5),
+                (amp_wall + 0.4, tower_width_y - 2.2, 3.0),
+                (center_x, acy, window_center_z),
             )
         )
-        for z in (-9.0, -1.0):
+        for z in strap_zs:
             tower = tower.cut(box((amp_wall + 0.5, 4.2, 2.2), (center_x, acy, z)))
         parts.append(tower)
 
