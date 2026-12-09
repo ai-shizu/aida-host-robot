@@ -503,6 +503,7 @@ def simulate_layout(
         omega: float,
         torque_nm: float,
         external_force_n: float = 0.0,
+        external_pendulum_torque_nm: float = 0.0,
     ) -> tuple[float, float]:
         cosine = math.cos(theta)
         coupling_cos = coupling_b * cosine
@@ -513,7 +514,7 @@ def simulate_layout(
             - rolling_damping * velocity
             + coupling_b * math.sin(theta) * omega * omega
         )
-        pendulum_rhs = torque_nm - tilt_damping * omega - gravity_stiffness * math.sin(theta)
+        pendulum_rhs = torque_nm + external_pendulum_torque_nm - tilt_damping * omega - gravity_stiffness * math.sin(theta)
         position_ddot = (inertia_c * translation_rhs - coupling_cos * pendulum_rhs) / determinant
         theta_ddot = (mass_a * pendulum_rhs - coupling_cos * translation_rhs) / determinant
         return position_ddot, theta_ddot
@@ -530,12 +531,12 @@ def simulate_layout(
             yaw,
             slip_velocity_scale_m_s,
         )
-        torque_x = achieved[0] + noise_wrench[0] + bump_x
-        torque_y = achieved[1] + noise_wrench[1] + bump_y
+        torque_x = achieved[0] + noise_wrench[0]
+        torque_y = achieved[1] + noise_wrench[1]
         passive_force_x = passive_wrench[0] / layout.sphere_radius_m
         passive_force_y = passive_wrench[1] / layout.sphere_radius_m
-        x_ddot, theta_x_ddot = axis_derivative(vx, theta_x, omega_x, torque_x, passive_force_x)
-        y_ddot, theta_y_ddot = axis_derivative(vy, theta_y, omega_y, torque_y, passive_force_y)
+        x_ddot, theta_x_ddot = axis_derivative(vx, theta_x, omega_x, torque_x, passive_force_x, bump_x)
+        y_ddot, theta_y_ddot = axis_derivative(vy, theta_y, omega_y, torque_y, passive_force_y, bump_y)
         yaw_acceleration = (
             achieved[2]
             + noise_wrench[2]
