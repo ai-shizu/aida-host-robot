@@ -1,0 +1,175 @@
+{
+  "assumptions": {
+    "tri_plant": {
+      "radius_m": 0.075,
+      "shell_mass_kg": 0.22,
+      "internal_mass_kg": 0.637,
+      "payload_mass_kg": 0.058,
+      "com_offset_m": 0.0347,
+      "internal_inertia_kgm2": 0.0012,
+      "rolling_damping_n_s_per_m": 0.08,
+      "tilt_damping_nm_s_per_rad": 0.0015,
+      "torque_limit_nm": 0.03,
+      "wheel_radius_m": 0.01905,
+      "motors_per_axis": 2,
+      "motor_rated_torque_nm": 0.0343,
+      "gravity_m_s2": 9.81
+    },
+    "diff_plant": {
+      "radius_m": 0.075,
+      "shell_mass_kg": 0.22,
+      "internal_mass_kg": 0.637,
+      "payload_mass_kg": 0.058,
+      "com_offset_m": 0.0347,
+      "internal_inertia_kgm2": 0.0012,
+      "rolling_damping_n_s_per_m": 0.08,
+      "tilt_damping_nm_s_per_rad": 0.0015,
+      "torque_limit_nm": 0.03,
+      "wheel_radius_m": 0.01905,
+      "motors_per_axis": 2,
+      "motor_rated_torque_nm": 0.0343,
+      "gravity_m_s2": 9.81
+    },
+    "actuator": {
+      "sphere_outer_radius_m": 0.075,
+      "shell_inner_radius_m": 0.0725,
+      "wheel_radius_m": 0.016,
+      "wheel_count": 3,
+      "contact_tilt_rad": 0.7853981633974483,
+      "motor_rated_torque_nm": 0.0343,
+      "motor_rated_speed_rad_s": 18.8495559215,
+      "motor_no_load_speed_rad_s": 32.4634753058,
+      "wheel_shell_friction": 0.8,
+      "gravity_m_s2": 9.81
+    },
+    "target": "100 mm forward, minimum-jerk reference, yaw torque constrained to zero",
+    "limits": [
+      "No multibody contact patch, roller stiffness, shell deformation, horizontal force closure, or motor electrical dynamics.",
+      "Forward force uses quasi-static ideal omni rolling; axial roller motion is free and tangential force is limited by the motor and Coulomb traction.",
+      "Closed-loop translation is the same planar rolling-sphere model as PR #33, with per-wheel allocation and saturation added.",
+      "Yaw authority is kinematic actuator authority only; it is not a prediction that the magnetic head follows."
+    ]
+  },
+  "tri_omni": {
+    "force_limit_n": 2.14375,
+    "motor_force_limit_n": 2.14375,
+    "traction_force_limit_n": 2.356634166630027,
+    "normal_per_wheel_n": 2.9457927082875335,
+    "torque_capacity": {
+      "min_nm": 0.16485133607069108,
+      "max_nm": 0.1903521443083145,
+      "mean_nm": 0.17294480844285412,
+      "min_at_deg": 330.24793388429754,
+      "max_at_deg": 0.0,
+      "min_over_max": 0.8660335120978746
+    },
+    "capacity_over_diff_min": 0.5303350511975585,
+    "capacity_over_diff_max": 0.6123724356957942,
+    "forward_kinematics": {
+      "axis_angle_deg": 0.0,
+      "wheel_surface_speed_coefficients": [
+        0.0,
+        -0.6123724356957947,
+        0.6123724356957945
+      ],
+      "normalized_wheel_speeds": [
+        0.0,
+        -1.0,
+        0.9999999999999997
+      ],
+      "max_wheel_speed_fraction": 0.6123724356957947
+    },
+    "rated_center_speed_m_s": 0.5094818635666996,
+    "no_load_center_speed_m_s": 0.8774504802940918,
+    "forward_runs": {
+      "head_safe_3s": {
+        "metrics": {
+          "final_position_error_mm": 0.2323834563953825,
+          "final_forward_error_mm": 0.2323834563953825,
+          "max_lateral_error_mm": 1.0241817906410832e-16,
+          "max_total_tilt_deg": 1.2801960701360737,
+          "max_speed_m_s": 0.07078061015023716,
+          "max_acceleration_m_s2": 0.08000332906904538,
+          "max_actual_torque_mnm": 6.372293826266401,
+          "max_motor_torque_mnm": 1.148238592400193,
+          "max_wheel_force_n": 0.07176491202501206,
+          "motor_rated_utilization": 0.0334763438017549,
+          "force_saturated_fraction": 0.0,
+          "tracks_forward": true
+        },
+        "target_xz_m": [
+          0.1,
+          0.0
+        ],
+        "move_duration_s": 3.0
+      },
+      "normal_1p5s": {
+        "metrics": {
+          "final_position_error_mm": 0.49577868925476665,
+          "final_forward_error_mm": 0.49577868925476665,
+          "max_lateral_error_mm": 2.796831298104341e-16,
+          "max_total_tilt_deg": 5.42814943776909,
+          "max_speed_m_s": 0.1521485245228389,
+          "max_acceleration_m_s2": 0.35357616527435676,
+          "max_actual_torque_mnm": 25.313050645431275,
+          "max_motor_torque_mnm": 4.561218053483037,
+          "max_wheel_force_n": 0.2850761283426898,
+          "motor_rated_utilization": 0.13298011817734803,
+          "force_saturated_fraction": 0.0,
+          "tracks_forward": true
+        },
+        "target_xz_m": [
+          0.1,
+          0.0
+        ],
+        "move_duration_s": 1.5
+      },
+      "aggressive_0p8s": {
+        "metrics": {
+          "final_position_error_mm": 5.572358348210099,
+          "final_forward_error_mm": -5.572358348210099,
+          "max_lateral_error_mm": 1.888660083213338e-15,
+          "max_total_tilt_deg": 9.84110513407629,
+          "max_speed_m_s": 0.19581977332462727,
+          "max_acceleration_m_s2": 0.5743668196242536,
+          "max_actual_torque_mnm": 30.00000000000001,
+          "max_motor_torque_mnm": 5.405770466831844,
+          "max_wheel_force_n": 0.33786065417699024,
+          "motor_rated_utilization": 0.15760263751696338,
+          "force_saturated_fraction": 0.0,
+          "tracks_forward": false
+        },
+        "target_xz_m": [
+          0.1,
+          0.0
+        ],
+        "move_duration_s": 0.8
+      }
+    }
+  },
+  "production_diff": {
+    "torque_capacity_nm": 0.31084375,
+    "force_limit_n": 2.14375,
+    "rated_center_speed_m_s": 0.31199264973517243
+  },
+  "sensitivity": {
+    "tri_with_38mm_purchased_omni_wheels": {
+      "min_nm": 0.13845781507249644,
+      "max_nm": 0.15987581674189144,
+      "mean_nm": 0.14525548215672784,
+      "min_at_deg": 330.24793388429754,
+      "max_at_deg": 0.0,
+      "min_over_max": 0.8660335120978747
+    }
+  },
+  "liquid_ballast": {
+    "water_volume_ml": 12.0,
+    "water_mass_g": 12.0,
+    "tank_half_spacing_mm": 34.0,
+    "max_front_fraction": 0.85,
+    "water_cg_max_offset_mm": 23.8,
+    "system_cg_shift_mm": 0.3080906148867314,
+    "max_static_torque_mnm": 2.8017360000000004,
+    "fraction_of_30mnm_drive_budget": 0.09339120000000002
+  }
+}
