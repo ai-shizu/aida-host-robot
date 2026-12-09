@@ -75,6 +75,9 @@
     "mast_coupler_radius": 11.5,
     "mast_coupler_horn_pocket_radius": 9.3,
     "mast_coupler_horn_pocket_depth": 4.8,
+    "mast_coupler_flat_half_width": 10.8,
+    "mast_coupler_pin_z": 18.5,
+    "mast_shaft_bottom_z": 16.5,
     "ubec_size_xyz": [
       43.0,
       7.0,
@@ -95,7 +98,14 @@
       -51.742158217759794
     ],
     "battery_bottom_z": -46.6,
-    "frame_bottom_z": -22.18
+    "frame_bottom_z": -22.18,
+    "mast_assembly_clearances": {
+      "coupler_service_gap_mm": 22.5,
+      "coupler_flat_insertion_width_mm": 21.6,
+      "coupler_insertion_clearance_mm": 0.9,
+      "coupler_rotation_post_clearance_mm": 0.71,
+      "servo_m2_nut_access_clearance_mm": 0.7
+    }
   },
   "mast_m15x3": {
     "spacing": 16.5,
@@ -124,7 +134,7 @@
     "aida_diff_upper_frame": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 24619.0,
+      "volume_mm3": 23574.5,
       "bounds_mm": {
         "x": [
           -47.67,
@@ -181,19 +191,38 @@
     "aida_diff_mast_servo_shaft": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 4501.5,
+      "volume_mm3": 2563.6,
+      "bounds_mm": {
+        "x": [
+          -4.95,
+          4.95
+        ],
+        "y": [
+          -4.95,
+          4.95
+        ],
+        "z": [
+          16.5,
+          52.0
+        ]
+      }
+    },
+    "aida_diff_mast_horn_coupler": {
+      "watertight": true,
+      "solid_count": 1,
+      "volume_mm3": 1721.7,
       "bounds_mm": {
         "x": [
           -11.5,
           11.5
         ],
         "y": [
-          -11.5,
-          11.5
+          -10.8,
+          10.8
         ],
         "z": [
           10.6,
-          52.0
+          19.96
         ]
       }
     }
@@ -227,8 +256,16 @@
       "name": "mast_servo_shaft",
       "max_radius_mm": 52.24,
       "shell_clearance_mm": 20.26,
-      "min_z_mm": 10.6,
+      "min_z_mm": 16.5,
       "max_z_mm": 52.0,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "mast_horn_coupler",
+      "max_radius_mm": 20.94,
+      "shell_clearance_mm": 51.56,
+      "min_z_mm": 10.6,
+      "max_z_mm": 19.96,
       "inside_inner_shell": true
     }
   ],
@@ -430,6 +467,12 @@
       "pass": true
     },
     {
+      "printed_a": "frame",
+      "printed_b": "mast_horn_coupler",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "printed_a": "lower_chassis",
       "printed_b": "mast_cap",
       "intersection_volume_mm3": 0.0,
@@ -442,8 +485,26 @@
       "pass": true
     },
     {
+      "printed_a": "lower_chassis",
+      "printed_b": "mast_horn_coupler",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "printed_a": "mast_cap",
       "printed_b": "mast_servo_shaft",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_a": "mast_cap",
+      "printed_b": "mast_horn_coupler",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_a": "mast_servo_shaft",
+      "printed_b": "mast_horn_coupler",
       "intersection_volume_mm3": 0.0,
       "pass": true
     }
@@ -500,14 +561,16 @@
     {
       "printed_part": "frame",
       "reference_part": "reference_mast_bearing_lower",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
+      "intersection_volume_mm3": 13.915,
+      "pass": true,
+      "intentional": "6800ZZ outer-race press fit, 0.05 mm radial interference"
     },
     {
       "printed_part": "frame",
       "reference_part": "reference_mast_bearing_upper",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
+      "intersection_volume_mm3": 13.915,
+      "pass": true,
+      "intentional": "6800ZZ outer-race press fit, 0.05 mm radial interference"
     },
     {
       "printed_part": "frame",
@@ -949,6 +1012,132 @@
     },
     {
       "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_ubec_3a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_wheel_left",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_motor_left",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_wheel_right",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_motor_right",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_battery_box",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_yaw_servo_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_yaw_servo_output",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_yaw_servo_horn",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_mast_bearing_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_mast_bearing_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_drv8833_1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_drv8833_2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_buck_regulator_5v",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
       "reference_part": "reference_ubec_3a",
       "intersection_volume_mm3": 0.0,
       "pass": true
