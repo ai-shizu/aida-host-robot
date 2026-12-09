@@ -4,13 +4,23 @@ from __future__ import annotations
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+from matplotlib import font_manager
 from matplotlib.patches import FancyBboxPatch
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "assets"
 OUT.mkdir(parents=True, exist_ok=True)
 
-plt.rcParams["font.family"] = "IPAGothic"
+JAPANESE_FONTS = ["IPAGothic", "Noto Sans CJK JP", "Source Han Sans JP", "Hiragino Sans", "Yu Gothic"]
+for font_name in JAPANESE_FONTS:
+    try:
+        font_manager.findfont(font_name, fallback_to_default=False)
+    except ValueError:
+        continue
+    plt.rcParams["font.family"] = font_name
+    break
+else:
+    raise RuntimeError("Japanese font not found: install IPA Gothic or Noto Sans CJK JP")
 plt.rcParams["svg.fonttype"] = "none"
 
 COLORS = {
