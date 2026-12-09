@@ -54,6 +54,15 @@ def validate_purchase_totals(text: str) -> None:
         else:
             electrical_rows.append(cells)
 
+    for cells in electrical_rows + mechanical_rows:
+        quantity_match = re.match(r"(\d+)", cells[3])
+        if quantity_match and cells[4].startswith("¥"):
+            quantity = int(quantity_match.group(1))
+            expected_row_subtotal = quantity * yen(cells[4])
+            actual_row_subtotal = yen(cells[5])
+            if actual_row_subtotal != expected_row_subtotal:
+                fail(f"row subtotal mismatch for {cells[1]}: {actual_row_subtotal} != {quantity} * {yen(cells[4])}")
+
     def subtotal_sum(group: list[list[str]]) -> int:
         return sum(yen(cells[5]) for cells in group)
 
