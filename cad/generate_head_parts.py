@@ -73,13 +73,13 @@ class HeadParams:
     base_taper_start_z: float = 1.0
     base_taper_top_radius: float = 26.5
     tray_width: float = 44.0
-    tray_depth: float = 30.0
+    tray_depth: float = 31.5
     tray_front_y: float = -20.0
-    tray_rear_y: float = 10.0
+    tray_rear_y: float = 11.5
     tray_bottom_z: float = 3.2
     tray_top_z: float = 34.0
-    wall: float = 1.8
-    rear_cover_thickness: float = 1.4
+    wall: float = 1.4
+    rear_cover_thickness: float = 1.2
 
     # Face layout.  The main display is left/high and the camera is right and
     # slightly lower, close to BB-8's asymmetric photoreceptor arrangement.
@@ -99,8 +99,10 @@ class HeadParams:
     display_clearance: float = 0.45
     camera_module_size: float = 8.4
     camera_module_depth: float = 6.5
-    battery_size: tuple[float, float, float] = (32.5, 20.5, 5.8)  # x, y, z, flat
+    battery_size: tuple[float, float, float] = (37.0, 20.0, 5.6)  # DTP502035, x/y/z flat
     xiao_sense_size: tuple[float, float, float] = (22.5, 19.0, 8.8)  # x, y, z, flat
+    speaker_size: tuple[float, float, float] = (28.0, 28.0, 11.2)  # LF-K2828B112A, x/y face, z thickness
+    speaker_center: tuple[float, float, float] = (0.0, -4.3, 26.65)
 
     # Cosmetic shell: hemispherical dome plus neck/flared lower collar.
     cosmetic_outer_radius: float = 45.5
@@ -129,7 +131,7 @@ class HeadParams:
     screw_head_insertion_clearance: float = 0.75
     screw_pilot_m3: float = 2.5
     petg_density_g_cm3: float = 1.24
-    effective_print_fill: float = 0.48  # structural core: walls + sparse infill estimate
+    effective_print_fill: float = 0.44  # 3 walls + 10-15% sparse infill estimate
     lwpla_expanded_density_g_cm3: float = 0.60  # foamed LW-PLA cosmetic shell
 
 
@@ -171,6 +173,20 @@ def cylinder_along_vector(radius, height, direction, center=(0, 0, 0)):
     elif vec[2] < 0:
         obj = obj.rotate((0, 0, 0), (1, 0, 0), 180)
     return obj.translate(center)
+
+
+def speaker_hole_centers():
+    cx, cy, _ = P.speaker_center
+    centers = [(cx, cy)]
+    for radius, angles in (
+        (4.6, range(0, 360, 60)),
+        (7.97, range(30, 360, 60)),
+        (9.2, range(0, 360, 60)),
+    ):
+        for angle in angles:
+            a = math.radians(angle)
+            centers.append((cx + radius * math.cos(a), cy + radius * math.sin(a)))
+    return centers
 
 
 def radial_point(radius, angle_deg, z):
@@ -471,6 +487,13 @@ def make_core_front(magnet_diameter=15.0, magnet_thickness=3.0):
         )
     )
 
+    # Upward-firing speaker sound holes through the tray top.  The speaker is
+    # foam-gasketed to the underside of this wall; the holes continue as a
+    # vertical acoustic channel towards matching holes in the cosmetic dome.
+    speaker_top_wall_z = P.tray_top_z - P.wall / 2.0
+    for hx, hy in speaker_hole_centers():
+        core = core.cut(cyl_z(1.4, P.wall + 0.8, (hx, hy, speaker_top_wall_z)))
+
     # Rear cover screw bosses: four M2 self-tapping posts tied into the tray's
     # side/top/bottom walls.  The cover itself is a separate printed part.
     boss_positions = []
@@ -617,6 +640,15 @@ def make_cosmetic_shell_whole():
         )
     )
 
+    # Matching speaker sound holes in the cosmetic dome.  They are small
+    # vertical holes because the dome is nearly horizontal above the speaker;
+    # visually they read as a BB-8 panel vent and stay clear of the antennas.
+    R = P.cosmetic_outer_radius
+    cz = P.cosmetic_sphere_center_z
+    for hx, hy in speaker_hole_centers():
+        z_surface = cz + math.sqrt(max(0.0, R * R - hx * hx - hy * hy))
+        shell = shell.cut(cyl_z(1.5, 12.0, (hx, hy, z_surface)))
+
     # Concept-A antenna sockets near the top/rear.  They accept 1.8–2.3 mm wire
     # or carbon rod; no antenna mass is included in the baseline budget.
     antenna_points = [(10.0, 3.0, 0.75, 4.5), (16.0, 7.0, 1.0, 3.5)]
@@ -681,12 +713,16 @@ def make_reference_meshes(core_info):
     bat_size = P.battery_size
     bat = trimesh.creation.box(bat_size)
     bat.apply_translation((0.0, -7.0, 7.8))
-    refs.append(("reference_502030_lipo", bat))
+    refs.append(("reference_dtp502035_lipo", bat))
 
     xiao_size = P.xiao_sense_size
     xiao = trimesh.creation.box(xiao_size)
     xiao.apply_translation((3.0, -3.0, 16.0))
     refs.append(("reference_xiao_sense_stack", xiao))
+
+    speaker = trimesh.creation.box(P.speaker_size)
+    speaker.apply_translation(P.speaker_center)
+    refs.append(("reference_lf_k2828b112a_speaker", speaker))
 
     # PTFE contact dots on the printed lands, shown as purchased sacrificial pads.
     pad_meshes = []
@@ -778,6 +814,7 @@ def render_views(items, output_prefix, lim=58):
         "camera": "#303030",
         "battery": "#7a4fc9",
         "xiao": "#1f77b4",
+        "speaker": "#d62728",
         "pads": "#f5f5f5",
         "sphere": "#9fd8ff",
     }
@@ -828,7 +865,7 @@ def write_notes(validation, mass_rows, magnetic_rows):
 ## 構成
 
 1. **12/21保持試験ダミー頭部**: φ20×5用とφ15×3用の2種類。マストと同じ2個オフセット磁石ポケットを持ち、上部にバラスト室とフタを持つ。
-2. **量産機能インナーコア**: φ15×3磁石、低摩擦パッドランド、Waveshare丸液晶、XIAO Senseカメラ、502030 LiPoを保持する。外観は後から変更しない前提の機能部品。
+2. **量産機能インナーコア**: φ15×3磁石、低摩擦パッドランド、Waveshare丸液晶、XIAO Senseカメラ、DTP502035 LiPo、LF-K2828B112Aスピーカーを保持する。外観は後から変更しない前提の機能部品。
 3. **交換式BB-8風コスメティックシェル（本番=概念A「劇中ドーム」）**: 半球ドーム、短円筒/逆円錐の下部遷移、大型メインアイベゼル、小型カメラポート、塗装/デカールで表現する周方向パネルライン、2本のアンテナソケットを持つ。front/rearの2分割で、機能コアを分解せず外装を変えやすくした。
 
 ## 主要寸法・クリアランス
@@ -846,7 +883,9 @@ def write_notes(validation, mass_rows, magnetic_rows):
 | φ15ダミー磁石間隔 / 推定ギャップ | {magnetic_rows['dummy_m15']['spacing']:.1f} / {magnetic_rows['dummy_m15']['estimated_total_magnet_gap']:.2f} |
 | Waveshare収納 envelope | Ø{P.display_outer_diameter:.2f}×{P.display_depth:.1f}、ポケット径{(P.display_outer_diameter + 2*P.display_clearance):.2f} |
 | XIAO Sense envelope | {P.xiao_sense_size[0]:.1f}×{P.xiao_sense_size[1]:.1f}×{P.xiao_sense_size[2]:.1f}（カメラはFPCを展開） |
-| 502030 LiPo envelope | {P.battery_size[0]:.1f}×{P.battery_size[1]:.1f}×{P.battery_size[2]:.1f} |
+| DTP502035 LiPo envelope | {P.battery_size[0]:.1f}×{P.battery_size[1]:.1f}×{P.battery_size[2]:.1f} |
+| LF-K2828B112A envelope | {P.speaker_size[0]:.1f}×{P.speaker_size[1]:.1f}×{P.speaker_size[2]:.1f}、上向き配置中心{P.speaker_center} |
+| スピーカー音抜き穴 | コア天面19×Ø2.8、外装ドーム19×Ø3.0 |
 | コア基部 | 下部外径{(2*P.base_radius):.1f}、上部テーパ端外径{(2*P.base_taper_top_radius):.1f} |
 | コア/外装ドームの公称クリアランス | {P.core_cosmetic_clearance:.2f} |
 | コスメティックシェル | ドーム半径{P.cosmetic_outer_radius:.1f}、壁厚{P.cosmetic_wall:.1f}、ネック外径{(2*P.cosmetic_neck_outer_radius):.1f} |
@@ -862,12 +901,19 @@ def write_notes(validation, mass_rows, magnetic_rows):
         content += f"| {name} | {mass:.1f} |\n"
     content += """| Waveshare ESP32-S3-Touch-LCD-1.28 | 13.0 |
 | XIAO ESP32S3 Sense（基板+拡張、実測待ち） | 5.0 |
-| 502030 200mAh LiPo | 4.5 |
+| DTP502035 300mAh LiPo | 7.5 |
+| LF-K2828B112Aスピーカー | 10.0 |
 | φ15×3ネオジム×2 | 7.9 |
 | PTFEパッド・M2ねじ・配線/接着剤 | 2.5 |
 | **合計（φ15コア構成）** | **{total_mass:.1f}** |
 
 φ20×5磁石×2はφ15×3より約15.8g重いため、50〜60g目標ではφ15×3を本線とする。φ20は保持試験で必要と判明した場合だけ検討し、その場合は外装の薄肉化または小型化が必要になる。
+
+## スピーカー配置・音抜き穴
+
+- LF-K2828B112Aは28×28mmの面を水平、厚さ11.2mmを上下方向にし、トレイ最上段へ上向きで固定する。中心は(x,y,z)=(0.0,-4.3,26.65)、参照envelopeとの干渉は0。
+- スピーカー前面は薄いfoam gasketでコア天面裏へ密着させる。コア天面の19穴Ø2.8と外装ドームの19穴Ø3.0が同じx/y位置に開く。外装穴はBB-8風の上面パネルベントとして扱う。
+- スピーカー端子/リード線はenvelope外の+X側へ逃がす。実機到着後に端子突起と振動板突出を実測し、必要なら中心を+Yへ0.5mm動かす。
 
 ## バラスト室
 
@@ -877,18 +923,19 @@ def write_notes(validation, mass_rows, magnetic_rows):
 
 ## 印刷・組立注意
 
-- 推奨材料はコア/ダミーがPETG、コスメティックシェルがLW-PLA。コアは3 walls・15〜20% infill、シェルは0.4mmノズルで2〜3 walls・infill 0%を目安にする。重量 budget は実測で更新する。
+- 推奨材料はコア/ダミーがPETG、コスメティックシェルがLW-PLA。コアは3 walls・10〜15% infill、シェルは0.4mmノズルで2〜3 walls・infill 0%を目安にする。重量 budget は実測で更新する。
 - 磁石はマストへ引かれる方向に抜けるため、ポケット内で必ずエポキシ接着する。ポケット深さには0.3mmの接着剤/位置決め代を入れてある。左右で同じ磁化向きにし、同じX位置のマスト側と頭部側も同じ磁化向きに入れる。接着前にマスト側と吸着向きを合わせて確認する。
 - コア底面の3箇所のランドに厚さ約1mmのPTFEドット/テープを貼る。ランドは球面半径75へ倣っている。
 - コスメティックシェルはfront/rearの2分割。ネック部の4つの径方向M2クリアランス穴をコア底のφ1.6パイロット穴へ合わせ、M2セルフタッピングねじで固定する。フレア開始位置はねじ頭挿入のため1.0mm上空へ逃がしてある。シームはBB-8のパネルラインとして扱う。周方向ラインと橙/灰パネルは印刷形状へ起こさず、塗装またはデカールで再現する。シェル壁は水平オフセットではなく外形全体の法線方向シェルで作り、浅いフレアでも公称壁厚を確保する。
 - Waveshare基板はUSB-Cタブが+Xを向く向きで、前面からポケットへ入れて薄いfoam tapeまたはシリコン接着剤で固定する。顔表示の回転はファーム側で合わせる。充電/書込みはリアカバーを開けて行う。
+- スピーカーはコネクタ側を+Xへ向け、薄いfoam gasketで天面裏へ固定する。配線はリアカバー側へ折り返し、振動しても音抜き穴へ触れないよう接着剤またはKaptonで押さえる。
 - XIAO SenseカメラはFPCを展開し、カメラモジュールだけを前面ポケットへ入れる。メイン基板/拡張基板はトレイ内に foam tape または薄いベルクロで固定する。
 - コスメティックシェルは見た目用であり、磁石・電装の保持はすべてインナーコア側に持たせている。外形を変えるときは `cosmetic_*` パラメータと bezel/antenna/panel 部分だけ変更すればよい。
 
 ## 検証結果
 
-`cad/output/head_validation.json` にSTL watertight判定、部品体積、参照部品との交差体積、重量概算を出力した。参照部品は公称/販売者CADの簡略 envelopeであり、実機到着後に実測値へ更新する。特にXIAO Sense重量は梱包重量ではなく実測が必要。
-""".replace("{total_mass:.1f}", f"{sum(m for _, m in mass_rows) + 13.0 + 5.0 + 4.5 + 7.9 + 2.5:.1f}")
+`cad/output/head_validation.json` にSTL watertight判定、部品体積、参照部品との交差体積、重量概算を出力した。参照部品は公称/販売者CADの簡略 envelopeであり、実機到着後に実測値へ更新する。特にXIAO Sense重量とスピーカー端子/振動板突出は実測が必要。スピーカーの音響特性そのものはCAD検証対象外で、ここでは通気路の機械干渉だけを確認している。
+""".replace("{total_mass:.1f}", f"{sum(m for _, m in mass_rows) + 13.0 + 5.0 + 7.5 + 10.0 + 7.9 + 2.5:.1f}")
     (ROOT / "head_notes.md").write_text(content, encoding="utf-8")
 
 
@@ -1066,10 +1113,12 @@ def main():
             production_items.append(("display", mesh))
         elif name == "reference_camera_module":
             production_items.append(("camera", mesh))
-        elif name == "reference_502030_lipo":
+        elif name == "reference_dtp502035_lipo":
             production_items.append(("battery", mesh))
         elif name == "reference_xiao_sense_stack":
             production_items.append(("xiao", mesh))
+        elif name == "reference_lf_k2828b112a_speaker":
+            production_items.append(("speaker", mesh))
         elif name == "reference_ptfe_contact_pads":
             production_items.append(("pads", mesh))
     production_render_paths = render_views(production_items, "aida_production_head", lim=58)

@@ -12,13 +12,13 @@
     "base_taper_start_z": 1.0,
     "base_taper_top_radius": 26.5,
     "tray_width": 44.0,
-    "tray_depth": 30.0,
+    "tray_depth": 31.5,
     "tray_front_y": -20.0,
-    "tray_rear_y": 10.0,
+    "tray_rear_y": 11.5,
     "tray_bottom_z": 3.2,
     "tray_top_z": 34.0,
-    "wall": 1.8,
-    "rear_cover_thickness": 1.4,
+    "wall": 1.4,
+    "rear_cover_thickness": 1.2,
     "display_center_x": -9.0,
     "display_center_z": 24.0,
     "camera_center_x": 20.0,
@@ -34,14 +34,24 @@
     "camera_module_size": 8.4,
     "camera_module_depth": 6.5,
     "battery_size": [
-      32.5,
-      20.5,
-      5.8
+      37.0,
+      20.0,
+      5.6
     ],
     "xiao_sense_size": [
       22.5,
       19.0,
       8.8
+    ],
+    "speaker_size": [
+      28.0,
+      28.0,
+      11.2
+    ],
+    "speaker_center": [
+      0.0,
+      -4.3,
+      26.65
     ],
     "cosmetic_outer_radius": 45.5,
     "cosmetic_wall": 1.0,
@@ -67,7 +77,7 @@
     "screw_head_insertion_clearance": 0.75,
     "screw_pilot_m3": 2.5,
     "petg_density_g_cm3": 1.24,
-    "effective_print_fill": 0.48,
+    "effective_print_fill": 0.44,
     "lwpla_expanded_density_g_cm3": 0.6
   },
   "magnetic": {
@@ -176,7 +186,7 @@
     "aida_head_core_m15x3": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 23765.3,
+      "volume_mm3": 22791.7,
       "bounds_mm": {
         "x": [
           -30.5,
@@ -195,26 +205,26 @@
     "aida_head_core_rear_cover": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 1475.3,
+      "volume_mm3": 1307.8,
       "bounds_mm": {
         "x": [
-          -19.9,
-          19.9
+          -20.3,
+          20.3
         ],
         "y": [
-          8.6,
-          10.0
+          10.3,
+          11.5
         ],
         "z": [
           5.0,
-          31.9
+          32.3
         ]
       }
     },
     "aida_head_cosmetic_front": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 8804.7,
+      "volume_mm3": 8690.2,
       "bounds_mm": {
         "x": [
           -45.5,
@@ -233,7 +243,7 @@
     "aida_head_cosmetic_rear": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 8617.0,
+      "volume_mm3": 8596.3,
       "bounds_mm": {
         "x": [
           -45.46,
@@ -251,13 +261,13 @@
     }
   },
   "printed_mass_estimate_g": {
-    "aida_dummy_head_m20x5": 30.49,
-    "aida_dummy_head_m15x3": 32.08,
-    "aida_dummy_ballast_lid": 1.91,
-    "aida_head_core_m15x3": 14.15,
-    "aida_head_core_rear_cover": 0.88,
-    "aida_head_cosmetic_front": 5.28,
-    "aida_head_cosmetic_rear": 5.17
+    "aida_dummy_head_m20x5": 27.95,
+    "aida_dummy_head_m15x3": 29.41,
+    "aida_dummy_ballast_lid": 1.75,
+    "aida_head_core_m15x3": 12.44,
+    "aida_head_core_rear_cover": 0.71,
+    "aida_head_cosmetic_front": 5.21,
+    "aida_head_cosmetic_rear": 5.16
   },
   "component_interference": [
     {
@@ -276,7 +286,7 @@
     },
     {
       "printed_part": "core",
-      "reference_part": "reference_502030_lipo",
+      "reference_part": "reference_dtp502035_lipo",
       "intersection_volume_mm3": 0.0,
       "pass": true,
       "intentional_contact": false
@@ -284,6 +294,13 @@
     {
       "printed_part": "core",
       "reference_part": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "core",
+      "reference_part": "reference_lf_k2828b112a_speaker",
       "intersection_volume_mm3": 0.0,
       "pass": true,
       "intentional_contact": false
@@ -311,7 +328,7 @@
     },
     {
       "printed_part": "rear_cover",
-      "reference_part": "reference_502030_lipo",
+      "reference_part": "reference_dtp502035_lipo",
       "intersection_volume_mm3": 0.0,
       "pass": true,
       "intentional_contact": false
@@ -319,6 +336,13 @@
     {
       "printed_part": "rear_cover",
       "reference_part": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "rear_cover",
+      "reference_part": "reference_lf_k2828b112a_speaker",
       "intersection_volume_mm3": 0.0,
       "pass": true,
       "intentional_contact": false
@@ -346,7 +370,7 @@
     },
     {
       "printed_part": "cosmetic_front",
-      "reference_part": "reference_502030_lipo",
+      "reference_part": "reference_dtp502035_lipo",
       "intersection_volume_mm3": 0.0,
       "pass": true,
       "intentional_contact": false
@@ -354,6 +378,13 @@
     {
       "printed_part": "cosmetic_front",
       "reference_part": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_front",
+      "reference_part": "reference_lf_k2828b112a_speaker",
       "intersection_volume_mm3": 0.0,
       "pass": true,
       "intentional_contact": false
@@ -381,7 +412,7 @@
     },
     {
       "printed_part": "cosmetic_rear",
-      "reference_part": "reference_502030_lipo",
+      "reference_part": "reference_dtp502035_lipo",
       "intersection_volume_mm3": 0.0,
       "pass": true,
       "intentional_contact": false
@@ -389,6 +420,13 @@
     {
       "printed_part": "cosmetic_rear",
       "reference_part": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_rear",
+      "reference_part": "reference_lf_k2828b112a_speaker",
       "intersection_volume_mm3": 0.0,
       "pass": true,
       "intentional_contact": false
