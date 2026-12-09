@@ -41,6 +41,15 @@ Flashするときは、ボードを接続してupload portを指定します。
 
 Port名は環境に合わせます。
 
+## Hardware bring-up
+
+display、camera、ESP-NOWを1つずつ確認する専用environmentとして`waveshare_display_bringup`と`xiao_camera_bringup`があります。配線・方向・符号は`BRINGUP_RESULT`形式で出ます。手順とキャリブレーションへの写し方は[ハードウェアbring-up手順](../../docs/hardware-bringup-2026-12-09.md)を参照してください。
+
+```sh
+pio run -e waveshare_display_bringup -t upload
+pio run -e xiao_camera_bringup -t upload
+```
+
 ## ESP-NOW keys
 
 ESP-NOWのunicast peer encryptionには16 byteのPMKとLMKが必要です。両方のembedded buildで`AIDA_ESP_NOW_PMK`と`AIDA_ESP_NOW_LMK`が必要で、値は32桁のhex文字列です。`firmware/head/secrets.env`はgitignore済みで、commitしないでください。

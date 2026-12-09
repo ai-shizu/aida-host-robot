@@ -15,6 +15,7 @@
 #include "slip_monitor.h"
 #include "tof_safety.h"
 #include "wheel_velocity_controller.h"
+#include "../../common/bringup_report.h"
 
 namespace {
 
@@ -912,6 +913,49 @@ void test_wheel_bench_does_not_resume_after_imu_fault() {
     expect_near(output.target_wheel_speed_rad_s[0], 0.0f, 1e-6f, "wheel bench does not resume after fault recovery");
 }
 
+void test_bringup_report_makes_calibration_result_machine_readable() {
+    aida::bringup::BringupResult result;
+    result.node = "body";
+    result.test = "motor";
+    result.index = 0;
+    result.wiring = aida::bringup::WiringStatus::kOk;
+    result.measured_sign = -1;
+    result.configured_sign = 1;
+    result.direction = aida::bringup::DirectionStatus::kMismatch;
+    result.calibration_key = "kEncoderDirectionSign[0]";
+    result.calibration_value = "-1";
+    result.detail = "encoder_delta=-214,duty=+0.20";
+
+    char line[256];
+    expect(aida::bringup::format_bringup_result(result, line, sizeof(line)), "bringup result formats");
+    expect(
+        std::string(line) == "BRINGUP_RESULT node=body test=motor index=0 wiring=ok measured_sign=- configured_sign=+ direction=mismatch calibration_key=kEncoderDirectionSign[0] calibration_value=-1 detail=encoder_delta=-214,duty=+0.20",
+        "bringup result keeps wiring direction sign and calibration fields"
+    );
+}
+
+void test_bringup_report_classifies_encoder_sign_and_axis() {
+    expect(aida::bringup::sign_from_delta(25, 20) == 1, "positive encoder delta is positive");
+    expect(aida::bringup::sign_from_delta(-25, 20) == -1, "negative encoder delta is negative");
+    expect(aida::bringup::sign_from_delta(19, 20) == 0, "small encoder delta is inconclusive");
+    expect(aida::bringup::wiring_from_delta(20, 20) == aida::bringup::WiringStatus::kOk, "encoder motion proves wiring");
+    expect(aida::bringup::direction_from_signs(-1, -1) == aida::bringup::DirectionStatus::kMatch, "matching signs are detected");
+
+    const aida::bringup::AxisSelection selection = aida::bringup::dominant_axis({0.02f, -0.03f, -0.98f}, 0.65f);
+    expect(selection.valid, "gravity dominant axis is valid");
+    expect(selection.axis == 2, "gravity selects z axis");
+    expect(selection.sign == -1, "gravity sign is preserved");
+}
+
+void test_bringup_servo_pulse_uses_direction_zero_offset_and_limits() {
+    const int positive = aida::bringup::servo_pulse_us_for_angle(30.0f, -60.0f, 60.0f, 1500, 10.0f, 1, 12);
+    expect(positive == 1812, "positive servo angle uses positive sign and zero offset");
+    const int negative = aida::bringup::servo_pulse_us_for_angle(30.0f, -60.0f, 60.0f, 1500, 10.0f, -1, 12);
+    expect(negative == 1212, "negative servo sign reverses positive angle");
+    const int clamped = aida::bringup::servo_pulse_us_for_angle(90.0f, -60.0f, 60.0f, 1500, 10.0f, 1, 0);
+    expect(clamped == 2100, "servo angle is clamped before conversion");
+}
+
 using TestFn = void (*)();
 
 void run(const std::string& name, TestFn fn) {
@@ -958,6 +1002,9 @@ int main() {
         run("wheel bench targets single wheel", test_wheel_bench_targets_single_wheel);
         run("wheel bench timeout does not backdrive wheel pair", test_wheel_bench_timeout_does_not_backdrive_wheel_pair);
         run("wheel bench does not resume after imu fault", test_wheel_bench_does_not_resume_after_imu_fault);
+        run("bringup report makes calibration result machine readable", test_bringup_report_makes_calibration_result_machine_readable);
+        run("bringup report classifies encoder sign and axis", test_bringup_report_classifies_encoder_sign_and_axis);
+        run("bringup servo pulse uses direction zero offset and limits", test_bringup_servo_pulse_uses_direction_zero_offset_and_limits);
     } catch (const std::exception& error) {
         std::cerr << "FAIL: " << error.what() << '\n';
         return 1;

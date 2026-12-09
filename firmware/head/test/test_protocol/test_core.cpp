@@ -8,6 +8,7 @@
 #include "aida/crc.h"
 #include "aida/face_model.h"
 #include "aida/protocol.h"
+#include "../../../common/bringup_report.h"
 
 using namespace aida;
 using namespace aida::camera;
@@ -536,6 +537,24 @@ void test_motion_cues_map_to_face_commands() {
     TEST_ASSERT_EQUAL(FaceState::kConcerned, face_command_for_motion_cue(cue).state);
 }
 
+void test_bringup_report_keeps_head_calibration_fields_machine_readable() {
+    bringup::BringupResult result;
+    result.node = "head_camera";
+    result.test = "espnow";
+    result.wiring = bringup::WiringStatus::kOk;
+    result.direction = bringup::DirectionStatus::kNotApplicable;
+    result.calibration_key = "AIDA_ESP_NOW_CHANNEL";
+    result.calibration_value = "1";
+    result.detail = "tx_accepted=8,rx_valid=4,first_peer=24:6f:28:00:00:00";
+
+    char line[256];
+    TEST_ASSERT_TRUE(bringup::format_bringup_result(result, line, sizeof(line)));
+    TEST_ASSERT_EQUAL_STRING(
+        "BRINGUP_RESULT node=head_camera test=espnow index=-1 wiring=ok measured_sign=0 configured_sign=0 direction=na calibration_key=AIDA_ESP_NOW_CHANNEL calibration_value=1 detail=tx_accepted=8,rx_valid=4,first_peer=24:6f:28:00:00:00",
+        line
+    );
+}
+
 void run_protocol_tests() {
     RUN_TEST(test_crc_vectors);
     RUN_TEST(test_packet_roundtrip_preserves_fields);
@@ -559,6 +578,7 @@ void run_protocol_tests() {
     RUN_TEST(test_face_model_sleepy_state_dims_brightness);
     RUN_TEST(test_face_model_blinks_deterministically_and_can_disable_blinking);
     RUN_TEST(test_motion_cues_map_to_face_commands);
+    RUN_TEST(test_bringup_report_keeps_head_calibration_fields_machine_readable);
 }
 
 }  // namespace

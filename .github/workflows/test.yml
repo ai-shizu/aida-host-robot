@@ -94,3 +94,7 @@ jobs:
         run: pio run -d firmware/head -e waveshare_display
       - name: Build XIAO camera firmware
         run: pio run -d firmware/head -e xiao_camera
+      - name: Build Waveshare display bring-up firmware
+        run: pio run -d firmware/head -e waveshare_display_bringup
+      - name: Build XIAO camera bring-up firmware
+        run: pio run -d firmware/head -e xiao_camera_bringup
