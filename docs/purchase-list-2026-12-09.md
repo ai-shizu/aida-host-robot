@@ -53,6 +53,7 @@ Hard Botの本番実装分は商品小計¥27,675（アクリ屋送料¥900は�
 |---|---:|---:|---|
 | Pololu Wheel 32×7mm Pair Black（item 1087） | 1組 | $4.67 + 送料 | [TME](https://www.tme.com/jp/ja/details/pololu-1087/robotto-gong-xuetorc-yongakusesari/pololu/pololu-wheel-32x7mm-pair-black/) |
 | 秋月 MG12A06E-060310-50 エンコーダ付きギアモーター | 2個 | ¥2,300 | [秋月電子](https://akizukidenshi.com/catalog/g/g130984/) |
+| Pololu DRV8833 Dual Motor Driver Carrier | 1枚 | ¥1,999 | [スイッチサイエンス](https://www.switch-science.com/products/1636) |
 
 キャスター、プリロードばね、オムニ輪、38mm用ハブは買わない。
 
