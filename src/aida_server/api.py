@@ -216,7 +216,7 @@ def create_app(service: FacilitatorService | None = None, api_token: str | None 
         except KeyError:
             await websocket.close(code=4404)
             return
-        token = token_from_header(websocket.headers.get("authorization")) or websocket.query_params.get("token")
+        token = token_from_header(websocket.headers.get("authorization"))
         caller = authenticate_token(token, session_id)
         if caller is None:
             await websocket.close(code=4401)

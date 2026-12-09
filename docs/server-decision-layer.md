@@ -101,7 +101,7 @@ APIキーがなくてもサーバーは起動し、fallback発話で縮退運転
 - **operator token**: サーバー運用者・ロボット制御クライアント用。`AIDA_API_TOKEN`で設定します。未設定なら起動時にランダムtokenを生成してコンソールへ表示するので、固定が必要なデモでは環境変数に設定してください。セッション作成、decision、latency metricsを含む全APIを呼べます。
 - **participant token**: `POST /v1/sessions`のレスポンスに`participant_tokens`として一度だけ返る、セッション参加者ごとのtokenです。operatorが参加者側クライアントへ配ります。自分のutterance、自分の笑い/飲量/顔方向イベント、自分の参加者メモリexport/delete、セッション状態の取得だけに使えます。
 
-HTTPでは`Authorization: Bearer <token>`を送ります。WebSocketでも同じヘッダーを使ってください。ブラウザの`WebSocket`などヘッダーを設定できないクライアントでは`/v1/ws/{session_id}?token=<token>`も使えますが、URLがログに残りやすいためヘッダーを優先してください。
+HTTPでは`Authorization: Bearer <token>`を送ります。WebSocketでも同じヘッダーを使ってください。トークンをURL queryへ入れないでください。アクセスログに残ります。
 
 参加者メモリのexport/deleteは、operator tokenまたはURLの`participant_id`と一致するparticipant tokenだけが呼べます。participant tokenはセッションに結び付くため、別セッションのtokenではアクセスできません。
 

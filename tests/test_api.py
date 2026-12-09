@@ -245,6 +245,9 @@ def test_websocket_requires_token(service, participants):
     with pytest.raises(WebSocketDisconnect):
         with unauthenticated.websocket_connect(f"/v1/ws/{session_id}"):
             pass
+    with pytest.raises(WebSocketDisconnect):
+        with unauthenticated.websocket_connect(f"/v1/ws/{session_id}?token={created['participant_tokens']['p1']}"):
+            pass
 
 
 def test_participant_websocket_is_limited_to_own_inputs(service, participants):
@@ -254,7 +257,7 @@ def test_participant_websocket_is_limited_to_own_inputs(service, participants):
     participant_token = created["participant_tokens"]["p1"]
     participant_client = make_client(service, token=None)
 
-    with participant_client.websocket_connect(f"/v1/ws/{session_id}?token={participant_token}") as websocket:
+    with participant_client.websocket_connect(f"/v1/ws/{session_id}", headers=bearer(participant_token)) as websocket:
         websocket.send_json({"type": "utterance", "payload": {"speaker_id": "p2", "text": "写真が好き"}})
         assert websocket.receive_json()["type"] == "error"
 
