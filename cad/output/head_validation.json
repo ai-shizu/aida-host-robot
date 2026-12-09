@@ -16,7 +16,7 @@
     "tray_front_y": -20.0,
     "tray_rear_y": 13.0,
     "tray_bottom_z": 3.2,
-    "tray_top_z": 34.0,
+    "tray_top_z": 32.2,
     "wall": 1.4,
     "rear_cover_thickness": 1.2,
     "display_center_x": -9.0,
@@ -43,18 +43,35 @@
       19.0,
       8.8
     ],
-    "speaker_size": [
-      28.0,
-      28.0,
-      11.2
+    "xiao_center": [
+      3.0,
+      -0.5,
+      16.0
     ],
-    "speaker_center": [
-      0.0,
-      -2.5,
-      26.65
+    "microphone_offset_xy": [
+      0.7,
+      6.35
+    ],
+    "microphone_duct_inner_radius": 1.8,
+    "microphone_duct_outer_radius": 2.6,
+    "microphone_duct_shell_gap": 0.8,
+    "head_battery_breakout_size": [
+      13.5,
+      10.5,
+      8.0
+    ],
+    "head_battery_breakout_center": [
+      3.0,
+      -3.0,
+      26.0
+    ],
+    "head_battery_plug_envelope_size": [
+      10.0,
+      7.0,
+      7.0
     ],
     "cosmetic_outer_radius": 45.5,
-    "cosmetic_wall": 1.0,
+    "cosmetic_wall": 0.85,
     "cosmetic_sphere_center_z": 6.0,
     "cosmetic_neck_outer_radius": 32.5,
     "cosmetic_neck_inner_radius": 31.5,
@@ -108,6 +125,58 @@
       "mast_total_magnetic_gap": 17.21112528471538,
       "estimated_total_magnet_gap": 18.014239552214455
     }
+  },
+  "microphone": {
+    "port_center": [
+      3.7,
+      5.85,
+      20.4
+    ],
+    "duct": {
+      "center_x": 3.7,
+      "center_y": 5.85,
+      "port_z": 20.4,
+      "bottom_z": 20.799999999999997,
+      "top_z": 49.31020290136966,
+      "height": 28.51020290136966
+    },
+    "shell_holes": [
+      [
+        3.7,
+        5.85,
+        0.9
+      ],
+      [
+        5.7,
+        5.85,
+        0.7
+      ],
+      [
+        4.7,
+        7.582050807568876,
+        0.7
+      ],
+      [
+        2.7000000000000006,
+        7.582050807568877,
+        0.7
+      ],
+      [
+        1.7000000000000002,
+        5.85,
+        0.7
+      ],
+      [
+        2.6999999999999993,
+        4.117949192431123,
+        0.7
+      ],
+      [
+        4.7,
+        4.117949192431123,
+        0.7
+      ]
+    ]
   },
   "dummy_ballast": {
     "m20": {
@@ -186,7 +255,7 @@
     "aida_head_core_m15x3": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 23030.4,
+      "volume_mm3": 23503.4,
       "bounds_mm": {
         "x": [
           -30.5,
@@ -198,14 +267,14 @@
         ],
         "z": [
           -4.87,
-          45.0
+          49.31
         ]
       }
     },
     "aida_head_core_rear_cover": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 1307.8,
+      "volume_mm3": 1220.3,
       "bounds_mm": {
         "x": [
           -20.3,
@@ -217,14 +286,14 @@
         ],
         "z": [
           5.0,
-          32.3
+          30.5
         ]
       }
     },
     "aida_head_cosmetic_front": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 8699.1,
+      "volume_mm3": 7772.1,
       "bounds_mm": {
         "x": [
           -45.5,
@@ -243,7 +312,7 @@
     "aida_head_cosmetic_rear": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 8588.0,
+      "volume_mm3": 7352.9,
       "bounds_mm": {
         "x": [
           -45.46,
@@ -264,10 +333,10 @@
     "aida_dummy_head_m20x5": 27.95,
     "aida_dummy_head_m15x3": 29.41,
     "aida_dummy_ballast_lid": 1.75,
-    "aida_head_core_m15x3": 12.57,
-    "aida_head_core_rear_cover": 0.71,
-    "aida_head_cosmetic_front": 5.22,
-    "aida_head_cosmetic_rear": 5.15
+    "aida_head_core_m15x3": 12.82,
+    "aida_head_core_rear_cover": 0.67,
+    "aida_head_cosmetic_front": 4.66,
+    "aida_head_cosmetic_rear": 4.41
   },
   "component_interference": [
     {
@@ -300,7 +369,14 @@
     },
     {
       "printed_part": "core",
-      "reference_part": "reference_lf_k2828b112a_speaker",
+      "reference_part": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "core",
+      "reference_part": "reference_head_battery_plug_wire",
       "intersection_volume_mm3": 0.0,
       "pass": true,
       "intentional_contact": false
@@ -342,7 +418,14 @@
     },
     {
       "printed_part": "rear_cover",
-      "reference_part": "reference_lf_k2828b112a_speaker",
+      "reference_part": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "rear_cover",
+      "reference_part": "reference_head_battery_plug_wire",
       "intersection_volume_mm3": 0.0,
       "pass": true,
       "intentional_contact": false
@@ -384,7 +467,14 @@
     },
     {
       "printed_part": "cosmetic_front",
-      "reference_part": "reference_lf_k2828b112a_speaker",
+      "reference_part": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_front",
+      "reference_part": "reference_head_battery_plug_wire",
       "intersection_volume_mm3": 0.0,
       "pass": true,
       "intentional_contact": false
@@ -426,7 +516,14 @@
     },
     {
       "printed_part": "cosmetic_rear",
-      "reference_part": "reference_lf_k2828b112a_speaker",
+      "reference_part": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_rear",
+      "reference_part": "reference_head_battery_plug_wire",
       "intersection_volume_mm3": 0.0,
       "pass": true,
       "intentional_contact": false
@@ -498,7 +595,13 @@
     },
     {
       "part_a": "reference_waveshare_display",
-      "part_b": "reference_lf_k2828b112a_speaker",
+      "part_b": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_waveshare_display",
+      "part_b": "reference_head_battery_plug_wire",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -516,7 +619,13 @@
     },
     {
       "part_a": "reference_camera_module",
-      "part_b": "reference_lf_k2828b112a_speaker",
+      "part_b": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_camera_module",
+      "part_b": "reference_head_battery_plug_wire",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -528,13 +637,31 @@
     },
     {
       "part_a": "reference_dtp502035_lipo",
-      "part_b": "reference_lf_k2828b112a_speaker",
+      "part_b": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_dtp502035_lipo",
+      "part_b": "reference_head_battery_plug_wire",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "part_a": "reference_xiao_sense_stack",
-      "part_b": "reference_lf_k2828b112a_speaker",
+      "part_b": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_xiao_sense_stack",
+      "part_b": "reference_head_battery_plug_wire",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_head_battery_breakout",
+      "part_b": "reference_head_battery_plug_wire",
       "intersection_volume_mm3": 0.0,
       "pass": true
     }
