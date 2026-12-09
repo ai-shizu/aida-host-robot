@@ -66,13 +66,12 @@ pip install -e '.[dev]'
 サーバー起動:
 
 ```bash
-export AIDA_API_TOKEN=local-demo-secret
 aida-server --host 0.0.0.0 --port 8000
 # または
 python3 -m aida_server --port 8000
 ```
 
-`AIDA_API_TOKEN`または`--api-token`を省略すると、起動ごとにランダムなoperator tokenを生成してコンソールへ表示します。
+`AIDA_API_TOKEN`を設定しないか空にすると、起動ごとにランダムなoperator tokenを生成してコンソールへ表示します。固定が必要な場合だけ、環境変数に十分長い乱数を設定してください。HTTPとWebSocketは平文なので、信頼できるローカルネットワークだけで公開してください。
 
 参加者メモリをファイルに残す場合だけ指定します。未指定時はインメモリで、プロセス終了時に消えます。
 
@@ -99,7 +98,7 @@ APIキーがなくてもサーバーは起動し、fallback発話で縮退運転
 
 `/health`以外のHTTP APIとWebSocketはBearer tokenで認証します。ローカルネットワークのデモ用に、権限は2種類だけです。
 
-- **operator token**: サーバー運用者・ロボット制御クライアント用。`AIDA_API_TOKEN`または`aida-server --api-token`で設定します。未設定なら起動時にランダムtokenを生成してコンソールへ表示するので、固定が必要なデモでは環境変数に設定してください。セッション作成、decision、latency metricsを含む全APIを呼べます。
+- **operator token**: サーバー運用者・ロボット制御クライアント用。`AIDA_API_TOKEN`で設定します。未設定なら起動時にランダムtokenを生成してコンソールへ表示するので、固定が必要なデモでは環境変数に設定してください。セッション作成、decision、latency metricsを含む全APIを呼べます。
 - **participant token**: `POST /v1/sessions`のレスポンスに`participant_tokens`として一度だけ返る、セッション参加者ごとのtokenです。operatorが参加者側クライアントへ配ります。自分のutterance、自分の笑い/飲量/顔方向イベント、自分の参加者メモリexport/delete、セッション状態の取得だけに使えます。
 
 HTTPでは`Authorization: Bearer <token>`を送ります。WebSocketでも同じヘッダーを使ってください。ブラウザの`WebSocket`などヘッダーを設定できないクライアントでは`/v1/ws/{session_id}?token=<token>`も使えますが、URLがログに残りやすいためヘッダーを優先してください。

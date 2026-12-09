@@ -112,7 +112,6 @@ pip install -e '.[dev]'
 起動とベンチマーク:
 
 ```bash
-export AIDA_API_TOKEN=local-demo-secret
 aida-server --host 127.0.0.1 --port 8000
 # または
 python3 -m aida_server --host 127.0.0.1 --port 8000
@@ -120,7 +119,7 @@ python3 -m aida_server --host 127.0.0.1 --port 8000
 aida-jev-benchmark --iterations 30
 ```
 
-HTTP APIはセッション作成、utterance/event入力、decision取得、参加者メモリのexport/delete、latency metricsを提供します。`/health`以外はBearer token認証で、operator tokenは`AIDA_API_TOKEN`または`--api-token`で設定します。WebSocket endpointは`/v1/ws/{session_id}`です。API例、参加者token、動作コマンド契約、プライバシー方針は[docs/server-decision-layer.md](docs/server-decision-layer.md)を参照してください。
+HTTP APIはセッション作成、utterance/event入力、decision取得、参加者メモリのexport/delete、latency metricsを提供します。`/health`以外はBearer token認証で、operator tokenは`AIDA_API_TOKEN`で設定します。WebSocket endpointは`/v1/ws/{session_id}`です。API例、参加者token、動作コマンド契約、プライバシー方針は[docs/server-decision-layer.md](docs/server-decision-layer.md)を参照してください。
 
 `.env.example`には`AIDA_API_TOKEN`、`AIDA_LLM_API_KEY`、`AIDA_LLM_BASE_URL`、`AIDA_LLM_MODEL`、`AIDA_LLM_ORGANIZATION`、`AIDA_HOST`、`AIDA_PORT`、`AIDA_MEMORY_PATH`の例があります。サーバーはプロセスの環境変数を読みますが、`.env`ファイルを自動読込しません。APIキーがなくてもdeterministic fallbackで起動し、`OPENAI_API_KEY`もfallbackとして読みます。参加者メモリは`--memory-path`または`AIDA_MEMORY_PATH`を指定した場合だけファイルへ永続化します。
 
