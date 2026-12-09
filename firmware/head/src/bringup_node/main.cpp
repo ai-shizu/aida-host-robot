@@ -246,6 +246,10 @@ void run_espnow_test(std::uint32_t duration_ms) {
     Serial.print(F("BRINGUP_SAMPLE test=espnow own_mac="));
     Serial.println(own_mac_text);
 
+    aida::embedded::ReceivedPacket stale;
+    while (espnow_link.poll(&stale)) {
+    }
+
     unsigned tx_accepted = 0;
     unsigned rx_valid = 0;
     std::array<std::uint8_t, 6> first_peer{};
@@ -387,9 +391,13 @@ void setup() {
     Serial.print(kNodeName);
     Serial.println(F(" bringup ready"));
     print_help();
+    begin_espnow();
 }
 
 void loop() {
+    if (espnow_ready) {
+        espnow_link.loop(millis());
+    }
     process_serial();
     delay(2);
 }
