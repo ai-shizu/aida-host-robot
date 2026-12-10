@@ -11,7 +11,7 @@ CadQueryによる内部駆動ユニットと磁気ヘッドのパラメトリッ
 python3 -m venv .venv-cad
 . .venv-cad/bin/activate
 pip install -r cad/requirements.txt
-python3 cad/generate_drive_unit.py        # 12/14初回転がし用4輪クロスオムニ
+python3 cad/generate_drive_unit.py        # 12/14初回転がし用4輪クロスオムニ（非本番）
 python3 cad/generate_diff_drive_unit.py   # 本番候補2輪差速
 python3 cad/generate_head_parts.py
 PYOPENGL_PLATFORM=egl python3 cad/generate_head_concepts.py
@@ -32,4 +32,4 @@ PYOPENGL_PLATFORM=egl python3 cad/generate_head_concepts.py
 - `renders/concepts/aida_head_concept_comparison.png`: オーナー選択用の4案比較画像
 - `drive_unit_notes.md` / `head_notes.md`: 主要寸法、印刷・組立注意、検証結果(再生成で上書き)
 
-NUOLUX球の実測内径に合わせるときは `generate_drive_unit.py` の `sphere_outer_diameter` / `shell_thickness` を変更して再生成してください。±2mmまでならホイールポッドのスロットでも調整できます。頭部の主要寸法・重量 budget は `head_notes.md` を参照してください。
+NUOLUX球の実測内径に合わせるときは非本番の `generate_drive_unit.py` の `sphere_outer_diameter` / `shell_thickness` を変更して再生成してください。±2mmまでならホイールポッドのスロットでも調整できます。頭部の主要寸法・重量 budget は `head_notes.md` を参照してください。
