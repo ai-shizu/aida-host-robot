@@ -164,12 +164,12 @@ def validate_power_math(text: str) -> None:
 
 def validate_mechanical_evidence(text: str) -> None:
     required_phrases = [
-        "干渉51組でfailureは0",
-        "干渉134組でfailureは0",
-        "37×20×5.6mm",
+        "干渉100組でfailureは0",
+        "干渉188組でfailureは0",
+        "38×21×6.2mm包絡",
         "111.453mm³",
         "267.4mm³",
-        "スピーカーブラケットは機械図へ反映されるまで未解決",
+        "スピーカーブラケットはPR #48で機械CADへ反映済み",
     ]
     for phrase in required_phrases:
         if phrase not in text:
