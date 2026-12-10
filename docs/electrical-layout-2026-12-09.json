@@ -80,10 +80,11 @@
     "reference_reference_interference_pairs": 134,
     "reference_reference_interference_failures": 0,
     "battery_shell_clearance_mm": 5.71,
-    "source": "Hard Bot cad diff_drive commit 544f8265 modified only for electrical reference geometry",
+    "source": "Hard Bot production diff-drive CAD in PR #34/#48 plus electrical reference geometry",
     "module_gap_mm": 2.54,
-    "speaker_position": "validated interference-free as a reference box; bracket design remains open",
-    "audio_amp_position": "validated interference-free as a reference box; bracket design remains open"
+    "speaker_position": "validated interference-free as a reference box; production bracket is in PR #48 mechanical CAD",
+    "audio_amp_position": "validated interference-free as a reference box; production bracket is in PR #48 mechanical CAD",
+    "motor_tolerance_envelope": "MG12 maximum-length envelope 32 mm; wheel axial gap 0.80 mm, rear stop gap 0.50 mm in production CAD validation"
   },
   "mounting": {
     "carrier_holes": "x +/-25 mm and z +/-8 mm relative to carrier center, matching Hard Bot bosses",
