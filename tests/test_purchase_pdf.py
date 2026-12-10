@@ -4,7 +4,7 @@ from scripts.build_purchase_pdf import SOURCE, parse_purchase_sections, render_h
 def test_purchase_sections_match_bom_tables():
     sections = parse_purchase_sections(SOURCE)
 
-    assert {key: len(rows) for key, rows in sections.items()} == {"production": 19, "fallback": 2}
+    assert {key: len(rows) for key, rows in sections.items()} == {"production": 20, "fallback": 2}
     wheel = sections["production"][1]
     assert "Pololu Wheel 32×7mm Pair - Black" in wheel["part"]
     assert wheel["subtotal"] == "¥874"
@@ -17,4 +17,4 @@ def test_purchase_html_contains_links_and_current_sections():
     assert "本番2輪差速カートの発注品" in html
     assert "車型4輪フォールバックの追加発注品" in html
     assert "https://www.marutsu.co.jp/pc/i/2330054/" in html
-    assert "¥39,078+送料" in html
+    assert "¥39,710+送料" in html
