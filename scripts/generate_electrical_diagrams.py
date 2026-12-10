@@ -169,8 +169,8 @@ def body_signals():
 
     box(ax, 13.4, 7.6, 3.4, 1.0, "DRV8833", ["AIN/BIN PWM", "nFAULT open-drain"], "#ffffff")
     box(ax, 13.4, 5.85, 3.4, 1.0, "HS-5065MG", ["6V power", "3.3V PWM direct"], "#ffffff")
-    box(ax, 13.4, 2.35, 3.4, 1.0, "MAX98357A", ["SD未接続 mono既定"], "#ffffff")
-    box(ax, 13.4, 0.65, 3.4, 1.0, "LF-K2828B112A", ["8Ω speaker", "BTL OUT+/OUT-"], "#ffffff")
+    box(ax, 13.4, 2.35, 3.4, 1.0, "MAX98357A", ["SD未接続 mono既定", "center (0,-20,-6.25)"], "#ffffff", fontsize=8)
+    box(ax, 13.4, 0.65, 3.4, 1.0, "LF-K2828B112A", ["8Ω speaker (25,0,-2.75)", "BTL OUT+/OUT-"], "#ffffff", fontsize=8)
 
     wire(ax, [(10.9, 8.05), (13.4, 8.05)], COLORS["control"], "GPIO4/5左 GPIO6/7右 GPIO17 nFAULT", fontsize=7)
     wire(ax, [(10.9, 6.35), (13.4, 6.35)], COLORS["control"], "GPIO12 PWM 220Ω")
@@ -185,11 +185,11 @@ def head_power():
     fig, ax = new_figure(14, 8)
     ax.text(7, 7.65, "AIDA頭部電源ハーネス", ha="center", va="center", fontsize=16, weight="bold")
 
-    box(ax, 0.5, 3.5, 2.5, 1.2, "DTP502035(PHR)", ["3.7V 300mAh", "保護回路付き"], COLORS["powerbox"], fontsize=10)
+    box(ax, 0.5, 3.5, 2.5, 1.2, "DTP502035(PHR)", ["38×21×6.2 (0,-6,7.8)", "3.7V 300mAh"], COLORS["powerbox"], fontsize=8)
     box(ax, 3.8, 3.6, 1.6, 1.0, "JST-PH", ["Adafruit 1862", "脱着点"], "#ffffff", fontsize=9)
     box(ax, 6.2, 3.4, 2.0, 1.4, "分岐アダプタ", ["PH分岐", "+ / -"], COLORS["warning"], fontsize=9)
-    box(ax, 10.0, 5.2, 3.0, 1.2, "Waveshare display", ["MX1.25 +を導通確認", "BAT_ADC GPIO1"], COLORS["signalbox"], fontsize=10)
-    box(ax, 10.0, 1.6, 3.0, 1.2, "XIAO ESP32S3 Sense", ["BAT+はUSB遠側", "BAT-はUSB近側"], COLORS["signalbox"], fontsize=10)
+    box(ax, 10.0, 5.2, 3.0, 1.2, "Waveshare display", ["center X-9/Z24", "MX1.25 +を導通確認", "BAT_ADC GPIO1"], COLORS["signalbox"], fontsize=8)
+    box(ax, 10.0, 1.6, 3.0, 1.2, "XIAO ESP32S3 Sense", ["stack (3,-0.5,16)", "BAT+はUSB遠側 / BAT-はUSB近側"], COLORS["signalbox"], fontsize=8)
 
     wire(ax, [(3.0, 4.28), (3.8, 4.28)], COLORS["power"], "BAT+")
     wire(ax, [(3.0, 3.98), (3.8, 3.98)], COLORS["ground"], "BAT−")
