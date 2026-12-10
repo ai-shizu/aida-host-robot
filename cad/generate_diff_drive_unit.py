@@ -479,9 +479,11 @@ def make_diff_lower_chassis(p: DiffDriveParams):
     # Flange M3 clearance holes matching the upper frame hub.  Countersink
     # them from the battery side so low-profile screw heads do not enter the
     # raised battery envelope.
-    countersink_depth = 1.8
-    countersink_r = 3.1
+    countersink_depth = 1.9
     hole_r = p.screw_clearance / 2.0
+    # Equal radial and axial taper gives the 90 degree included angle of a
+    # standard metric flat-head screw.
+    countersink_r = hole_r + countersink_depth
     for x in (-12.0, 12.0):
         for y in (-10.0, 10.0):
             chassis = chassis.cut(cyl_z(hole_r, 5.0, (x, y, frame_top - 1.5)))
