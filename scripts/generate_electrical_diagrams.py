@@ -188,8 +188,8 @@ def head_power():
     box(ax, 0.5, 3.5, 2.5, 1.2, "DTP502035(PHR)", ["38×21×6.2 (0,-6,7.8)", "3.7V 300mAh"], COLORS["powerbox"], fontsize=8)
     box(ax, 3.8, 3.6, 1.6, 1.0, "JST-PH", ["Adafruit 1862", "脱着点"], "#ffffff", fontsize=9)
     box(ax, 6.2, 3.4, 2.0, 1.4, "分岐アダプタ", ["PH分岐", "+ / -"], COLORS["warning"], fontsize=9)
-    box(ax, 10.0, 5.2, 3.0, 1.2, "Waveshare display", ["center X-9/Z24", "BAT_ADC GPIO1"], COLORS["signalbox"], fontsize=9)
-    box(ax, 10.0, 1.6, 3.0, 1.2, "XIAO ESP32S3 Sense", ["stack (3,-0.5,16)", "BAT+はUSB遠側"], COLORS["signalbox"], fontsize=9)
+    box(ax, 10.0, 5.2, 3.0, 1.2, "Waveshare display", ["center X-9/Z24", "MX1.25 +を導通確認", "BAT_ADC GPIO1"], COLORS["signalbox"], fontsize=8)
+    box(ax, 10.0, 1.6, 3.0, 1.2, "XIAO ESP32S3 Sense", ["stack (3,-0.5,16)", "BAT+はUSB遠側 / BAT-はUSB近側"], COLORS["signalbox"], fontsize=8)
 
     wire(ax, [(3.0, 4.28), (3.8, 4.28)], COLORS["power"], "BAT+")
     wire(ax, [(3.0, 3.98), (3.8, 3.98)], COLORS["ground"], "BAT−")
