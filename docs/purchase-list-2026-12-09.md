@@ -36,6 +36,7 @@
 | 球殻 | アクリルドーム 外径150mm・厚さ2.5mm・フランジなし | 2 | 2 | ¥2,585 | ¥5,170 | [アクリ屋](https://www.acry-ya.com/products/detail/126/) | 2個で本番球殻。送料¥900程度 |
 | 駆動輪 | Pololu Wheel 32×7mm Pair Black（item 1087） | 1組=2個 | 1組=2個 | ¥874 | ¥874 | [RobotShop Japan](https://jp.robotshop.com/products/pololu-wheel-32-x-7mm-black-pair) | 2輪差動の駆動輪。シリコンタイヤ、3mm D軸プレスフィット。在庫が1組ならTME/DigiKeyも確認 |
 | 磁石 | ネオジム磁石 N35 φ15×3mm MNT0578 | 4 | 4 | ¥110 | ¥440 | [マグテック](https://www.magtec.co.jp/shop/products/detail/12754) | マスト/頭部磁気結合 |
+| 磁石試験 | ネオジム磁石 N35 φ20×5mm MNT0876 | 4 | 4 | ¥158 | ¥632 | [マグテック](https://www.magtec.co.jp/shop/products/detail/13048) | φ20ダミー頭部の保持試験用。量産採用は実測後に決める |
 | バラスト | 鉛板 0.8×50×300mm（9545） | 1 | 1 | ¥1,538 | ¥1,538 | [モノタロウ](https://www.monotaro.com/p/6953/3529/) | 低重心化。前後ポケットへ切って入れ、遊びが出ないよう固定。鉛は手袋で扱う |
 | 滑りパッド | X-raypad Jade Speed Mouse Skates Universal 0.8mm PTFE Dots φ6.5mm 40個入 | 1 | 1 | ¥1,080 | ¥1,080 | [ヨドバシ](https://www.yodobashi.com/product/100000001009458331/) | 磁気ヘッド底面3箇所。CADは0.8mm厚φ6.5mm一体成形PTFEを前提にする |
 | マスト軸受 | NTN 6800ZZ 深溝玉軸受 10×19×5mm | 2 | 2 | ¥648 | ¥1,296 | [モノタロウ](https://www.monotaro.com/p/0032/9831/) | 回転マスト上下支持。外輪だけを圧入する |
@@ -54,8 +55,8 @@
 ## 概算
 
 - 電装・音声・電源小計: **約¥62,614**
-- 機構小計: **約¥25,733**
-- 合計: **約¥88,347 + 送料**
+- 機構小計: **約¥26,365**
+- 合計: **約¥88,979 + 送料**
 
 Hard Botの機械部品は2輪差動の本番実装分だけを入れる。予備は入れない。
 
