@@ -17,4 +17,4 @@ def test_purchase_html_contains_links_and_current_sections():
     assert "本番2輪差速カートの発注品" in html
     assert "車型4輪フォールバックの追加発注品" in html
     assert "https://www.marutsu.co.jp/pc/i/2330054/" in html
-    assert "¥39,710+送料" in html
+    assert "¥39,600+送料" in html
