@@ -213,7 +213,7 @@ def validate_layout() -> None:
         if module["center"] != expected_centers[module["name"]]:
             fail(f"module center mismatch: {module['name']}")
     speaker = layout.get("speaker_reference")
-    if speaker is None or speaker["size"] != [11.2, 28.0, 28.0] or speaker["center"] != [23.0, 0.0, -2.75]:
+    if speaker is None or speaker["size"] != [11.2, 28.0, 28.0] or speaker["center"] != [25.0, 0.0, -2.75]:
         fail("speaker reference mismatch")
     breakout = layout.get("head_battery_breakout_reference")
     if breakout is None or breakout["size"] != [13.5, 10.5, 8.0] or breakout["center"] != [3.0, -3.0, 26.0]:
