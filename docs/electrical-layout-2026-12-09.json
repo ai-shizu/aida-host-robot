@@ -75,15 +75,21 @@
     ]
   },
   "validation_result": {
-    "printed_reference_interference_pairs": 51,
+    "printed_reference_interference_pairs": 150,
     "printed_reference_interference_failures": 0,
-    "reference_reference_interference_pairs": 134,
+    "reference_reference_interference_pairs": 433,
     "reference_reference_interference_failures": 0,
     "battery_shell_clearance_mm": 5.71,
-    "source": "Hard Bot cad diff_drive commit 544f8265 modified only for electrical reference geometry",
+    "source": "corrected mechanical drawings 2026-12-11, PR #48 diff_drive_validation.json, PR #47 head_validation.json",
     "module_gap_mm": 2.54,
-    "speaker_position": "validated interference-free as a reference box; bracket design remains open",
-    "audio_amp_position": "validated interference-free as a reference box; bracket design remains open"
+    "speaker_position": "x=25 mm validated interference-free; bracket is included in PR #48 mechanical CAD",
+    "audio_amp_position": "validated interference-free; bracket is included in PR #48 mechanical CAD",
+    "body_printed_parts_watertight": "5/5",
+    "head_component_interference_pairs": 28,
+    "head_reference_interference_pairs": 15,
+    "head_printed_interference_pairs": 6,
+    "head_total_mass_estimate_g": 59.13,
+    "microphone_bore_blocked_volume_mm3": 0.0
   },
   "mounting": {
     "carrier_holes": "x +/-25 mm and z +/-8 mm relative to carrier center, matching Hard Bot bosses",
@@ -103,7 +109,7 @@
       -2.75
     ],
     "orientation": "vertical front-facing panel; x dimension is speaker depth",
-    "mounting": "small bracket at upper-deck front edge remains Hard Bot mechanical design work"
+    "mounting": "integrated open bracket in PR #48; front +X and rear vent remain open"
   },
   "head_battery_breakout_reference": {
     "part": "Adafruit 1862 JST-PH right-angle breakout",
@@ -119,7 +125,8 @@
     ],
     "orientation": "board horizontal; connector mating direction +X",
     "plug_wire_envelope": "10 mm beyond the mating edge in +X, slim 7 mm cross-section",
-    "source": "Adafruit nominal 13 x 10 mm, height 7.3 mm, plus 0.5 mm tolerance margin"
+    "source": "Adafruit nominal 13 x 10 mm, height 7.3 mm, plus 0.5 mm tolerance margin",
+    "coordinate_system": "head local coordinates"
   },
   "audio_amp_reference": {
     "part": "SparkFun DEV-14809 MAX98357A I2S audio breakout",
@@ -134,7 +141,68 @@
       -6.25
     ],
     "orientation": "vertical x-z panel beside the mast; y dimension is board thickness envelope",
-    "mounting": "solder wires directly; no pin header or terminal block; small bracket remains Hard Bot mechanical design work",
+    "mounting": "integrated side-support bracket in PR #48; solder wires directly, no pin header or terminal block",
     "source": "SparkFun PCB outline 20.32 x 20.32 mm plus tolerance and solder/wire thickness envelope"
+  },
+  "body_coordinate_system": "sphere center origin, +X forward, +Y left, +Z up",
+  "head_coordinate_system": "head local coordinates: z=0 at the Ø150 sphere top, face front is -Y",
+  "motor_reference": {
+    "part": "Akizuki MG12A06E-060310-50",
+    "validation_envelope": "31.0 mm length from 9 mm gearbox plus 22±1 mm motor/encoder; rear cylinder diameter 12.2 mm; D shaft diameter 3 mm length 10 mm",
+    "source": "corrected mechanical drawings 2026-12-11 and PR #48 validation"
+  },
+  "frame_fastener_interface": {
+    "m3_hole_centers": "x +/-13 mm, y +/-12 mm",
+    "screw": "M3x10 flat head plus M3 nut, four places",
+    "source": "corrected mechanical drawings 2026-12-11"
+  },
+  "head_layout": {
+    "coordinate_system": "head local coordinates: z=0 at the Ø150 sphere top, face front is -Y",
+    "battery": {
+      "part": "DTP502035(PHR)",
+      "size": [
+        38.0,
+        21.0,
+        6.2
+      ],
+      "center": [
+        0.0,
+        -6.0,
+        7.8
+      ]
+    },
+    "xiao_sense_stack": {
+      "part": "Seeed XIAO ESP32S3 Sense",
+      "size": [
+        22.5,
+        19.0,
+        8.8
+      ],
+      "center": [
+        3.0,
+        -0.5,
+        16.0
+      ]
+    },
+    "display": {
+      "part": "Waveshare ESP32-S3-Touch-LCD-1.28",
+      "outer_diameter": 38.51,
+      "depth": 8.4,
+      "center_x": -9.0,
+      "center_z": 24.0,
+      "pocket_diameter": 39.41,
+      "pocket_depth": 9.1,
+      "mounting_face": "front -Y"
+    },
+    "microphone_port": {
+      "center": [
+        3.7,
+        5.85,
+        20.4
+      ],
+      "duct_inner_diameter": 3.6,
+      "duct_outer_diameter": 5.2,
+      "shell_holes": "center Ø1.8 plus six Ø1.4 holes at radius 2 mm"
+    }
   }
 }
