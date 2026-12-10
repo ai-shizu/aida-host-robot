@@ -52,66 +52,6 @@
       "rotation_z_deg": 0.0
     },
     {
-      "name": "power_carrier",
-      "kind": "carrier",
-      "size": [
-        58.0,
-        1.6,
-        24.0
-      ],
-      "center": [
-        0.0,
-        -32.3,
-        -38.5
-      ],
-      "rotation_z_deg": 0.0
-    },
-    {
-      "name": "drv8833_1",
-      "kind": "motor_driver",
-      "size": [
-        12.7,
-        5.0,
-        20.3
-      ],
-      "center": [
-        -18.0,
-        -35.6,
-        -38.5
-      ],
-      "rotation_z_deg": 0.0
-    },
-    {
-      "name": "drv8833_2",
-      "kind": "motor_driver",
-      "size": [
-        12.7,
-        5.0,
-        20.3
-      ],
-      "center": [
-        18.0,
-        -35.6,
-        -38.5
-      ],
-      "rotation_z_deg": 0.0
-    },
-    {
-      "name": "buck_regulator_5v",
-      "kind": "regulator",
-      "size": [
-        15.2,
-        5.0,
-        20.3
-      ],
-      "center": [
-        0.0,
-        -35.6,
-        -38.5
-      ],
-      "rotation_z_deg": 0.0
-    },
-    {
       "name": "icm42688_imu",
       "kind": "imu",
       "size": [
@@ -137,7 +77,7 @@
       "center": [
         36.373066958946424,
         20.999999999999996,
-        -23.33
+        -21.65
       ],
       "rotation_z_deg": 30.0
     },
@@ -152,7 +92,7 @@
       "center": [
         -36.373066958946424,
         20.999999999999996,
-        -23.33
+        -21.65
       ],
       "rotation_z_deg": 150.0
     },
@@ -167,22 +107,67 @@
       "center": [
         21.000000000000004,
         -36.373066958946424,
-        -23.33
+        -21.65
       ],
       "rotation_z_deg": 300.0
     },
     {
-      "name": "ubec_3a",
-      "kind": "regulator",
+      "name": "power_carrier",
+      "kind": "carrier",
       "size": [
-        43.0,
-        7.0,
-        17.0
+        58.0,
+        1.2,
+        24.0
       ],
       "center": [
-        -4.0,
-        20.0,
-        3.0
+        0.0,
+        -32.1,
+        -38.5
+      ],
+      "rotation_z_deg": 0.0
+    },
+    {
+      "name": "drv8833",
+      "kind": "motor_driver",
+      "size": [
+        12.7,
+        5.0,
+        20.3
+      ],
+      "center": [
+        0.0,
+        -37.7,
+        -38.5
+      ],
+      "rotation_z_deg": 0.0
+    },
+    {
+      "name": "d24v22f5_logic",
+      "kind": "regulator",
+      "size": [
+        17.8,
+        8.0,
+        17.8
+      ],
+      "center": [
+        -19.0,
+        -39.2,
+        -38.5
+      ],
+      "rotation_z_deg": 0.0
+    },
+    {
+      "name": "d24v22f6_servo",
+      "kind": "regulator",
+      "size": [
+        17.8,
+        8.0,
+        17.8
+      ],
+      "center": [
+        19.0,
+        -39.2,
+        -38.5
       ],
       "rotation_z_deg": 0.0
     }

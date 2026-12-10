@@ -63,10 +63,10 @@ class DiffDriveParams(DriveParams):
     # Raise the stock battery box just enough to pass over the low motors.
     # The carriers keep their PR #24 x/z hole pattern; longer standoffs move
     # the thin carrier boards outward clear of the tire envelopes.
-    battery_bottom_z: float = -46.6
+    battery_bottom_z: float = -45.0
     electronics_boss_height: float = 4.5
     power_carrier_boss_height: float = 6.5
-    fixed_frame_bottom_z: float = -22.18
+    fixed_frame_bottom_z: float = -20.50
 
     # HS-5065MG mast yaw servo, mounted vertically with its output shaft on
     # the mast axis.  Horizontal dimensions are from Hitec's 1:1 drawing:
@@ -129,13 +129,15 @@ class DiffDriveParams(DriveParams):
 
     @property
     def motor_cross_x(self) -> float:
-        # Rotate the gearbox around its output shaft so the 12.2 mm dimension
-        # is fore/aft and the smaller 10 mm dimension is vertical.
-        return self.motor_body_height
+        # The cylindrical motor/encoder section is Ø12.2 mm in every radial
+        # direction.  Put the narrower 10 mm gearbox dimension fore/aft so the
+        # staggered motors keep lateral clearance; rotation cannot reduce the
+        # vertical diameter of the cylindrical rear section.
+        return self.motor_body_width
 
     @property
     def motor_cross_z(self) -> float:
-        return self.motor_body_width
+        return self.motor_body_height
 
     def shell_z_at_xy(self, x: float, y: float) -> float:
         return -math.sqrt(max(0.0, self.inner_radius**2 - x * x - y * y))
@@ -157,24 +159,50 @@ P = DiffDriveParams()
 
 def diff_electronics_layout(p: DiffDriveParams):
     entries = electronics_layout(p)
+    entries = [
+        entry
+        for entry in entries
+        if entry["name"] not in {"power_carrier", "drv8833_1", "drv8833_2", "buck_regulator_5v"}
+    ]
     for entry in entries:
         if entry["name"] == "icm42688_imu":
             entry["center"] = [0.0, 21.5, -14.7]
-        if entry["name"] in {"power_carrier", "drv8833_1", "drv8833_2", "buck_regulator_5v"}:
-            entry["center"][1] -= p.power_carrier_boss_height - p.electronics_boss_height
 
-    # The UBEC does not fit in the wheel plane beside the power modules.
-    # Mount it flat against the outer face of the +Y servo-tower cheek with
-    # foam tape/Velcro.  Its inner face is coplanar with the cheek face at
-    # y=16.5, above the wheel, flange, and servo-cage envelopes.
-    entries.append(
-        {
-            "name": "ubec_3a",
-            "kind": "regulator",
-            "size": list(p.ubec_size_xyz),
-            "center": [-4.0, 20.0, 3.0],
-            "rotation_z_deg": 0.0,
-        }
+    # PR #45 freezes the power carrier as a 58 x 24 mm PCB32-73 section and
+    # mounts one DRV8833 plus separate D24V22F5/F6 regulators on 2.54 mm
+    # pin-header spacing.  The y coordinates include that physical standoff;
+    # do not collapse them onto the carrier surface.
+    entries.extend(
+        [
+            {
+                "name": "power_carrier",
+                "kind": "carrier",
+                "size": [58.0, 1.2, 24.0],
+                "center": [0.0, -32.1, p.power_carrier_center_z],
+                "rotation_z_deg": 0.0,
+            },
+            {
+                "name": "drv8833",
+                "kind": "motor_driver",
+                "size": [12.7, 5.0, 20.3],
+                "center": [0.0, -37.7, p.power_carrier_center_z],
+                "rotation_z_deg": 0.0,
+            },
+            {
+                "name": "d24v22f5_logic",
+                "kind": "regulator",
+                "size": [17.8, 8.0, 17.8],
+                "center": [-19.0, -39.2, p.power_carrier_center_z],
+                "rotation_z_deg": 0.0,
+            },
+            {
+                "name": "d24v22f6_servo",
+                "kind": "regulator",
+                "size": [17.8, 8.0, 17.8],
+                "center": [19.0, -39.2, p.power_carrier_center_z],
+                "rotation_z_deg": 0.0,
+            },
+        ]
     )
     return entries
 
@@ -403,10 +431,6 @@ def make_diff_upper_frame(p: DiffDriveParams):
             parts.append(box((post_size, post_size, tower_post_height), (x, y, tower_post_z)))
     for y in (-13.5, 13.5):
         parts.append(box((19.0, post_size, 3.0), (0.0, y, -10.0)))
-    # Flat UBEC pad on the +Y truss.  It is only large enough for foam tape;
-    # it is not a full-height cheek.
-    parts.append(box((36.0, 2.0, 17.0), (-4.0, 15.5, 3.0)))
-
     frame = union_all(parts)
 
     # Bearing seats.  The lower 6800ZZ enters from below and seats on the
@@ -541,7 +565,7 @@ def make_diff_lower_chassis(p: DiffDriveParams):
         parts.append(box((8.0, 1.8, rear_h), (x_center, rear_y_center, floor_top + rear_h / 2.0)))
 
         # Side ears tie the cradle into the deep ballast tub/lower slab.
-        for xsign in (-1, 1):
+        for xsign in (side,):
             parts.append(box((5.0, 10.0, 3.0), (x_center + xsign * 9.5, y_mid, floor_top - 1.0)))
 
     chassis = union_all(parts)
@@ -983,11 +1007,11 @@ def write_diff_notes(p: DiffDriveParams, validation, mast15):
 |---|---|
 | 球殻 | アクリ屋 外径150・厚さ2.5、内径145、内半径72.5 |
 | 駆動輪 | Pololu Wheel 32×7mm pair、シリコンタイヤ、3mm D軸プレスフィット |
-| モーター | 秋月 MG12A06E-060310-50、本体長22±1（設計23.0）、断面10×12.2、D軸φ3×10 |
+| モーター | 秋月 MG12A06E-060310-50、ギアボックス9+モーター/エンコーダ22±1（設計31.0）、後部は円筒Ø12.2、D軸φ3×10 |
 | 首振りサーボ | Hitec HS-5065MG。公式図の23.6×11.6mm本体、取付穴は出力軸から19.2/7.8mm、幅方向穴距離6.0mm、底面〜耳下面17.0mm、耳厚2.0mm、底面〜出力上面26.0mm、ホーン高さ4.3mm |
 | マスト軸受 | 6800ZZ、外径19・内径10・幅5、2個 |
 | 磁気結合 | φ15×3磁石2個、中心間隔16.5、追加沈み代12.0（PR #27の値） |
-| UBEC | Hobbywing 3A相当、43×17×7。+Yトラス外面の専用パッドへフォーム/ベルクロ固定 |
+| 電源レギュレータ | Pololu D24V22F5/F6。PR #45の58×24mm電源キャリア上、2.54mmヘッダ実装包絡で検証 |
 | 本体スピーカー | LF-K2828B112A、28×28×11.2、8Ω2W。中心(23,0,-2.75)、+X前方の垂直y/z面 |
 | 音声アンプ | SparkFun DEV-14809 MAX98357A。配線直はんだ包絡20.4×4×21、中心(0,-20,-6.25)、垂直x/z面 |
 
@@ -1071,8 +1095,8 @@ MAX98357A用は左右タワーと前後の低いタイレールからなる直�
 6. カップラーをホーンへ被せ、シャフトを下ろしてカップラーソケット底まで入れる。z=18.5のφ3横穴を合わせ、エポキシを付けたφ3×18mmダウェルピンを両端が面一になるまで挿す。遷移部上面z=20.0とタワー下面z=26.0の隙間が約6mmあることを確認して硬化させる。
 7. `aida_diff_mast_cap_m15x3` を上からシャフトへ挿し、横穴を合わせてM3×16ねじ+M3ナットで締結する。手でキャップを回し、全周で固定部へ接触音がないことを確認する。
 8. φ15×3磁石2個を同じ磁化方向でキャップポケットへエポキシ固定する。頭部コア側磁石と向きを間違えない。
-9. 上部フレームと下部シャーシをM3×30ねじ4本+M3ナットで締結する。電池、モーター、キャリア、UBEC、IMUを載せる。
-10. LF-K2828B112Aを+X正面を開放した保持枠へ入れ、端子配線を リアフレームの開口から逃がす。foam tapeと2本の結束バンドで振動しないよう固定する。MAX98357Aは配線直はんだ後、左右タワー間へ入れてfoam tapeと結束バンドで固定する。I2S線とスピーカー線はモーター配線から離す。
+9. 上部フレームと下部シャーシをM3×30ねじ4本+M3ナットで締結する。電池、モーター、キャリア、D24V22F5/F6、DRV8833、IMUを載せる。
+10. LF-K2828B112Aを+X正面を開放した保持枠へ入れ、端子配線をリアフレームの開口から逃がす。foam tapeと2本の結束バンドで振動しないよう固定する。MAX98357Aは配線直はんだ後、左右タワー間へ入れてfoam tapeと結束バンドで固定する。I2S線とスピーカー線はモーター配線から離す。
 11. サーボを無通電で左右へ軽く振り、マストが滑らかに追従すること、その後サーボ出力±60°でホーン・カップラー・ケーブルが固定部へ当たらないことを確認する。
 
 ## 検証結果
@@ -1221,7 +1245,7 @@ def main():
             render_items.append(("speaker", mesh))
         elif name == "reference_audio_amp_dev14809":
             render_items.append(("audio_amp", mesh))
-        elif any(key in name for key in ("esp32", "drv8833", "buck_regulator")):
+        elif any(key in name for key in ("esp32", "drv8833", "buck_regulator", "d24v22")):
             render_items.append(("electronics", mesh))
     vent_check = shell_sound_vent_pattern(p)
     assert vent_check["hole_count"] == 21
