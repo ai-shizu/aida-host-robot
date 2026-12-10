@@ -114,6 +114,16 @@ def validate_required_parts(text: str) -> None:
     for part in forbidden:
         if part in order_table:
             fail(f"forbidden part still present in order table {part}")
+    corrected_geometry = [
+        "31mm、後部円筒Ø12.2mm",
+        "検証包絡86×42×20.5mm",
+        "`(25,0,-2.75)`",
+        "設計包絡38×21×6.2mm",
+        "頭部内中心 `(0,-6,7.8)`",
+    ]
+    for phrase in corrected_geometry:
+        if phrase not in order_table:
+            fail(f"corrected mechanical geometry missing from order table: {phrase}")
     passed("required and forbidden purchase parts")
 
 
@@ -164,12 +174,12 @@ def validate_power_math(text: str) -> None:
 
 def validate_mechanical_evidence(text: str) -> None:
     required_phrases = [
-        "干渉140組でfailureは0",
-        "干渉376組でfailureは0",
+        "干渉150組でfailureは0",
+        "干渉433組でfailureは0",
         "38×21×6.2mm包絡",
         "111.453mm³",
         "267.4mm³",
-        "スピーカーブラケットはPR #48で機械CADへ反映済み",
+        "スピーカー/アンプブラケットとマイク音道の幾何確認は済んでいます",
     ]
     for phrase in required_phrases:
         if phrase not in text:
@@ -226,6 +236,28 @@ def validate_layout() -> None:
     if "mount empty carrier" not in layout["mounting"]["assembly_order"]:
         fail("carrier assembly order missing")
 
+    motor = layout.get("motor_reference")
+    if motor is None or "31.0 mm" not in motor["validation_envelope"] or "12.2 mm" not in motor["validation_envelope"]:
+        fail("corrected MG12 envelope missing")
+    fasteners = layout.get("frame_fastener_interface")
+    if fasteners is None or fasteners["m3_hole_centers"] != "x +/-13 mm, y +/-12 mm" or "M3x10" not in fasteners["screw"]:
+        fail("frame fastener interface mismatch")
+
+    head = layout.get("head_layout")
+    if head is None:
+        fail("head layout missing")
+    if head["battery"]["size"] != [38.0, 21.0, 6.2] or head["battery"]["center"] != [0.0, -6.0, 7.8]:
+        fail("head battery layout mismatch")
+    if head["xiao_sense_stack"]["size"] != [22.5, 19.0, 8.8] or head["xiao_sense_stack"]["center"] != [3.0, -0.5, 16.0]:
+        fail("XIAO layout mismatch")
+    if head["display"]["center_x"] != -9.0 or head["display"]["center_z"] != 24.0 or head["display"]["pocket_diameter"] != 39.41:
+        fail("head display layout mismatch")
+    if head["microphone_port"]["center"] != [3.7, 5.85, 20.4] or head["microphone_port"]["duct_inner_diameter"] != 3.6:
+        fail("microphone port layout mismatch")
+    validation_result = layout["validation_result"]
+    if validation_result.get("head_total_mass_estimate_g") != 59.13 or validation_result.get("microphone_bore_blocked_volume_mm3") != 0.0:
+        fail("head validation metadata mismatch")
+
     carrier_center_x, _, carrier_center_z = layout["power_carrier"]["center"]
 
     def span_xz(module: dict) -> tuple[tuple[float, float], tuple[float, float]]:
@@ -251,9 +283,9 @@ def validate_layout() -> None:
                 fail(f"module footprint overlap: {first['name']} / {second['name']}")
 
     result = layout["validation_result"]
-    if result["printed_reference_interference_pairs"] != 51 or result["printed_reference_interference_failures"] != 0:
+    if result["printed_reference_interference_pairs"] != 150 or result["printed_reference_interference_failures"] != 0:
         fail("printed/reference interference result mismatch")
-    if result["reference_reference_interference_pairs"] != 134 or result["reference_reference_interference_failures"] != 0:
+    if result["reference_reference_interference_pairs"] != 433 or result["reference_reference_interference_failures"] != 0:
         fail("reference/reference interference result mismatch")
     passed("electrical layout metadata")
 
