@@ -115,7 +115,7 @@ def validate_required_parts(text: str) -> None:
         if part in order_table:
             fail(f"forbidden part still present in order table {part}")
     corrected_geometry = [
-        "31mm、後部円筒Ø12.2mm",
+        "公差上限32mm、後部円筒Ø12.2mm",
         "検証包絡86×42×20.5mm",
         "`(25,0,-2.75)`",
         "設計包絡38×21×6.2mm",

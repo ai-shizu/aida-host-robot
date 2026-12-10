@@ -9,7 +9,7 @@
 | 区分 | 部品・型番 | 実装数 | 発注数 | 単価 | 小計 | 日本の購入先 | 用途・注意 |
 |---|---|---:|---:|---:|---:|---|---|
 | 本体制御 | ESP32-S3-DevKitC-1-N8R8（ESP32-S3-WROOM-1-N8R8） | 1 | 1 | ¥2,380 | ¥2,380 | [秋月電子](https://akizukidenshi.com/catalog/g/g131148/) / [公式](https://www.espressif.com/ja-jp/products/devkits/esp32-s3-devkitc-1) | 本体主制御。旧N8は生産中止のため現行N8R8を選ぶ。GPIO33-37はoctal PSRAM用なのでIMUは別ピンへ割り当てる |
-| モーター | 秋月 MG12A06E-060310-50 エンコーダ付きギアモーター 6V 50:1 | 2 | 2 | ¥2,300 | ¥4,600 | [秋月電子](https://akizukidenshi.com/catalog/g/g130984/) / [仕様PDF](https://akizukidenshi.com/goodsaffix/MG12A06E-060310-50_2504.pdf) | 2輪差動の左右駆動。定格180rpm、7PPR×50、出力軸1400counts/rev。機械包絡はギアボックス9mm+モーター/エンコーダ22±1mmの31mm、後部円筒Ø12.2mm |
+| モーター | 秋月 MG12A06E-060310-50 エンコーダ付きギアモーター 6V 50:1 | 2 | 2 | ¥2,300 | ¥4,600 | [秋月電子](https://akizukidenshi.com/catalog/g/g130984/) / [仕様PDF](https://akizukidenshi.com/goodsaffix/MG12A06E-060310-50_2504.pdf) | 2輪差動の左右駆動。定格180rpm、7PPR×50、出力軸1400counts/rev。機械包絡はギアボックス9mm+モーター/エンコーダ22±1mmの公差上限32mm、後部円筒Ø12.2mm |
 | モータードライバ | Pololu DRV8833 Dual Motor Driver Carrier | 1 | 1 | ¥1,999 | ¥1,999 | [スイッチサイエンス](https://www.switch-science.com/products/1636) | 1枚で左右2ch。2.7-10.8V、1.2A連続/ch。MG12のストール最大0.6Aに対して余裕あり |
 | IMU | ICM-42688-P 6軸センサーモジュール | 1 | 1 | ¥1,320 | ¥1,320 | [Strawberry Linux](https://strawberry-linux.com/catalog/items?code=42688) | 本体姿勢・滑り検出。SPI優先、I2C也可。磁気センサーなし |
 | ToF | Pololu VL53L4CD ToF距離センサー | 3 | 3 | ¥3,058 | ¥9,174 | [スイッチサイエンス](https://www.switch-science.com/products/9913) | テーブル縁検知。XSHUTでI2Cアドレスを振り分ける |
