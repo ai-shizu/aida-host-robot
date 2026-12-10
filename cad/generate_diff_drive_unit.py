@@ -57,6 +57,8 @@ class DiffDriveParams(DriveParams):
     contact_half_track: float = 25.0  # 50 mm contact-track width, near the 55 mm simulation value
     wheel_x_offset: float = 6.5  # stagger motor bodies so their rear ends do not overlap
     motor_face_gap: float = 0.8
+    motor_rear_stop_gap: float = 0.5
+    motor_rear_stop_thickness: float = 1.8
 
     # Raise the stock battery box just enough to pass over the low motors.
     # The carriers keep their PR #24 x/z hole pattern; longer standoffs move
@@ -416,14 +418,16 @@ def make_diff_lower_chassis(p: DiffDriveParams):
         .translate((0, 0, -63.0 + 4.8 / 2.0))
     )
 
-    # Integrated open-top motor cradles.  Each gearbox is rotated so its
-    # vertical envelope is 10 mm.  Floor clearance is 0.3 mm and remaining
+    # Integrated open-top motor cradles.  The cylindrical rear section keeps
+    # its 12.2 mm vertical envelope.  Floor clearance is 0.3 mm and remaining
     # wall clearance is 1.0 mm; validation checks the motor envelopes directly.
     for side in (-1, 1):
         center = p.wheel_center(side)
         face_y, rear_y = p.motor_body_span_y(side)
-        y_min = min(face_y, rear_y) - 0.8
-        y_max = max(face_y, rear_y) + 0.8
+        wheel_end_y = face_y + side * 0.8
+        rear_floor_end_y = rear_y - side * (p.motor_rear_stop_gap + p.motor_rear_stop_thickness + 0.2)
+        y_min = min(wheel_end_y, rear_floor_end_y)
+        y_max = max(wheel_end_y, rear_floor_end_y)
         y_len = y_max - y_min
         y_mid = (y_min + y_max) / 2.0
         x_center = side * p.wheel_x_offset
@@ -443,10 +447,17 @@ def make_diff_lower_chassis(p: DiffDriveParams):
             x = x_center + xsign * (wall_inner + wall_thick / 2.0)
             parts.append(box((wall_thick, y_len, wall_height), (x, y_mid, wall_center_z)))
 
-        # Low rear stop locates the gearbox but leaves the encoder cable exit open.
+        # Low rear stop catches over-insertion but leaves the encoder cable exit open.
+        # Keep 0.5 mm nominal clearance at the maximum-tolerance 32 mm motor so
+        # ordinary FDM dimensional error cannot make the stop overlap the motor.
         rear_h = 5.0
-        rear_y_center = rear_y - side * 1.0
-        parts.append(box((8.0, 1.8, rear_h), (x_center, rear_y_center, floor_top + rear_h / 2.0)))
+        rear_y_center = rear_y - side * (p.motor_rear_stop_gap + p.motor_rear_stop_thickness / 2.0)
+        parts.append(
+            box(
+                (8.0, p.motor_rear_stop_thickness, rear_h),
+                (x_center, rear_y_center, floor_top + rear_h / 2.0),
+            )
+        )
 
         # Side ears tie the cradle into the deep ballast tub/lower slab.
         for xsign in (side,):
@@ -799,6 +810,26 @@ def validate_printed_interferences(mesh_items):
     return checks
 
 
+def motor_tolerance_clearances(p: DiffDriveParams):
+    rows = []
+    for side in (-1, 1):
+        face_y, rear_y = p.motor_body_span_y(side)
+        wheel_inner_face_y = side * (p.contact_half_track - p.wheel_width / 2.0)
+        stop_center_y = rear_y - side * (p.motor_rear_stop_gap + p.motor_rear_stop_thickness / 2.0)
+        stop_face_y = stop_center_y + side * p.motor_rear_stop_thickness / 2.0
+        rows.append(
+            {
+                "side": side,
+                "wheel_axial_gap_mm": round(side * (wheel_inner_face_y - face_y), 3),
+                "rear_stop_gap_mm": round(side * (rear_y - stop_face_y), 3),
+                "motor_face_y": round(face_y, 3),
+                "motor_rear_y": round(rear_y, 3),
+                "rear_stop_face_y": round(stop_face_y, 3),
+            }
+        )
+    return rows
+
+
 def mast_assembly_clearances(p: DiffDriveParams):
     tower_post_inner_x = 7.0 - 4.5 / 2.0
     tower_post_inner_y = 13.5 - 4.5 / 2.0
@@ -839,6 +870,7 @@ def write_diff_notes(p: DiffDriveParams, validation, mast15):
     right = p.wheel_center(1)
     vertical = servo_vertical_dimensions(p)
     assembly_clearances = mast_assembly_clearances(p)
+    motor_clearances = motor_tolerance_clearances(p)
     servo_x0, servo_x1 = servo_body_span_x(p)
     content = f"""# AIDA 2輪差速ドライブユニット機構設計図メモ（2026-12-09）
 
@@ -850,7 +882,7 @@ def write_diff_notes(p: DiffDriveParams, validation, mast15):
 |---|---|
 | 球殻 | アクリ屋 外径150・厚さ2.5、内径145、内半径72.5 |
 | 駆動輪 | Pololu Wheel 32×7mm pair、シリコンタイヤ、3mm D軸プレスフィット |
-| モーター | 秋月 MG12A06E-060310-50、ギアボックス9+モーター/エンコーダ22±1（設計31.0）、後部は円筒Ø12.2、D軸φ3×10 |
+| モーター | 秋月 MG12A06E-060310-50、ギアボックス9+モーター/エンコーダ22±1（公差上限32.0）、後部は円筒Ø12.2、D軸φ3×10 |
 | 首振りサーボ | Hitec HS-5065MG。公式図の23.6×11.6mm本体、取付穴は出力軸から19.2/7.8mm、幅方向穴距離6.0mm、底面〜耳下面17.0mm、耳厚2.0mm、底面〜出力上面26.0mm、ホーン高さ4.3mm |
 | マスト軸受 | 6800ZZ、外径19・内径10・幅5、2個 |
 | 磁気結合 | φ15×3磁石2個、中心間隔16.5、追加沈み代12.0（PR #27の値） |
@@ -866,6 +898,7 @@ def write_diff_notes(p: DiffDriveParams, validation, mast15):
 | 接触トレッド幅 | {2.0 * p.contact_half_track:.2f} |
 | ホイール中心（右） | x={right[0]:.2f}、y={right[1]:.2f}、z={right[2]:.2f} |
 | モーター本体長 / ホイール径×幅 | {p.motor_body_length:.1f} / {p.wheel_diameter:.1f}×{p.wheel_width:.1f} |
+| MG12公差上限時の軸方向隙間 | 車輪内側〜モーター前端{motor_clearances[0]['wheel_axial_gap_mm']:.2f}、モーター後端〜リアストップ{motor_clearances[0]['rear_stop_gap_mm']:.2f}（左右とも） |
 | モーター stagger | x=±{p.wheel_x_offset:.1f}（後端同士の重なり回避） |
 | 電池ボックス底面 | z={p.battery_bottom_z:.1f} |
 | キャリアボス高さ | ESP32側{p.electronics_boss_height:.1f}、電源側{p.power_carrier_boss_height:.1f} |
@@ -999,6 +1032,7 @@ def main():
             "battery_bottom_z": p.battery_bottom_z,
             "frame_bottom_z": p.frame_bottom_z,
             "mast_assembly_clearances": mast_assembly_clearances(p),
+            "motor_tolerance_clearances": motor_tolerance_clearances(p),
         },
         "mast_m15x3": mast15d,
         "interface_preserved": {
@@ -1051,6 +1085,9 @@ def main():
     assert clearance_check["coupler_insertion_clearance_mm"] > 0.0
     assert clearance_check["coupler_rotation_post_clearance_mm"] > 0.0
     assert clearance_check["servo_m2_nut_access_clearance_mm"] > 0.0
+    motor_clearance_check = motor_tolerance_clearances(p)
+    assert all(row["wheel_axial_gap_mm"] > 0.0 for row in motor_clearance_check)
+    assert all(row["rear_stop_gap_mm"] > 0.0 for row in motor_clearance_check)
 
     render_paths = render_views(render_items, "aida_diff_drive_unit")
 

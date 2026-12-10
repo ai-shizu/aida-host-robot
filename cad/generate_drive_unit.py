@@ -48,7 +48,7 @@ class DriveParams:
     radial_adjustment_mm: float = 2.0
 
     # Akizuki MG12A06E-060310-50 encoder gearmotor.
-    motor_body_length: float = 31.0  # 9 mm gearbox + 22±1 mm motor/encoder, excluding shaft
+    motor_body_length: float = 32.0  # maximum tolerance envelope: 9 mm gearbox + up to 23 mm motor/encoder, excluding shaft
     motor_body_width: float = 10.0
     motor_body_height: float = 12.2
     motor_shaft_length: float = 10.0
