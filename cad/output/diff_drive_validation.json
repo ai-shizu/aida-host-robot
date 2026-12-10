@@ -7,7 +7,7 @@
     "wheel_width": 7.0,
     "contact_elevation_deg": -10.0,
     "radial_adjustment_mm": 2.0,
-    "motor_body_length": 31.0,
+    "motor_body_length": 32.0,
     "motor_body_width": 10.0,
     "motor_body_height": 12.2,
     "motor_shaft_length": 10.0,
@@ -46,6 +46,8 @@
     "contact_half_track": 25.0,
     "wheel_x_offset": 6.5,
     "motor_face_gap": 0.8,
+    "motor_rear_stop_gap": 0.5,
+    "motor_rear_stop_thickness": 1.8,
     "battery_bottom_z": -45.0,
     "power_carrier_boss_height": 6.5,
     "fixed_frame_bottom_z": -20.5,
@@ -478,7 +480,25 @@
           "drill_direction": "normal_to_outer_shell_surface"
         }
       ]
-    }
+    },
+    "motor_tolerance_clearances": [
+      {
+        "side": -1,
+        "wheel_axial_gap_mm": 0.8,
+        "rear_stop_gap_mm": 0.5,
+        "motor_face_y": -20.7,
+        "motor_rear_y": 11.3,
+        "rear_stop_face_y": 11.8
+      },
+      {
+        "side": 1,
+        "wheel_axial_gap_mm": 0.8,
+        "rear_stop_gap_mm": 0.5,
+        "motor_face_y": 20.7,
+        "motor_rear_y": -11.3,
+        "rear_stop_face_y": -11.8
+      }
+    ]
   },
   "mast_m15x3": {
     "spacing": 16.5,
@@ -526,7 +546,7 @@
     "aida_diff_lower_chassis": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 35626.7,
+      "volume_mm3": 35701.7,
       "bounds_mm": {
         "x": [
           -45.9,
