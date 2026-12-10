@@ -7,14 +7,14 @@
     "wheel_width": 7.0,
     "contact_elevation_deg": -10.0,
     "radial_adjustment_mm": 2.0,
-    "motor_body_length": 23.0,
+    "motor_body_length": 31.0,
     "motor_body_width": 10.0,
     "motor_body_height": 12.2,
     "motor_shaft_length": 10.0,
     "motor_shaft_diameter": 3.0,
-    "battery_box_length": 90.0,
+    "battery_box_length": 86.0,
     "battery_box_width": 42.0,
-    "battery_box_height": 18.8,
+    "battery_box_height": 20.5,
     "battery_clearance": 0.8,
     "esp32_carrier_center_z": -36.5,
     "esp32_carrier_hole_x": 30.0,
@@ -46,9 +46,9 @@
     "contact_half_track": 25.0,
     "wheel_x_offset": 6.5,
     "motor_face_gap": 0.8,
-    "battery_bottom_z": -46.6,
+    "battery_bottom_z": -45.0,
     "power_carrier_boss_height": 6.5,
-    "fixed_frame_bottom_z": -22.18,
+    "fixed_frame_bottom_z": -20.5,
     "servo_body_bottom_z": -15.2,
     "servo_body_length": 23.6,
     "servo_body_width": 11.6,
@@ -97,8 +97,8 @@
       25.0,
       -51.742158217759794
     ],
-    "battery_bottom_z": -46.6,
-    "frame_bottom_z": -22.18,
+    "battery_bottom_z": -45.0,
+    "frame_bottom_z": -20.5,
     "mast_assembly_clearances": {
       "coupler_service_gap_mm": 22.5,
       "coupler_flat_insertion_width_mm": 21.6,
@@ -134,7 +134,7 @@
     "aida_diff_upper_frame": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 23574.5,
+      "volume_mm3": 22046.3,
       "bounds_mm": {
         "x": [
           -47.67,
@@ -145,18 +145,18 @@
           31.56
         ],
         "z": [
-          -22.18,
+          -20.5,
           44.0
         ]
       }
     },
     "aida_diff_lower_chassis": {
       "watertight": true,
-      "solid_count": 1,
-      "volume_mm3": 35218.5,
+      "solid_count": 2,
+      "volume_mm3": 35541.7,
       "bounds_mm": {
         "x": [
-          -47.9,
+          -45.9,
           44.0
         ],
         "y": [
@@ -165,7 +165,7 @@
         ],
         "z": [
           -63.0,
-          -22.18
+          -20.5
         ]
       }
     },
@@ -230,9 +230,9 @@
   "printed_part_max_radius": [
     {
       "name": "frame",
-      "max_radius_mm": 56.05,
-      "shell_clearance_mm": 16.45,
-      "min_z_mm": -22.18,
+      "max_radius_mm": 55.41,
+      "shell_clearance_mm": 17.09,
+      "min_z_mm": -20.5,
       "max_z_mm": 44.0,
       "inside_inner_shell": true
     },
@@ -241,7 +241,7 @@
       "max_radius_mm": 72.08,
       "shell_clearance_mm": 0.42,
       "min_z_mm": -63.0,
-      "max_z_mm": -22.18,
+      "max_z_mm": -20.5,
       "inside_inner_shell": true
     },
     {
@@ -280,10 +280,10 @@
     },
     {
       "name": "reference_motor_left",
-      "max_radius_mm": 61.8,
-      "shell_clearance_mm": 10.7,
-      "min_z_mm": -56.74,
-      "max_z_mm": -46.74,
+      "max_radius_mm": 62.5,
+      "shell_clearance_mm": 10.0,
+      "min_z_mm": -57.84,
+      "max_z_mm": -45.64,
       "inside_inner_shell": true
     },
     {
@@ -296,18 +296,18 @@
     },
     {
       "name": "reference_motor_right",
-      "max_radius_mm": 61.8,
-      "shell_clearance_mm": 10.7,
-      "min_z_mm": -56.74,
-      "max_z_mm": -46.74,
+      "max_radius_mm": 62.5,
+      "shell_clearance_mm": 10.0,
+      "min_z_mm": -57.84,
+      "max_z_mm": -45.64,
       "inside_inner_shell": true
     },
     {
       "name": "reference_battery_box",
-      "max_radius_mm": 68.1,
-      "shell_clearance_mm": 4.4,
-      "min_z_mm": -46.6,
-      "max_z_mm": -27.8,
+      "max_radius_mm": 65.69,
+      "shell_clearance_mm": 6.81,
+      "min_z_mm": -45.0,
+      "max_z_mm": -24.5,
       "inside_inner_shell": true
     },
     {
@@ -367,38 +367,6 @@
       "inside_inner_shell": true
     },
     {
-      "name": "reference_power_carrier",
-      "max_radius_mm": 66.98,
-      "shell_clearance_mm": 5.52,
-      "min_z_mm": -50.5,
-      "max_z_mm": -26.5,
-      "inside_inner_shell": true
-    },
-    {
-      "name": "reference_drv8833_1",
-      "max_radius_mm": 66.42,
-      "shell_clearance_mm": 6.08,
-      "min_z_mm": -48.65,
-      "max_z_mm": -28.35,
-      "inside_inner_shell": true
-    },
-    {
-      "name": "reference_drv8833_2",
-      "max_radius_mm": 66.42,
-      "shell_clearance_mm": 6.08,
-      "min_z_mm": -48.65,
-      "max_z_mm": -28.35,
-      "inside_inner_shell": true
-    },
-    {
-      "name": "reference_buck_regulator_5v",
-      "max_radius_mm": 62.26,
-      "shell_clearance_mm": 10.24,
-      "min_z_mm": -48.65,
-      "max_z_mm": -28.35,
-      "inside_inner_shell": true
-    },
-    {
       "name": "reference_icm42688_imu",
       "max_radius_mm": 31.69,
       "shell_clearance_mm": 40.81,
@@ -408,34 +376,58 @@
     },
     {
       "name": "reference_vl53l4cd_30",
-      "max_radius_mm": 56.84,
-      "shell_clearance_mm": 15.66,
-      "min_z_mm": -24.48,
-      "max_z_mm": -22.18,
+      "max_radius_mm": 56.13,
+      "shell_clearance_mm": 16.37,
+      "min_z_mm": -22.8,
+      "max_z_mm": -20.5,
       "inside_inner_shell": true
     },
     {
       "name": "reference_vl53l4cd_150",
-      "max_radius_mm": 56.84,
-      "shell_clearance_mm": 15.66,
-      "min_z_mm": -24.48,
-      "max_z_mm": -22.18,
+      "max_radius_mm": 56.13,
+      "shell_clearance_mm": 16.37,
+      "min_z_mm": -22.8,
+      "max_z_mm": -20.5,
       "inside_inner_shell": true
     },
     {
       "name": "reference_vl53l4cd_300",
-      "max_radius_mm": 56.84,
-      "shell_clearance_mm": 15.66,
-      "min_z_mm": -24.48,
-      "max_z_mm": -22.18,
+      "max_radius_mm": 56.13,
+      "shell_clearance_mm": 16.37,
+      "min_z_mm": -22.8,
+      "max_z_mm": -20.5,
       "inside_inner_shell": true
     },
     {
-      "name": "reference_ubec_3a",
-      "max_radius_mm": 36.53,
-      "shell_clearance_mm": 35.97,
-      "min_z_mm": -5.5,
-      "max_z_mm": 11.5,
+      "name": "reference_power_carrier",
+      "max_radius_mm": 66.79,
+      "shell_clearance_mm": 5.71,
+      "min_z_mm": -50.5,
+      "max_z_mm": -26.5,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_drv8833",
+      "max_radius_mm": 63.43,
+      "shell_clearance_mm": 9.07,
+      "min_z_mm": -48.65,
+      "max_z_mm": -28.35,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_d24v22f5_logic",
+      "max_radius_mm": 69.94,
+      "shell_clearance_mm": 2.56,
+      "min_z_mm": -47.4,
+      "max_z_mm": -29.6,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_d24v22f6_servo",
+      "max_radius_mm": 69.94,
+      "shell_clearance_mm": 2.56,
+      "min_z_mm": -47.4,
+      "max_z_mm": -29.6,
       "inside_inner_shell": true
     },
     {
@@ -586,30 +578,6 @@
     },
     {
       "printed_part": "frame",
-      "reference_part": "reference_power_carrier",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "frame",
-      "reference_part": "reference_drv8833_1",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "frame",
-      "reference_part": "reference_drv8833_2",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "frame",
-      "reference_part": "reference_buck_regulator_5v",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "frame",
       "reference_part": "reference_icm42688_imu",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -634,7 +602,25 @@
     },
     {
       "printed_part": "frame",
-      "reference_part": "reference_ubec_3a",
+      "reference_part": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_d24v22f6_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -712,30 +698,6 @@
     },
     {
       "printed_part": "lower_chassis",
-      "reference_part": "reference_power_carrier",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "lower_chassis",
-      "reference_part": "reference_drv8833_1",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "lower_chassis",
-      "reference_part": "reference_drv8833_2",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "lower_chassis",
-      "reference_part": "reference_buck_regulator_5v",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "lower_chassis",
       "reference_part": "reference_icm42688_imu",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -760,7 +722,25 @@
     },
     {
       "printed_part": "lower_chassis",
-      "reference_part": "reference_ubec_3a",
+      "reference_part": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_d24v22f6_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -838,30 +818,6 @@
     },
     {
       "printed_part": "mast_cap",
-      "reference_part": "reference_power_carrier",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "mast_cap",
-      "reference_part": "reference_drv8833_1",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "mast_cap",
-      "reference_part": "reference_drv8833_2",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "mast_cap",
-      "reference_part": "reference_buck_regulator_5v",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "mast_cap",
       "reference_part": "reference_icm42688_imu",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -886,7 +842,25 @@
     },
     {
       "printed_part": "mast_cap",
-      "reference_part": "reference_ubec_3a",
+      "reference_part": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_d24v22f6_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -964,30 +938,6 @@
     },
     {
       "printed_part": "mast_servo_shaft",
-      "reference_part": "reference_power_carrier",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "mast_servo_shaft",
-      "reference_part": "reference_drv8833_1",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "mast_servo_shaft",
-      "reference_part": "reference_drv8833_2",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "mast_servo_shaft",
-      "reference_part": "reference_buck_regulator_5v",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "mast_servo_shaft",
       "reference_part": "reference_icm42688_imu",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1012,7 +962,25 @@
     },
     {
       "printed_part": "mast_servo_shaft",
-      "reference_part": "reference_ubec_3a",
+      "reference_part": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_d24v22f6_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1090,30 +1058,6 @@
     },
     {
       "printed_part": "mast_horn_coupler",
-      "reference_part": "reference_power_carrier",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "mast_horn_coupler",
-      "reference_part": "reference_drv8833_1",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "mast_horn_coupler",
-      "reference_part": "reference_drv8833_2",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "mast_horn_coupler",
-      "reference_part": "reference_buck_regulator_5v",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "mast_horn_coupler",
       "reference_part": "reference_icm42688_imu",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1138,7 +1082,25 @@
     },
     {
       "printed_part": "mast_horn_coupler",
-      "reference_part": "reference_ubec_3a",
+      "reference_part": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_d24v22f6_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     }
@@ -1206,30 +1168,6 @@
     },
     {
       "reference_a": "reference_wheel_left",
-      "reference_b": "reference_power_carrier",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_wheel_left",
-      "reference_b": "reference_drv8833_1",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_wheel_left",
-      "reference_b": "reference_drv8833_2",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_wheel_left",
-      "reference_b": "reference_buck_regulator_5v",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_wheel_left",
       "reference_b": "reference_icm42688_imu",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1254,7 +1192,25 @@
     },
     {
       "reference_a": "reference_wheel_left",
-      "reference_b": "reference_ubec_3a",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_d24v22f6_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1320,30 +1276,6 @@
     },
     {
       "reference_a": "reference_motor_left",
-      "reference_b": "reference_power_carrier",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_motor_left",
-      "reference_b": "reference_drv8833_1",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_motor_left",
-      "reference_b": "reference_drv8833_2",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_motor_left",
-      "reference_b": "reference_buck_regulator_5v",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_motor_left",
       "reference_b": "reference_icm42688_imu",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1368,7 +1300,25 @@
     },
     {
       "reference_a": "reference_motor_left",
-      "reference_b": "reference_ubec_3a",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_d24v22f6_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1422,30 +1372,6 @@
     },
     {
       "reference_a": "reference_wheel_right",
-      "reference_b": "reference_power_carrier",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_wheel_right",
-      "reference_b": "reference_drv8833_1",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_wheel_right",
-      "reference_b": "reference_drv8833_2",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_wheel_right",
-      "reference_b": "reference_buck_regulator_5v",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_wheel_right",
       "reference_b": "reference_icm42688_imu",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1470,7 +1396,25 @@
     },
     {
       "reference_a": "reference_wheel_right",
-      "reference_b": "reference_ubec_3a",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_d24v22f6_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1524,30 +1468,6 @@
     },
     {
       "reference_a": "reference_motor_right",
-      "reference_b": "reference_power_carrier",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_motor_right",
-      "reference_b": "reference_drv8833_1",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_motor_right",
-      "reference_b": "reference_drv8833_2",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_motor_right",
-      "reference_b": "reference_buck_regulator_5v",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_motor_right",
       "reference_b": "reference_icm42688_imu",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1572,7 +1492,25 @@
     },
     {
       "reference_a": "reference_motor_right",
-      "reference_b": "reference_ubec_3a",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_d24v22f6_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1620,30 +1558,6 @@
     },
     {
       "reference_a": "reference_battery_box",
-      "reference_b": "reference_power_carrier",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_battery_box",
-      "reference_b": "reference_drv8833_1",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_battery_box",
-      "reference_b": "reference_drv8833_2",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_battery_box",
-      "reference_b": "reference_buck_regulator_5v",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_battery_box",
       "reference_b": "reference_icm42688_imu",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1668,7 +1582,25 @@
     },
     {
       "reference_a": "reference_battery_box",
-      "reference_b": "reference_ubec_3a",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_d24v22f6_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1710,30 +1642,6 @@
     },
     {
       "reference_a": "reference_yaw_servo_body",
-      "reference_b": "reference_power_carrier",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_yaw_servo_body",
-      "reference_b": "reference_drv8833_1",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_yaw_servo_body",
-      "reference_b": "reference_drv8833_2",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_yaw_servo_body",
-      "reference_b": "reference_buck_regulator_5v",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_yaw_servo_body",
       "reference_b": "reference_icm42688_imu",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1758,7 +1666,25 @@
     },
     {
       "reference_a": "reference_yaw_servo_body",
-      "reference_b": "reference_ubec_3a",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_d24v22f6_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1794,30 +1720,6 @@
     },
     {
       "reference_a": "reference_yaw_servo_output",
-      "reference_b": "reference_power_carrier",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_yaw_servo_output",
-      "reference_b": "reference_drv8833_1",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_yaw_servo_output",
-      "reference_b": "reference_drv8833_2",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_yaw_servo_output",
-      "reference_b": "reference_buck_regulator_5v",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_yaw_servo_output",
       "reference_b": "reference_icm42688_imu",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1842,7 +1744,25 @@
     },
     {
       "reference_a": "reference_yaw_servo_output",
-      "reference_b": "reference_ubec_3a",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_d24v22f6_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1872,30 +1792,6 @@
     },
     {
       "reference_a": "reference_yaw_servo_horn",
-      "reference_b": "reference_power_carrier",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_yaw_servo_horn",
-      "reference_b": "reference_drv8833_1",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_yaw_servo_horn",
-      "reference_b": "reference_drv8833_2",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_yaw_servo_horn",
-      "reference_b": "reference_buck_regulator_5v",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_yaw_servo_horn",
       "reference_b": "reference_icm42688_imu",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1920,7 +1816,25 @@
     },
     {
       "reference_a": "reference_yaw_servo_horn",
-      "reference_b": "reference_ubec_3a",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_d24v22f6_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1944,30 +1858,6 @@
     },
     {
       "reference_a": "reference_mast_bearing_lower",
-      "reference_b": "reference_power_carrier",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_mast_bearing_lower",
-      "reference_b": "reference_drv8833_1",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_mast_bearing_lower",
-      "reference_b": "reference_drv8833_2",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_mast_bearing_lower",
-      "reference_b": "reference_buck_regulator_5v",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_mast_bearing_lower",
       "reference_b": "reference_icm42688_imu",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1992,7 +1882,25 @@
     },
     {
       "reference_a": "reference_mast_bearing_lower",
-      "reference_b": "reference_ubec_3a",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_d24v22f6_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2010,30 +1918,6 @@
     },
     {
       "reference_a": "reference_mast_bearing_upper",
-      "reference_b": "reference_power_carrier",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_mast_bearing_upper",
-      "reference_b": "reference_drv8833_1",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_mast_bearing_upper",
-      "reference_b": "reference_drv8833_2",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_mast_bearing_upper",
-      "reference_b": "reference_buck_regulator_5v",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_mast_bearing_upper",
       "reference_b": "reference_icm42688_imu",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -2058,7 +1942,25 @@
     },
     {
       "reference_a": "reference_mast_bearing_upper",
-      "reference_b": "reference_ubec_3a",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_d24v22f6_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2070,55 +1972,73 @@
     },
     {
       "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
       "reference_b": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_esp32_carrier",
-      "reference_b": "reference_drv8833_1",
+      "reference_b": "reference_drv8833",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_esp32_carrier",
-      "reference_b": "reference_drv8833_2",
+      "reference_b": "reference_d24v22f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_esp32_carrier",
-      "reference_b": "reference_buck_regulator_5v",
+      "reference_b": "reference_d24v22f6_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_esp32_carrier",
+      "reference_a": "reference_esp32_s3_devkitc",
       "reference_b": "reference_icm42688_imu",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_esp32_carrier",
+      "reference_a": "reference_esp32_s3_devkitc",
       "reference_b": "reference_vl53l4cd_30",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_esp32_carrier",
+      "reference_a": "reference_esp32_s3_devkitc",
       "reference_b": "reference_vl53l4cd_150",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_esp32_carrier",
+      "reference_a": "reference_esp32_s3_devkitc",
       "reference_b": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_esp32_carrier",
-      "reference_b": "reference_ubec_3a",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2130,205 +2050,19 @@
     },
     {
       "reference_a": "reference_esp32_s3_devkitc",
-      "reference_b": "reference_drv8833_1",
+      "reference_b": "reference_drv8833",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_esp32_s3_devkitc",
-      "reference_b": "reference_drv8833_2",
+      "reference_b": "reference_d24v22f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_esp32_s3_devkitc",
-      "reference_b": "reference_buck_regulator_5v",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_esp32_s3_devkitc",
-      "reference_b": "reference_icm42688_imu",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_esp32_s3_devkitc",
-      "reference_b": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_esp32_s3_devkitc",
-      "reference_b": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_esp32_s3_devkitc",
-      "reference_b": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_esp32_s3_devkitc",
-      "reference_b": "reference_ubec_3a",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_power_carrier",
-      "reference_b": "reference_drv8833_1",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_power_carrier",
-      "reference_b": "reference_drv8833_2",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_power_carrier",
-      "reference_b": "reference_buck_regulator_5v",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_power_carrier",
-      "reference_b": "reference_icm42688_imu",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_power_carrier",
-      "reference_b": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_power_carrier",
-      "reference_b": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_power_carrier",
-      "reference_b": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_power_carrier",
-      "reference_b": "reference_ubec_3a",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_drv8833_1",
-      "reference_b": "reference_drv8833_2",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_drv8833_1",
-      "reference_b": "reference_buck_regulator_5v",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_drv8833_1",
-      "reference_b": "reference_icm42688_imu",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_drv8833_1",
-      "reference_b": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_drv8833_1",
-      "reference_b": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_drv8833_1",
-      "reference_b": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_drv8833_1",
-      "reference_b": "reference_ubec_3a",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_drv8833_2",
-      "reference_b": "reference_buck_regulator_5v",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_drv8833_2",
-      "reference_b": "reference_icm42688_imu",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_drv8833_2",
-      "reference_b": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_drv8833_2",
-      "reference_b": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_drv8833_2",
-      "reference_b": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_drv8833_2",
-      "reference_b": "reference_ubec_3a",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_buck_regulator_5v",
-      "reference_b": "reference_icm42688_imu",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_buck_regulator_5v",
-      "reference_b": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_buck_regulator_5v",
-      "reference_b": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_buck_regulator_5v",
-      "reference_b": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_buck_regulator_5v",
-      "reference_b": "reference_ubec_3a",
+      "reference_b": "reference_d24v22f6_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2352,7 +2086,25 @@
     },
     {
       "reference_a": "reference_icm42688_imu",
-      "reference_b": "reference_ubec_3a",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_d24v22f6_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2370,7 +2122,25 @@
     },
     {
       "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_ubec_3a",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_d24v22f6_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2382,13 +2152,85 @@
     },
     {
       "reference_a": "reference_vl53l4cd_150",
-      "reference_b": "reference_ubec_3a",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_d24v22f6_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_vl53l4cd_300",
-      "reference_b": "reference_ubec_3a",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f5_logic",
+      "reference_b": "reference_d24v22f6_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     }

@@ -47,16 +47,16 @@ class DriveParams:
     radial_adjustment_mm: float = 2.0
 
     # Akizuki MG12A06E-060310-50 encoder gearmotor.
-    motor_body_length: float = 23.0  # 22 ±1 mm nominal, excluding shaft
+    motor_body_length: float = 31.0  # 9 mm gearbox + 22±1 mm motor/encoder, excluding shaft
     motor_body_width: float = 10.0
     motor_body_height: float = 12.2
     motor_shaft_length: float = 10.0
     motor_shaft_diameter: float = 3.0
 
-    # Purchased 2S 18650 box, nominal 90 x 42 x 18.8 mm.
-    battery_box_length: float = 90.0
+    # Keystone 1047 2x18650 holder, with tolerance/wire allowance as an 86 x 42 x 20.5 mm envelope.
+    battery_box_length: float = 86.0
     battery_box_width: float = 42.0
-    battery_box_height: float = 18.8
+    battery_box_height: float = 20.5
     battery_clearance: float = 0.8
 
     # Body electronics carriers.  The ESP32 and Pololu modules have no
