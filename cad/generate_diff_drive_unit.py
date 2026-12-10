@@ -479,6 +479,23 @@ def make_diff_upper_frame(p: DiffDriveParams):
     return frame
 
 
+def frame_fastener_dimensions(p: DiffDriveParams):
+    hole_r = p.screw_clearance / 2.0
+    countersink_depth = 1.9
+    countersink_r = hole_r + countersink_depth
+    screw_head_r = 3.0
+    return {
+        "hole_r": hole_r,
+        "countersink_depth": countersink_depth,
+        "countersink_r": countersink_r,
+        "screw_head_r": screw_head_r,
+        "screw_head_h": 1.5,
+        "screw_shaft_r": 1.5,
+        "screw_shaft_h": 8.5,
+        "seating_offset": countersink_r - screw_head_r,
+    }
+
+
 def make_diff_lower_chassis(p: DiffDriveParams):
     """Battery/ballast keel with integrated open-top N20 motor channels.
 
@@ -617,11 +634,10 @@ def make_diff_lower_chassis(p: DiffDriveParams):
     # Flange M3 clearance holes matching the upper frame hub.  Countersink
     # them from the battery side so low-profile screw heads do not enter the
     # raised battery envelope.
-    countersink_depth = 1.9
-    hole_r = p.screw_clearance / 2.0
-    # Equal radial and axial taper gives the 90 degree included angle of a
-    # standard metric flat-head screw.
-    countersink_r = hole_r + countersink_depth
+    fastener = frame_fastener_dimensions(p)
+    countersink_depth = fastener["countersink_depth"]
+    countersink_r = fastener["countersink_r"]
+    hole_r = fastener["hole_r"]
     for x in (-p.frame_fastener_hole_x, p.frame_fastener_hole_x):
         for y in (-p.frame_fastener_hole_y, p.frame_fastener_hole_y):
             chassis = chassis.cut(cyl_z(hole_r, 5.0, (x, y, frame_top - 1.5)))
@@ -839,8 +855,19 @@ def make_diff_reference_meshes(p: DiffDriveParams):
     nut_bottom_z = -16.75
     for x in (-p.frame_fastener_hole_x, p.frame_fastener_hole_x):
         for y in (-p.frame_fastener_hole_y, p.frame_fastener_hole_y):
-            screw_head = cq.Workplane(obj=cq.Solid.makeCone(3.0, 1.5, 1.5)).translate((x, y, flange_bottom))
-            screw_shaft = cyl_z(1.5, 8.5, (x, y, flange_bottom + 1.5 + 8.5 / 2.0))
+            fastener = frame_fastener_dimensions(p)
+            # Same-angle cones do not wedge when the printed countersink has
+            # radial clearance.  Validate the furthest-tightened position so
+            # the screw tip reaches as far upward as it can after assembly.
+            screw_base_z = flange_bottom + fastener["seating_offset"]
+            screw_head = cq.Workplane(
+                obj=cq.Solid.makeCone(fastener["screw_head_r"], fastener["screw_shaft_r"], fastener["screw_head_h"])
+            ).translate((x, y, screw_base_z))
+            screw_shaft = cyl_z(
+                fastener["screw_shaft_r"],
+                fastener["screw_shaft_h"],
+                (x, y, screw_base_z + fastener["screw_head_h"] + fastener["screw_shaft_h"] / 2.0),
+            )
             screw = screw_head.union(screw_shaft).val()
             screw_mesh = cq_to_trimesh(screw)
             screw_mesh.process()
