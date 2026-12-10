@@ -49,6 +49,8 @@
     "battery_bottom_z": -45.0,
     "power_carrier_boss_height": 6.5,
     "fixed_frame_bottom_z": -20.5,
+    "frame_fastener_hole_x": 13.0,
+    "frame_fastener_hole_y": 12.0,
     "servo_body_bottom_z": -15.2,
     "servo_body_length": 23.6,
     "servo_body_width": 11.6,
@@ -134,7 +136,7 @@
     "aida_diff_upper_frame": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 22046.3,
+      "volume_mm3": 22055.9,
       "bounds_mm": {
         "x": [
           -47.67,
@@ -431,6 +433,70 @@
       "inside_inner_shell": true
     },
     {
+      "name": "reference_frame_m3x10_screw_-13_-12",
+      "max_radius_mm": 31.31,
+      "shell_clearance_mm": 41.19,
+      "min_z_mm": -23.5,
+      "max_z_mm": -13.5,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_frame_m3_nut_-13_-12",
+      "max_radius_mm": 26.71,
+      "shell_clearance_mm": 45.79,
+      "min_z_mm": -16.75,
+      "max_z_mm": -14.95,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_frame_m3x10_screw_-13_+12",
+      "max_radius_mm": 31.31,
+      "shell_clearance_mm": 41.19,
+      "min_z_mm": -23.5,
+      "max_z_mm": -13.5,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_frame_m3_nut_-13_+12",
+      "max_radius_mm": 26.71,
+      "shell_clearance_mm": 45.79,
+      "min_z_mm": -16.75,
+      "max_z_mm": -14.95,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_frame_m3x10_screw_+13_-12",
+      "max_radius_mm": 31.31,
+      "shell_clearance_mm": 41.19,
+      "min_z_mm": -23.5,
+      "max_z_mm": -13.5,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_frame_m3_nut_+13_-12",
+      "max_radius_mm": 26.71,
+      "shell_clearance_mm": 45.79,
+      "min_z_mm": -16.75,
+      "max_z_mm": -14.95,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_frame_m3x10_screw_+13_+12",
+      "max_radius_mm": 31.31,
+      "shell_clearance_mm": 41.19,
+      "min_z_mm": -23.5,
+      "max_z_mm": -13.5,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_frame_m3_nut_+13_+12",
+      "max_radius_mm": 26.71,
+      "shell_clearance_mm": 45.79,
+      "min_z_mm": -16.75,
+      "max_z_mm": -14.95,
+      "inside_inner_shell": true
+    },
+    {
       "name": "reference_shell_outer",
       "max_radius_mm": 75.0,
       "shell_clearance_mm": -2.5,
@@ -625,6 +691,54 @@
       "pass": true
     },
     {
+      "printed_part": "frame",
+      "reference_part": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "printed_part": "lower_chassis",
       "reference_part": "reference_wheel_left",
       "intersection_volume_mm3": 0.0,
@@ -745,6 +859,54 @@
       "pass": true
     },
     {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "printed_part": "mast_cap",
       "reference_part": "reference_wheel_left",
       "intersection_volume_mm3": 0.0,
@@ -865,6 +1027,54 @@
       "pass": true
     },
     {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "printed_part": "mast_servo_shaft",
       "reference_part": "reference_wheel_left",
       "intersection_volume_mm3": 0.0,
@@ -985,6 +1195,54 @@
       "pass": true
     },
     {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "printed_part": "mast_horn_coupler",
       "reference_part": "reference_wheel_left",
       "intersection_volume_mm3": 0.0,
@@ -1101,6 +1359,54 @@
     {
       "printed_part": "mast_horn_coupler",
       "reference_part": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_frame_m3_nut_+13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     }
@@ -1215,6 +1521,54 @@
       "pass": true
     },
     {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_motor_left",
       "reference_b": "reference_wheel_right",
       "intersection_volume_mm3": 0.0,
@@ -1323,6 +1677,54 @@
       "pass": true
     },
     {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_wheel_right",
       "reference_b": "reference_battery_box",
       "intersection_volume_mm3": 0.0,
@@ -1419,6 +1821,54 @@
       "pass": true
     },
     {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_motor_right",
       "reference_b": "reference_battery_box",
       "intersection_volume_mm3": 0.0,
@@ -1515,6 +1965,54 @@
       "pass": true
     },
     {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_battery_box",
       "reference_b": "reference_yaw_servo_body",
       "intersection_volume_mm3": 0.0,
@@ -1605,6 +2103,54 @@
       "pass": true
     },
     {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_yaw_servo_body",
       "reference_b": "reference_yaw_servo_output",
       "intersection_volume_mm3": 0.0,
@@ -1689,6 +2235,54 @@
       "pass": true
     },
     {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_yaw_servo_output",
       "reference_b": "reference_yaw_servo_horn",
       "intersection_volume_mm3": 0.0,
@@ -1767,6 +2361,54 @@
       "pass": true
     },
     {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_yaw_servo_horn",
       "reference_b": "reference_mast_bearing_lower",
       "intersection_volume_mm3": 0.0,
@@ -1839,6 +2481,54 @@
       "pass": true
     },
     {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_mast_bearing_lower",
       "reference_b": "reference_mast_bearing_upper",
       "intersection_volume_mm3": 0.0,
@@ -1905,6 +2595,54 @@
       "pass": true
     },
     {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_mast_bearing_upper",
       "reference_b": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
@@ -1965,6 +2703,54 @@
       "pass": true
     },
     {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_esp32_carrier",
       "reference_b": "reference_esp32_s3_devkitc",
       "intersection_volume_mm3": 0.0,
@@ -2019,6 +2805,54 @@
       "pass": true
     },
     {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_esp32_s3_devkitc",
       "reference_b": "reference_icm42688_imu",
       "intersection_volume_mm3": 0.0,
@@ -2067,6 +2901,54 @@
       "pass": true
     },
     {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_icm42688_imu",
       "reference_b": "reference_vl53l4cd_30",
       "intersection_volume_mm3": 0.0,
@@ -2109,6 +2991,54 @@
       "pass": true
     },
     {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_vl53l4cd_30",
       "reference_b": "reference_vl53l4cd_150",
       "intersection_volume_mm3": 0.0,
@@ -2145,6 +3075,54 @@
       "pass": true
     },
     {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_vl53l4cd_150",
       "reference_b": "reference_vl53l4cd_300",
       "intersection_volume_mm3": 0.0,
@@ -2175,6 +3153,54 @@
       "pass": true
     },
     {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_vl53l4cd_300",
       "reference_b": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
@@ -2199,6 +3225,54 @@
       "pass": true
     },
     {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_power_carrier",
       "reference_b": "reference_drv8833",
       "intersection_volume_mm3": 0.0,
@@ -2217,6 +3291,54 @@
       "pass": true
     },
     {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
       "reference_a": "reference_drv8833",
       "reference_b": "reference_d24v22f5_logic",
       "intersection_volume_mm3": 0.0,
@@ -2225,12 +3347,324 @@
     {
       "reference_a": "reference_drv8833",
       "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_d24v22f5_logic",
       "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f5_logic",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f5_logic",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f5_logic",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f5_logic",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f5_logic",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f5_logic",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f5_logic",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f5_logic",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f6_servo",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f6_servo",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f6_servo",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f6_servo",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f6_servo",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f6_servo",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f6_servo",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f6_servo",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3x10_screw_-13_-12",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3x10_screw_-13_-12",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3x10_screw_-13_-12",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3x10_screw_-13_-12",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3x10_screw_-13_-12",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3x10_screw_-13_-12",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3x10_screw_-13_-12",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3_nut_-13_-12",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3_nut_-13_-12",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3_nut_-13_-12",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3_nut_-13_-12",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3_nut_-13_-12",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3_nut_-13_-12",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3x10_screw_-13_+12",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3x10_screw_-13_+12",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3x10_screw_-13_+12",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3x10_screw_-13_+12",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3x10_screw_-13_+12",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3_nut_-13_+12",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3_nut_-13_+12",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3_nut_-13_+12",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3_nut_-13_+12",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3x10_screw_+13_-12",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3x10_screw_+13_-12",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3x10_screw_+13_-12",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3_nut_+13_-12",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3_nut_+13_-12",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_frame_m3x10_screw_+13_+12",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     }

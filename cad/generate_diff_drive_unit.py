@@ -65,6 +65,8 @@ class DiffDriveParams(DriveParams):
     electronics_boss_height: float = 4.5
     power_carrier_boss_height: float = 6.5
     fixed_frame_bottom_z: float = -20.50
+    frame_fastener_hole_x: float = 13.0
+    frame_fastener_hole_y: float = 12.0
 
     # HS-5065MG mast yaw servo, mounted vertically with its output shaft on
     # the mast axis.  Horizontal dimensions are from Hitec's 1:1 drawing:
@@ -335,8 +337,8 @@ def make_diff_upper_frame(p: DiffDriveParams):
 
     # Four vertical M3 clearance holes fastening the lower chassis flange.
     # They moved outward in Y to clear the servo cage and cable path.
-    for x in (-12.0, 12.0):
-        for y in (-10.0, 10.0):
+    for x in (-p.frame_fastener_hole_x, p.frame_fastener_hole_x):
+        for y in (-p.frame_fastener_hole_y, p.frame_fastener_hole_y):
             frame = frame.cut(cyl_z(p.screw_clearance / 2.0, abs(z0) + 8.0, (x, y, z0 / 2.0)))
     return frame
 
@@ -484,8 +486,8 @@ def make_diff_lower_chassis(p: DiffDriveParams):
     # Equal radial and axial taper gives the 90 degree included angle of a
     # standard metric flat-head screw.
     countersink_r = hole_r + countersink_depth
-    for x in (-12.0, 12.0):
-        for y in (-10.0, 10.0):
+    for x in (-p.frame_fastener_hole_x, p.frame_fastener_hole_x):
+        for y in (-p.frame_fastener_hole_y, p.frame_fastener_hole_y):
             chassis = chassis.cut(cyl_z(hole_r, 5.0, (x, y, frame_top - 1.5)))
             cone = cq.Workplane(obj=cq.Solid.makeCone(countersink_r, hole_r, countersink_depth)).translate((x, y, flange_bottom))
             chassis = chassis.cut(cone)
@@ -685,6 +687,33 @@ def make_diff_reference_meshes(p: DiffDriveParams):
     for entry in diff_electronics_layout(p):
         meshes.append((f"reference_{entry['name']}", layout_box_mesh(entry)))
 
+    # Model the four production frame fasteners as purchased hardware.  The
+    # flat-head screw uses the ISO-ish 90 degree head cone and the nut is a
+    # hexagonal prism with a clearance bore, so validation catches collisions
+    # that a clearance-hole-only check cannot see.
+    flange_bottom = p.frame_bottom_z - 3.0
+    nut_bottom_z = -16.75
+    for x in (-p.frame_fastener_hole_x, p.frame_fastener_hole_x):
+        for y in (-p.frame_fastener_hole_y, p.frame_fastener_hole_y):
+            screw_head = cq.Workplane(obj=cq.Solid.makeCone(3.0, 1.5, 1.5)).translate((x, y, flange_bottom))
+            screw_shaft = cyl_z(1.5, 8.5, (x, y, flange_bottom + 1.5 + 8.5 / 2.0))
+            screw = screw_head.union(screw_shaft).val()
+            screw_mesh = cq_to_trimesh(screw)
+            screw_mesh.process()
+            meshes.append((f"reference_frame_m3x10_screw_{x:+.0f}_{y:+.0f}", screw_mesh))
+
+            nut = (
+                cq.Workplane("XY")
+                .polygon(6, 6.35)
+                .extrude(1.8)
+                .rotate((0, 0, 0), (0, 0, 1), 30.0)
+                .translate((x, y, nut_bottom_z))
+            )
+            nut = nut.cut(cyl_z(1.55, 2.2, (x, y, nut_bottom_z + 0.9)))
+            nut_mesh = cq_to_trimesh(nut.val())
+            nut_mesh.process()
+            meshes.append((f"reference_frame_m3_nut_{x:+.0f}_{y:+.0f}", nut_mesh))
+
     sphere = trimesh.creation.icosphere(subdivisions=3, radius=p.sphere_outer_diameter / 2.0)
     meshes.append(("reference_shell_outer", sphere))
     return meshes
@@ -813,7 +842,7 @@ def write_diff_notes(p: DiffDriveParams, validation, mast15):
 | モーター stagger | x=±{p.wheel_x_offset:.1f}（後端同士の重なり回避） |
 | 電池ボックス底面 | z={p.battery_bottom_z:.1f} |
 | キャリアボス高さ | ESP32側{p.electronics_boss_height:.1f}、電源側{p.power_carrier_boss_height:.1f} |
-| 上/下フレームM3穴 | x=±12、y=±10（サーボケージを避けるためPR #34初期案から移動） |
+| 上/下フレームM3穴 | x=±13、y=±12（サーボ耳プレートと中央タワー柱の両方を避ける） |
 
 差速化で中央へ入るモーター後端を避けるため左右輪をx方向へ±{p.wheel_x_offset:.1f}mmずらす。剛体円筒モデルのタイヤ端は球面へ僅かに入るが、シリコンタイヤの変形で吸収する前提。実機で接触痕と転がり抵抗を測り、`contact_half_track`・`wheel_width`・タイヤ硬度を見直す。
 
@@ -875,7 +904,7 @@ def write_diff_notes(p: DiffDriveParams, validation, mast15):
 | 印刷部品の球内クリアランス | フレーム{shell_clearance['frame']:.2f}、下部シャーシ{shell_clearance['lower_chassis']:.2f}、マスト{shell_clearance['mast_cap']:.2f} |
 | 組立クリアランス | カップラー挿入{assembly_clearances['coupler_insertion_clearance_mm']:.2f}、回転/柱{assembly_clearances['coupler_rotation_post_clearance_mm']:.2f}、M2ナット{assembly_clearances['servo_m2_nut_access_clearance_mm']:.2f} |
 
-`cad/output/diff_drive_validation.json` に全ペアの交差体積を出力する。交差体積0.5mm³未満を合格とするが、6800ZZ外輪の圧入しろだけは意図した干渉として `intentional` 付きで別扱いにする（{intentional_interferences}件）。参照形状は保守的な箱/円筒であり、Hitecホーンの十字アーム詳細、D軸ハブ詳細、配線の反り、印刷収縮は含まない。実物ではホーン外形、6800ZZ圧入寸法、Ø9.9印刷軸の真円度、カップラー通路0.9mmを最初の1個で実測する。
+`cad/output/diff_drive_validation.json` に全ペアの交差体積を出力する。交差体積0.5mm³未満を合格とするが、6800ZZ外輪の圧入しろだけは意図した干渉として `intentional` 付きで別扱いにする（{intentional_interferences}件）。参照形状は保守的な箱/円筒に加え、M3皿ねじの円錐頭と六角ナット実体を含む。Hitecホーンの十字アーム詳細、D軸ハブ詳細、配線の反り、印刷収縮は含まない。実物ではホーン外形、6800ZZ圧入寸法、Ø9.9印刷軸の真円度、カップラー通路0.9mmを最初の1個で実測する。
 """
     (ROOT / "diff_drive_unit_notes.md").write_text(content, encoding="utf-8")
 
