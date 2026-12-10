@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Parametric CAD generator for AIDA's BB-8-style internal drive unit.
+"""Parametric CAD generator for AIDA's legacy four-wheel first-rolling unit.
 
-Units are millimetres.  The generated printed parts are sized for the
-production acrylic shell (150 mm OD, 2.5 mm wall) by default; edit the
-parameter block or instantiate DriveParams with a measured inner radius for
-the NUOLUX test sphere.
+Units are millimetres.  This is not the production drive unit; production
+CAD lives in generate_diff_drive_unit.py.  The generated printed parts use
+the acrylic shell (150 mm OD, 2.5 mm wall) as a reference envelope.  Edit
+the parameter block or instantiate DriveParams with the measured inner
+radius before fitting parts to the NUOLUX test sphere.
 """
 
 from __future__ import annotations
@@ -860,6 +861,8 @@ def write_notes(p: DriveParams, validation, mast20, mast15):
 
 コード: `cad/generate_drive_unit.py`（CadQuery）。単位はすべてmm。座標は球心を原点、+Zを上とする。
 
+これは12/14初回転がし用4輪クロスオムニの非本番CADです。本番駆動ユニットは `cad/generate_diff_drive_unit.py` で、4輪は実機の2輪が成立しない場合のfallbackです。
+
 ## 既定の基準部品
 
 - 球殻: アクリ屋 外径150・厚さ2.5（内径145、内半径72.5）
@@ -894,6 +897,8 @@ NUOLUX 15cm球で初回実測する場合は、到着後に実測内径から `s
 | 印刷部品の球内クリアランス | フレーム{shell_clearance['frame']:.2f}、ポッド{pod_clearance:.2f}、キール{shell_clearance['keel']:.2f}、マスト{shell_clearance['mast']:.2f} |
 | 印刷部品と購入部品の交差 | {len(interference)}項目中{interference_failures}件が閾値超過 |
 | 購入部品同士の交差 | {len(reference_interference)}項目中{reference_interference_failures}件が閾値超過 |
+
+ポッドの負のクリアランスは、この直線接線配置が本番150mm球へそのまま収まらないことを示します。非本番CADなのでこのPRでは再設計せず、NUOLUX初回試作での実測確認用出力として残します。
 
 総隙間は「オフセット磁石中心位置でのマスト磁石上面から球外面まで」の幾何距離（内部エアギャップ+磁石の0.3mm沈み代+球殻厚さ）。頭部側の磁石保持板厚・接着剤厚はここに含まれない。2個磁石はX方向中心線上に配置し、間隔は `magnet_spacing` で変更できる。φ20のほうが保持力は強いが、オフセット配置では球面逃げのために磁石面を下げる必要があり、磁石ギャップはφ15より大きい。12/21の保持試験では両方を測る前提。
 

@@ -517,8 +517,9 @@ def make_diff_lower_chassis(p: DiffDriveParams):
             parts.append(box((28.0, 5.0, 1.6), (x, y, p.battery_bottom_z - 0.8)))
 
     # Connect the battery end stop back to the fore ballast tub below the
-    # raised battery box; without this bottom bridge the stop is a separate solid.
-    parts.append(box((17.0, 8.0, 2.0), (-37.0, 0.0, -48.0)))
+    # raised battery box.  The bridge overlaps the stop bottom by 0.5 mm;
+    # without that overlap the stop is a separate solid.
+    parts.append(box((17.0, 8.0, 3.5), (-37.0, 0.0, -47.25)))
 
     # Deep fore/aft ballast tubs.  Their inner x ends start outside the
     # staggered motor envelopes.  A solid circular lower plate joins them;
@@ -611,10 +612,19 @@ def make_diff_lower_chassis(p: DiffDriveParams):
             for z_pos in (center_z - hole_z, center_z + hole_z):
                 chassis = chassis.cut(cyl_y(p.electronics_screw_pilot / 2.0, 10.0, (x_pos, side * 27.0, z_pos)))
 
-    # Flange M3 clearance holes matching the upper frame hub.
+    # Flange M3 clearance holes matching the upper frame hub.  Countersink
+    # them from the battery side so low-profile screw heads do not enter the
+    # raised battery envelope.
+    countersink_depth = 1.9
+    hole_r = p.screw_clearance / 2.0
+    # Equal radial and axial taper gives the 90 degree included angle of a
+    # standard metric flat-head screw.
+    countersink_r = hole_r + countersink_depth
     for x in (-12.0, 12.0):
         for y in (-10.0, 10.0):
-            chassis = chassis.cut(cyl_z(p.screw_clearance / 2.0, 5.0, (x, y, frame_top - 1.5)))
+            chassis = chassis.cut(cyl_z(hole_r, 5.0, (x, y, frame_top - 1.5)))
+            cone = cq.Workplane(obj=cq.Solid.makeCone(countersink_r, hole_r, countersink_depth)).translate((x, y, flange_bottom))
+            chassis = chassis.cut(cone)
 
     # Battery strap slots in both side plates.
     for x in (-24.0, 24.0):
@@ -1095,7 +1105,7 @@ MAX98357A用は左右タワーと前後の低いタイレールからなる直�
 6. カップラーをホーンへ被せ、シャフトを下ろしてカップラーソケット底まで入れる。z=18.5のφ3横穴を合わせ、エポキシを付けたφ3×18mmダウェルピンを両端が面一になるまで挿す。遷移部上面z=20.0とタワー下面z=26.0の隙間が約6mmあることを確認して硬化させる。
 7. `aida_diff_mast_cap_m15x3` を上からシャフトへ挿し、横穴を合わせてM3×16ねじ+M3ナットで締結する。手でキャップを回し、全周で固定部へ接触音がないことを確認する。
 8. φ15×3磁石2個を同じ磁化方向でキャップポケットへエポキシ固定する。頭部コア側磁石と向きを間違えない。
-9. 上部フレームと下部シャーシをM3×30ねじ4本+M3ナットで締結する。電池、モーター、キャリア、D24V22F5/F6、DRV8833、IMUを載せる。
+9. 上部フレームと下部シャーシをM3×10皿ねじ4本+M3ナットで締結する。皿頭は下部フランジ下面へ沈め、電池側へ張り出さない。電池、モーター、キャリア、D24V22F5/F6、DRV8833、IMUを載せる。
 10. LF-K2828B112Aを+X正面を開放した保持枠へ入れ、端子配線をリアフレームの開口から逃がす。foam tapeと2本の結束バンドで振動しないよう固定する。MAX98357Aは配線直はんだ後、左右タワー間へ入れてfoam tapeと結束バンドで固定する。I2S線とスピーカー線はモーター配線から離す。
 11. サーボを無通電で左右へ軽く振り、マストが滑らかに追従すること、その後サーボ出力±60°でホーン・カップラー・ケーブルが固定部へ当たらないことを確認する。
 
