@@ -164,8 +164,8 @@ def validate_power_math(text: str) -> None:
 
 def validate_mechanical_evidence(text: str) -> None:
     required_phrases = [
-        "干渉100組でfailureは0",
-        "干渉188組でfailureは0",
+        "干渉140組でfailureは0",
+        "干渉376組でfailureは0",
         "38×21×6.2mm包絡",
         "111.453mm³",
         "267.4mm³",
