@@ -381,8 +381,9 @@ def make_diff_lower_chassis(p: DiffDriveParams):
             parts.append(box((28.0, 5.0, 1.6), (x, y, p.battery_bottom_z - 0.8)))
 
     # Connect the battery end stop back to the fore ballast tub below the
-    # raised battery box; without this bottom bridge the stop is a separate solid.
-    parts.append(box((17.0, 8.0, 2.0), (-37.0, 0.0, -48.0)))
+    # raised battery box.  The bridge overlaps the stop bottom by 0.5 mm;
+    # without that overlap the stop is a separate solid.
+    parts.append(box((17.0, 8.0, 3.5), (-37.0, 0.0, -47.25)))
 
     # Deep fore/aft ballast tubs.  Their inner x ends start outside the
     # staggered motor envelopes.  A solid circular lower plate joins them;
