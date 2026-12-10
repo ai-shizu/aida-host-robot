@@ -62,9 +62,9 @@ class HeadParams:
     general_shell_clearance: float = 1.5
     magnet_boss_clearance: float = 0.35
     magnet_edge_clearance: float = 0.35
-    pad_land_clearance: float = 0.80
-    ptfe_pad_thickness: float = 1.00
-    ptfe_pad_diameter: float = 8.00
+    pad_land_clearance: float = 0.65
+    ptfe_pad_thickness: float = 0.80
+    ptfe_pad_diameter: float = 6.50
 
     # Functional core layout.
     base_radius: float = 30.5
@@ -99,7 +99,7 @@ class HeadParams:
     display_clearance: float = 0.45
     camera_module_size: float = 8.4
     camera_module_depth: float = 6.5
-    battery_size: tuple[float, float, float] = (37.0, 20.0, 5.6)  # DTP502035, x/y/z flat
+    battery_size: tuple[float, float, float] = (38.0, 21.0, 6.2)  # DTP502035 plus tolerance/initial-swelling allowance, x/y/z flat
     xiao_sense_size: tuple[float, float, float] = (22.5, 19.0, 8.8)  # x, y, z, flat
     # The XIAO stack is shifted rearward so the expansion-board microphone
     # duct clears the fixed JST-PH breakout at (3,-3,26).  The microphone
@@ -766,7 +766,7 @@ def make_reference_meshes(core_info):
     # behind it.  Both keep >=0.8 mm nominal clearance in y.
     bat_size = P.battery_size
     bat = trimesh.creation.box(bat_size)
-    bat.apply_translation((0.0, -7.0, 7.8))
+    bat.apply_translation((0.0, -6.0, 7.8))
     refs.append(("reference_dtp502035_lipo", bat))
 
     xiao_size = P.xiao_sense_size
@@ -938,7 +938,7 @@ def write_notes(validation, mass_rows, magnetic_rows):
 | 球外径 / 半径 | 150 / 75 |
 | コア底面の一般クリアランス | {P.general_shell_clearance:.2f} |
 | 磁石ボス下面クリアランス | {P.magnet_boss_clearance:.2f} |
-| PTFEパッド用印刷ランド高さ | {P.pad_land_clearance:.2f}（1.0厚PTFE想定） |
+| PTFEパッド用印刷ランド高さ | {P.pad_land_clearance:.2f}（0.8厚PTFEドット想定） |
 | コア磁石 | φ15×3×2、中心間隔{magnetic_rows['production']['spacing']:.1f} |
 | コア磁石ポケット | φ{(15.4):.1f}・深さ{magnetic_rows['production']['pocket_depth']:.1f} |
 | 推定磁石面間ギャップ（コア） | {magnetic_rows['production']['estimated_total_magnet_gap']:.2f} |
@@ -991,9 +991,9 @@ def write_notes(validation, mass_rows, magnetic_rows):
 
 ## 印刷・組立注意
 
-- 推奨材料はコア/ダミーがPETG、コスメティックシェルがLW-PLA。コアは3 walls・10〜15% infill、シェルは0.4mmノズルで2〜3 walls・infill 0%を目安にする。重量 budget は実測で更新する。
+- 推奨材料はコア/ダミーがPETG、コスメティックシェルがcolorFabb LW-PLA。コアは3 walls・10〜15% infill、シェルは0.4mmノズルで2〜3 walls・infill 0%を目安にする。LW-PLAの発泡倍率で密度は変わるため、重量 budget は実測で更新する。PETGだけではシェルが約10g重くなる。
 - 磁石はマストへ引かれる方向に抜けるため、ポケット内で必ずエポキシ接着する。ポケット深さには0.3mmの接着剤/位置決め代を入れてある。左右で同じ磁化向きにし、同じX位置のマスト側と頭部側も同じ磁化向きに入れる。接着前にマスト側と吸着向きを合わせて確認する。
-- コア底面の3箇所のランドに厚さ約1mmのPTFEドット/テープを貼る。ランドは球面半径75へ倣っている。
+- コア底面の3箇所のランドに厚さ0.8mmのPTFEドットを貼る。ランドは球面半径75へ倣っている。0.13mm厚のフッ素樹脂テープ1枚では所定の接触面にならないので使わない。
 - コスメティックシェルはfront/rearの2分割。ネック部の4つの径方向M2クリアランス穴をコア底のφ1.6パイロット穴へ合わせ、M2セルフタッピングねじで固定する。フレア開始位置はねじ頭挿入のため1.0mm上空へ逃がしてある。シームはBB-8のパネルラインとして扱う。周方向ラインと橙/灰パネルは印刷形状へ起こさず、塗装またはデカールで再現する。シェル壁は水平オフセットではなく外形全体の法線方向シェルで作り、浅いフレアでも公称壁厚を確保する。
 - Waveshare基板はUSB-Cタブが+Xを向く向きで、前面からポケットへ入れて薄いfoam tapeまたはシリコン接着剤で固定する。顔表示の回転はファーム側で合わせる。充電/書込みはリアカバーを開けて行う。
 - XIAO拡張ボードはマイクが後方+Yへ来る向きで固定する。向きを変えると音響チムニーとマイク位置がずれるため、実機組立時は基板シルクとカメラFPCの向きで確認する。

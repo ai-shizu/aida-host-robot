@@ -3,9 +3,9 @@
     "general_shell_clearance": 1.5,
     "magnet_boss_clearance": 0.35,
     "magnet_edge_clearance": 0.35,
-    "pad_land_clearance": 0.8,
-    "ptfe_pad_thickness": 1.0,
-    "ptfe_pad_diameter": 8.0,
+    "pad_land_clearance": 0.65,
+    "ptfe_pad_thickness": 0.8,
+    "ptfe_pad_diameter": 6.5,
     "base_radius": 30.5,
     "base_bottom_z": -4.0,
     "base_top_z": 4.0,
@@ -34,9 +34,9 @@
     "camera_module_size": 8.4,
     "camera_module_depth": 6.5,
     "battery_size": [
-      37.0,
-      20.0,
-      5.6
+      38.0,
+      21.0,
+      6.2
     ],
     "xiao_sense_size": [
       22.5,
@@ -255,7 +255,7 @@
     "aida_head_core_m15x3": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 23489.3,
+      "volume_mm3": 23440.5,
       "bounds_mm": {
         "x": [
           -30.5,
@@ -266,7 +266,7 @@
           30.5
         ],
         "z": [
-          -4.87,
+          -4.73,
           49.31
         ]
       }
@@ -333,7 +333,7 @@
     "aida_dummy_head_m20x5": 27.95,
     "aida_dummy_head_m15x3": 29.41,
     "aida_dummy_ballast_lid": 1.75,
-    "aida_head_core_m15x3": 12.82,
+    "aida_head_core_m15x3": 12.79,
     "aida_head_core_rear_cover": 0.67,
     "aida_head_cosmetic_front": 4.66,
     "aida_head_cosmetic_rear": 4.41
@@ -384,7 +384,7 @@
     {
       "printed_part": "core",
       "reference_part": "reference_ptfe_contact_pads",
-      "intersection_volume_mm3": 31.581,
+      "intersection_volume_mm3": 16.021,
       "pass": true,
       "intentional_contact": true
     },
