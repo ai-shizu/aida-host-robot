@@ -30,6 +30,7 @@ from generate_drive_unit import (
     cyl_z,
     electronics_layout,
     export_shape,
+    intersection_volume_mm3,
     layout_box_mesh,
     mast_dimensions,
     render_views,
@@ -59,6 +60,8 @@ class DiffDriveParams(DriveParams):
     motor_face_gap: float = 0.8
     motor_rear_stop_gap: float = 0.5
     motor_rear_stop_thickness: float = 1.8
+    motor_length_tolerance: float = 1.0
+    wheel_arch_end_clearance: float = 0.5
 
     # Raise the stock battery box just enough to pass over the low motors.
     # The carriers keep their PR #24 x/z hole pattern; longer standoffs move
@@ -140,6 +143,12 @@ class DiffDriveParams(DriveParams):
         face = inner_face - side * self.motor_face_gap
         rear = face - side * self.motor_body_length
         return face, rear
+
+    @property
+    def wheel_arch_length(self) -> float:
+        shortest_motor_travel = self.motor_rear_stop_gap + 2.0 * self.motor_length_tolerance
+        end_clearance = shortest_motor_travel + self.wheel_arch_end_clearance
+        return self.wheel_width + 2.0 * end_clearance
 
 
 P = DiffDriveParams()
@@ -475,9 +484,11 @@ def make_diff_lower_chassis(p: DiffDriveParams):
     # Wheel arches in both carrier side plates.  They are cylindrical because
     # the tire envelope is cylindrical; the 1.5 mm radial allowance covers
     # print tolerance and tire-runout without weakening the whole side plate.
+    # Their axial length also covers the extra rearward travel of a minimum-
+    # length 30 mm motor before that motor reaches its rear stop.
     for side in (-1, 1):
         center = p.wheel_center(side)
-        chassis = chassis.cut(cyl_y(p.wheel_radius + 1.5, 10.0, tuple(center)))
+        chassis = chassis.cut(cyl_y(p.wheel_radius + 1.5, p.wheel_arch_length, tuple(center)))
 
     # Carrier bosses at the same x/z hole positions as PR #24.  The boss
     # height is 4.5 mm instead of 3.0 mm on the ESP32 side and 6.5 mm on the
@@ -817,16 +828,44 @@ def motor_tolerance_clearances(p: DiffDriveParams):
         wheel_inner_face_y = side * (p.contact_half_track - p.wheel_width / 2.0)
         stop_center_y = rear_y - side * (p.motor_rear_stop_gap + p.motor_rear_stop_thickness / 2.0)
         stop_face_y = stop_center_y + side * p.motor_rear_stop_thickness / 2.0
+        shortest_motor_travel = p.motor_rear_stop_gap + 2.0 * p.motor_length_tolerance
+        arch_end_clearance = (p.wheel_arch_length - p.wheel_width) / 2.0
         rows.append(
             {
                 "side": side,
                 "wheel_axial_gap_mm": round(side * (wheel_inner_face_y - face_y), 3),
                 "rear_stop_gap_mm": round(side * (rear_y - stop_face_y), 3),
+                "shortest_motor_travel_mm": round(shortest_motor_travel, 3),
+                "wheel_arch_end_clearance_mm": round(arch_end_clearance, 3),
+                "wheel_arch_overinsertion_margin_mm": round(arch_end_clearance - shortest_motor_travel, 3),
                 "motor_face_y": round(face_y, 3),
                 "motor_rear_y": round(rear_y, 3),
                 "rear_stop_face_y": round(stop_face_y, 3),
             }
         )
+    return rows
+
+
+def motor_overinsertion_checks(p: DiffDriveParams, lower_chassis_mesh):
+    rows = []
+    travel = p.motor_rear_stop_gap + 2.0 * p.motor_length_tolerance
+    chassis = lower_chassis_mesh.copy()
+    chassis.process()
+    for side, label in ((-1, "left"), (1, "right")):
+        for fraction in (0.5, 0.8, 1.0):
+            shift = travel * fraction
+            wheel = trimesh.creation.cylinder(radius=p.wheel_radius, height=p.wheel_width, sections=64)
+            wheel.apply_transform(z_to_vec_transform([0, 1, 0]))
+            wheel.apply_translation(p.wheel_center(side) + np.array([0.0, -side * shift, 0.0]))
+            volume = intersection_volume_mm3(chassis, wheel)
+            rows.append(
+                {
+                    "side": label,
+                    "shift_mm": round(shift, 3),
+                    "intersection_volume_mm3": None if volume is None else round(volume, 3),
+                    "pass": None if volume is None else volume < 0.5,
+                }
+            )
     return rows
 
 
@@ -899,6 +938,7 @@ def write_diff_notes(p: DiffDriveParams, validation, mast15):
 | ホイール中心（右） | x={right[0]:.2f}、y={right[1]:.2f}、z={right[2]:.2f} |
 | モーター本体長 / ホイール径×幅 | {p.motor_body_length:.1f} / {p.wheel_diameter:.1f}×{p.wheel_width:.1f} |
 | MG12公差上限時の軸方向隙間 | 車輪内側〜モーター前端{motor_clearances[0]['wheel_axial_gap_mm']:.2f}、モーター後端〜リアストップ{motor_clearances[0]['rear_stop_gap_mm']:.2f}（左右とも） |
+| 最短モーター押込み時の車輪逃げ | ストップまで{motor_clearances[0]['shortest_motor_travel_mm']:.2f}、アーチ端クリアランス{motor_clearances[0]['wheel_arch_end_clearance_mm']:.2f}、余裕{motor_clearances[0]['wheel_arch_overinsertion_margin_mm']:.2f} |
 | モーター stagger | x=±{p.wheel_x_offset:.1f}（後端同士の重なり回避） |
 | 電池ボックス底面 | z={p.battery_bottom_z:.1f} |
 | キャリアボス高さ | ESP32側{p.electronics_boss_height:.1f}、電源側{p.power_carrier_boss_height:.1f} |
@@ -1021,6 +1061,7 @@ def main():
     interference_validation = validate_diff_printed_reference_interferences(mesh_items, reference)
     reference_interference_validation = validate_reference_interferences(reference)
     printed_interference_validation = validate_printed_interferences(mesh_items)
+    overinsertion_validation = motor_overinsertion_checks(p, dict(mesh_items)["lower_chassis"])
 
     validation = {
         "params": asdict(p),
@@ -1046,6 +1087,7 @@ def main():
         "printed_part_max_radius": printed_validation,
         "reference_part_max_radius": reference_validation,
         "printed_printed_interference": printed_interference_validation,
+        "motor_overinsertion_interference": overinsertion_validation,
         "printed_reference_interference": interference_validation,
         "reference_reference_interference": reference_interference_validation,
     }
@@ -1088,6 +1130,8 @@ def main():
     motor_clearance_check = motor_tolerance_clearances(p)
     assert all(row["wheel_axial_gap_mm"] > 0.0 for row in motor_clearance_check)
     assert all(row["rear_stop_gap_mm"] > 0.0 for row in motor_clearance_check)
+    assert all(row["wheel_arch_overinsertion_margin_mm"] > 0.0 for row in motor_clearance_check)
+    assert all(row["pass"] is True for row in overinsertion_validation)
 
     render_paths = render_views(render_items, "aida_diff_drive_unit")
 
