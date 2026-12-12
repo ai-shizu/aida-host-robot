@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import base64
-import binascii
 import os
 import secrets
 from collections.abc import AsyncIterator
@@ -248,7 +247,7 @@ def create_app(service: FacilitatorService | None = None, api_token: str | None 
             raise HTTPException(status_code=404, detail="session not found") from None
         try:
             pcm = base64.b64decode(request.pcm_base64, validate=True)
-        except binascii.Error:
+        except ValueError:
             raise HTTPException(status_code=422, detail="pcm_base64 is not valid base64") from None
         try:
             transfer = prepare_audio_transfer(pcm=pcm, gain=request.gain, audio_id=request.audio_id)

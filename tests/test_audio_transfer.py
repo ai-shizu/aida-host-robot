@@ -227,6 +227,7 @@ def test_audio_ingest_rejects_malformed_audio_and_format(service, participants):
     too_large = base64.b64encode(b"\x00\x00" * 320001).decode("ascii")
     cases = [
         {**valid, "pcm_base64": "not base64!!!"},
+        {**valid, "pcm_base64": "あ"},
         {**valid, "pcm_base64": base64.b64encode(b"\x00").decode("ascii")},
         {**valid, "pcm_base64": too_large},
         {**valid, "sample_rate_hz": 8000},
