@@ -7,7 +7,7 @@ namespace aida::body {
 
 struct DriveConfig {
     DriveLayout layout = DriveLayout::Cross4;
-    float wheel_radius_m = constants::kWheelRadiusM;
+    float wheel_radius_m = constants::kCross4WheelRadiusM;
     float differential_wheel_radius_m = 0.016f;
     float differential_half_track_m = 0.025f;
     float yaw_rate_to_wheel_delta = 0.0f;

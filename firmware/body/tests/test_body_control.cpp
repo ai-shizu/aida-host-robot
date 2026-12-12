@@ -76,11 +76,11 @@ BodyControllerConfig withoutHeadRetentionStartup() {
 
 void test_generated_constants_match_ballasted_production_drive() {
     expect_near(constants::kSphereRadiusM, 0.075f, 1e-7f, "production sphere radius");
-    expect_near(constants::kWheelRadiusM, 0.01905f, 1e-7f, "production omni wheel radius");
-    expect_near(constants::kLqrVelocityGain, 2.37486647f, 1e-6f, "ballasted production LQR velocity gain");
-    expect_near(constants::kLqrTiltGain, 1.60605841f, 1e-6f, "ballasted production LQR tilt gain");
-    expect_near(constants::kLqrTiltRateGain, 0.149755328f, 1e-6f, "ballasted production LQR tilt-rate gain");
-    expect_near(constants::kTranslationalInputCoefficient, 2.57722203f, 1e-6f, "ballasted production translational coefficient");
+    expect_near(constants::kCross4WheelRadiusM, 0.01905f, 1e-7f, "production omni wheel radius");
+    expect_near(constants::kCross4LqrVelocityGain, 2.37486647f, 1e-6f, "ballasted production LQR velocity gain");
+    expect_near(constants::kCross4LqrTiltGain, 1.60605841f, 1e-6f, "ballasted production LQR tilt gain");
+    expect_near(constants::kCross4LqrTiltRateGain, 0.149755328f, 1e-6f, "ballasted production LQR tilt-rate gain");
+    expect_near(constants::kCross4TranslationalInputCoefficient, 2.57722203f, 1e-6f, "ballasted production translational coefficient");
 }
 
 void test_lqr_uses_simulation_gains_and_saturation() {
@@ -90,7 +90,7 @@ void test_lqr_uses_simulation_gains_and_saturation() {
     const float torque_from_velocity = stabilizer.axisTorqueNm({0.0f, 0.001f, 0.0f, 0.0f}, {});
     expect_near(
         torque_from_velocity,
-        -constants::kLqrVelocityGain * 0.001f,
+        -constants::kCross4LqrVelocityGain * 0.001f,
         1e-6f,
         "velocity error uses simulation gain"
     );
@@ -98,7 +98,7 @@ void test_lqr_uses_simulation_gains_and_saturation() {
     const float torque_from_tilt = stabilizer.axisTorqueNm({0.0f, 0.0f, 0.001f, 0.0f}, {});
     expect_near(
         torque_from_tilt,
-        -constants::kLqrTiltGain * 0.001f,
+        -constants::kCross4LqrTiltGain * 0.001f,
         1e-6f,
         "tilt error uses simulation gain"
     );
@@ -114,7 +114,7 @@ void test_lqr_uses_simulation_gains_and_saturation() {
 void test_cross_drive_maps_axes_to_wheel_pairs() {
     DriveKinematics kinematics;
     const WheelArray<float> speeds = kinematics.bodyToWheelSpeeds({0.038f, 0.0f}, 0.0f);
-    const float expected_x_wheel_speed = 0.038f / constants::kWheelRadiusM;
+    const float expected_x_wheel_speed = 0.038f / constants::kCross4WheelRadiusM;
     expect_near(speeds[0], expected_x_wheel_speed, 1e-5f, "positive x wheel speed");
     expect_near(speeds[1], expected_x_wheel_speed, 1e-5f, "negative x wheel speed");
     expect_near(speeds[2], 0.0f, 1e-7f, "positive y wheel idle");
@@ -489,7 +489,7 @@ void test_head_retention_envelope_limits_motion_after_startup() {
     expect(norm(output.reference_velocity_m_s) <= 0.055001f, "post-startup reference speed is planar-capped");
     expect(std::fabs(output.torque_nm.x) <= 0.005001f, "x torque stays inside post-startup head-retention cap");
     expect(std::fabs(output.torque_nm.y) <= 0.005001f, "y torque stays inside post-startup head-retention cap");
-    const float planar_wheel_speed = constants::kWheelRadiusM * std::sqrt(
+    const float planar_wheel_speed = constants::kCross4WheelRadiusM * std::sqrt(
         output.target_wheel_speed_rad_s[0] * output.target_wheel_speed_rad_s[0]
         + output.target_wheel_speed_rad_s[2] * output.target_wheel_speed_rad_s[2]
     );
@@ -549,8 +549,8 @@ void test_head_retention_speed_limit_preserves_direction() {
     }
 
     const WheelArray<float> wheels = output.target_wheel_speed_rad_s;
-    const float x_speed = constants::kWheelRadiusM * (wheels[0] + wheels[1]) / 2.0f;
-    const float y_speed = constants::kWheelRadiusM * (wheels[2] + wheels[3]) / 2.0f;
+    const float x_speed = constants::kCross4WheelRadiusM * (wheels[0] + wheels[1]) / 2.0f;
+    const float y_speed = constants::kCross4WheelRadiusM * (wheels[2] + wheels[3]) / 2.0f;
     expect(x_speed / y_speed > 1.8f, "planar speed limit preserves the commanded direction");
 }
 

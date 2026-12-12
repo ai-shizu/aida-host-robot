@@ -63,7 +63,7 @@ def wheel_geometry(params: Drive3DParameters) -> list[dict[str, object]]:
             y = side * params.differential_contact_half_track_m
             shell_z = -math.sqrt(max(params.inner_radius_m**2 - x * x - y * y, 0.0))
             sphere_relative = np.array([x, y, shell_z + params.active_wheel_radius_m])
-            chassis_relative = sphere_relative + np.array([0.0, 0.0, params.chassis_com_below_center_m])
+            chassis_relative = sphere_relative + np.array([0.0, 0.0, params.active_chassis_com_below_center_m])
             axle = np.array([0.0, 1.0 if index == 0 else -1.0, 0.0])
             wheels.append(
                 {
@@ -95,7 +95,7 @@ def wheel_geometry(params: Drive3DParameters) -> list[dict[str, object]]:
         sphere_relative = np.array(
             [horizontal_radius * radial[0], horizontal_radius * radial[1], sphere_relative_z]
         )
-        chassis_relative = sphere_relative + np.array([0.0, 0.0, params.chassis_com_below_center_m])
+        chassis_relative = sphere_relative + np.array([0.0, 0.0, params.active_chassis_com_below_center_m])
         wheels.append(
             {
                 "index": index,
@@ -129,25 +129,37 @@ def generate_mjcf(params: Drive3DParameters) -> str:
     shell_inertia = (2.0 / 3.0) * params.shell_mass_kg * radius * radius
     head_inertia_xy = (params.head_mass_kg / 12.0) * (3.0 * params.head_radius_m**2 + params.head_height_m**2)
     head_inertia_z = 0.5 * params.head_mass_kg * params.head_radius_m**2
-    base_chassis_mass = max(params.chassis_mass_kg - params.keel_ballast_mass_kg, 1e-9)
-    ballast_mass = params.keel_ballast_mass_kg
-    ballast_z = -params.keel_ballast_center_below_chassis_origin_m
-    total_chassis_mass = base_chassis_mass + ballast_mass
-    chassis_com_z = params.chassis_com_local_z_m
-    base_inertia_xy = 0.0008 * (base_chassis_mass / 0.42)
-    chassis_inertia_z = 0.0005 * (base_chassis_mass / 0.42)
-    ballast_inertia_roll = ballast_mass * (0.0240**2 + 0.0110**2) / 12.0
-    ballast_inertia_pitch = ballast_mass * (0.0520**2 + 0.0110**2) / 12.0
-    ballast_inertia_z = ballast_mass * (0.0520**2 + 0.0240**2) / 12.0
-    parallel_axis = (
-        base_chassis_mass * chassis_com_z**2
-        + ballast_mass * (ballast_z - chassis_com_z) ** 2
-    )
-    chassis_inertia_x = base_inertia_xy + ballast_inertia_roll + parallel_axis
-    chassis_inertia_y = base_inertia_xy + ballast_inertia_pitch + parallel_axis
-    chassis_inertia_z += ballast_inertia_z
-    wheel_axial_inertia = 0.5 * params.wheel_mass_kg * params.active_wheel_radius_m**2
-    wheel_radial_inertia = (params.wheel_mass_kg / 12.0) * (
+    if params.drive_layout == "differential2":
+        # CAD-derived mass distribution of the PR #34/#48 cart.  Its ballast is
+        # part of the chassis mass properties already, so the cross-only keel
+        # ballast bookkeeping does not apply.
+        total_chassis_mass = params.differential_chassis_mass_kg
+        # CAD inertias are already about the chassis COM, which is the body
+        # origin reference for the differential layout.
+        chassis_com_z = 0.0
+        chassis_inertia_x = params.differential_chassis_inertia_x_kgm2
+        chassis_inertia_y = params.differential_chassis_inertia_y_kgm2
+        chassis_inertia_z = params.differential_chassis_inertia_z_kgm2
+    else:
+        base_chassis_mass = max(params.chassis_mass_kg - params.keel_ballast_mass_kg, 1e-9)
+        ballast_mass = params.keel_ballast_mass_kg
+        ballast_z = -params.keel_ballast_center_below_chassis_origin_m
+        total_chassis_mass = base_chassis_mass + ballast_mass
+        chassis_com_z = params.chassis_com_local_z_m
+        base_inertia_xy = 0.0008 * (base_chassis_mass / 0.42)
+        chassis_inertia_z = 0.0005 * (base_chassis_mass / 0.42)
+        ballast_inertia_roll = ballast_mass * (0.0240**2 + 0.0110**2) / 12.0
+        ballast_inertia_pitch = ballast_mass * (0.0520**2 + 0.0110**2) / 12.0
+        ballast_inertia_z = ballast_mass * (0.0520**2 + 0.0240**2) / 12.0
+        parallel_axis = (
+            base_chassis_mass * chassis_com_z**2
+            + ballast_mass * (ballast_z - chassis_com_z) ** 2
+        )
+        chassis_inertia_x = base_inertia_xy + ballast_inertia_roll + parallel_axis
+        chassis_inertia_y = base_inertia_xy + ballast_inertia_pitch + parallel_axis
+        chassis_inertia_z += ballast_inertia_z
+    wheel_axial_inertia = 0.5 * params.active_wheel_mass_kg * params.active_wheel_radius_m**2
+    wheel_radial_inertia = (params.active_wheel_mass_kg / 12.0) * (
         3.0 * params.active_wheel_radius_m**2 + (2.0 * params.active_wheel_half_width_m) ** 2
     )
 
@@ -160,7 +172,7 @@ def generate_mjcf(params: Drive3DParameters) -> str:
         wheel_bodies.append(
             f'''<body name="wheel_{index}" pos="{position[0]:.8f} {position[1]:.8f} {position[2]:.8f}" quat="{quat[0]:.9f} {quat[1]:.9f} {quat[2]:.9f} {quat[3]:.9f}">
       <joint name="wheel_{index}_spin" type="hinge" axis="0 0 1" damping="{params.wheel_damping_nm_s:.8f}" frictionloss="{params.wheel_friction_loss_nm:.8f}"/>
-      <inertial mass="{params.wheel_mass_kg:.8f}" pos="0 0 0" diaginertia="{wheel_radial_inertia:.10f} {wheel_radial_inertia:.10f} {wheel_axial_inertia:.10f}"/>
+      <inertial mass="{params.active_wheel_mass_kg:.8f}" pos="0 0 0" diaginertia="{wheel_radial_inertia:.10f} {wheel_radial_inertia:.10f} {wheel_axial_inertia:.10f}"/>
       <geom name="wheel_{index}_visual" type="cylinder" size="{params.active_wheel_radius_m:.8f} {params.active_wheel_half_width_m:.8f}" contype="0" conaffinity="0" rgba="0.9 0.08 0.06 0.75"/>
       <geom name="wheel_{index}_contact_0" type="cylinder" size="{params.active_wheel_radius_m:.8f} 0.0018" pos="0 0 -0.0065" contype="16" conaffinity="4" friction="{params.wheel_friction:.4f} 0.002 0.0002" rgba="0.5 0 0 0.5"/>
       <geom name="wheel_{index}_contact_1" type="cylinder" size="{params.active_wheel_radius_m:.8f} 0.0018" pos="0 0 0" contype="16" conaffinity="4" friction="{params.wheel_friction:.4f} 0.002 0.0002" rgba="0.5 0 0 0.5"/>
@@ -173,11 +185,11 @@ def generate_mjcf(params: Drive3DParameters) -> str:
             f'forcerange="{-params.motor_rated_torque_nm:.8f} {params.motor_rated_torque_nm:.8f}"/>'
         )
 
-    chassis_initial_z = radius - params.chassis_com_below_center_m
+    chassis_initial_z = radius - params.active_chassis_com_below_center_m
     head_initial_z = 2.0 * radius + params.head_com_above_shell_top_m
 
     spec = params.magnet_spec
-    cap_center_z = spec.cap_top_above_sphere_center_m + params.chassis_com_below_center_m - spec.cap_height_m / 2.0
+    cap_center_z = spec.cap_top_above_sphere_center_m + params.active_chassis_com_below_center_m - spec.cap_height_m / 2.0
     cap_center_half_x = max(0.0, (spec.cap_length_m - spec.cap_width_m) / 2.0)
     cap_end_half_x = spec.cap_width_m / 4.0
     cap_half_y = spec.cap_width_m * 0.39
