@@ -1,8 +1,13 @@
 #include <Arduino.h>
 #include <esp_camera.h>
+#include <I2S.h>
 
 #include <algorithm>
 #include <array>
+#include <cctype>
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
 #include <vector>
 
 #include "aida/camera_stream.h"
@@ -19,6 +24,10 @@ namespace {
 
 constexpr std::uint32_t kHeartbeatIntervalMs = 1000;
 constexpr std::uint32_t kChunkPacingMs = 1;
+constexpr std::uint32_t kMaxStreamingDurationMs = 10000;
+constexpr std::uint8_t kPdmI2sDevice = 0;
+constexpr std::uint8_t kPdmI2sClockGenerator = 0;
+constexpr int kPdmI2sNoFsPin = -1;
 constexpr std::uint8_t kCameraStateUnavailable = 0;
 constexpr std::uint8_t kCameraStateIdle = 1;
 constexpr std::uint8_t kCameraStateStreaming = 2;
@@ -48,9 +57,14 @@ CameraSettings settings;
 PendingTransmission transmission;
 bool camera_ready = false;
 bool camera_init_failed = false;
-bool streaming_enabled = true;
+bool streaming_enabled = false;
 bool capture_once_requested = false;
 bool sensor_apply_failed = false;
+bool camera_sensor_variant_known = false;
+std::uint32_t camera_sensor_pid = 0;
+std::uint32_t streaming_started_ms = 0;
+char serial_line[64];
+std::size_t serial_length = 0;
 std::uint8_t error_count = 0;
 std::uint16_t next_frame_id = 1;
 std::uint32_t last_capture_ms = 0;
@@ -143,6 +157,15 @@ bool initialize_camera() {
     if (esp_camera_init(&config) != ESP_OK) {
         return false;
     }
+    sensor_t* sensor = esp_camera_sensor_get();
+    if (sensor == nullptr) {
+        esp_camera_deinit();
+        return false;
+    }
+    camera_sensor_pid = sensor->id.PID;
+    camera_sensor_variant_known = camera_sensor_pid == 0x26 || camera_sensor_pid == 0x3660 || camera_sensor_pid == 0x5640;
+    Serial.print(F("camera sensor pid=0x"));
+    Serial.println(camera_sensor_pid, HEX);
     if (!apply_sensor_settings()) {
         esp_camera_deinit();
         return false;
@@ -209,6 +232,7 @@ void handle_camera_control(const DecodedPacket& packet) {
             break;
         case CameraAction::kStart:
             streaming_enabled = true;
+            streaming_started_ms = millis();
             break;
         case CameraAction::kCaptureOnce:
             capture_once_requested = true;
@@ -217,6 +241,89 @@ void handle_camera_control(const DecodedPacket& packet) {
             break;
     }
     send_ack(packet, AckStatus::kOk, control.command_id);
+}
+
+bool capture_microphone_stats(std::uint32_t duration_ms, int& peak, float& rms, std::size_t& sample_count) {
+    peak = 0;
+    rms = 0.0f;
+    sample_count = 0;
+    I2SClass microphone_i2s(kPdmI2sDevice, kPdmI2sClockGenerator, boards::xiao::kPdmMicDataPin, boards::xiao::kPdmMicClockPin, kPdmI2sNoFsPin);
+    if (!microphone_i2s.begin(PDM_MONO_MODE, 16000, 16)) {
+        return false;
+    }
+
+    const std::uint32_t started_ms = millis();
+    double sum_squares = 0.0;
+    while (static_cast<std::uint32_t>(millis() - started_ms) < duration_ms) {
+        const int raw = microphone_i2s.read();
+        const int signed_sample = static_cast<std::int16_t>(raw);
+        if (static_cast<std::uint32_t>(millis() - started_ms) < 30) {
+            continue;
+        }
+        const int magnitude = signed_sample < 0 ? -signed_sample : signed_sample;
+        peak = std::max(peak, magnitude);
+        sum_squares += static_cast<double>(signed_sample) * signed_sample;
+        ++sample_count;
+    }
+    microphone_i2s.end();
+    if (sample_count == 0) {
+        return false;
+    }
+    rms = static_cast<float>(std::sqrt(sum_squares / sample_count));
+    return true;
+}
+
+void process_serial_line(char* line) {
+    for (char* cursor = line; *cursor != '\0'; ++cursor) {
+        *cursor = static_cast<char>(std::tolower(static_cast<unsigned char>(*cursor)));
+    }
+    char* command = std::strtok(line, " \t");
+    if (command == nullptr || std::strcmp(command, "mic") != 0) {
+        Serial.println(F("error usage: MIC [duration_ms<=500]"));
+        return;
+    }
+    std::uint32_t duration_ms = 100;
+    const char* duration_text = std::strtok(nullptr, " \t");
+    if (duration_text != nullptr) {
+        duration_ms = static_cast<std::uint32_t>(std::strtoul(duration_text, nullptr, 10));
+    }
+    if (duration_ms == 0 || duration_ms > 500) {
+        Serial.println(F("error usage: MIC [duration_ms<=500]"));
+        return;
+    }
+    int peak = 0;
+    float rms = 0.0f;
+    std::size_t sample_count = 0;
+    if (!capture_microphone_stats(duration_ms, peak, rms, sample_count)) {
+        Serial.println(F("error pdm microphone unavailable"));
+        return;
+    }
+    Serial.print(F("mic_result samples="));
+    Serial.print(sample_count);
+    Serial.print(F(" peak="));
+    Serial.print(peak);
+    Serial.print(F(" rms="));
+    Serial.println(rms, 1);
+}
+
+void process_serial() {
+    while (Serial.available() > 0) {
+        const char value = static_cast<char>(Serial.read());
+        if (value == '\r') {
+            continue;
+        }
+        if (value == '\n') {
+            serial_line[serial_length] = '\0';
+            process_serial_line(serial_line);
+            serial_length = 0;
+            continue;
+        }
+        if (serial_length + 1 >= sizeof(serial_line)) {
+            serial_length = 0;
+            continue;
+        }
+        serial_line[serial_length++] = value;
+    }
 }
 
 bool from_body_peer(const ReceivedPacket& received) {
@@ -356,10 +463,13 @@ void setup() {
         count_error();
     } else if (camera_init_failed) {
         send_error_event(ErrorSeverity::kError, 0x0207, "camera init failed");
+    } else if (!camera_sensor_variant_known) {
+        send_error_event(ErrorSeverity::kWarning, 0x0208, "unknown camera sensor variant");
     }
 }
 
 void loop() {
+    process_serial();
     const std::uint32_t now_ms = millis();
     espnow_link.loop(now_ms);
 
@@ -369,6 +479,11 @@ void loop() {
     }
 
     service_transmission(now_ms);
+
+    if (streaming_enabled && static_cast<std::uint32_t>(now_ms - streaming_started_ms) >= kMaxStreamingDurationMs) {
+        streaming_enabled = false;
+        send_error_event(ErrorSeverity::kWarning, 0x0209, "camera stream time limit");
+    }
 
     const bool frame_due = static_cast<std::uint32_t>(now_ms - last_capture_ms) >= frame_interval_ms();
     if (camera_ready && espnow_link.has_body_peer() && !transmission.active &&

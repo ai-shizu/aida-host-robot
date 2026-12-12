@@ -73,7 +73,7 @@ Body MACが固定なら、`platformio.ini`の両方のembedded environmentで次
 
 ESP-NOW channelはdefaultで1です。変えるときは`-DAIDA_ESP_NOW_CHANNEL=<channel>`を両方のembedded environmentに追加します。bodyと全head nodeで同じchannelが必要です。`0xFF:FF:FF:FF:FF:FF`はpairing用broadcast peerで、unicast peerが未登録でもcommand responseとerror reportを届けられるようにしています。
 
-Camera defaultはQVGA JPEG、quality 12、3 fps、chunk data最大200 byteです。`CameraControl` commandでframe size、JPEG quality、frame rate、chunk sizeを変更できます。ESP-NOWはmodem sleepを無効化し、近距離用にdefaultで11 Mbps long preambleを使います。`-DAIDA_ESP_NOW_PHY_RATE=WIFI_PHY_RATE_1M_L`で従来の1 Mbpsに戻せます。chunk送信は1 ms間隔で1 packetずつ進めるstate machineで、capture loopを長時間止めません。body peerが未登録の間はcamera frameを送らず、pairingとheartbeatだけを送ります。
+Camera defaultはQVGA JPEG、quality 12、3 fps、chunk data最大200 byteです。起動時は停止し、`CaptureOnce`または10秒上限つきの`Start`でだけ撮影します。`CameraControl` commandでframe size、JPEG quality、frame rate、chunk sizeを変更できます。ESP-NOWはmodem sleepを無効化し、近距離用にdefaultで11 Mbps long preambleを使います。`-DAIDA_ESP_NOW_PHY_RATE=WIFI_PHY_RATE_1M_L`で従来の1 Mbpsに戻せます。chunk送信は1 ms間隔で1 packetずつ進めるstate machineで、capture loopを長時間止めません。body peerが未登録の間はcamera frameを送らず、pairingとheartbeatだけを送ります。
 
 ## Face display
 
@@ -87,7 +87,7 @@ RendererはGC9A01AにLovyanGFXを使い、240x240 spriteへ2 pixel styleのcyan 
 
 ## Hardware isolation
 
-Waveshare pin profileは`lib/aida_embedded/include/aida_embedded/board_waveshare.h`、XIAO pin profileは`board_xiao.h`です。Waveshare側ではLCD、I2C、battery ADC、SH1.0 expansion pinを定義しています。XIAO側ではOV cameraとstatus LEDを定義しています。
+Waveshare pin profileは`lib/aida_embedded/include/aida_embedded/board_waveshare.h`、XIAO pin profileは`board_xiao.h`です。Waveshare側ではLCD、I2C、battery ADC、SH1.0 expansion pinを定義しています。XIAO側ではOV camera、status LED、内蔵PDM microphoneのGPIO41 data/GPIO42 clockを定義しています。USB serial command`MIC [duration_ms<=500]`は録音ピンの配線確認用にsample数、peak、RMSを返します。音声無線転送はまだありません。
 
 QMI8658 readerは0x6Bと0x6Aをprobeし、±8g、±512 dps、accelerometerとgyroscope有効で初期化します。I2C failureや連続したread failureはdisplay loopを止めません。nodeはheartbeatを`Degraded`にします。
 
@@ -98,7 +98,7 @@ QMI8658 readerは0x6Bと0x6Aをprobeし、±8g、±512 dps、accelerometerとgyr
 - Waveshare generic board設定でのboot、flash mode、PSRAM無効設定の挙動
 - GC9A01Aの色反転、描画角度、backlight PWM、sprite描画速度
 - QMI8658の実アドレス、軸方向、温度値、battery ADCの較正
-- XIAO camera detection、PSRAM frame buffer、JPEG frame size
+- XIAO camera detection、PSRAM frame buffer、JPEG frame size、PDM microphoneの左右slotと実音声レベル
 - ESP-NOWの実効throughput、packet loss、body側pairing実装との相互運用
 - VGAや高fps設定での無線帯域と遅延
 

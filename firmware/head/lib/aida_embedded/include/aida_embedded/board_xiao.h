@@ -19,5 +19,7 @@ inline constexpr int kCameraPclkPin = 13;
 inline constexpr int kCameraPowerPin = -1;
 inline constexpr int kCameraResetPin = -1;
 inline constexpr int kStatusLedPin = 21;
+inline constexpr int kPdmMicDataPin = 41;
+inline constexpr int kPdmMicClockPin = 42;
 
 }  // namespace aida::boards::xiao
