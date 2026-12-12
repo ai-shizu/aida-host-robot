@@ -4,6 +4,7 @@
 #include "drive_kinematics.h"
 #include "lqr_stabilizer.h"
 #include "motion_primitives.h"
+#include "neck_servo_controller.h"
 #include "slip_monitor.h"
 #include "tof_safety.h"
 #include "types.h"
@@ -55,6 +56,7 @@ struct BodyControllerConfig {
     SlipConfig slip;
     TofSafetyConfig tof;
     WheelPidConfig wheel_pid;
+    NeckServoConfig neck_servo;
 };
 
 class BodyController {
@@ -67,6 +69,7 @@ class BodyController {
     bool startYawBench(float wheel_delta_rad_s, std::uint32_t duration_ms);
     bool startWheelBench(std::size_t wheel_index, float wheel_speed_rad_s, std::uint32_t duration_ms);
     void stopMotion();
+    void setNeckServoAngle(float angle_deg);
     void emergencyStop();
     bool emergencyStopActive() const;
     void setHeadRetentionCenteringEnabled(bool enabled);
@@ -95,6 +98,7 @@ class BodyController {
     SlipMonitor slip_monitor_;
     TofSafety tof_safety_;
     MotionPrimitiveSequencer primitives_;
+    NeckServoController neck_servo_;
     WheelArray<WheelVelocityController> wheel_controllers_{};
 
     Vec2 manual_command_;

@@ -77,6 +77,12 @@ inline float degreesToRadians(float degrees) {
     return degrees * (kPi / 180.0f);
 }
 
+inline float radiansToDegrees(float radians) {
+    return radians * (180.0f / kPi);
+}
+
+inline constexpr float kDefaultTurnYawRateDps = 60.0f;
+
 enum class RobotAction {
     Hold,
     Approach,
@@ -156,6 +162,15 @@ struct HeadRetentionStatus {
     float speed_limit_m_s = 0.0f;
 };
 
+struct NeckServoStatus {
+    float target_angle_deg = 0.0f;
+    float commanded_angle_deg = 0.0f;
+    float head_goal_yaw_deg = 0.0f;
+    float chassis_yaw_deg = 0.0f;
+    bool motion_active = false;
+    bool enabled = false;
+};
+
 struct ControlOutput {
     WheelArray<float> target_wheel_speed_rad_s{};
     WheelArray<float> measured_wheel_speed_rad_s{};
@@ -173,6 +188,7 @@ struct ControlOutput {
     TofSafetyStatus tof;
     CommandStatus command;
     HeadRetentionStatus head_retention;
+    NeckServoStatus neck_servo;
     bool motion_active = false;
     bool brake_requested = false;
 };
