@@ -122,6 +122,14 @@ def test_audio_ingress_requires_operator_token(service, participants):
     participant = post_chunk(client, session_id, body, headers=bearer(created["participant_tokens"]["p1"]))
     assert participant.status_code == 403
 
+    accepted = post_chunk(client, session_id, body, headers=bearer(API_TOKEN))
+    assert accepted.status_code == 200
+    summary_url = f"/v1/sessions/{session_id}/audio/streams/{STREAM_ID}"
+    assert client.get(summary_url).status_code == 401
+    assert client.get(summary_url, headers=bearer("wrong-token")).status_code == 401
+    assert client.get(summary_url, headers=bearer(created["participant_tokens"]["p1"])).status_code == 403
+    assert client.get(summary_url, headers=bearer(API_TOKEN)).status_code == 200
+
 
 def test_audio_ingress_rejects_wrong_session(service, participants):
     client = make_client(service)
@@ -131,6 +139,9 @@ def test_audio_ingress_rejects_wrong_session(service, participants):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "session not found"
+    summary = client.get(f"/v1/sessions/missing-session/audio/streams/{STREAM_ID}")
+    assert summary.status_code == 404
+    assert summary.json()["detail"] == "session not found"
 
 
 @pytest.mark.parametrize(
@@ -230,6 +241,7 @@ def test_audio_ingress_rejects_duplicate_and_out_of_order_sequences(service, par
     summary = client.get(f"/v1/sessions/{session_id}/audio/streams/{STREAM_ID}").json()
     assert summary["stream_chunks"] == 2
     assert summary["gaps"] == 1
+    assert summary["sha256"] == hashlib.sha256(pcm_bytes(0) + pcm_bytes(2)).hexdigest()
 
 
 def test_audio_ingress_treats_first_sequence_as_baseline_and_counts_gaps(service, participants):
