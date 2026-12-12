@@ -235,6 +235,7 @@ def test_audio_ingest_rejects_malformed_audio_and_format(service, participants):
         {**valid, "sample_format": "pcm_f32le"},
         {**valid, "gain": 1.01},
         {**valid, "gain": -0.01},
+        {**valid, "audio_id": None},
         {**valid, "audio_id": ""},
         {**valid, "audio_id": "a" * 65},
         {**valid, "audio_id": "audio id"},
