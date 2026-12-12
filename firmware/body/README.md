@@ -24,6 +24,8 @@ WheelVelocityController×4 ── feedforward+PI、量子化を抑えたencoder�
 BoardHal ── ESP32 PWM / encoder / IMU / ToF
 ```
 
+本番2輪では、BodyControllerは同じ`MotionCommand`を`NeckServoController`へも渡します。`turn_to`は`head_yaw_rate_dps`を頭の世界方位の目標変化として積分し、`deny`は±20deg/2 cycleの首振りへ変換します。IMU gyro zから推定した車体yawを差し引くため、車体が回った分だけマスト磁石を逆回転して磁気結合のずれを抑えます。出力は角度上限±60degと286deg/sのrate limitを通し、GPIO12サーボへ書き込みます。cross4 buildではサーボを持たないため無効で、`turn_to`は従来の車輪yaw経路のままです。
+
 安全系はこの順で優先します。
 
 1. IMUまたはエンコーダ喪失が続いた場合は`FaultStopped`でduty 0+brake
@@ -47,12 +49,13 @@ ToFセンサー値が無効な場合も縁検知として扱います。テー�
 | action | 本体動作 |
 | --- | --- |
 | `nod` | 前後方向の正弦速度2周期。正味変位はほぼ0 |
-| `deny` | 左右方向の正弦速度2周期。正味変位はほぼ0 |
+| `deny` | 本番2輪では首振りサーボ±20degの2周期。cross4では左右方向の正弦速度2周期で、正味変位はほぼ0 |
 | `joy` | 小刻みな前後往復へ高調波を重畳。正味変位はほぼ0 |
 | `prompt` | 相手側へ滑らかに加速・減速する短い乗り出し |
 | `retreat` | 顔の向き維持コマンドを壊さず、後ろへ滑らかに退避 |
+| `turn_to` | 本番2輪では首振りサーボで頭を向け、完了後の方位を保持。cross4では車輪yaw結合 |
 
-`approach`と`hold`もサーバー契約との互換のために入っています。`turn_to`はコマンドを受け付けますが、クロス駆動のyaw結合は未実測なので`yaw_rate_to_wheel_delta`既定値は0です。実機で車輪配置の回転効果を測り、`esp32/board_config.h`の`kYawRateToWheelDelta`へ入れてから有効化してください。頭部の向き保持や表情制御は頭部ファーム側の責務です。
+`approach`と`hold`もサーバー契約との互換のために入っています。cross4の`turn_to`は車輪配置の回転効果が未実測なので`yaw_rate_to_wheel_delta`既定値は0です。実機で測り、`esp32/board_config.h`の`kYawRateToWheelDelta`へ入れてから有効化してください。本番2輪では`turn_to`の車輪yawを使わず、首振りサーボへ変換します。頭部の表情制御は頭部ファーム側の責務です。
 
 ## ビルドとホスト検証
 
@@ -64,7 +67,7 @@ make test
 make check-generated
 ```
 
-`make test`は、g++で`-Wall -Wextra -Werror -pedantic`付きビルドし、LQRゲイン/飽和、クロス駆動配分、IMU重力分離、ToFヒステリシス、無効ToF fail-safe、滑り検知、プリミティブ正味変位、速度PI飽和、エンコーダ換算、統合制御、fault stop、HAL配線、設定反映など35件のtest caseを実行します。CIでは`make test-sanitized`によるAddressSanitizer/UndefinedBehaviorSanitizer付き実行も行います。
+`make test`は、g++で`-Wall -Wextra -Werror -pedantic`付きビルドし、LQRゲイン/飽和、クロス駆動配分、IMU重力分離、ToFヒステリシス、無効ToF fail-safe、滑り検知、プリミティブ正味変位、速度PI飽和、エンコーダ換算、統合制御、fault stop、HAL配線、設定反映、首振りサーボ指令など47件のtest caseを実行します。CIでは`make test-sanitized`によるAddressSanitizer/UndefinedBehaviorSanitizer付き実行も行います。
 
 ESP32向けビルドはPlatformIOを使います。CIでも同じ`esp32-s3-devkitc-1`環境をコンパイルします。
 
@@ -83,6 +86,9 @@ USBシリアルのbenchコマンドは次の通りです。`VEL`の速度は-1�
 ```text
 VEL <x> <y>
 ACTION <nod|deny|joy|prompt|retreat|approach|hold|turn_to> [intensity] [duration_ms]
+SERVO <angle_deg>
+TONE <freq_hz> <duration_ms>
+TONEOFF
 YAWBENCH <wheel_delta_rad_s> <duration_ms>
 WHEELBENCH <wheel_index> <speed_rad_s> <duration_ms>
 STOP
@@ -127,7 +133,7 @@ pio device monitor -e esp32-s3-bringup -b 115200
 
 cross4 prototypeではM3/M4にGPIO15〜18とencoder GPIO12〜14/21を使うため、IMUは旧prototype harnessのSCK GPIO35、MISO GPIO37、MOSI GPIO36、CS GPIO38、INT GPIO39のままです。`esp32-s3-bringup`は本番2輪配線で、servo GPIO12とIMU GPIO16/18/21/2/39を使います。
 
-本番2輪buildではUSB serial command`SERVO <angle_deg>`で首振りサーボ、`TONE <freq_hz> <duration_ms>`でMAX98357Aの単音出力を確認できます。nFAULT lowとpack voltage 6.4V以下はemergency stopへ入り、6.8V以下はwarningを出します。音声データ受信経路はまだなく、単音は配線確認用です。
+本番2輪buildでは`ACTION turn_to`と`ACTION deny`が首振りサーボへ連動します。USB serial command`SERVO <angle_deg>`は同じrate-limited controller経由で任意角へ動かす配線確認用、`TONE <freq_hz> <duration_ms>`はMAX98357Aの単音出力確認用です。`STATUS`の`servo_deg`はtarget角とrate-limit後のcommand角です。nFAULT lowとpack voltage 6.4V以下はemergency stopへ入り、6.8V以下はwarningを出します。音声データ受信経路はまだなく、単音は配線確認用です。
 
 ## 実機初回持込み項目
 
