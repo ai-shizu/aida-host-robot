@@ -28,6 +28,7 @@ constexpr std::uint32_t kManualVelocityTimeoutMs = 1000;
 BodyControllerConfig makeControllerConfig() {
     BodyControllerConfig config;
     config.wheel_pid.max_duty = aida::body::board::kMaxDuty;
+    config.drive.layout = aida::body::board::kDriveLayout;
     config.drive.yaw_rate_to_wheel_delta = aida::body::board::kYawRateToWheelDelta;
     config.head_retention_startup_time_s = aida::body::board::kHeadRetentionStartupTimeS;
     config.head_retention_torque_ramp_s = aida::body::board::kHeadRetentionTorqueRampS;
@@ -266,7 +267,6 @@ void handleSerialLine(char* line) {
         if (rejectDuringEmergencyStop()) {
             return;
         }
-        manual_velocity_active = false;
         if (!controller.startYawBench(
                 static_cast<float>(std::atof(delta_text)),
                 static_cast<std::uint32_t>(std::strtoul(duration_text, nullptr, 10))
@@ -274,6 +274,7 @@ void handleSerialLine(char* line) {
             Serial.println(F("error yawbench unavailable"));
             return;
         }
+        manual_velocity_active = false;
         Serial.println(F("ok yawbench"));
         return;
     }
@@ -289,7 +290,6 @@ void handleSerialLine(char* line) {
         if (rejectDuringEmergencyStop()) {
             return;
         }
-        manual_velocity_active = false;
         if (!controller.startWheelBench(
                 static_cast<std::size_t>(std::strtoul(wheel_text, nullptr, 10)),
                 static_cast<float>(std::atof(speed_text)),
@@ -298,6 +298,7 @@ void handleSerialLine(char* line) {
             Serial.println(F("error wheelbench unavailable"));
             return;
         }
+        manual_velocity_active = false;
         Serial.println(F("ok wheelbench"));
         return;
     }

@@ -64,12 +64,13 @@ class BodyControllerBridge:
         head_retention_operation_acceleration_limit_m_s2: float = 0.06,
         head_retention_operation_speed_limit_m_s: float = 0.055,
         head_retention_operation_torque_limit_nm: float = 0.005,
+        drive_layout: str = "cross4",
     ) -> None:
         library_path = build_firmware_bridge()
         self._lib = ctypes.CDLL(str(library_path))
-        self._lib.aida_body_controller_create.argtypes = [ctypes.c_float] * 17
+        self._lib.aida_body_controller_create.argtypes = [ctypes.c_float] * 17 + [ctypes.c_int]
         self._lib.aida_body_controller_create.restype = ctypes.c_void_p
-        self._lib.aida_body_controller_create_without_encoder_stall_fault.argtypes = [ctypes.c_float] * 17
+        self._lib.aida_body_controller_create_without_encoder_stall_fault.argtypes = [ctypes.c_float] * 17 + [ctypes.c_int]
         self._lib.aida_body_controller_create_without_encoder_stall_fault.restype = ctypes.c_void_p
         self._lib.aida_body_controller_destroy.argtypes = [ctypes.c_void_p]
         self._lib.aida_body_controller_reset.argtypes = [ctypes.c_void_p]
@@ -128,6 +129,7 @@ class BodyControllerBridge:
             head_retention_operation_acceleration_limit_m_s2,
             head_retention_operation_speed_limit_m_s,
             head_retention_operation_torque_limit_nm,
+            1 if drive_layout == "differential2" else 0,
         )
         if not self._handle:
             raise RuntimeError("failed to allocate body controller")

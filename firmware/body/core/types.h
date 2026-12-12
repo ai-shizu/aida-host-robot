@@ -22,6 +22,15 @@ enum class WheelIndex : std::size_t {
     YNegative = 3,
 };
 
+enum class DriveLayout {
+    Cross4,
+    Differential2,
+};
+
+inline constexpr std::size_t activeWheelCount(DriveLayout layout) {
+    return layout == DriveLayout::Differential2 ? 2U : 4U;
+}
+
 struct Vec2 {
     float x = 0.0f;
     float y = 0.0f;

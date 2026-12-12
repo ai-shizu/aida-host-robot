@@ -4,18 +4,30 @@
 namespace aida::body::constants {
 
 inline constexpr float kSphereRadiusM = 0.075f;
-inline constexpr float kWheelRadiusM = 0.01905f;
 inline constexpr float kTorqueLimitNm = 0.03f;
 inline constexpr float kMotorRatedTorqueNm = 0.0343f;
 inline constexpr int kMotorsPerAxis = 2;
 
 // State order per planar axis: position, velocity, internal tilt, tilt rate.
-inline constexpr float kLqrPositionGain = 5.47722558f;
-inline constexpr float kLqrVelocityGain = 2.37486647f;
-inline constexpr float kLqrTiltGain = 1.60605841f;
-inline constexpr float kLqrTiltRateGain = 0.149755328f;
+inline constexpr float kCross4LqrPositionGain = 5.47722558f;
+inline constexpr float kCross4LqrVelocityGain = 2.37486647f;
+inline constexpr float kCross4LqrTiltGain = 1.60605841f;
+inline constexpr float kCross4LqrTiltRateGain = 0.149755328f;
 
 // Linearized x_ddot response per N*m of equivalent sphere-center torque.
-inline constexpr float kTranslationalInputCoefficient = 2.57722203f;
+inline constexpr float kCross4TranslationalInputCoefficient = 2.57722203f;
+inline constexpr float kCross4WheelRadiusM = 0.01905f;
+
+
+// State order per planar axis: position, velocity, internal tilt, tilt rate.
+inline constexpr float kDiff2LqrPositionGain = 5.47722558f;
+inline constexpr float kDiff2LqrVelocityGain = 2.70912055f;
+inline constexpr float kDiff2LqrTiltGain = 1.53556517f;
+inline constexpr float kDiff2LqrTiltRateGain = 0.15653487f;
+
+// Linearized x_ddot response per N*m of equivalent sphere-center torque.
+inline constexpr float kDiff2TranslationalInputCoefficient = 4.31900677f;
+inline constexpr float kDiff2WheelRadiusM = 0.016f;
+
 
 }  // namespace aida::body::constants
