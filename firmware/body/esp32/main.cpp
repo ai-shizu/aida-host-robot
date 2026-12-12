@@ -444,11 +444,13 @@ void loop() {
         driver_fault_samples = driver_fault
             ? static_cast<std::uint8_t>(std::min<std::uint8_t>(driver_fault_samples + 1, 3))
             : 0;
-        if (driver_fault_samples >= 3 && !driver_fault_reported) {
-            driver_fault_reported = true;
+        if (driver_fault_samples >= 3) {
             controller.emergencyStop();
             manual_velocity_active = false;
-            Serial.println(F("error drv8833 fault; reset required"));
+            if (!driver_fault_reported) {
+                driver_fault_reported = true;
+                Serial.println(F("error drv8833 fault; reset required"));
+            }
         } else if (driver_fault_samples == 0) {
             driver_fault_reported = false;
         }
@@ -460,11 +462,13 @@ void loop() {
         if (pack_present_samples >= 5) {
             pack_voltage_seen = true;
         }
-        if (pack_voltage_seen && pack_mv <= aida::body::board::kPackStopMv && !pack_stop_reported) {
-            pack_stop_reported = true;
+        if (pack_voltage_seen && pack_mv <= aida::body::board::kPackStopMv) {
             controller.emergencyStop();
             manual_velocity_active = false;
-            Serial.println(F("error pack voltage stop; reset required"));
+            if (!pack_stop_reported) {
+                pack_stop_reported = true;
+                Serial.println(F("error pack voltage stop; reset required"));
+            }
         } else if (pack_mv > aida::body::board::kPackStopMv + 200) {
             pack_stop_reported = false;
         }
