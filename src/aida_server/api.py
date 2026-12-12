@@ -116,14 +116,14 @@ def create_app(service: FacilitatorService | None = None, api_token: str | None 
     async def read_audio_payload(request: Request) -> bytes:
         content_length = request.headers.get("content-length")
         if content_length and content_length.isdigit() and int(content_length) > MAX_CHUNK_BYTES:
-            raise AudioPayloadTooLarge(f"audio chunk must be at most {MAX_CHUNK_BYTES} bytes")
+            raise AudioPayloadTooLarge()
 
         parts: list[bytes] = []
         size = 0
         async for part in request.stream():
             size += len(part)
             if size > MAX_CHUNK_BYTES:
-                raise AudioPayloadTooLarge(f"audio chunk must be at most {MAX_CHUNK_BYTES} bytes")
+                raise AudioPayloadTooLarge()
             parts.append(part)
         return b"".join(parts)
 

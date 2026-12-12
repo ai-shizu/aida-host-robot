@@ -29,7 +29,8 @@ class AudioValidationError(ValueError):
 
 
 class AudioPayloadTooLarge(AudioValidationError):
-    pass
+    def __init__(self) -> None:
+        super().__init__(f"audio chunk must be at most {MAX_CHUNK_BYTES} bytes")
 
 
 class AudioSequenceConflict(RuntimeError):
@@ -119,7 +120,7 @@ def parse_audio_chunk(headers: Mapping[str, str], payload: bytes) -> AudioChunk:
         raise AudioValidationError("x-aida-audio-final must be 1 when present")
 
     if len(payload) > MAX_CHUNK_BYTES:
-        raise AudioPayloadTooLarge(f"audio chunk must be at most {MAX_CHUNK_BYTES} bytes")
+        raise AudioPayloadTooLarge()
     if len(payload) < MIN_CHUNK_BYTES:
         raise AudioValidationError(f"audio chunk must be at least {MIN_CHUNK_BYTES} bytes")
     if len(payload) % 2:
@@ -141,7 +142,6 @@ class AudioStreamState:
     stream_chunks: int = 0
     gaps: int = 0
     final: bool = False
-    last_timestamp_ms: int | None = None
     _digest: Digest = field(default_factory=hashlib.sha256, repr=False)
     _next_sequence: int | None = field(default=None, repr=False)
 
@@ -158,7 +158,6 @@ class AudioStreamState:
         self.stream_bytes += len(chunk.payload)
         self.stream_chunks += 1
         self.final = chunk.final
-        self.last_timestamp_ms = chunk.timestamp_ms
 
     @property
     def sha256(self) -> str:

@@ -188,6 +188,34 @@ def test_audio_ingress_validates_body_size_and_alignment(service, participants, 
     assert response.status_code == status_code
 
 
+def test_audio_ingress_accepts_maximum_chunk_size(service, participants):
+    client = make_client(service)
+    session_id = create_session(client, participants)["session_id"]
+
+    response = post_chunk(client, session_id, pcm_bytes(0, 16384))
+
+    assert response.status_code == 200
+    assert response.json()["accepted_bytes"] == 16384
+
+
+def test_audio_stream_state_is_scoped_to_session_and_stream_id(service, participants):
+    client = make_client(service)
+    first_session = create_session(client, participants)["session_id"]
+    second_session = create_session(client, participants)["session_id"]
+
+    assert post_chunk(client, first_session, pcm_bytes(1), sequence=0).status_code == 200
+    assert post_chunk(client, second_session, pcm_bytes(2), sequence=0).status_code == 200
+    assert post_chunk(client, first_session, pcm_bytes(3), sequence=0, stream_id="other-stream").status_code == 200
+
+    first_summary = client.get(f"/v1/sessions/{first_session}/audio/streams/{STREAM_ID}").json()
+    second_summary = client.get(f"/v1/sessions/{second_session}/audio/streams/{STREAM_ID}").json()
+    other_summary = client.get(f"/v1/sessions/{first_session}/audio/streams/other-stream").json()
+    assert first_summary["stream_chunks"] == 1
+    assert second_summary["stream_chunks"] == 1
+    assert other_summary["stream_chunks"] == 1
+    assert first_summary["sha256"] != second_summary["sha256"]
+
+
 def test_audio_ingress_rejects_duplicate_and_out_of_order_sequences(service, participants):
     client = make_client(service)
     session_id = create_session(client, participants)["session_id"]
