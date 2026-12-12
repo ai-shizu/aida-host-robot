@@ -63,8 +63,14 @@ struct AudioRuntime {
     std::uint32_t last_wifi_attempt_ms = 0;
 };
 
+struct QueuedAudioChunk {
+    char stream_id[kStreamIdCapacity] = {};
+    aida::audio::AudioChunk chunk;
+};
+
 AudioRuntime runtime;
-aida::audio::AudioChunk completed_chunk;
+QueuedAudioChunk output_chunk;
+QueuedAudioChunk network_chunk;
 std::uint32_t boot_timestamp_ms = 0;
 std::atomic<std::uint32_t> sent_chunks{0};
 std::atomic<std::uint32_t> post_errors{0};
@@ -111,7 +117,8 @@ void add_decimal_header(HTTPClient& http, const char* name, std::uint32_t value)
     http.addHeader(name, text);
 }
 
-bool post_audio_chunk(const aida::audio::AudioChunk& chunk) {
+bool post_audio_chunk(const QueuedAudioChunk& item) {
+    const aida::audio::AudioChunk& chunk = item.chunk;
     HTTPClient http;
     http.setTimeout(kHttpTimeoutMs);
     if (!http.begin(audio_upload_url())) {
@@ -120,7 +127,7 @@ bool post_audio_chunk(const aida::audio::AudioChunk& chunk) {
 
     http.addHeader(F("Authorization"), String(F("Bearer ")) + AIDA_AUDIO_OPERATOR_TOKEN);
     http.addHeader(F("Content-Type"), F("application/octet-stream"));
-    http.addHeader(F("X-AIDA-Audio-Stream"), runtime.stream_id);
+    http.addHeader(F("X-AIDA-Audio-Stream"), item.stream_id);
     add_decimal_header(http, "X-AIDA-Audio-Sequence", chunk.sequence);
     add_decimal_header(http, "X-AIDA-Audio-Timestamp-Ms", chunk.first_sample_timestamp_ms);
     http.addHeader(F("X-AIDA-Audio-Format"), F("pcm_s16le"));
@@ -159,22 +166,21 @@ void audio_network_task(void* unused) {
             continue;
         }
 
-        aida::audio::AudioChunk chunk;
-        if (xQueueReceive(runtime.queue, &chunk, pdMS_TO_TICKS(250)) != pdTRUE) {
+        if (xQueueReceive(runtime.queue, &network_chunk, pdMS_TO_TICKS(250)) != pdTRUE) {
             continue;
         }
-        if (post_audio_chunk(chunk)) {
+        if (post_audio_chunk(network_chunk)) {
             sent_chunks.fetch_add(1);
         } else {
             post_errors.fetch_add(1);
-            post_error_bytes.fetch_add(static_cast<std::uint32_t>(chunk.length_bytes));
+            post_error_bytes.fetch_add(static_cast<std::uint32_t>(network_chunk.chunk.length_bytes));
         }
     }
 }
 
 bool ensure_network_resources() {
     if (runtime.queue == nullptr) {
-        runtime.queue = xQueueCreate(kAudioQueueLength, sizeof(aida::audio::AudioChunk));
+        runtime.queue = xQueueCreate(kAudioQueueLength, sizeof(QueuedAudioChunk));
         if (runtime.queue == nullptr) {
             return false;
         }
@@ -210,9 +216,11 @@ void make_stream_id(char* out, std::size_t capacity) {
     }
 }
 
-void enqueue_chunk(const aida::audio::AudioChunk& chunk) {
-    if (runtime.queue == nullptr || xQueueSend(runtime.queue, &chunk, 0) != pdTRUE) {
-        runtime.chunker.note_output_drop(chunk.length_bytes);
+void enqueue_output_chunk() {
+    std::strncpy(output_chunk.stream_id, runtime.stream_id, sizeof(output_chunk.stream_id) - 1);
+    output_chunk.stream_id[sizeof(output_chunk.stream_id) - 1] = '\0';
+    if (runtime.queue == nullptr || xQueueSend(runtime.queue, &output_chunk, 0) != pdTRUE) {
+        runtime.chunker.note_output_drop(output_chunk.chunk.length_bytes);
     }
 }
 
@@ -253,8 +261,8 @@ void stop_audio_stream() {
         return;
     }
 
-    if (runtime.chunker.finish(&completed_chunk)) {
-        enqueue_chunk(completed_chunk);
+    if (runtime.chunker.finish(&output_chunk.chunk)) {
+        enqueue_output_chunk();
     }
     uninstall_pdm_input();
     runtime.phase = AudioStreamPhase::kStopped;
@@ -328,9 +336,9 @@ void audio_loop() {
         ((bytes_read / aida::audio::kBytesPerSample) * 1000) / aida::audio::kSampleRateHz);
     const std::uint32_t first_sample_timestamp_ms = end_ms - duration_ms;
     const aida::audio::AudioAppendResult result =
-        runtime.chunker.append(pcm, bytes_read, first_sample_timestamp_ms, &completed_chunk);
+        runtime.chunker.append(pcm, bytes_read, first_sample_timestamp_ms, &output_chunk.chunk);
     if (result.chunk_ready) {
-        enqueue_chunk(completed_chunk);
+        enqueue_output_chunk();
     }
 }
 
