@@ -95,7 +95,7 @@
       28.0
     ],
     "speaker_center": [
-      23.0,
+      25.0,
       0.0,
       -2.75
     ],
@@ -535,7 +535,7 @@
     "aida_diff_upper_frame": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 25500.9,
+      "volume_mm3": 25722.6,
       "bounds_mm": {
         "x": [
           -47.67,
@@ -753,8 +753,8 @@
     },
     {
       "name": "reference_body_speaker_lf_k2828b112a",
-      "max_radius_mm": 35.98,
-      "shell_clearance_mm": 36.52,
+      "max_radius_mm": 37.59,
+      "shell_clearance_mm": 34.91,
       "min_z_mm": -16.75,
       "max_z_mm": 11.25,
       "inside_inner_shell": true

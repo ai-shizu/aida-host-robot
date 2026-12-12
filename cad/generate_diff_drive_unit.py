@@ -122,7 +122,7 @@ class DiffDriveParams(DriveParams):
     # deck, so the retentions below are part of the printed frame instead of
     # separate adhesive-only mounts.
     speaker_size_xyz: tuple[float, float, float] = (11.2, 28.0, 28.0)
-    speaker_center: tuple[float, float, float] = (23.0, 0.0, -2.75)
+    speaker_center: tuple[float, float, float] = (25.0, 0.0, -2.75)
     speaker_bracket_clearance: float = 0.30
     speaker_bracket_wall: float = 2.0
     audio_amp_size_xyz: tuple[float, float, float] = (20.4, 4.0, 21.0)
@@ -304,13 +304,6 @@ def make_audio_retainers(p: DiffDriveParams, deck_top: float):
             (rear_center_x, scy, scz),
         )
     )
-    for ysign in (-1, 1):
-        rear = rear.cut(
-            box(
-                (wall + 2.0, 7.5, 2.3),
-                (rear_center_x, ysign * p.frame_fastener_hole_y, deck_top + 1.15),
-            )
-        )
     parts.append(rear)
 
     # Side cheeks clamp the square speaker outline.  A central window reduces
@@ -1156,7 +1149,7 @@ def write_diff_notes(p: DiffDriveParams, validation, mast15):
 | マスト軸受 | 6800ZZ、外径19・内径10・幅5、2個 |
 | 磁気結合 | φ15×3磁石2個、中心間隔16.5、追加沈み代12.0（PR #27の値） |
 | 電源レギュレータ | Pololu D24V22F5/F6。PR #45の58×24mm電源キャリア上、2.54mmヘッダ実装包絡で検証 |
-| 本体スピーカー | LF-K2828B112A、28×28×11.2、8Ω2W。中心({p.speaker_center[0]:.0f},0,{p.speaker_center[2]:.2f})、+X前方の垂直y/z面。背面枠下部にはフレームM3ナット逃がしを入れる |
+| 本体スピーカー | LF-K2828B112A、28×28×11.2、8Ω2W。中心({p.speaker_center[0]:.0f},0,{p.speaker_center[2]:.2f})、+X前方の垂直y/z面。フレームM3ナットとの実体干渉を避けるため+x側へ2mm移動した電装統合位置 |
 | 音声アンプ | SparkFun DEV-14809 MAX98357A。配線直はんだ包絡20.4×4×21、中心(0,-20,-6.25)、垂直x/z面 |
 
 サーボとタイヤは購入品の細部までは公開CADがないため、検証形状は外形を覆う保守的な箱/円筒である。サーボの取付穴・高さだけはHitec 1:1図の数値を使う。実物到着後にホーン外形とケーブル出位置だけ実測確認する。
