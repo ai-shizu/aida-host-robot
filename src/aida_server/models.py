@@ -167,7 +167,7 @@ class AudioIngestRequest(BaseModel):
     sample_rate_hz: Literal[16000]
     channels: Literal[1]
     sample_format: Literal["pcm_s16le"]
-    pcm_base64: str
+    pcm_base64: str = Field(max_length=853336)
     gain: float = Field(default=0.8, ge=0.0, le=1.0)
 
 

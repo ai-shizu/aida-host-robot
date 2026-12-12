@@ -91,6 +91,8 @@ class AudioTransfer:
 
 
 def prepare_audio_transfer(pcm: bytes, gain: float, audio_id: str | None = None) -> AudioTransfer:
+    if not pcm:
+        raise AudioValidationError("pcm audio must contain at least one frame")
     if len(pcm) % AUDIO_BYTES_PER_FRAME:
         raise AudioValidationError("pcm byte count must be even")
     if len(pcm) > AUDIO_MAX_BYTES:

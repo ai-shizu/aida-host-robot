@@ -190,7 +190,9 @@ curl -s -X POST http://localhost:8000/v1/sessions/$SESSION/decision \
 | sample format | mono PCM signed 16-bit little-endian (`pcm_s16le`) |
 | sample rate | 16000 Hz |
 | channels | 1 |
+| 最小長 | 1 frame、2 bytes |
 | 最大長 | 20秒、320000 frames、640000 bytes |
+| `pcm_base64`最大長 | 853336文字 |
 | chunk | 1024 frames、2048 bytes。最終chunkは残り bytes |
 | CRC32 | 連結したmono PCM bytesのIEEE CRC32。小文字8桁hex |
 
@@ -207,7 +209,7 @@ curl -s -X POST http://localhost:8000/v1/sessions/$SESSION/decision \
 }
 ```
 
-`audio_id`と`gain`は省略できます。`audio_id`を省略するかnullにするとサーバーがIDを生成します。指定する`audio_id`は1〜64文字のASCII英数字・hyphen・underscoreだけに制限されます。`gain`の既定値は0.8で、範囲は0から1です。成功時は202で `audio_id`・`frame_count`・`byte_count`・`chunk_count`・`chunk_frames`・`crc32` を返します。unknown sessionは404、不正なtokenは401、participant tokenは403、base64・PCM形式・`audio_id`・サイズ上限の違反は422、body receiver未接続は503です。
+`audio_id`と`gain`は省略できます。`audio_id`を省略するかnullにするとサーバーがIDを生成します。指定する`audio_id`は1〜64文字のASCII英数字・hyphen・underscoreだけに制限されます。`gain`の既定値は0.8で、範囲は0から1です。成功時は202で `audio_id`・`frame_count`・`byte_count`・`chunk_count`・`chunk_frames`・`crc32` を返します。unknown sessionは404、不正なtokenは401、participant tokenは403、base64・PCM形式・`audio_id`・サイズ範囲の違反は422、body receiver未接続は503です。
 
 receiver接続後、サーバーは各音声について次の順序で送ります。同じsessionの並行転送は直列化され、binary frameが混ざりません。
 

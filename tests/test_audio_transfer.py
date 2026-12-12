@@ -144,25 +144,21 @@ def test_body_audio_transfer_exact_sequence_and_golden_vector(service, participa
         }
 
 
-def test_zero_frame_audio_uses_empty_chunk_sequence(service, participants):
+def test_one_frame_audio_is_accepted(service, participants):
     client = make_client(service)
     session_id = create_session(client, participants)["session_id"]
+    pcm = b"\x01\x00"
 
     with client.websocket_connect(f"/v1/body/{session_id}") as body:
         response = client.post(
             f"/v1/sessions/{session_id}/audio/output",
-            json=audio_payload(b"", audio_id="empty-audio"),
+            json=audio_payload(pcm, audio_id="one-frame"),
         )
         assert response.status_code == 202, response.text
-        assert response.json() == {
-            "audio_id": "empty-audio",
-            "frame_count": 0,
-            "byte_count": 0,
-            "chunk_count": 0,
-            "chunk_frames": 1024,
-            "crc32": "00000000",
-        }
-        assert receive_exact_transfer(body, {"empty-audio": b""}) == "empty-audio"
+        assert response.json()["frame_count"] == 1
+        assert response.json()["byte_count"] == 2
+        assert response.json()["chunk_count"] == 1
+        assert receive_exact_transfer(body, {"one-frame": pcm}) == "one-frame"
 
 
 def test_body_audio_transfer_splits_1024_frame_chunks(service, participants):
@@ -242,8 +238,10 @@ def test_audio_ingest_rejects_malformed_audio_and_format(service, participants):
     cases = [
         {**valid, "pcm_base64": "not base64!!!"},
         {**valid, "pcm_base64": "あ"},
+        {**valid, "pcm_base64": ""},
         {**valid, "pcm_base64": base64.b64encode(b"\x00").decode("ascii")},
         {**valid, "pcm_base64": too_large},
+        {**valid, "pcm_base64": "A" * 853337},
         {**valid, "sample_rate_hz": 8000},
         {**valid, "channels": 2},
         {**valid, "sample_format": "pcm_f32le"},
