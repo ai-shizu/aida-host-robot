@@ -509,7 +509,8 @@ void loop() {
 
     service_transmission(now_ms);
 
-    if (streaming_enabled && static_cast<std::uint32_t>(now_ms - streaming_started_ms) >= kMaxStreamingDurationMs) {
+    const std::uint32_t stream_check_ms = millis();
+    if (streaming_enabled && static_cast<std::uint32_t>(stream_check_ms - streaming_started_ms) >= kMaxStreamingDurationMs) {
         streaming_enabled = false;
         send_error_event(ErrorSeverity::kWarning, 0x0209, "camera stream time limit");
     }
