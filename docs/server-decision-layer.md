@@ -165,7 +165,7 @@ python3 scripts/send_test_audio.py \
 音声privacyの境界は次の通りです。
 
 - 生PCMは検証とSHA-256更新の間だけ使い、stream状態やファイルへ残しません
-- API responseはcounterとhashだけを返し、音声を再構成できません
+- API responseには音声payloadを含めず、counterとhashだけを返します
 - テスト音声はscriptが生成する合成toneで、録音データを使いません
 - stream状態はserver processのメモリにだけ残り、再起動で消えます
 - HTTPは平文です。購入前の検証では信頼できるLANだけで公開してください
