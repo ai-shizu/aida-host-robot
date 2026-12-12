@@ -1052,6 +1052,31 @@ void test_neck_servo_long_turn_to_holds_positive_travel_limit() {
     expect_near(output.neck_servo.target_angle_deg, 60.0f, 1e-3f, "long turn ends at the servo limit");
 }
 
+void test_neck_servo_turn_to_uses_room_opened_by_chassis_rotation() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::TurnTo;
+    command.duration_ms = 1000;
+    command.intensity = 1.0f;
+    command.head_yaw_rate_dps = 180.0f;
+    expect(controller.startMotion(command, 0), "servo turn starts with same-direction chassis rotation");
+
+    const ImuSample yawing_imu{
+        {0.0f, 0.0f, 9.81f},
+        {0.0f, 0.0f, degreesToRadians(120.0f)},
+        true,
+    };
+    ControlOutput output;
+    for (int step = 1; step <= 100; ++step) {
+        output = controller.update(makeFrame(step * 10000, {}, yawing_imu), 0.01f);
+    }
+    expect_near(output.neck_servo.chassis_yaw_deg, 120.0f, 1e-3f, "chassis rotates in the turn direction");
+    expect_near(output.neck_servo.head_goal_yaw_deg, 180.0f, 0.2f, "turn integration uses servo room opened by chassis rotation");
+    expect_near(output.neck_servo.target_angle_deg, 60.0f, 1e-3f, "same-direction chassis rotation leaves the servo at its positive limit");
+}
+
 void test_neck_servo_deny_at_compensated_limit_still_shakes_inward() {
     BodyControllerConfig config = withoutHeadRetentionStartup();
     config.neck_servo.enabled = true;
@@ -1316,6 +1341,7 @@ int main() {
         run("neck servo counterrotates measured chassis yaw", test_neck_servo_counterrotates_measured_chassis_yaw);
         run("neck servo turn_to clamps head yaw to servo range", test_neck_servo_turn_to_clamps_head_yaw_to_servo_range);
         run("neck servo long turn_to holds positive travel limit", test_neck_servo_long_turn_to_holds_positive_travel_limit);
+        run("neck servo turn_to uses room opened by chassis rotation", test_neck_servo_turn_to_uses_room_opened_by_chassis_rotation);
         run("neck servo deny at compensated limit still shakes inward", test_neck_servo_deny_at_compensated_limit_still_shakes_inward);
         run("neck servo safety override holds current angle", test_neck_servo_safety_override_holds_current_angle);
         run("neck servo emergency stop holds current angle", test_neck_servo_emergency_stop_holds_current_angle);
