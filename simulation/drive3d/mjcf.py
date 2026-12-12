@@ -213,6 +213,17 @@ def generate_mjcf(params: Drive3DParameters) -> str:
             f'friction="{params.head_shell_friction:.4f} {params.head_shell_friction:.4f} 0.002 0.0001 0.0001"/>'
         )
 
+    if params.drive_layout == "differential2":
+        # PR #34/#48 CAD envelope of the lower chassis (ballast tubs and
+        # battery cage bottom): the real part clears the shell by only
+        # 0.42 mm, so the collider uses slightly reduced horizontal extents
+        # to avoid spurious constant contact while keeping the bottom plane
+        # faithful.  Half sizes in chassis-local frame (origin at the COM,
+        # 30.7 mm below the sphere center).
+        keel_half_x, keel_half_y, keel_half_z, keel_pos_z = 0.028, 0.018, 0.008, -0.024
+    else:
+        keel_half_x, keel_half_y, keel_half_z, keel_pos_z = 0.045, 0.021, 0.0094, -0.025
+
     beads = "\n    ".join(bead_xml)
     wheel_xml = "\n    ".join(wheel_bodies)
     actuator_xml = "\n  ".join(actuators)
@@ -240,7 +251,7 @@ def generate_mjcf(params: Drive3DParameters) -> str:
     <body name="chassis" pos="0 0 {chassis_initial_z:.8f}">
       <freejoint name="chassis_free"/>
       <inertial mass="{total_chassis_mass:.8f}" pos="0 0 {chassis_com_z:.8f}" diaginertia="{chassis_inertia_x:.10f} {chassis_inertia_y:.10f} {chassis_inertia_z:.10f}"/>
-      <geom name="keel" type="box" size="0.045 0.021 0.0094" pos="0 0 -0.025" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.95 0.45 0.08 0.88"/>
+      <geom name="keel" type="box" size="{keel_half_x:.8f} {keel_half_y:.8f} {keel_half_z:.8f}" pos="0 0 {keel_pos_z:.8f}" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.95 0.45 0.08 0.88"/>
       <geom name="mast_column" type="cylinder" size="0.0044 0.0324" pos="0 0 0.0574" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
       <geom name="mast_cap_center" type="box" size="{cap_center_half_x:.8f} {cap_half_y:.8f} {cap_half_z:.8f}" pos="0 0 {cap_center_z:.8f}" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
       <geom name="mast_cap_xpos" type="box" size="{cap_end_half_x:.8f} {cap_half_y:.8f} {cap_half_z:.8f}" pos="{cap_end_offset_x:.8f} 0 {cap_center_z:.8f}" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>

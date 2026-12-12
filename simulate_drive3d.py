@@ -93,21 +93,47 @@ def sweep_cases(base: Drive3DParameters) -> list[tuple[str, Drive3DParameters, t
         cases.append((f"magnet_lateral_scale_{value:.1f}", base.with_overrides(magnet_lateral_force_scale=value), (0.5, 0.0), 80 + int(value * 100)))
     for value in (0.10, 0.15, 0.20):
         cases.append((f"ptfe_friction_{value:.2f}", base.with_overrides(head_shell_friction=value), (0.5, 0.0), 90 + int(value * 100)))
-    for label, total_mass, ballast in (("steel_ballast", 0.522, 0.122), ("lead_ballast", 0.577, 0.177)):
-        for acceleration in (0.03, 0.06, 0.12, 0.18):
-            cases.append(
-                (
-                    f"{label}_accel_{acceleration:.2f}",
-                    base.with_overrides(
-                        chassis_mass_kg=total_mass,
-                        keel_ballast_mass_kg=ballast,
-                        controller_normal_acceleration_m_s2=acceleration,
-                        controller_head_retention_operation_acceleration_limit_m_s2=acceleration,
-                    ),
-                    (0.5, 0.0),
-                    70 + int(total_mass * 1000) + int(acceleration * 100),
+    if base.drive_layout == "differential2":
+        # The differential cart's ballast is part of its CAD-derived mass
+        # properties, so the cross steel/lead keel masses do not apply.  Vary
+        # the documented cavity-fill scenarios instead (design estimates).
+        from simulation.diff_drive_mass import DIFF_DRIVE_MASS
+
+        ballast_variants = (
+            ("unballasted", DIFF_DRIVE_MASS.unballasted_internal_mass_kg - 2 * DIFF_DRIVE_MASS.wheel_mass_kg, DIFF_DRIVE_MASS.unballasted_com_below_center_m),
+            ("lead_ballast", DIFF_DRIVE_MASS.chassis_mass_kg, DIFF_DRIVE_MASS.chassis_com_below_center_m),
+        )
+        for label, chassis_mass, com_below in ballast_variants:
+            for acceleration in (0.03, 0.06, 0.12, 0.18):
+                cases.append(
+                    (
+                        f"{label}_accel_{acceleration:.2f}",
+                        base.with_overrides(
+                            differential_chassis_mass_kg=chassis_mass,
+                            differential_chassis_com_below_center_m=com_below,
+                            controller_normal_acceleration_m_s2=acceleration,
+                            controller_head_retention_operation_acceleration_limit_m_s2=acceleration,
+                        ),
+                        (0.5, 0.0),
+                        70 + int(chassis_mass * 1000) + int(acceleration * 100),
+                    )
                 )
-            )
+    else:
+        for label, total_mass, ballast in (("steel_ballast", 0.522, 0.122), ("lead_ballast", 0.577, 0.177)):
+            for acceleration in (0.03, 0.06, 0.12, 0.18):
+                cases.append(
+                    (
+                        f"{label}_accel_{acceleration:.2f}",
+                        base.with_overrides(
+                            chassis_mass_kg=total_mass,
+                            keel_ballast_mass_kg=ballast,
+                            controller_normal_acceleration_m_s2=acceleration,
+                            controller_head_retention_operation_acceleration_limit_m_s2=acceleration,
+                        ),
+                        (0.5, 0.0),
+                        70 + int(total_mass * 1000) + int(acceleration * 100),
+                    )
+                )
     cases.append(("encoder_stall_protection", base.with_overrides(encoder_stall_fault_enabled=True, encoder_traction_fraction=0.0, simulated_encoder_stall=True), (0.5, 0.0), 50))
     return cases
 
