@@ -85,7 +85,7 @@ const char* audioStreamErrorDetail(AudioStreamError error) {
         case AudioStreamError::kInvalidFrameCount: return "frame_count outside 1..320000";
         case AudioStreamError::kInvalidChunkCount: return "chunk_count does not match frame_count";
         case AudioStreamError::kInvalidChunkFrames: return "chunk_frames must be 1024";
-        case AudioStreamError::kInvalidGain: return "gain outside 0..4";
+        case AudioStreamError::kInvalidGain: return "gain outside 0..1";
         case AudioStreamError::kStorageTooSmall: return "speech storage too small";
         case AudioStreamError::kUnexpectedChunk: return "binary chunk without active audio.start";
         case AudioStreamError::kChunkSizeMismatch: return "binary chunk size mismatch";

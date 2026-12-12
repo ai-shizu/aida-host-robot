@@ -129,7 +129,7 @@ cross4 prototypeではM3/M4にGPIO15〜18とencoder GPIO12〜14/21を使うた�
 
 本番2輪buildではUSB serial command`SERVO <angle_deg>`で首振りサーボ、`TONE <freq_hz> <duration_ms>`でMAX98357Aの単音出力を確認できます。nFAULT lowとpack voltage 6.4V以下はemergency stopへ入り、6.8V以下はwarningを出します。
 
-音声再生はmono PCM signed 16-bit little-endian・16000Hz・最大20秒(320000 frames / 640000 bytes)を対象にします。complete streamのframe/chunk/CRC32検証が通ってから再生queueへ入れ、monoをstereoへ複製してbounded gainを掛け、96 frameずつtimeout 0でI2Sへ書きます。partial write分だけcoreの再生位置を進めるため、DMA fullでもsamplesを取りこぼしません。
+音声再生はmono PCM signed 16-bit little-endian・16000Hz・最大20秒(320000 frames / 640000 bytes)・gain 0.0〜1.0を対象にします。complete streamのframe/chunk/CRC32検証が通ってから再生queueへ入れ、monoをstereoへ複製してgainを掛け、96 frameずつtimeout 0でI2Sへ書きます。partial write分だけcoreの再生位置を進めるため、DMA fullでもsamplesを取りこぼしません。
 
 - `esp32-s3-devkitc-1-diff`と`esp32-s3-bringup`はN8R8向けに`board_build.arduino.memory_type = qio_opi`を設定し、640000 bytesのspeech bufferをoctal PSRAMから確保する
 - speech bufferを確保できない場合はI2Sと単音確認だけを残し、speech streamは`storage`エラーで拒否する

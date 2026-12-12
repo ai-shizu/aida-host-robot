@@ -109,6 +109,11 @@ void test_metadata_validation_preserves_current_stream_on_invalid_start() {
     invalid.gain = NAN;
     expect(!store.begin(invalid, &error), "NaN gain is rejected");
 
+    AudioStreamStore mute_store(storage, 10);
+    AudioStreamMetadata muted = valid;
+    muted.gain = 0.0f;
+    expect(mute_store.begin(muted, &error), "zero gain is accepted by the server contract");
+
     invalid = valid;
     invalid.frame_count = 11;
     invalid.chunk_count = 1;
@@ -195,7 +200,7 @@ void test_golden_stream_peek_consume_and_completion_behavior() {
     expect(store.peekStereo(stereo, 1) == 0, "completed stream cannot be replayed");
 }
 
-void test_gain_rendering_is_bounded_and_saturating() {
+void test_gain_rendering_is_bounded() {
     const std::uint8_t pcm[] = {
         0xe8, 0x03, 0x18, 0xfc, 0xff, 0x7f, 0x00, 0x80,
     };
@@ -204,7 +209,7 @@ void test_gain_rendering_is_bounded_and_saturating() {
     AudioStreamStore store(storage, 4);
     AudioStreamError error = AudioStreamError::kNone;
     AudioStreamMetadata metadata = makeMetadata("gain", 4, crc);
-    metadata.gain = 2.0f;
+    metadata.gain = 0.5f;
 
     expect(store.begin(metadata, &error), "gain stream starts");
     expect(store.writeChunk(pcm, sizeof(pcm), &error), "gain chunk is accepted");
@@ -213,10 +218,10 @@ void test_gain_rendering_is_bounded_and_saturating() {
 
     std::int16_t stereo[8]{};
     expect(store.peekStereo(stereo, 4) == 4, "gain stream renders");
-    expect(stereo[0] == 2000, "positive gain scales samples");
-    expect(stereo[2] == -2000, "negative gain scales samples");
-    expect(stereo[4] == 32767, "positive clipping is saturated");
-    expect(stereo[6] == -32768, "negative clipping is saturated");
+    expect(stereo[0] == 500, "positive gain scales samples");
+    expect(stereo[2] == -500, "negative gain scales samples");
+    expect(stereo[4] == 16384, "positive full scale is rounded symmetrically");
+    expect(stereo[6] == -16384, "negative full scale is rounded symmetrically");
 }
 
 void test_valid_start_replaces_playing_stream_but_invalid_start_does_not() {
@@ -258,6 +263,6 @@ void run_audio_stream_tests() {
     run("metadata validation preserves stream on invalid start", test_metadata_validation_preserves_current_stream_on_invalid_start);
     run("chunk sizes and finish validation are exact", test_chunk_sizes_and_finish_validation_are_exact);
     run("golden stream peek consume and completion behavior", test_golden_stream_peek_consume_and_completion_behavior);
-    run("gain rendering is bounded and saturating", test_gain_rendering_is_bounded_and_saturating);
+    run("gain rendering is bounded", test_gain_rendering_is_bounded);
     run("valid start replaces playback but invalid start does not", test_valid_start_replaces_playing_stream_but_invalid_start_does_not);
 }

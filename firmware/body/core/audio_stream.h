@@ -11,7 +11,7 @@ inline constexpr std::uint8_t kChannels = 1;
 inline constexpr std::uint32_t kChunkFrames = 1024;
 inline constexpr std::uint32_t kMaxFrames = 320000;
 inline constexpr std::size_t kMaxAudioIdLength = 64;
-inline constexpr float kMaxGain = 4.0f;
+inline constexpr float kMaxGain = 1.0f;
 
 enum class AudioSampleFormat {
     kS16Le,
