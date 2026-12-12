@@ -67,8 +67,13 @@ void BodyController::setVelocityCommand(Vec2 normalized_velocity) {
     }
 }
 
+bool BodyController::motionCommandsSuppressed() const {
+    return imu_fault_ || encoder_fault_ || encoder_stall_fault_ || emergency_stop_active_
+        || tof_status_.override_active || edge_latched_;
+}
+
 bool BodyController::startMotion(const MotionCommand& command, std::uint32_t now_us) {
-    if (emergency_stop_active_) {
+    if (motionCommandsSuppressed()) {
         return false;
     }
     wheel_bench_mode_ = WheelBenchMode::Inactive;
@@ -404,9 +409,7 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     }
 
     tof_status_ = tof_safety_.update(frame.tof, dt_s);
-    const bool neck_safety_halt = imu_fault_ || encoder_fault_ || encoder_stall_fault_
-        || emergency_stop_active_ || tof_status_.override_active || edge_latched_;
-    neck_servo_.setSafetyHalt(neck_safety_halt);
+    neck_servo_.setSafetyHalt(motionCommandsSuppressed());
     neck_servo_.update(
         frame.imu.valid ? frame.imu.gyro_rad_s.z : 0.0f,
         frame.timestamp_us,

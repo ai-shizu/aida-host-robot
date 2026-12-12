@@ -1137,6 +1137,26 @@ void test_neck_servo_safety_override_holds_current_angle() {
     expect_near(output.neck_servo.commanded_angle_deg, 20.0f, 1e-3f, "safety override keeps the servo output fixed");
 }
 
+void test_neck_servo_motion_start_is_rejected_during_safety_override() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    ControlOutput output = controller.update(makeFrame(10000, {}, {{0.0f, 0.0f, 9.81f}, {0.0f, 0.0f, 0.0f}, true}, 300), 0.01f);
+    expect(output.tof.override_active, "edge override is active before motion start");
+
+    MotionCommand command;
+    command.action = RobotAction::Deny;
+    command.duration_ms = 800;
+    command.intensity = 1.0f;
+    expect(!controller.startMotion(command, 20000), "deny is rejected during edge override");
+    command.action = RobotAction::TurnTo;
+    command.head_yaw_rate_dps = 60.0f;
+    expect(!controller.startMotion(command, 20000), "turn_to is rejected during edge override");
+
+    output = controller.update(makeFrame(30000), 0.01f);
+    expect(!output.neck_servo.motion_active, "rejected neck motion does not start");
+}
+
 void test_neck_servo_emergency_stop_holds_current_angle() {
     BodyControllerConfig config = withoutHeadRetentionStartup();
     config.neck_servo.enabled = true;
@@ -1344,6 +1364,7 @@ int main() {
         run("neck servo turn_to uses room opened by chassis rotation", test_neck_servo_turn_to_uses_room_opened_by_chassis_rotation);
         run("neck servo deny at compensated limit still shakes inward", test_neck_servo_deny_at_compensated_limit_still_shakes_inward);
         run("neck servo safety override holds current angle", test_neck_servo_safety_override_holds_current_angle);
+        run("neck servo motion start is rejected during safety override", test_neck_servo_motion_start_is_rejected_during_safety_override);
         run("neck servo emergency stop holds current angle", test_neck_servo_emergency_stop_holds_current_angle);
         run("non-neck primitive does not mark servo motion active", test_non_neck_primitive_does_not_mark_servo_motion_active);
         run("neck servo time survives micros wrap", test_neck_servo_time_survives_micros_wrap);
