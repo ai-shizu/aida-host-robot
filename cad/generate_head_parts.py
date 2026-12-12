@@ -62,9 +62,9 @@ class HeadParams:
     general_shell_clearance: float = 1.5
     magnet_boss_clearance: float = 0.35
     magnet_edge_clearance: float = 0.35
-    pad_land_clearance: float = 0.80
-    ptfe_pad_thickness: float = 1.00
-    ptfe_pad_diameter: float = 8.00
+    pad_land_clearance: float = 0.65
+    ptfe_pad_thickness: float = 0.80
+    ptfe_pad_diameter: float = 6.50
 
     # Functional core layout.
     base_radius: float = 30.5
@@ -73,13 +73,13 @@ class HeadParams:
     base_taper_start_z: float = 1.0
     base_taper_top_radius: float = 26.5
     tray_width: float = 44.0
-    tray_depth: float = 30.0
+    tray_depth: float = 33.0
     tray_front_y: float = -20.0
-    tray_rear_y: float = 10.0
+    tray_rear_y: float = 13.0
     tray_bottom_z: float = 3.2
-    tray_top_z: float = 34.0
-    wall: float = 1.8
-    rear_cover_thickness: float = 1.4
+    tray_top_z: float = 32.2
+    wall: float = 1.4
+    rear_cover_thickness: float = 1.2
 
     # Face layout.  The main display is left/high and the camera is right and
     # slightly lower, close to BB-8's asymmetric photoreceptor arrangement.
@@ -99,12 +99,25 @@ class HeadParams:
     display_clearance: float = 0.45
     camera_module_size: float = 8.4
     camera_module_depth: float = 6.5
-    battery_size: tuple[float, float, float] = (32.5, 20.5, 5.8)  # x, y, z, flat
+    battery_size: tuple[float, float, float] = (38.0, 21.0, 6.2)  # DTP502035 plus tolerance/initial-swelling allowance, x/y/z flat
     xiao_sense_size: tuple[float, float, float] = (22.5, 19.0, 8.8)  # x, y, z, flat
+    # The XIAO stack is shifted rearward so the expansion-board microphone
+    # duct clears the fixed JST-PH breakout at (3,-3,26).  The microphone
+    # offset is the Seeed Eagle board position mapped into this head
+    # orientation: expansion-board long axis along head Y, with the
+    # microphone end toward the rear (+Y).
+    xiao_center: tuple[float, float, float] = (3.0, -0.5, 16.0)
+    microphone_offset_xy: tuple[float, float] = (0.7, 6.35)
+    microphone_duct_inner_radius: float = 1.8
+    microphone_duct_outer_radius: float = 2.6
+    microphone_duct_shell_gap: float = 0.8
+    head_battery_breakout_size: tuple[float, float, float] = (13.5, 10.5, 8.0)
+    head_battery_breakout_center: tuple[float, float, float] = (3.0, -3.0, 26.0)
+    head_battery_plug_envelope_size: tuple[float, float, float] = (10.0, 7.0, 7.0)
 
     # Cosmetic shell: hemispherical dome plus neck/flared lower collar.
     cosmetic_outer_radius: float = 45.5
-    cosmetic_wall: float = 1.0
+    cosmetic_wall: float = 0.85
     cosmetic_sphere_center_z: float = 6.0
     cosmetic_neck_outer_radius: float = 32.5
     cosmetic_neck_inner_radius: float = 31.5
@@ -129,7 +142,7 @@ class HeadParams:
     screw_head_insertion_clearance: float = 0.75
     screw_pilot_m3: float = 2.5
     petg_density_g_cm3: float = 1.24
-    effective_print_fill: float = 0.48  # structural core: walls + sparse infill estimate
+    effective_print_fill: float = 0.44  # 3 walls + 10-15% sparse infill estimate
     lwpla_expanded_density_g_cm3: float = 0.60  # foamed LW-PLA cosmetic shell
 
 
@@ -171,6 +184,52 @@ def cylinder_along_vector(radius, height, direction, center=(0, 0, 0)):
     elif vec[2] < 0:
         obj = obj.rotate((0, 0, 0), (1, 0, 0), 180)
     return obj.translate(center)
+
+
+def microphone_port_center():
+    return (
+        P.xiao_center[0] + P.microphone_offset_xy[0],
+        P.xiao_center[1] + P.microphone_offset_xy[1],
+        P.xiao_center[2] + P.xiao_sense_size[2] / 2.0,
+    )
+
+
+def cosmetic_inner_surface_z(x, y):
+    inner_radius = P.cosmetic_outer_radius - P.cosmetic_wall
+    return P.cosmetic_sphere_center_z + math.sqrt(max(0.0, inner_radius * inner_radius - x * x - y * y))
+
+
+def microphone_duct_dimensions():
+    x, y, port_z = microphone_port_center()
+    bottom_z = port_z + 0.4  # foam/gasket thickness below the duct mouth
+    top_z = cosmetic_inner_surface_z(x, y) - P.microphone_duct_shell_gap
+    return {
+        "center_x": x,
+        "center_y": y,
+        "port_z": port_z,
+        "bottom_z": bottom_z,
+        "top_z": top_z,
+        "height": top_z - bottom_z,
+    }
+
+
+def microphone_hole_pattern():
+    x, y, _ = microphone_port_center()
+    holes = [(x, y, 0.9)]
+    for angle in range(0, 360, 60):
+        a = math.radians(angle)
+        holes.append((x + 2.0 * math.cos(a), y + 2.0 * math.sin(a), 0.7))
+    return holes
+
+
+def validate_microphone_hole_antenna_clearance():
+    antenna_bosses = [((10.0, 3.0), max(2.1, 0.75 + 1.25)), ((16.0, 7.0), max(2.1, 1.0 + 1.25))]
+    clearances = []
+    for hx, hy, hole_radius in microphone_hole_pattern():
+        for (ax, ay), boss_radius in antenna_bosses:
+            clearances.append(math.hypot(hx - ax, hy - ay) - boss_radius - hole_radius)
+    if min(clearances) < 0.5:
+        raise ValueError("microphone holes overlap an antenna boss")
 
 
 def radial_point(radius, angle_deg, z):
@@ -471,11 +530,29 @@ def make_core_front(magnet_diameter=15.0, magnet_thickness=3.0):
         )
     )
 
+    # XIAO Sense microphone acoustic chimney.  The microphone itself is a
+    # top-port MSM261D3526H1CPM on the Sense expansion board.  A foam ring
+    # seals the 0.4 mm gap below the duct, while the duct passes through the
+    # tray roof and ends just below the cosmetic shell's pinhole grille.
+    mic = microphone_duct_dimensions()
+    mic_center_z = (mic["bottom_z"] + mic["top_z"]) / 2.0
+    mic_h = mic["height"]
+    duct = cyl_z(P.microphone_duct_outer_radius, mic_h, (mic["center_x"], mic["center_y"], mic_center_z))
+    duct = duct.cut(cyl_z(P.microphone_duct_inner_radius, mic_h + 0.4, (mic["center_x"], mic["center_y"], mic_center_z)))
+    core = core.union(duct)
+    core = core.cut(
+        cyl_z(
+            P.microphone_duct_inner_radius,
+            mic_h + 0.8,
+            (mic["center_x"], mic["center_y"], mic_center_z),
+        )
+    )
+
     # Rear cover screw bosses: four M2 self-tapping posts tied into the tray's
     # side/top/bottom walls.  The cover itself is a separate printed part.
     boss_positions = []
     for x in (-18.5, 18.5):
-        for z in (14.5, 31.2):
+        for z in (14.5, 29.5):
             boss_positions.append((x, z))
             boss = cyl_y(3.1, 5.8, (x, P.tray_rear_y - 4.7, z))
             core = core.union(boss)
@@ -513,7 +590,7 @@ def make_rear_cover():
     cover = box((width, thickness, z1 - z0), (0, center_y, center_z))
     cover = cover.edges("|Y").fillet(2.0)
     for x in (-18.5, 18.5):
-        for z in (14.5, 31.2):
+        for z in (14.5, 29.5):
             cover = cover.cut(cyl_y(P.screw_clearance_m2 / 2.0, thickness + 1.0, (x, center_y, z)))
     return cover
 
@@ -617,6 +694,15 @@ def make_cosmetic_shell_whole():
         )
     )
 
+    # Microphone pinhole grille in the cosmetic dome.  The holes sit directly
+    # above the acoustic chimney and read as a small BB-8 panel vent rather
+    # than a large speaker grille.
+    R = P.cosmetic_outer_radius
+    cz = P.cosmetic_sphere_center_z
+    for hx, hy, hole_radius in microphone_hole_pattern():
+        z_surface = cz + math.sqrt(max(0.0, R * R - hx * hx - hy * hy))
+        shell = shell.cut(cyl_z(hole_radius, 12.0, (hx, hy, z_surface)))
+
     # Concept-A antenna sockets near the top/rear.  They accept 1.8–2.3 mm wire
     # or carbon rod; no antenna mass is included in the baseline budget.
     antenna_points = [(10.0, 3.0, 0.75, 4.5), (16.0, 7.0, 1.0, 3.5)]
@@ -680,13 +766,24 @@ def make_reference_meshes(core_info):
     # behind it.  Both keep >=0.8 mm nominal clearance in y.
     bat_size = P.battery_size
     bat = trimesh.creation.box(bat_size)
-    bat.apply_translation((0.0, -7.0, 7.8))
-    refs.append(("reference_502030_lipo", bat))
+    bat.apply_translation((0.0, -6.0, 7.8))
+    refs.append(("reference_dtp502035_lipo", bat))
 
     xiao_size = P.xiao_sense_size
     xiao = trimesh.creation.box(xiao_size)
-    xiao.apply_translation((3.0, -3.0, 16.0))
+    xiao.apply_translation(P.xiao_center)
     refs.append(("reference_xiao_sense_stack", xiao))
+
+    breakout = trimesh.creation.box(P.head_battery_breakout_size)
+    breakout.apply_translation(P.head_battery_breakout_center)
+    refs.append(("reference_head_battery_breakout", breakout))
+
+    bx, by, bz = P.head_battery_breakout_center
+    plug_x0 = bx + P.head_battery_breakout_size[0] / 2.0
+    plug_size = P.head_battery_plug_envelope_size
+    plug = trimesh.creation.box(plug_size)
+    plug.apply_translation((plug_x0 + plug_size[0] / 2.0, by, bz))
+    refs.append(("reference_head_battery_plug_wire", plug))
 
     # PTFE contact dots on the printed lands, shown as purchased sacrificial pads.
     pad_meshes = []
@@ -778,6 +875,9 @@ def render_views(items, output_prefix, lim=58):
         "camera": "#303030",
         "battery": "#7a4fc9",
         "xiao": "#1f77b4",
+        "speaker": "#d62728",
+        "breakout": "#2ca02c",
+        "plugwire": "#9467bd",
         "pads": "#f5f5f5",
         "sphere": "#9fd8ff",
     }
@@ -828,7 +928,7 @@ def write_notes(validation, mass_rows, magnetic_rows):
 ## 構成
 
 1. **12/21保持試験ダミー頭部**: φ20×5用とφ15×3用の2種類。マストと同じ2個オフセット磁石ポケットを持ち、上部にバラスト室とフタを持つ。
-2. **量産機能インナーコア**: φ15×3磁石、低摩擦パッドランド、Waveshare丸液晶、XIAO Senseカメラ、502030 LiPoを保持する。外観は後から変更しない前提の機能部品。
+2. **量産機能インナーコア**: φ15×3磁石、低摩擦パッドランド、Waveshare丸液晶、XIAO Senseカメラ/PDMマイク、DTP502035 LiPo、JST-PH電池 breakout を保持する。スピーカーは本体側配置へ移したため頭部には置かない。外観は後から変更しない前提の機能部品。
 3. **交換式BB-8風コスメティックシェル（本番=概念A「劇中ドーム」）**: 半球ドーム、短円筒/逆円錐の下部遷移、大型メインアイベゼル、小型カメラポート、塗装/デカールで表現する周方向パネルライン、2本のアンテナソケットを持つ。front/rearの2分割で、機能コアを分解せず外装を変えやすくした。
 
 ## 主要寸法・クリアランス
@@ -838,7 +938,7 @@ def write_notes(validation, mass_rows, magnetic_rows):
 | 球外径 / 半径 | 150 / 75 |
 | コア底面の一般クリアランス | {P.general_shell_clearance:.2f} |
 | 磁石ボス下面クリアランス | {P.magnet_boss_clearance:.2f} |
-| PTFEパッド用印刷ランド高さ | {P.pad_land_clearance:.2f}（1.0厚PTFE想定） |
+| PTFEパッド用印刷ランド高さ | {P.pad_land_clearance:.2f}（0.8厚PTFEドット想定） |
 | コア磁石 | φ15×3×2、中心間隔{magnetic_rows['production']['spacing']:.1f} |
 | コア磁石ポケット | φ{(15.4):.1f}・深さ{magnetic_rows['production']['pocket_depth']:.1f} |
 | 推定磁石面間ギャップ（コア） | {magnetic_rows['production']['estimated_total_magnet_gap']:.2f} |
@@ -846,10 +946,13 @@ def write_notes(validation, mass_rows, magnetic_rows):
 | φ15ダミー磁石間隔 / 推定ギャップ | {magnetic_rows['dummy_m15']['spacing']:.1f} / {magnetic_rows['dummy_m15']['estimated_total_magnet_gap']:.2f} |
 | Waveshare収納 envelope | Ø{P.display_outer_diameter:.2f}×{P.display_depth:.1f}、ポケット径{(P.display_outer_diameter + 2*P.display_clearance):.2f} |
 | XIAO Sense envelope | {P.xiao_sense_size[0]:.1f}×{P.xiao_sense_size[1]:.1f}×{P.xiao_sense_size[2]:.1f}（カメラはFPCを展開） |
-| 502030 LiPo envelope | {P.battery_size[0]:.1f}×{P.battery_size[1]:.1f}×{P.battery_size[2]:.1f} |
+| DTP502035 LiPo envelope | {P.battery_size[0]:.1f}×{P.battery_size[1]:.1f}×{P.battery_size[2]:.1f} |
+| JST-PH breakout envelope | {P.head_battery_breakout_size[0]:.1f}×{P.head_battery_breakout_size[1]:.1f}×{P.head_battery_breakout_size[2]:.1f}、中心{P.head_battery_breakout_center}、プラグ/線曲げは+Xへ10mm |
+| XIAOマイク音孔中心 | x={microphone_port_center()[0]:.2f}、y={microphone_port_center()[1]:.2f}、z={microphone_port_center()[2]:.2f} |
+| マイク音抜き穴 | 外装ドーム中央1×Ø1.8+周囲6×Ø1.4。コアはØ3.6の一体音響チムニー |
 | コア基部 | 下部外径{(2*P.base_radius):.1f}、上部テーパ端外径{(2*P.base_taper_top_radius):.1f} |
 | コア/外装ドームの公称クリアランス | {P.core_cosmetic_clearance:.2f} |
-| コスメティックシェル | ドーム半径{P.cosmetic_outer_radius:.1f}、壁厚{P.cosmetic_wall:.1f}、ネック外径{(2*P.cosmetic_neck_outer_radius):.1f} |
+| コスメティックシェル | ドーム半径{P.cosmetic_outer_radius:.1f}、壁厚{P.cosmetic_wall:.2f}、ネック外径{(2*P.cosmetic_neck_outer_radius):.1f} |
 
 磁石ギャップは、マスト側メモの「マスト磁石上面から球外面まで」に、頭部側磁石中心位置での球外面〜磁石面距離を加えた概算。オフセット磁石は球面に対して平面なので、内側縁での擦過を避ける0.35mmクリアランスを優先している。実測で弱すぎる場合は `magnet_edge_clearance` を0.25まで下げるか、磁石ポケットを局部球面に傾ける改版が必要。
 
@@ -862,12 +965,23 @@ def write_notes(validation, mass_rows, magnetic_rows):
         content += f"| {name} | {mass:.1f} |\n"
     content += """| Waveshare ESP32-S3-Touch-LCD-1.28 | 13.0 |
 | XIAO ESP32S3 Sense（基板+拡張、実測待ち） | 5.0 |
-| 502030 200mAh LiPo | 4.5 |
+| DTP502035 300mAh LiPo | 7.5 |
+| Adafruit 1862 JST-PH breakout | 0.7 |
 | φ15×3ネオジム×2 | 7.9 |
 | PTFEパッド・M2ねじ・配線/接着剤 | 2.5 |
 | **合計（φ15コア構成）** | **{total_mass:.1f}** |
 
+印刷部品はトレイ天面低下とコスメティックシェル0.85mm化で従来案比約1.1g軽い。Product Engineer側の約62g見積もりへ同じ差分を当てると約60.9gになる。
+
 φ20×5磁石×2はφ15×3より約15.8g重いため、50〜60g目標ではφ15×3を本線とする。φ20は保持試験で必要と判明した場合だけ検討し、その場合は外装の薄肉化または小型化が必要になる。
+
+## マイク音孔・頭部電池コネクタ
+
+- スピーカーは電装設計どおり本体側へ置く。頭部コアと外装にはLF-K2828B112A用の大きな音抜き穴を残さない。
+- XIAO Sense拡張ボードのMSM261D3526H1CPMはtop-portマイク。Seeed Eagleボード上のMIC1位置(x=1.905,y=20.955、ボード中心から-6.35mm)を、このCADでは拡張ボード長手をhead Y、マイク側を後方+Yへ向ける向きでx=3.70, y=5.85へ配置する。
+- マイク上面へ厚さ0.4mmのfoam ringを置き、Ø3.6内径/Ø5.2外径の印刷音響チムニーで外装ドーム裏まで導く。ドーム側は中央Ø1.8、周囲6×Ø1.4の7穴で、BB-8風の小さいパネルベントとする。
+- JST-PH breakoutは中心(3,-3,26)、コネクタ嵌合方向+X。基板envelope13.5×10.5×8mmと+X側10mmのプラグ/線曲げenvelopeを干渉検証へ入れた。実装は薄いfoam tapeで固定し、分岐線は熱収縮チューブとKaptonでストレインリリーフする。
+- トレイ天面高さはスピーカー廃止後の電装高さへ合わせてz=32.2へ下げた。コネクタ上面z=30との間に0.8mmの公称隙間がある。
 
 ## バラスト室
 
@@ -877,22 +991,25 @@ def write_notes(validation, mass_rows, magnetic_rows):
 
 ## 印刷・組立注意
 
-- 推奨材料はコア/ダミーがPETG、コスメティックシェルがLW-PLA。コアは3 walls・15〜20% infill、シェルは0.4mmノズルで2〜3 walls・infill 0%を目安にする。重量 budget は実測で更新する。
+- 推奨材料はコア/ダミーがPETG、コスメティックシェルがcolorFabb LW-PLA。コアは3 walls・10〜15% infill、シェルは0.4mmノズルで2〜3 walls・infill 0%を目安にする。LW-PLAの発泡倍率で密度は変わるため、重量 budget は実測で更新する。PETGだけではシェルが約10g重くなる。
 - 磁石はマストへ引かれる方向に抜けるため、ポケット内で必ずエポキシ接着する。ポケット深さには0.3mmの接着剤/位置決め代を入れてある。左右で同じ磁化向きにし、同じX位置のマスト側と頭部側も同じ磁化向きに入れる。接着前にマスト側と吸着向きを合わせて確認する。
-- コア底面の3箇所のランドに厚さ約1mmのPTFEドット/テープを貼る。ランドは球面半径75へ倣っている。
+- コア底面の3箇所のランドに厚さ0.8mmのPTFEドットを貼る。ランドは球面半径75へ倣っている。0.13mm厚のフッ素樹脂テープ1枚では所定の接触面にならないので使わない。
 - コスメティックシェルはfront/rearの2分割。ネック部の4つの径方向M2クリアランス穴をコア底のφ1.6パイロット穴へ合わせ、M2セルフタッピングねじで固定する。フレア開始位置はねじ頭挿入のため1.0mm上空へ逃がしてある。シームはBB-8のパネルラインとして扱う。周方向ラインと橙/灰パネルは印刷形状へ起こさず、塗装またはデカールで再現する。シェル壁は水平オフセットではなく外形全体の法線方向シェルで作り、浅いフレアでも公称壁厚を確保する。
 - Waveshare基板はUSB-Cタブが+Xを向く向きで、前面からポケットへ入れて薄いfoam tapeまたはシリコン接着剤で固定する。顔表示の回転はファーム側で合わせる。充電/書込みはリアカバーを開けて行う。
+- XIAO拡張ボードはマイクが後方+Yへ来る向きで固定する。向きを変えると音響チムニーとマイク位置がずれるため、実機組立時は基板シルクとカメラFPCの向きで確認する。
 - XIAO SenseカメラはFPCを展開し、カメラモジュールだけを前面ポケットへ入れる。メイン基板/拡張基板はトレイ内に foam tape または薄いベルクロで固定する。
 - コスメティックシェルは見た目用であり、磁石・電装の保持はすべてインナーコア側に持たせている。外形を変えるときは `cosmetic_*` パラメータと bezel/antenna/panel 部分だけ変更すればよい。
 
 ## 検証結果
 
-`cad/output/head_validation.json` にSTL watertight判定、部品体積、参照部品との交差体積、重量概算を出力した。参照部品は公称/販売者CADの簡略 envelopeであり、実機到着後に実測値へ更新する。特にXIAO Sense重量は梱包重量ではなく実測が必要。
-""".replace("{total_mass:.1f}", f"{sum(m for _, m in mass_rows) + 13.0 + 5.0 + 4.5 + 7.9 + 2.5:.1f}")
+`cad/output/head_validation.json` にSTL watertight判定、部品体積、参照部品との交差体積、重量概算を出力した。参照部品は公称/販売者CADの簡略 envelopeであり、実機到着後に実測値へ更新する。特にXIAO Sense重量、拡張ボード実厚、JST-PH breakout半田高さは実測が必要。マイク音響特性そのものはCAD検証対象外で、ここでは音孔と通気路の機械干渉だけを確認している。
+""".replace("{total_mass:.1f}", f"{sum(m for _, m in mass_rows) + 13.0 + 5.0 + 7.5 + 0.7 + 7.9 + 2.5:.1f}")
     (ROOT / "head_notes.md").write_text(content, encoding="utf-8")
 
 
 def main():
+    validate_microphone_hole_antenna_clearance()
+
     # Dummy heads, one per mast magnet variant.
     dummy20, dummy_lid20, dummy20_info = make_dummy_head(20.0, 5.0)
     dummy15, dummy_lid15, dummy15_info = make_dummy_head(15.0, 3.0)
@@ -985,6 +1102,23 @@ def main():
             }
         )
 
+    reference_pair_interference = []
+    electronic_references = [
+        (name, mesh)
+        for name, mesh in references
+        if name != "reference_ptfe_contact_pads"
+    ]
+    for (name_a, mesh_a), (name_b, mesh_b) in itertools.combinations(electronic_references, 2):
+        volume = intersection_volume_mm3(mesh_a, mesh_b)
+        reference_pair_interference.append(
+            {
+                "part_a": name_a,
+                "part_b": name_b,
+                "intersection_volume_mm3": None if volume is None else round(volume, 3),
+                "pass": None if volume is None else volume < 0.5,
+            }
+        )
+
     # Verify that the radial M2 screws can actually pass through the split
     # cosmetic neck into the core pilots.  The probes are slightly narrower
     # than the nominal clearance holes and follow the full screw path.
@@ -1023,6 +1157,21 @@ def main():
         "pass": screw_head_clearance >= P.screw_head_insertion_clearance,
     }
 
+    mic = microphone_duct_dimensions()
+    mic_center_z = (mic["bottom_z"] + mic["top_z"]) / 2.0
+    mic_probe = trimesh.creation.cylinder(
+        radius=P.microphone_duct_inner_radius - 0.05,
+        height=mic["height"] + 0.2,
+        sections=32,
+    )
+    mic_probe.apply_translation((mic["center_x"], mic["center_y"], mic_center_z))
+    mic_bore_volume = intersection_volume_mm3(mic_probe, core_mesh)
+    microphone_bore_check = {
+        "part": "microphone_acoustic_bore",
+        "blocked_volume_mm3": None if mic_bore_volume is None else round(mic_bore_volume, 3),
+        "pass": None if mic_bore_volume is None else mic_bore_volume < 0.05,
+    }
+
     printed_mass = {
         name: (
             estimate_cosmetic_shell_mass(row["volume_mm3"] or 0.0)
@@ -1039,6 +1188,11 @@ def main():
             "dummy_m20": dummy20_info["magnet"],
             "dummy_m15": dummy15_info["magnet"],
         },
+        "microphone": {
+            "port_center": list(microphone_port_center()),
+            "duct": microphone_duct_dimensions(),
+            "shell_holes": microphone_hole_pattern(),
+        },
         "dummy_ballast": {
             "m20": dummy20_info["ballast_cavity"],
             "m15": dummy15_info["ballast_cavity"],
@@ -1047,8 +1201,10 @@ def main():
         "printed_mass_estimate_g": {k: round(v, 2) for k, v in printed_mass.items()},
         "component_interference": interference,
         "printed_part_interference": printed_pair_interference,
+        "reference_part_interference": reference_pair_interference,
         "m2_screw_clearance": screw_clearance_check,
         "m2_screw_head_insertion": screw_head_insertion_check,
+        "microphone_bore": microphone_bore_check,
     }
     (OUT / "head_validation.json").write_text(json.dumps(validation, indent=2, ensure_ascii=False), encoding="utf-8")
 
@@ -1066,10 +1222,14 @@ def main():
             production_items.append(("display", mesh))
         elif name == "reference_camera_module":
             production_items.append(("camera", mesh))
-        elif name == "reference_502030_lipo":
+        elif name == "reference_dtp502035_lipo":
             production_items.append(("battery", mesh))
         elif name == "reference_xiao_sense_stack":
             production_items.append(("xiao", mesh))
+        elif name == "reference_head_battery_breakout":
+            production_items.append(("breakout", mesh))
+        elif name == "reference_head_battery_plug_wire":
+            production_items.append(("plugwire", mesh))
         elif name == "reference_ptfe_contact_pads":
             production_items.append(("pads", mesh))
     production_render_paths = render_views(production_items, "aida_production_head", lim=58)
