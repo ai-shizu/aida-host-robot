@@ -162,6 +162,7 @@ class BodyAudioTransferService:
             sender = state.sender
             if sender is None:
                 raise NoBodyReceiverError("body receiver is not connected")
+            state.statuses.pop(transfer.audio_id, None)
             try:
                 await sender.send_text(start_json)
                 for chunk in transfer.chunks():

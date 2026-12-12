@@ -86,6 +86,18 @@ def receive_exact_transfer(websocket, pcm_by_audio_id: dict[str, bytes]) -> str:
     return audio_id
 
 
+def wait_for_status_entry(client: TestClient, session_id: str, audio_id: str, expected_type: str) -> dict:
+    deadline = time.monotonic() + 1.0
+    while time.monotonic() < deadline:
+        response = client.get(f"/v1/sessions/{session_id}/audio/status")
+        assert response.status_code == 200, response.text
+        for entry in response.json()["statuses"]:
+            if entry["audio_id"] == audio_id and entry["type"] == expected_type:
+                return entry
+        time.sleep(0.01)
+    raise AssertionError(f"status {expected_type} for {audio_id} was not recorded")
+
+
 def test_body_audio_transfer_exact_sequence_and_golden_vector(service, participants):
     client = make_client(service)
     created = create_session(client, participants)
@@ -306,25 +318,44 @@ def test_body_audio_status_is_operator_visible(service, participants):
         body.send_json({"type": "audio.accepted", "audio_id": "status-audio", "detail": "queued"})
         body.send_json({"type": "audio.completed", "audio_id": "status-audio", "detail": "done", "played_ms": 12})
 
-        deadline = time.monotonic() + 1.0
-        status_payload = {}
-        while time.monotonic() < deadline:
-            status_response = client.get(f"/v1/sessions/{session_id}/audio/status")
-            assert status_response.status_code == 200, status_response.text
-            status_payload = status_response.json()
-            if status_payload["statuses"] and status_payload["statuses"][-1]["type"] == "audio.completed":
-                break
-            time.sleep(0.01)
+        entry = wait_for_status_entry(client, session_id, "status-audio", "audio.completed")
+        status_response = client.get(f"/v1/sessions/{session_id}/audio/status")
+        status_payload = status_response.json()
 
         assert status_payload["session_id"] == session_id
         assert status_payload["receiver_connected"] is True
         assert len(status_payload["statuses"]) == 1
-        entry = status_payload["statuses"][0]
         assert entry["audio_id"] == "status-audio"
         assert entry["type"] == "audio.completed"
         assert entry["received_at"] > 0
         assert entry["details"]["detail"] == "done"
         assert entry["details"]["played_ms"] == 12
+
+
+def test_new_transfer_clears_prior_status_for_reused_audio_id(service, participants):
+    client = make_client(service)
+    session_id = create_session(client, participants)["session_id"]
+
+    with client.websocket_connect(f"/v1/body/{session_id}") as body:
+        first_response = client.post(
+            f"/v1/sessions/{session_id}/audio",
+            json=audio_payload(GOLDEN_PCM, audio_id="reused-audio"),
+        )
+        assert first_response.status_code == 202, first_response.text
+        receive_exact_transfer(body, {"reused-audio": GOLDEN_PCM})
+        body.send_json({"type": "audio.completed", "audio_id": "reused-audio"})
+        wait_for_status_entry(client, session_id, "reused-audio", "audio.completed")
+
+        second_response = client.post(
+            f"/v1/sessions/{session_id}/audio",
+            json=audio_payload(GOLDEN_PCM, audio_id="reused-audio"),
+        )
+        assert second_response.status_code == 202, second_response.text
+        receive_exact_transfer(body, {"reused-audio": GOLDEN_PCM})
+
+        status_response = client.get(f"/v1/sessions/{session_id}/audio/status")
+        assert status_response.status_code == 200, status_response.text
+        assert status_response.json()["statuses"] == []
 
 
 def test_concurrent_audio_streams_are_serialized(service, participants):
