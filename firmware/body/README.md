@@ -111,15 +111,23 @@ pio device monitor -e esp32-s3-bringup -b 115200
 
 ## ピンと調整箇所
 
-初期ピンは`docs/bom-order-2026-12.md`のたたき台です。実機配線に合わせる場所は`esp32/board_config.h`に集約します。
+ピン割り当ては`esp32/board_config.h`に集約します。`esp32-s3-devkitc-1-diff`は本番2輪配線、`esp32-s3-devkitc-1`はcross4 prototype配線です。IMUだけは2系統でpin競合が違うため、drive layout macroで切り替えます。
 
-- DRV8833 IN1/IN2: M1 GPIO4/5、M2 GPIO6/7、M3 GPIO15/16、M4 GPIO17/18
-- エンコーダA/B: M1 GPIO8/9、M2 GPIO10/11、M3 GPIO12/13、M4 GPIO14/21
-- ICM-42688 SPI: SCK GPIO35、MISO GPIO37、MOSI GPIO36、CS GPIO38、INT GPIO39
+本番2輪配線:
+
+- DRV8833 IN1/IN2: 左GPIO4/5、右GPIO6/7
+- エンコーダA/B: 左GPIO8/9、右GPIO10/11
+- HS-5065MG servo signal: GPIO12
+- MAX98357A I2S: BCLK GPIO13、LRC GPIO14、DIN GPIO15
+- ICM-42688 SPI: SCK GPIO16、MOSI GPIO18、MISO GPIO21、CS GPIO2、INT GPIO39
+- DRV8833 nFAULT: GPIO17、10kΩ pull-up
+- pack voltage ADC: GPIO1、100kΩ/33kΩ divider
 - VL53L4CD I2C: SDA GPIO47、SCL GPIO48、XSHUT GPIO40〜42。アドレスは0x30〜0x32へ順に振り替える
-- PWM: 25kHz、10bit想定、初期duty上限75%
+- motor PWM: 25kHz、10bit、duty上限75%
 
-ESP32-S3-DevKitCの版によってGPIO35以降の露出やstrapping pinが変わる可能性があります。Hard Botの最終BOM確定後は、このファイルのピン表、モーター回転符号、IMU軸変換、ToF取付方向だけを更新する形にしてください。
+cross4 prototypeではM3/M4にGPIO15〜18とencoder GPIO12〜14/21を使うため、IMUは旧prototype harnessのSCK GPIO35、MISO GPIO37、MOSI GPIO36、CS GPIO38、INT GPIO39のままです。`esp32-s3-bringup`は本番2輪配線で、servo GPIO12とIMU GPIO16/18/21/2/39を使います。
+
+本番2輪buildではUSB serial command`SERVO <angle_deg>`で首振りサーボ、`TONE <freq_hz> <duration_ms>`でMAX98357Aの単音出力を確認できます。nFAULT lowとpack voltage 6.4V以下はemergency stopへ入り、6.8V以下はwarningを出します。音声データ受信経路はまだなく、単音は配線確認用です。
 
 ## 実機初回持込み項目
 

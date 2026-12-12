@@ -81,7 +81,7 @@ The display node maps motion cues to face expressions. Body motion execution rem
 | 5 | 1 | frames per second, 0 to 30; 0 keeps the current rate |
 | 6 | 2 | maximum chunk data bytes |
 
-The camera node clamps chunk data to the 214-byte maximum imposed by the chunk header and packet envelope. Defaults are QVGA, quality 12, 3 fps, and 200 data bytes per chunk. Start, capture once, and configure use the complete frame size and quality fields in the command.
+The camera node clamps chunk data to the 214-byte maximum imposed by the chunk header and packet envelope. Defaults are QVGA, quality 12, 3 fps, and 200 data bytes per chunk. Streaming starts stopped and is limited to 10 seconds per Start command; CaptureOnce remains the preferred low-power path. Start, capture once, and configure use the complete frame size and quality fields in the command.
 
 ## Acknowledgement payload
 

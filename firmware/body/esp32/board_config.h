@@ -40,10 +40,21 @@ inline constexpr DriveLayout kDriveLayout = DriveLayout::Cross4;
 #endif
 inline constexpr std::size_t kActiveWheelCount = activeWheelCount(kDriveLayout);
 
+#if defined(AIDA_DRIVE_LAYOUT_DIFFERENTIAL2)
+// Production N8R8 wiring. GPIO33-37 are octal-PSRAM pins and GPIO38 is the
+// DevKit RGB LED, so the production IMU uses the free differential-drive pins.
+inline constexpr std::uint8_t kImuSckPin = 16;
+inline constexpr std::uint8_t kImuMisoPin = 21;
+inline constexpr std::uint8_t kImuMosiPin = 18;
+inline constexpr std::uint8_t kImuCsPin = 2;
+#else
+// Cross4 prototype wiring. The production pins above overlap cross4 motors
+// and encoders, so the prototype keeps its original harness.
 inline constexpr std::uint8_t kImuSckPin = 35;
 inline constexpr std::uint8_t kImuMisoPin = 37;
 inline constexpr std::uint8_t kImuMosiPin = 36;
 inline constexpr std::uint8_t kImuCsPin = 38;
+#endif
 inline constexpr std::uint8_t kImuIntPin = 39;
 
 inline constexpr int kImuAccelAxisX = 0;
@@ -70,6 +81,26 @@ inline constexpr std::uint8_t kTofSdaPin = 47;
 inline constexpr std::uint8_t kTofSclPin = 48;
 inline constexpr TofArray<std::uint8_t> kTofXshutPins{40, 41, 42};
 inline constexpr TofArray<std::uint8_t> kTofAddresses{0x30, 0x31, 0x32};
+
+inline constexpr std::uint8_t kNeckServoPin = 12;
+inline constexpr int kNeckServoCenterPulseUs = 1500;
+inline constexpr int kNeckServoZeroOffsetPulseUs = 0;
+inline constexpr int kNeckServoMinPulseUs = 500;
+inline constexpr int kNeckServoMaxPulseUs = 2400;
+inline constexpr float kNeckServoPulseUsPerDegree = 10.0f;
+inline constexpr float kNeckServoMinAngleDeg = -60.0f;
+inline constexpr float kNeckServoMaxAngleDeg = 60.0f;
+inline constexpr int kNeckServoDirectionSign = 1;
+
+inline constexpr std::uint8_t kI2sBclkPin = 13;
+inline constexpr std::uint8_t kI2sLrcPin = 14;
+inline constexpr std::uint8_t kI2sDinPin = 15;
+inline constexpr std::uint8_t kDriverFaultPin = 17;
+inline constexpr std::uint8_t kPackVoltageAdcPin = 1;
+inline constexpr float kPackVoltageDividerScale = (100.0f + 33.0f) / 33.0f;
+inline constexpr std::uint16_t kPackWarnMv = 6800;
+inline constexpr std::uint16_t kPackStopMv = 6400;
+inline constexpr bool kProductionPeripheralsEnabled = kDriveLayout == DriveLayout::Differential2;
 
 inline constexpr std::uint32_t kPwmFrequencyHz = 25000;
 inline constexpr std::uint8_t kPwmResolutionBits = 10;
