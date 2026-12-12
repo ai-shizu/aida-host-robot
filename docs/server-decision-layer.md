@@ -207,7 +207,7 @@ curl -s -X POST http://localhost:8000/v1/sessions/$SESSION/decision \
 }
 ```
 
-`audio_id`と`gain`は省略できます。`gain`の既定値は0.8で、範囲は0から1です。成功時は202で `audio_id`・`frame_count`・`byte_count`・`chunk_count`・`chunk_frames`・`crc32` を返します。unknown sessionは404、不正なtokenは401、participant tokenは403、base64・PCM形式・サイズ上限の違反は422、body receiver未接続は503です。
+`audio_id`と`gain`は省略できます。`audio_id`は1〜64文字のASCII英数字・hyphen・underscoreだけに制限されます。`gain`の既定値は0.8で、範囲は0から1です。成功時は202で `audio_id`・`frame_count`・`byte_count`・`chunk_count`・`chunk_frames`・`crc32` を返します。unknown sessionは404、不正なtokenは401、participant tokenは403、base64・PCM形式・`audio_id`・サイズ上限の違反は422、body receiver未接続は503です。
 
 receiver接続後、サーバーは各音声について次の順序で送ります。同じsessionの並行転送は直列化され、binary frameが混ざりません。
 
@@ -215,7 +215,7 @@ receiver接続後、サーバーは各音声について次の順序で送りま
 2. `chunk_count`個のbinary WebSocket message。各messageはmono PCM bytesだけを持ち、順序は入力PCMの順序です。
 3. text JSON `{"type":"audio.end","audio_id":"...","frame_count":10,"chunk_count":1,"crc32":"14693f5c"}`
 
-body receiverはtext JSONで `{"type":"audio.accepted","audio_id":"..."}`、`{"type":"audio.completed","audio_id":"..."}`、`{"type":"audio.error","audio_id":"..."}` を返せます。追加fieldもstatusとして保持されます。サーバーは転送完了を再生完了へ依存させません。最新20件のstatusは `GET /v1/sessions/{session_id}/audio/status` でoperatorが確認できます。
+body receiverはtext JSONで `{"type":"audio.accepted","audio_id":"..."}`、`{"type":"audio.completed","audio_id":"..."}`、`{"type":"audio.error","audio_id":"..."}` を返せます。追加fieldもstatusとして保持されます。`audio_id`制約を満たさないstatusは無視します。サーバーは転送完了を再生完了へ依存させません。最新20件のstatusは `GET /v1/sessions/{session_id}/audio/status` でoperatorが確認できます。
 
 ファームウェア側テストと共用するgolden vectorです。
 

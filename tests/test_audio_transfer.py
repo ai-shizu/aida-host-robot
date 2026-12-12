@@ -235,6 +235,11 @@ def test_audio_ingest_rejects_malformed_audio_and_format(service, participants):
         {**valid, "sample_format": "pcm_f32le"},
         {**valid, "gain": 1.01},
         {**valid, "gain": -0.01},
+        {**valid, "audio_id": ""},
+        {**valid, "audio_id": "a" * 65},
+        {**valid, "audio_id": "audio id"},
+        {**valid, "audio_id": "audio.id"},
+        {**valid, "audio_id": "音声"},
     ]
 
     for payload in cases:
@@ -316,6 +321,7 @@ def test_body_audio_status_is_operator_visible(service, participants):
         assert response.status_code == 202, response.text
         receive_exact_transfer(body, {"status-audio": GOLDEN_PCM})
 
+        body.send_json({"type": "audio.completed", "audio_id": "x" * 65, "detail": "ignored"})
         body.send_json({"type": "audio.accepted", "audio_id": "status-audio", "detail": "queued"})
         body.send_json({"type": "audio.completed", "audio_id": "status-audio", "detail": "done", "played_ms": 12})
 
