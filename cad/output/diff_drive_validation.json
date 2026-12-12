@@ -48,6 +48,8 @@
     "motor_face_gap": 0.8,
     "motor_rear_stop_gap": 0.5,
     "motor_rear_stop_thickness": 1.8,
+    "motor_length_tolerance": 1.0,
+    "wheel_arch_end_clearance": 0.5,
     "battery_bottom_z": -45.0,
     "power_carrier_boss_height": 6.5,
     "fixed_frame_bottom_z": -20.5,
@@ -93,7 +95,7 @@
       28.0
     ],
     "speaker_center": [
-      25.0,
+      23.0,
       0.0,
       -2.75
     ],
@@ -486,6 +488,9 @@
         "side": -1,
         "wheel_axial_gap_mm": 0.8,
         "rear_stop_gap_mm": 0.5,
+        "shortest_motor_travel_mm": 2.5,
+        "wheel_arch_end_clearance_mm": 3.0,
+        "wheel_arch_overinsertion_margin_mm": 0.5,
         "motor_face_y": -20.7,
         "motor_rear_y": 11.3,
         "rear_stop_face_y": 11.8
@@ -494,6 +499,9 @@
         "side": 1,
         "wheel_axial_gap_mm": 0.8,
         "rear_stop_gap_mm": 0.5,
+        "shortest_motor_travel_mm": 2.5,
+        "wheel_arch_end_clearance_mm": 3.0,
+        "wheel_arch_overinsertion_margin_mm": 0.5,
         "motor_face_y": 20.7,
         "motor_rear_y": -11.3,
         "rear_stop_face_y": -11.8
@@ -527,7 +535,7 @@
     "aida_diff_upper_frame": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 25722.6,
+      "volume_mm3": 25500.9,
       "bounds_mm": {
         "x": [
           -47.67,
@@ -546,7 +554,7 @@
     "aida_diff_lower_chassis": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 35701.7,
+      "volume_mm3": 34833.0,
       "bounds_mm": {
         "x": [
           -45.9,
@@ -745,8 +753,8 @@
     },
     {
       "name": "reference_body_speaker_lf_k2828b112a",
-      "max_radius_mm": 37.59,
-      "shell_clearance_mm": 34.91,
+      "max_radius_mm": 35.98,
+      "shell_clearance_mm": 36.52,
       "min_z_mm": -16.75,
       "max_z_mm": 11.25,
       "inside_inner_shell": true
@@ -970,6 +978,44 @@
     {
       "printed_a": "mast_servo_shaft",
       "printed_b": "mast_horn_coupler",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    }
+  ],
+  "motor_overinsertion_interference": [
+    {
+      "side": "left",
+      "shift_mm": 1.25,
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "side": "left",
+      "shift_mm": 2.0,
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "side": "left",
+      "shift_mm": 2.5,
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "side": "right",
+      "shift_mm": 1.25,
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "side": "right",
+      "shift_mm": 2.0,
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "side": "right",
+      "shift_mm": 2.5,
       "intersection_volume_mm3": 0.0,
       "pass": true
     }
