@@ -100,12 +100,13 @@ def audio_chunk_headers(stream_id: str, sequence: int, timestamp_ms: int, final:
 
 
 def create_test_session(client: httpx.Client) -> str:
+    run_id = uuid.uuid4().hex[:12]
     response = client.post(
         "/v1/sessions",
         json={
             "participants": [
-                {"participant_id": "audio-test-p1", "display_name": "音声テストA", "consent_to_memory": False},
-                {"participant_id": "audio-test-p2", "display_name": "音声テストB", "consent_to_memory": False},
+                {"participant_id": f"audio-test-{run_id}-p1", "display_name": "音声テストA", "consent_to_memory": False},
+                {"participant_id": f"audio-test-{run_id}-p2", "display_name": "音声テストB", "consent_to_memory": False},
             ]
         },
     )

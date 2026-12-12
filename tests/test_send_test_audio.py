@@ -84,3 +84,29 @@ def test_compare_summary_reports_only_mismatched_values():
     }
 
     assert send_test_audio.compare_summary("s1", "stream", expected, actual) == ["sha256: expected 'abc', got 'def'"]
+
+
+def test_create_test_session_uses_unique_participant_ids():
+    class Response:
+        status_code = 201
+        text = ""
+
+        def json(self):
+            return {"session_id": "session"}
+
+    class Client:
+        def __init__(self):
+            self.payloads = []
+
+        def post(self, path, json):
+            self.payloads.append(json)
+            return Response()
+
+    client = Client()
+
+    assert send_test_audio.create_test_session(client) == "session"
+    assert send_test_audio.create_test_session(client) == "session"
+    first_ids = [participant["participant_id"] for participant in client.payloads[0]["participants"]]
+    second_ids = [participant["participant_id"] for participant in client.payloads[1]["participants"]]
+    assert first_ids != second_ids
+    assert "audio-test-p1" not in first_ids
