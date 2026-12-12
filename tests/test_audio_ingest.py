@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from aida_server.api import create_app
+from aida_server.audio_ingest import AudioChunk, AudioStreamState
 
 API_TOKEN = "test-api-token"
 STREAM_ID = "test-stream"
@@ -281,6 +282,16 @@ def test_audio_stream_summary_requires_existing_stream(service, participants):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "audio stream not found"
+
+
+def test_final_audio_stream_drops_incremental_hash_state():
+    payload = pcm_bytes(0, 30)
+    state = AudioStreamState(stream_id="stream")
+
+    state.accept(AudioChunk(stream_id="stream", sequence=0, timestamp_ms=0, payload=payload, final=True))
+
+    assert state.sha256 == hashlib.sha256(payload).hexdigest()
+    assert state._digest is None
 
 
 def test_audio_stream_summary_supports_slash_stream_id(service, participants):

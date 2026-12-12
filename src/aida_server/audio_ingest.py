@@ -142,7 +142,8 @@ class AudioStreamState:
     stream_chunks: int = 0
     gaps: int = 0
     final: bool = False
-    _digest: Digest = field(default_factory=hashlib.sha256, repr=False)
+    _digest: Digest | None = field(default_factory=hashlib.sha256, repr=False)
+    _final_sha256: str | None = field(default=None, repr=False)
     _next_sequence: int | None = field(default=None, repr=False)
 
     def accept(self, chunk: AudioChunk) -> None:
@@ -154,13 +155,20 @@ class AudioStreamState:
         if self._next_sequence is not None:
             self.gaps += chunk.sequence - self._next_sequence
         self._next_sequence = chunk.sequence + 1
+        assert self._digest is not None
         self._digest.update(chunk.payload)
         self.stream_bytes += len(chunk.payload)
         self.stream_chunks += 1
         self.final = chunk.final
+        if self.final:
+            self._final_sha256 = self._digest.hexdigest()
+            self._digest = None
 
     @property
     def sha256(self) -> str:
+        if self._final_sha256 is not None:
+            return self._final_sha256
+        assert self._digest is not None
         return self._digest.hexdigest()
 
     def acknowledgement(self, session_id: str, chunk: AudioChunk) -> AudioChunkAcceptedResponse:
