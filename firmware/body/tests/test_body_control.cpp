@@ -1078,6 +1078,61 @@ void test_neck_servo_deny_at_compensated_limit_still_shakes_inward() {
     expect_near(output.neck_servo.target_angle_deg, -40.0f, 1e-3f, "deny at the servo limit still swings inward");
 }
 
+void test_neck_servo_safety_override_holds_current_angle() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::Deny;
+    command.duration_ms = 800;
+    command.intensity = 1.0f;
+    expect(controller.startMotion(command, 0), "deny starts before edge detection");
+
+    ControlOutput output;
+    for (int step = 1; step <= 20; ++step) {
+        output = controller.update(makeFrame(step * 5000), 0.005f);
+    }
+    expect_near(output.neck_servo.commanded_angle_deg, 20.0f, 1e-3f, "deny reaches its first swing before edge detection");
+
+    SensorFrame edge = makeFrame(105000, {}, {{0.0f, 0.0f, 9.81f}, {0.0f, 0.0f, 0.0f}, true}, 300);
+    output = controller.update(edge, 0.005f);
+    expect_near(output.neck_servo.target_angle_deg, 20.0f, 1e-3f, "edge detection freezes the servo target");
+    expect_near(output.neck_servo.commanded_angle_deg, 20.0f, 1e-3f, "edge detection freezes the servo command");
+    expect(!output.neck_servo.motion_active, "edge detection cancels the neck gesture");
+
+    const ImuSample yawing_imu{
+        {0.0f, 0.0f, 9.81f},
+        {0.0f, 0.0f, degreesToRadians(90.0f)},
+        true,
+    };
+    for (int step = 22; step <= 60; ++step) {
+        output = controller.update(makeFrame(step * 5000, {}, yawing_imu, 300), 0.005f);
+    }
+    expect_near(output.neck_servo.target_angle_deg, 20.0f, 1e-3f, "safety override keeps the servo fixed while the chassis yaw estimate changes");
+    expect_near(output.neck_servo.commanded_angle_deg, 20.0f, 1e-3f, "safety override keeps the servo output fixed");
+}
+
+void test_neck_servo_emergency_stop_holds_current_angle() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::Deny;
+    command.duration_ms = 800;
+    command.intensity = 1.0f;
+    expect(controller.startMotion(command, 0), "deny starts before emergency stop");
+
+    ControlOutput output;
+    for (int step = 1; step <= 20; ++step) {
+        output = controller.update(makeFrame(step * 5000), 0.005f);
+    }
+    controller.emergencyStop();
+    output = controller.update(makeFrame(105000), 0.005f);
+    expect_near(output.neck_servo.target_angle_deg, 20.0f, 1e-3f, "emergency stop freezes the servo target");
+    expect_near(output.neck_servo.commanded_angle_deg, 20.0f, 1e-3f, "emergency stop freezes the servo command");
+    expect(!output.neck_servo.motion_active, "emergency stop cancels the neck gesture");
+}
+
 void test_non_neck_primitive_does_not_mark_servo_motion_active() {
     BodyControllerConfig config = withoutHeadRetentionStartup();
     config.neck_servo.enabled = true;
@@ -1262,6 +1317,8 @@ int main() {
         run("neck servo turn_to clamps head yaw to servo range", test_neck_servo_turn_to_clamps_head_yaw_to_servo_range);
         run("neck servo long turn_to holds positive travel limit", test_neck_servo_long_turn_to_holds_positive_travel_limit);
         run("neck servo deny at compensated limit still shakes inward", test_neck_servo_deny_at_compensated_limit_still_shakes_inward);
+        run("neck servo safety override holds current angle", test_neck_servo_safety_override_holds_current_angle);
+        run("neck servo emergency stop holds current angle", test_neck_servo_emergency_stop_holds_current_angle);
         run("non-neck primitive does not mark servo motion active", test_non_neck_primitive_does_not_mark_servo_motion_active);
         run("neck servo time survives micros wrap", test_neck_servo_time_survives_micros_wrap);
         run("wheel bench targets single wheel", test_wheel_bench_targets_single_wheel);

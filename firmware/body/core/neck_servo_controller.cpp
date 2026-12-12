@@ -30,7 +30,9 @@ void NeckServoController::reset() {
     chassis_yaw_deg_ = 0.0f;
     target_angle_deg_ = 0.0f;
     commanded_angle_deg_ = 0.0f;
+    hold_angle_deg_ = 0.0f;
     motion_active_ = false;
+    safety_halted_ = false;
 }
 
 void NeckServoController::startMotion(const MotionCommand& command, std::uint32_t now_us) {
@@ -64,6 +66,26 @@ void NeckServoController::stopMotion() {
     motion_active_ = false;
 }
 
+void NeckServoController::setSafetyHalt(bool halted) {
+    if (!config_.enabled) {
+        return;
+    }
+    if (halted) {
+        motion_active_ = false;
+        if (!safety_halted_) {
+            hold_angle_deg_ = commanded_angle_deg_;
+            safety_halted_ = true;
+        }
+        return;
+    }
+    if (!safety_halted_) {
+        return;
+    }
+    safety_halted_ = false;
+    head_goal_yaw_deg_ = wrapDegrees180(chassis_yaw_deg_ + hold_angle_deg_);
+    target_angle_deg_ = hold_angle_deg_;
+}
+
 void NeckServoController::setAngleCommand(float angle_deg) {
     if (!config_.enabled) {
         return;
@@ -93,6 +115,17 @@ NeckServoStatus NeckServoController::update(
     chassis_yaw_deg_ = wrapDegrees180(
         chassis_yaw_deg_ + radiansToDegrees(chassis_yaw_rate_rad_s) * dt_s
     );
+
+    if (safety_halted_) {
+        head_goal_yaw_deg_ = wrapDegrees180(chassis_yaw_deg_ + hold_angle_deg_);
+        target_angle_deg_ = hold_angle_deg_;
+        commanded_angle_deg_ = approach(
+            commanded_angle_deg_,
+            target_angle_deg_,
+            config_.max_rate_dps * dt_s
+        );
+        return status();
+    }
 
     float gesture_angle_deg = 0.0f;
     if (motion_active_) {

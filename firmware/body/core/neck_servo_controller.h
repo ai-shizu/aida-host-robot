@@ -23,6 +23,7 @@ class NeckServoController {
     void reset();
     void startMotion(const MotionCommand& command, std::uint32_t now_us);
     void stopMotion();
+    void setSafetyHalt(bool halted);
     void setAngleCommand(float angle_deg);
     NeckServoStatus update(float chassis_yaw_rate_rad_s, std::uint32_t now_us, float dt_s);
     NeckServoStatus status() const;
@@ -39,7 +40,9 @@ class NeckServoController {
     float chassis_yaw_deg_ = 0.0f;
     float target_angle_deg_ = 0.0f;
     float commanded_angle_deg_ = 0.0f;
+    float hold_angle_deg_ = 0.0f;
     bool motion_active_ = false;
+    bool safety_halted_ = false;
 };
 
 }  // namespace aida::body
