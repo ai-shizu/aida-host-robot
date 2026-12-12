@@ -220,6 +220,20 @@ def test_audio_ingest_accepts_twenty_second_maximum(service, participants):
         assert end["chunk_count"] == 313
 
 
+def test_audio_ingest_treats_null_audio_id_as_omitted(service, participants):
+    client = make_client(service)
+    session_id = create_session(client, participants)["session_id"]
+    payload = audio_payload(GOLDEN_PCM, audio_id=None)
+    payload["audio_id"] = None
+
+    with client.websocket_connect(f"/v1/body/{session_id}") as body:
+        response = client.post(f"/v1/sessions/{session_id}/audio/output", json=payload)
+        assert response.status_code == 202, response.text
+        audio_id = response.json()["audio_id"]
+        assert audio_id.startswith("audio-")
+        assert receive_exact_transfer(body, {audio_id: GOLDEN_PCM}) == audio_id
+
+
 def test_audio_ingest_rejects_malformed_audio_and_format(service, participants):
     client = make_client(service)
     session_id = create_session(client, participants)["session_id"]
@@ -235,7 +249,6 @@ def test_audio_ingest_rejects_malformed_audio_and_format(service, participants):
         {**valid, "sample_format": "pcm_f32le"},
         {**valid, "gain": 1.01},
         {**valid, "gain": -0.01},
-        {**valid, "audio_id": None},
         {**valid, "audio_id": ""},
         {**valid, "audio_id": "a" * 65},
         {**valid, "audio_id": "audio id"},

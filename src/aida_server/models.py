@@ -11,7 +11,7 @@ import uuid
 from enum import Enum
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 def utc_now() -> float:
@@ -169,13 +169,6 @@ class AudioIngestRequest(BaseModel):
     sample_format: Literal["pcm_s16le"]
     pcm_base64: str
     gain: float = Field(default=0.8, ge=0.0, le=1.0)
-
-    @model_validator(mode="before")
-    @classmethod
-    def reject_null_audio_id(cls, data: Any) -> Any:
-        if isinstance(data, dict) and "audio_id" in data and data["audio_id"] is None:
-            raise ValueError("audio_id must be a string")
-        return data
 
 
 class AudioIngestResponse(BaseModel):
