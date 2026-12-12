@@ -4,6 +4,7 @@
 #include <cstring>
 #include <vector>
 
+#include "aida/audio_chunker.h"
 #include "aida/camera_stream.h"
 #include "aida/crc.h"
 #include "aida/face_model.h"
@@ -437,6 +438,91 @@ void test_camera_chunk_decoder_rejects_malformed_payloads() {
 }
 
 
+void test_audio_chunker_emits_chunk_only_at_exact_250ms_boundary() {
+    audio::PcmChunker chunker;
+    TEST_ASSERT_TRUE(chunker.valid());
+    TEST_ASSERT_EQUAL_size_t(8000, chunker.config().chunk_bytes());
+
+    const std::vector<std::uint8_t> pcm = patterned_bytes(8000);
+    audio::AudioChunk completed;
+    for (std::size_t piece = 0; piece < 8; ++piece) {
+        const std::size_t offset = piece * 1000;
+        const std::uint32_t timestamp_ms = 1000 + static_cast<std::uint32_t>(offset / 32);
+        const audio::AudioAppendResult result = chunker.append(pcm.data() + offset, 1000, timestamp_ms, &completed);
+        TEST_ASSERT_TRUE(result.accepted);
+        TEST_ASSERT_EQUAL(piece == 7, result.chunk_ready);
+    }
+
+    TEST_ASSERT_EQUAL_UINT32(0, completed.sequence);
+    TEST_ASSERT_EQUAL_UINT32(1000, completed.first_sample_timestamp_ms);
+    TEST_ASSERT_EQUAL_size_t(8000, completed.length_bytes);
+    TEST_ASSERT_FALSE(completed.final);
+    TEST_ASSERT_EQUAL_MEMORY(pcm.data(), completed.data.data(), pcm.size());
+    TEST_ASSERT_EQUAL_UINT32(1, chunker.stats().chunks_produced);
+    TEST_ASSERT_EQUAL_UINT32(8000, static_cast<std::uint32_t>(chunker.stats().input_bytes));
+}
+
+void test_audio_chunker_assigns_sequence_and_first_sample_timestamps_across_reads() {
+    audio::PcmChunker chunker;
+    const std::vector<std::uint8_t> pcm = patterned_bytes(16000);
+    audio::AudioChunk completed;
+
+    audio::AudioAppendResult result = chunker.append(pcm.data(), 4000, 1000, &completed);
+    TEST_ASSERT_TRUE(result.accepted);
+    TEST_ASSERT_FALSE(result.chunk_ready);
+
+    result = chunker.append(pcm.data() + 4000, 8000, 1125, &completed);
+    TEST_ASSERT_TRUE(result.chunk_ready);
+    TEST_ASSERT_EQUAL_UINT32(0, completed.sequence);
+    TEST_ASSERT_EQUAL_UINT32(1000, completed.first_sample_timestamp_ms);
+    TEST_ASSERT_EQUAL_MEMORY(pcm.data(), completed.data.data(), 8000);
+
+    result = chunker.append(pcm.data() + 12000, 4000, 1375, &completed);
+    TEST_ASSERT_TRUE(result.chunk_ready);
+    TEST_ASSERT_EQUAL_UINT32(1, completed.sequence);
+    TEST_ASSERT_EQUAL_UINT32(1250, completed.first_sample_timestamp_ms);
+    TEST_ASSERT_EQUAL_MEMORY(pcm.data() + 8000, completed.data.data(), 8000);
+    TEST_ASSERT_EQUAL_UINT32(2, chunker.next_sequence());
+}
+
+void test_audio_chunker_accounts_for_invalid_and_dropped_bytes() {
+    audio::PcmChunker chunker;
+    const std::array<std::uint8_t, 3> odd_bytes{1, 2, 3};
+    audio::AudioChunk completed;
+
+    const audio::AudioAppendResult result = chunker.append(odd_bytes.data(), odd_bytes.size(), 10, &completed);
+    TEST_ASSERT_FALSE(result.accepted);
+    TEST_ASSERT_FALSE(result.chunk_ready);
+    TEST_ASSERT_EQUAL_size_t(3, result.dropped_bytes);
+    TEST_ASSERT_EQUAL_UINT32(3, static_cast<std::uint32_t>(chunker.stats().invalid_input_bytes));
+    TEST_ASSERT_EQUAL_UINT32(3, static_cast<std::uint32_t>(chunker.stats().dropped_bytes));
+    TEST_ASSERT_EQUAL_UINT32(0, static_cast<std::uint32_t>(chunker.stats().input_bytes));
+
+    chunker.note_output_drop(8000);
+    TEST_ASSERT_EQUAL_UINT32(1, chunker.stats().chunks_dropped);
+    TEST_ASSERT_EQUAL_UINT32(8003, static_cast<std::uint32_t>(chunker.stats().dropped_bytes));
+}
+
+void test_audio_chunker_finish_marks_final_partial_chunk() {
+    audio::PcmChunker chunker;
+    const std::vector<std::uint8_t> pcm = patterned_bytes(3000);
+    audio::AudioChunk completed;
+
+    const audio::AudioAppendResult result = chunker.append(pcm.data(), pcm.size(), 2000, &completed);
+    TEST_ASSERT_TRUE(result.accepted);
+    TEST_ASSERT_FALSE(result.chunk_ready);
+    TEST_ASSERT_EQUAL_size_t(3000, chunker.pending_bytes());
+
+    TEST_ASSERT_TRUE(chunker.finish(&completed));
+    TEST_ASSERT_EQUAL_UINT32(0, completed.sequence);
+    TEST_ASSERT_EQUAL_UINT32(2000, completed.first_sample_timestamp_ms);
+    TEST_ASSERT_EQUAL_size_t(3000, completed.length_bytes);
+    TEST_ASSERT_TRUE(completed.final);
+    TEST_ASSERT_EQUAL_MEMORY(pcm.data(), completed.data.data(), pcm.size());
+    TEST_ASSERT_EQUAL_size_t(0, chunker.pending_bytes());
+    TEST_ASSERT_FALSE(chunker.finish(&completed));
+}
+
 void test_face_model_interpolates_command_transition() {
     FaceModel model;
     FaceCommandPayload command;
@@ -573,6 +659,10 @@ void run_protocol_tests() {
     RUN_TEST(test_reassembler_detects_overlapping_chunks);
     RUN_TEST(test_reassembler_rejects_frame_with_bad_checksum);
     RUN_TEST(test_camera_chunk_decoder_rejects_malformed_payloads);
+    RUN_TEST(test_audio_chunker_emits_chunk_only_at_exact_250ms_boundary);
+    RUN_TEST(test_audio_chunker_assigns_sequence_and_first_sample_timestamps_across_reads);
+    RUN_TEST(test_audio_chunker_accounts_for_invalid_and_dropped_bytes);
+    RUN_TEST(test_audio_chunker_finish_marks_final_partial_chunk);
     RUN_TEST(test_face_model_interpolates_command_transition);
     RUN_TEST(test_face_model_temporary_expression_returns_to_neutral);
     RUN_TEST(test_face_model_sleepy_state_dims_brightness);
