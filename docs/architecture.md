@@ -117,7 +117,7 @@ flowchart LR
 
 ## 3. サーバー判断層アーキテクチャ（実装済み）
 
-`src/aida_server/` は、ASR部分結果/確定結果・イベント・参加者プロフィールをHTTP/WebSocketで受け取り、Facilitatorが会話状態を更新し、Jevが介入/退避・発話・BB-8動作コマンドを返す判断層である。WebSocketの`decision`は2段階ストリームで、発話生成を待たないprovisionalな`decision.reaction`を先に返し、同じ`decision_id`の最終`decision`で`speech`・`tts.speak`・`motions`・`remaining_motions`・`trace`を返す。HTTP `/decision`は従来どおり最終`Decision`だけを返す。サーバー合成済み音声は`POST /v1/sessions/{session_id}/audio`で受け取り、専用WebSocket `/v1/body/{session_id}` からmono PCM 16kHzのchunkとして本体receiverへ転送する。LLMはOpenAI互換APIへ接続し、未設定・失敗・遅延・不正形式ではdeterministic fallbackへ縮退する。参加者メモリは同意前提で、export/delete APIはセッション参加者に限定され、任意のファイル永続化を持つ。
+`src/aida_server/` は、ASR部分結果/確定結果・イベント・参加者プロフィールをHTTP/WebSocketで受け取り、Facilitatorが会話状態を更新し、Jevが介入/退避・発話・BB-8動作コマンドを返す判断層である。WebSocketの`decision`は2段階ストリームで、発話生成を待たないprovisionalな`decision.reaction`を先に返し、同じ`decision_id`の最終`decision`で`speech`・`tts.speak`・`motions`・`remaining_motions`・`trace`を返す。HTTP `/decision`は従来どおり最終`Decision`だけを返す。サーバー合成済み音声は`POST /v1/sessions/{session_id}/audio/output`で受け取り、専用WebSocket `/v1/body/{session_id}` からmono PCM 16kHzのchunkとして本体receiverへ転送する。LLMはOpenAI互換APIへ接続し、未設定・失敗・遅延・不正形式ではdeterministic fallbackへ縮退する。参加者メモリは同意前提で、export/delete APIはセッション参加者に限定され、任意のファイル永続化を持つ。
 
 ```mermaid
 flowchart LR

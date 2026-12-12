@@ -237,7 +237,7 @@ def create_app(service: FacilitatorService | None = None, api_token: str | None 
             raise HTTPException(status_code=404, detail="memory not found or participant not in session")
         service.forget_participant(session_id, participant_id)
 
-    @app.post("/v1/sessions/{session_id}/audio", status_code=202, response_model=AudioIngestResponse)
+    @app.post("/v1/sessions/{session_id}/audio/output", status_code=202, response_model=AudioIngestResponse)
     async def ingest_audio(http_request: Request, session_id: str, request: AudioIngestRequest) -> AudioIngestResponse:
         require_operator(http_request, session_id)
         service = get_service()
@@ -258,7 +258,7 @@ def create_app(service: FacilitatorService | None = None, api_token: str | None 
         except NoBodyReceiverError:
             raise HTTPException(status_code=503, detail="body receiver is not connected") from None
 
-    @app.get("/v1/sessions/{session_id}/audio/status", response_model=AudioTransferStatusResponse)
+    @app.get("/v1/sessions/{session_id}/audio/output/status", response_model=AudioTransferStatusResponse)
     async def audio_status(http_request: Request, session_id: str) -> AudioTransferStatusResponse:
         require_operator(http_request, session_id)
         try:

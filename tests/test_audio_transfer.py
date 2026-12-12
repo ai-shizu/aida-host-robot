@@ -89,7 +89,7 @@ def receive_exact_transfer(websocket, pcm_by_audio_id: dict[str, bytes]) -> str:
 def wait_for_status_entry(client: TestClient, session_id: str, audio_id: str, expected_type: str) -> dict:
     deadline = time.monotonic() + 1.0
     while time.monotonic() < deadline:
-        response = client.get(f"/v1/sessions/{session_id}/audio/status")
+        response = client.get(f"/v1/sessions/{session_id}/audio/output/status")
         assert response.status_code == 200, response.text
         for entry in response.json()["statuses"]:
             if entry["audio_id"] == audio_id and entry["type"] == expected_type:
@@ -111,7 +111,7 @@ def test_body_audio_transfer_exact_sequence_and_golden_vector(service, participa
     }
 
     with client.websocket_connect(f"/v1/body/{session_id}") as body:
-        response = client.post(f"/v1/sessions/{session_id}/audio", json=payload)
+        response = client.post(f"/v1/sessions/{session_id}/audio/output", json=payload)
         assert response.status_code == 202, response.text
         assert response.json() == {
             "audio_id": "golden-vector",
@@ -150,7 +150,7 @@ def test_zero_frame_audio_uses_empty_chunk_sequence(service, participants):
 
     with client.websocket_connect(f"/v1/body/{session_id}") as body:
         response = client.post(
-            f"/v1/sessions/{session_id}/audio",
+            f"/v1/sessions/{session_id}/audio/output",
             json=audio_payload(b"", audio_id="empty-audio"),
         )
         assert response.status_code == 202, response.text
@@ -172,7 +172,7 @@ def test_body_audio_transfer_splits_1024_frame_chunks(service, participants):
     payload = audio_payload(pcm, audio_id="chunked", gain=1.0)
 
     with client.websocket_connect(f"/v1/body/{session_id}") as body:
-        response = client.post(f"/v1/sessions/{session_id}/audio", json=payload)
+        response = client.post(f"/v1/sessions/{session_id}/audio/output", json=payload)
         assert response.status_code == 202, response.text
         assert response.json()["chunk_count"] == 2
 
@@ -202,7 +202,7 @@ def test_audio_ingest_accepts_twenty_second_maximum(service, participants):
     pcm = b"\x00\x00" * 320000
 
     with client.websocket_connect(f"/v1/body/{session_id}") as body:
-        response = client.post(f"/v1/sessions/{session_id}/audio", json=audio_payload(pcm, audio_id=None))
+        response = client.post(f"/v1/sessions/{session_id}/audio/output", json=audio_payload(pcm, audio_id=None))
         assert response.status_code == 202, response.text
         receipt = response.json()
         assert receipt["audio_id"]
@@ -243,7 +243,7 @@ def test_audio_ingest_rejects_malformed_audio_and_format(service, participants):
     ]
 
     for payload in cases:
-        response = client.post(f"/v1/sessions/{session_id}/audio", json=payload)
+        response = client.post(f"/v1/sessions/{session_id}/audio/output", json=payload)
         assert response.status_code == 422, response.text
 
 
@@ -254,18 +254,18 @@ def test_audio_ingest_auth_unknown_session_and_no_receiver(service, participants
     payload = audio_payload(GOLDEN_PCM)
     unauthenticated = make_client(service, token=None)
 
-    assert unauthenticated.post(f"/v1/sessions/{session_id}/audio", json=payload).status_code == 401
+    assert unauthenticated.post(f"/v1/sessions/{session_id}/audio/output", json=payload).status_code == 401
     assert (
-        unauthenticated.post(f"/v1/sessions/{session_id}/audio", json=payload, headers=bearer("wrong-token")).status_code
+        unauthenticated.post(f"/v1/sessions/{session_id}/audio/output", json=payload, headers=bearer("wrong-token")).status_code
         == 401
     )
     participant_token = created["participant_tokens"]["p1"]
     assert (
-        unauthenticated.post(f"/v1/sessions/{session_id}/audio", json=payload, headers=bearer(participant_token)).status_code
+        unauthenticated.post(f"/v1/sessions/{session_id}/audio/output", json=payload, headers=bearer(participant_token)).status_code
         == 403
     )
-    assert client.post("/v1/sessions/unknown/audio", json=payload).status_code == 404
-    assert client.post(f"/v1/sessions/{session_id}/audio", json=payload).status_code == 503
+    assert client.post("/v1/sessions/unknown/audio/output", json=payload).status_code == 404
+    assert client.post(f"/v1/sessions/{session_id}/audio/output", json=payload).status_code == 503
 
 
 def test_body_websocket_auth_and_unknown_session(service, participants):
@@ -302,7 +302,7 @@ def test_body_receiver_replacement_transfers_to_new_connection(service, particip
             assert close_message["code"] == 1012
 
             response = client.post(
-                f"/v1/sessions/{session_id}/audio",
+                f"/v1/sessions/{session_id}/audio/output",
                 json=audio_payload(GOLDEN_PCM, audio_id="replacement"),
             )
             assert response.status_code == 202, response.text
@@ -315,7 +315,7 @@ def test_body_audio_status_is_operator_visible(service, participants):
 
     with client.websocket_connect(f"/v1/body/{session_id}") as body:
         response = client.post(
-            f"/v1/sessions/{session_id}/audio",
+            f"/v1/sessions/{session_id}/audio/output",
             json=audio_payload(GOLDEN_PCM, audio_id="status-audio"),
         )
         assert response.status_code == 202, response.text
@@ -326,7 +326,7 @@ def test_body_audio_status_is_operator_visible(service, participants):
         body.send_json({"type": "audio.completed", "audio_id": "status-audio", "detail": "done", "played_ms": 12})
 
         entry = wait_for_status_entry(client, session_id, "status-audio", "audio.completed")
-        status_response = client.get(f"/v1/sessions/{session_id}/audio/status")
+        status_response = client.get(f"/v1/sessions/{session_id}/audio/output/status")
         status_payload = status_response.json()
 
         assert status_payload["session_id"] == session_id
@@ -345,7 +345,7 @@ def test_new_transfer_clears_prior_status_for_reused_audio_id(service, participa
 
     with client.websocket_connect(f"/v1/body/{session_id}") as body:
         first_response = client.post(
-            f"/v1/sessions/{session_id}/audio",
+            f"/v1/sessions/{session_id}/audio/output",
             json=audio_payload(GOLDEN_PCM, audio_id="reused-audio"),
         )
         assert first_response.status_code == 202, first_response.text
@@ -354,13 +354,13 @@ def test_new_transfer_clears_prior_status_for_reused_audio_id(service, participa
         wait_for_status_entry(client, session_id, "reused-audio", "audio.completed")
 
         second_response = client.post(
-            f"/v1/sessions/{session_id}/audio",
+            f"/v1/sessions/{session_id}/audio/output",
             json=audio_payload(GOLDEN_PCM, audio_id="reused-audio"),
         )
         assert second_response.status_code == 202, second_response.text
         receive_exact_transfer(body, {"reused-audio": GOLDEN_PCM})
 
-        status_response = client.get(f"/v1/sessions/{session_id}/audio/status")
+        status_response = client.get(f"/v1/sessions/{session_id}/audio/output/status")
         assert status_response.status_code == 200, status_response.text
         assert status_response.json()["statuses"] == []
 
@@ -378,7 +378,7 @@ def test_concurrent_audio_streams_are_serialized(service, participants):
     def post_stream(item):
         audio_id, pcm = item
         barrier.wait(timeout=5)
-        response = client.post(f"/v1/sessions/{session_id}/audio", json=audio_payload(pcm, audio_id=audio_id))
+        response = client.post(f"/v1/sessions/{session_id}/audio/output", json=audio_payload(pcm, audio_id=audio_id))
         assert response.status_code == 202, response.text
         return response.json()
 
