@@ -1041,6 +1041,8 @@ void run(const std::string& name, TestFn fn) {
 
 }  // namespace
 
+void run_audio_stream_tests();
+
 int main() {
     try {
         run("generated constants match ballasted production drive", test_generated_constants_match_ballasted_production_drive);
@@ -1084,6 +1086,7 @@ int main() {
         run("bringup report makes calibration result machine readable", test_bringup_report_makes_calibration_result_machine_readable);
         run("bringup report classifies encoder sign and axis", test_bringup_report_classifies_encoder_sign_and_axis);
         run("bringup servo pulse uses direction zero offset and limits", test_bringup_servo_pulse_uses_direction_zero_offset_and_limits);
+        run_audio_stream_tests();
     } catch (const std::exception& error) {
         std::cerr << "FAIL: " << error.what() << '\n';
         return 1;
