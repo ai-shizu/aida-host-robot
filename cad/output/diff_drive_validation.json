@@ -88,7 +88,31 @@
       43.0,
       7.0,
       17.0
-    ]
+    ],
+    "speaker_size_xyz": [
+      11.2,
+      28.0,
+      28.0
+    ],
+    "speaker_center": [
+      25.0,
+      0.0,
+      -2.75
+    ],
+    "speaker_bracket_clearance": 0.3,
+    "speaker_bracket_wall": 2.0,
+    "audio_amp_size_xyz": [
+      20.4,
+      4.0,
+      21.0
+    ],
+    "audio_amp_center": [
+      0.0,
+      -20.0,
+      -6.25
+    ],
+    "audio_amp_bracket_clearance": 0.35,
+    "audio_amp_bracket_wall": 2.0
   },
   "derived": {
     "inner_radius": 72.5,
@@ -111,6 +135,353 @@
       "coupler_insertion_clearance_mm": 0.9,
       "coupler_rotation_post_clearance_mm": 0.71,
       "servo_m2_nut_access_clearance_mm": 0.7
+    },
+    "shell_sound_vent_pattern": {
+      "status": "optional_after_undrilled_shell_acoustic_test",
+      "hole_count": 21,
+      "hole_diameter_mm": 2.0,
+      "cluster_count": 3,
+      "total_open_area_mm2": 65.97,
+      "min_same_cluster_center_distance_mm": 5.98,
+      "min_same_cluster_ligament_mm": 3.98,
+      "holes": [
+        {
+          "cluster": 1,
+          "hole": 1,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            74.33,
+            0.0,
+            10.0
+          ],
+          "surface_normal_xyz": [
+            0.99107,
+            0.0,
+            0.13333
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 1,
+          "hole": 2,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            74.094,
+            5.981,
+            9.968
+          ],
+          "surface_normal_xyz": [
+            0.98791,
+            0.07975,
+            0.13291
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 1,
+          "hole": 3,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            73.403,
+            2.99,
+            15.102
+          ],
+          "surface_normal_xyz": [
+            0.97871,
+            0.03987,
+            0.20135
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 1,
+          "hole": 4,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            73.403,
+            -2.99,
+            15.102
+          ],
+          "surface_normal_xyz": [
+            0.97871,
+            -0.03987,
+            0.20135
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 1,
+          "hole": 5,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            74.094,
+            -5.981,
+            9.968
+          ],
+          "surface_normal_xyz": [
+            0.98791,
+            -0.07975,
+            0.13291
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 1,
+          "hole": 6,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            74.784,
+            -2.99,
+            4.835
+          ],
+          "surface_normal_xyz": [
+            0.99712,
+            -0.03987,
+            0.06446
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 1,
+          "hole": 7,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            74.784,
+            2.99,
+            4.835
+          ],
+          "surface_normal_xyz": [
+            0.99712,
+            0.03987,
+            0.06446
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 2,
+          "hole": 1,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -37.165,
+            64.372,
+            -10.0
+          ],
+          "surface_normal_xyz": [
+            -0.49554,
+            0.85829,
+            -0.13333
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 2,
+          "hole": 2,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -42.226,
+            61.177,
+            -9.968
+          ],
+          "surface_normal_xyz": [
+            -0.56302,
+            0.81569,
+            -0.13291
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 2,
+          "hole": 3,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -39.982,
+            63.27,
+            -4.835
+          ],
+          "surface_normal_xyz": [
+            -0.53309,
+            0.8436,
+            -0.06446
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 2,
+          "hole": 4,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -34.802,
+            66.26,
+            -4.835
+          ],
+          "surface_normal_xyz": [
+            -0.46403,
+            0.88347,
+            -0.06446
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 2,
+          "hole": 5,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -31.867,
+            67.157,
+            -9.968
+          ],
+          "surface_normal_xyz": [
+            -0.4249,
+            0.89543,
+            -0.13291
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 2,
+          "hole": 6,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -34.112,
+            65.064,
+            -15.102
+          ],
+          "surface_normal_xyz": [
+            -0.45482,
+            0.86752,
+            -0.20135
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 2,
+          "hole": 7,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -39.291,
+            62.074,
+            -15.102
+          ],
+          "surface_normal_xyz": [
+            -0.52388,
+            0.82765,
+            -0.20135
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 3,
+          "hole": 1,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -37.165,
+            -64.372,
+            10.0
+          ],
+          "surface_normal_xyz": [
+            -0.49554,
+            -0.85829,
+            0.13333
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 3,
+          "hole": 2,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -31.867,
+            -67.157,
+            9.968
+          ],
+          "surface_normal_xyz": [
+            -0.4249,
+            -0.89543,
+            0.13291
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 3,
+          "hole": 3,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -34.112,
+            -65.064,
+            15.102
+          ],
+          "surface_normal_xyz": [
+            -0.45482,
+            -0.86752,
+            0.20135
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 3,
+          "hole": 4,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -39.291,
+            -62.074,
+            15.102
+          ],
+          "surface_normal_xyz": [
+            -0.52388,
+            -0.82765,
+            0.20135
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 3,
+          "hole": 5,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -42.226,
+            -61.177,
+            9.968
+          ],
+          "surface_normal_xyz": [
+            -0.56302,
+            -0.81569,
+            0.13291
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 3,
+          "hole": 6,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -39.982,
+            -63.27,
+            4.835
+          ],
+          "surface_normal_xyz": [
+            -0.53309,
+            -0.8436,
+            0.06446
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        },
+        {
+          "cluster": 3,
+          "hole": 7,
+          "diameter_mm": 2.0,
+          "center_xyz_mm": [
+            -34.802,
+            -66.26,
+            4.835
+          ],
+          "surface_normal_xyz": [
+            -0.46403,
+            -0.88347,
+            0.06446
+          ],
+          "drill_direction": "normal_to_outer_shell_surface"
+        }
+      ]
     },
     "motor_tolerance_clearances": [
       {
@@ -164,7 +535,7 @@
     "aida_diff_upper_frame": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 22055.9,
+      "volume_mm3": 25722.6,
       "bounds_mm": {
         "x": [
           -47.67,
@@ -378,6 +749,22 @@
       "shell_clearance_mm": 28.46,
       "min_z_mm": 38.0,
       "max_z_mm": 43.0,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_body_speaker_lf_k2828b112a",
+      "max_radius_mm": 37.59,
+      "shell_clearance_mm": 34.91,
+      "min_z_mm": -16.75,
+      "max_z_mm": 11.25,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_audio_amp_dev14809",
+      "max_radius_mm": 29.47,
+      "shell_clearance_mm": 43.03,
+      "min_z_mm": -16.75,
+      "max_z_mm": 4.25,
       "inside_inner_shell": true
     },
     {
@@ -698,6 +1085,18 @@
     },
     {
       "printed_part": "frame",
+      "reference_part": "reference_body_speaker_lf_k2828b112a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_audio_amp_dev14809",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
       "reference_part": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -861,6 +1260,18 @@
     {
       "printed_part": "lower_chassis",
       "reference_part": "reference_mast_bearing_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_body_speaker_lf_k2828b112a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_audio_amp_dev14809",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1034,6 +1445,18 @@
     },
     {
       "printed_part": "mast_cap",
+      "reference_part": "reference_body_speaker_lf_k2828b112a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_audio_amp_dev14809",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
       "reference_part": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1202,6 +1625,18 @@
     },
     {
       "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_body_speaker_lf_k2828b112a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_audio_amp_dev14809",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
       "reference_part": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1365,6 +1800,18 @@
     {
       "printed_part": "mast_horn_coupler",
       "reference_part": "reference_mast_bearing_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_body_speaker_lf_k2828b112a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_audio_amp_dev14809",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1528,6 +1975,18 @@
     },
     {
       "reference_a": "reference_wheel_left",
+      "reference_b": "reference_body_speaker_lf_k2828b112a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_audio_amp_dev14809",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
       "reference_b": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1684,6 +2143,18 @@
     },
     {
       "reference_a": "reference_motor_left",
+      "reference_b": "reference_body_speaker_lf_k2828b112a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_audio_amp_dev14809",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
       "reference_b": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1828,6 +2299,18 @@
     },
     {
       "reference_a": "reference_wheel_right",
+      "reference_b": "reference_body_speaker_lf_k2828b112a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_audio_amp_dev14809",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
       "reference_b": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1972,6 +2455,18 @@
     },
     {
       "reference_a": "reference_motor_right",
+      "reference_b": "reference_body_speaker_lf_k2828b112a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_audio_amp_dev14809",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
       "reference_b": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -2110,6 +2605,18 @@
     },
     {
       "reference_a": "reference_battery_box",
+      "reference_b": "reference_body_speaker_lf_k2828b112a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_audio_amp_dev14809",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
       "reference_b": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -2242,6 +2749,18 @@
     },
     {
       "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_body_speaker_lf_k2828b112a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_audio_amp_dev14809",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
       "reference_b": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -2368,6 +2887,18 @@
     },
     {
       "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_body_speaker_lf_k2828b112a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_audio_amp_dev14809",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
       "reference_b": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -2488,6 +3019,18 @@
     },
     {
       "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_body_speaker_lf_k2828b112a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_audio_amp_dev14809",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
       "reference_b": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -2602,6 +3145,18 @@
     },
     {
       "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_body_speaker_lf_k2828b112a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_audio_amp_dev14809",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
       "reference_b": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -2710,6 +3265,18 @@
     },
     {
       "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_body_speaker_lf_k2828b112a",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_audio_amp_dev14809",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
       "reference_b": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -2812,6 +3379,228 @@
     },
     {
       "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_audio_amp_dev14809",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_icm42688_imu",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_vl53l4cd_30",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_vl53l4cd_150",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_vl53l4cd_300",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_d24v22f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
       "reference_b": "reference_frame_m3_nut_+13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true

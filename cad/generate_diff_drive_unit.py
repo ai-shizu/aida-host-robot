@@ -19,6 +19,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import cadquery as cq
+import matplotlib.pyplot as plt
 import numpy as np
 import trimesh
 from generate_drive_unit import (
@@ -33,6 +34,7 @@ from generate_drive_unit import (
     intersection_volume_mm3,
     layout_box_mesh,
     mast_dimensions,
+    plot_mesh,
     render_views,
     union_all,
     validate_interferences,
@@ -113,6 +115,20 @@ class DiffDriveParams(DriveParams):
     mast_shaft_bottom_z: float = 16.5
 
     ubec_size_xyz: tuple[float, float, float] = (43.0, 7.0, 17.0)
+
+    # Body audio hardware positions fixed by the electrical design.  The
+    # speaker is a vertical front-facing y/z panel; x is its depth.  Both it
+    # and the directly soldered MAX98357A breakout bottom out on the upper
+    # deck, so the retentions below are part of the printed frame instead of
+    # separate adhesive-only mounts.
+    speaker_size_xyz: tuple[float, float, float] = (11.2, 28.0, 28.0)
+    speaker_center: tuple[float, float, float] = (25.0, 0.0, -2.75)
+    speaker_bracket_clearance: float = 0.30
+    speaker_bracket_wall: float = 2.0
+    audio_amp_size_xyz: tuple[float, float, float] = (20.4, 4.0, 21.0)
+    audio_amp_center: tuple[float, float, float] = (0.0, -20.0, -6.25)
+    audio_amp_bracket_clearance: float = 0.35
+    audio_amp_bracket_wall: float = 2.0
 
     @property
     def frame_bottom_z(self) -> float:
@@ -241,12 +257,132 @@ def servo_vertical_dimensions(p: DiffDriveParams):
     }
 
 
+def make_audio_retainers(p: DiffDriveParams, deck_top: float):
+    """Open-frame speaker and soldered-amplifier retainers on the upper deck.
+
+    Neither audio part has usable mounting holes in the electrical design.
+    The printed geometry therefore provides edge support and zip-tie/Velcro
+    slots while foam tape supplies the final vibration damping.  Central
+    openings keep the speaker rear vent and the amplifier solder side clear.
+    """
+    parts = []
+
+    sx, sy, sz = p.speaker_size_xyz
+    scx, scy, scz = p.speaker_center
+    clearance = p.speaker_bracket_clearance
+    wall = p.speaker_bracket_wall
+    speaker_x0 = scx - sx / 2.0
+    speaker_x1 = scx + sx / 2.0
+    speaker_z1 = scz + sz / 2.0
+
+    # Extend the deck only under the speaker footprint.  The speaker front
+    # overhangs the original rectangular deck by 6.6 mm; this shelf makes the
+    # full bottom edge coplanar without enlarging the whole frame.
+    shelf_x0 = min(speaker_x0 - 0.8, 22.0)
+    shelf_x1 = speaker_x1 + 0.8
+    shelf_half_y = sy / 2.0 + wall + 1.0
+    parts.append(
+        box(
+            (shelf_x1 - shelf_x0, 2.0 * shelf_half_y, 2.5),
+            ((shelf_x0 + shelf_x1) / 2.0, 0.0, deck_top - 1.25),
+        )
+    )
+
+    # Rear rectangular frame.  The large central cutout leaves the speaker's
+    # rear vent and terminal area open while the rim takes the foam gasket.
+    rear_front_x = speaker_x0 - clearance
+    rear_center_x = rear_front_x - wall / 2.0
+    frame_height = speaker_z1 + 1.2 - deck_top
+    frame_center_z = deck_top + frame_height / 2.0
+    rear = box(
+        (wall, sy + 2.0 * (clearance + wall), frame_height),
+        (rear_center_x, scy, frame_center_z),
+    )
+    rear = rear.cut(
+        box(
+            (wall + 0.4, sy - 8.0, sz - 9.0),
+            (rear_center_x, scy, scz),
+        )
+    )
+    parts.append(rear)
+
+    # Side cheeks clamp the square speaker outline.  A central window reduces
+    # mass and avoids covering any side terminal detail; the remaining rails
+    # still give two zip-tie/Velcro anchor points.
+    cheek_x0 = rear_front_x
+    cheek_x1 = speaker_x1 + 0.6
+    cheek_len = cheek_x1 - cheek_x0
+    cheek_center_x = (cheek_x0 + cheek_x1) / 2.0
+    cheek_center_z = frame_center_z
+    for ysign in (-1, 1):
+        inner_y = scy + ysign * (sy / 2.0 + clearance)
+        center_y = inner_y + ysign * wall / 2.0
+        cheek = box((cheek_len, wall, frame_height), (cheek_center_x, center_y, cheek_center_z))
+        strap_zs = (-9.0, 2.0)
+        window_center_z = sum(strap_zs) / 2.0
+        cheek = cheek.cut(
+            box(
+                (cheek_len - 5.0, wall + 0.4, 5.0),
+                (cheek_center_x + 1.0, center_y, window_center_z),
+            )
+        )
+        for z in strap_zs:
+            cheek = cheek.cut(box((5.5, wall + 0.5, 2.2), (23.2, center_y, z)))
+        parts.append(cheek)
+
+    # MAX98357A breakout channel.  The board is vertical in the x/z plane,
+    # has no mounting holes, and is soldered directly.  Slender side towers
+    # outside the conservative envelope hold a strap without touching the
+    # solder/wire allowance.
+    ax, ay, az = p.audio_amp_size_xyz
+    acx, acy, acz = p.audio_amp_center
+    amp_clearance = p.audio_amp_bracket_clearance
+    amp_wall = p.audio_amp_bracket_wall
+    amp_z1 = acz + az / 2.0
+    amp_frame_height = amp_z1 + 1.0 - deck_top
+    amp_frame_center_z = deck_top + amp_frame_height / 2.0
+    tower_width_y = ay + 2.0 * amp_clearance + 1.6
+    for xsign in (-1, 1):
+        inner_x = acx + xsign * (ax / 2.0 + amp_clearance)
+        center_x = inner_x + xsign * amp_wall / 2.0
+        tower = box(
+            (amp_wall, tower_width_y, amp_frame_height),
+            (center_x, acy, amp_frame_center_z),
+        )
+        # Lightening window and two strap slots through the x thickness.
+        strap_zs = (-9.0, -1.0)
+        window_center_z = sum(strap_zs) / 2.0
+        tower = tower.cut(
+            box(
+                (amp_wall + 0.4, tower_width_y - 2.2, 3.0),
+                (center_x, acy, window_center_z),
+            )
+        )
+        for z in strap_zs:
+            tower = tower.cut(box((amp_wall + 0.5, 4.2, 2.2), (center_x, acy, z)))
+        parts.append(tower)
+
+    # Low front and rear tie rails make the amplifier towers one
+    # print-connected channel without closing the board's solder-side center.
+    rail_width = ax + 2.0 * (amp_clearance + amp_wall)
+    for ysign in (-1, 1):
+        rail_y = acy + ysign * (ay / 2.0 + amp_clearance + 0.8)
+        parts.append(
+            box(
+                (rail_width, 1.6, 3.0),
+                (acx, rail_y, deck_top + 1.5),
+            )
+        )
+    return parts
+
+
 def make_diff_upper_frame(p: DiffDriveParams):
-    """Deck, vertical HS-5065MG mount, and fixed two-bearing mast tower."""
+    """Deck, vertical HS-5065MG mount, audio retainers, and mast tower."""
     z0 = p.frame_bottom_z
     deck = box((44.0, 54.0, 2.5), (0, 0, -18.0))
     deck_top = -18.0 + 1.25
     parts = [deck]
+    parts.extend(make_audio_retainers(p, deck_top))
 
     tof_thickness = 3.5
     zc = z0 + tof_thickness / 2.0
@@ -722,6 +858,14 @@ def make_diff_reference_meshes(p: DiffDriveParams):
         bearing.apply_translation((0.0, 0.0, bottom_z + p.mast_bearing_width / 2.0))
         meshes.append((f"reference_mast_bearing_{label}", bearing))
 
+    speaker = trimesh.creation.box(p.speaker_size_xyz)
+    speaker.apply_translation(p.speaker_center)
+    meshes.append(("reference_body_speaker_lf_k2828b112a", speaker))
+
+    audio_amp = trimesh.creation.box(p.audio_amp_size_xyz)
+    audio_amp.apply_translation(p.audio_amp_center)
+    meshes.append(("reference_audio_amp_dev14809", audio_amp))
+
     for entry in diff_electronics_layout(p):
         meshes.append((f"reference_{entry['name']}", layout_box_mesh(entry)))
 
@@ -821,6 +965,65 @@ def validate_printed_interferences(mesh_items):
     return checks
 
 
+def shell_sound_vent_pattern(p: DiffDriveParams):
+    """Optional distributed shell vent pattern for the body speaker.
+
+    The shell holes are vents for the whole internal acoustic cavity, not a
+    tracking aperture for the forward-facing speaker.  Three seven-hole
+    clusters are referenced from the hemisphere seam and drill normal to the
+    outer acrylic surface.
+    """
+    radius = p.sphere_outer_diameter / 2.0
+    hole_diameter = 2.0
+    cluster_specs = [
+        (0.0, 10.0),
+        (120.0, -10.0),
+        (240.0, 10.0),
+    ]
+    holes = []
+    for cluster_index, (azimuth_deg, z) in enumerate(cluster_specs, start=1):
+        az = math.radians(azimuth_deg)
+        xy = math.sqrt(max(0.0, radius * radius - z * z))
+        center = np.array([xy * math.cos(az), xy * math.sin(az), z])
+        normal = center / np.linalg.norm(center)
+        tangent_a = np.array([-math.sin(az), math.cos(az), 0.0])
+        tangent_b = np.cross(normal, tangent_a)
+        tangent_b = tangent_b / np.linalg.norm(tangent_b)
+        offsets = [(0.0, 0.0)]
+        offsets.extend((6.0 * math.cos(math.radians(a)), 6.0 * math.sin(math.radians(a))) for a in range(0, 360, 60))
+        for hole_index, (ua, ub) in enumerate(offsets, start=1):
+            point = center + ua * tangent_a + ub * tangent_b
+            point = point / np.linalg.norm(point) * radius
+            holes.append(
+                {
+                    "cluster": cluster_index,
+                    "hole": hole_index,
+                    "diameter_mm": hole_diameter,
+                    "center_xyz_mm": [round(float(v), 3) for v in point],
+                    "surface_normal_xyz": [round(float(v), 5) for v in point / radius],
+                    "drill_direction": "normal_to_outer_shell_surface",
+                }
+            )
+    pair_distances = []
+    for i, a in enumerate(holes):
+        pa = np.array(a["center_xyz_mm"])
+        for b in holes[i + 1 :]:
+            if a["cluster"] != b["cluster"]:
+                continue
+            pb = np.array(b["center_xyz_mm"])
+            pair_distances.append(float(np.linalg.norm(pa - pb)))
+    return {
+        "status": "optional_after_undrilled_shell_acoustic_test",
+        "hole_count": len(holes),
+        "hole_diameter_mm": hole_diameter,
+        "cluster_count": len(cluster_specs),
+        "total_open_area_mm2": round(len(holes) * math.pi * (hole_diameter / 2.0) ** 2, 2),
+        "min_same_cluster_center_distance_mm": round(min(pair_distances), 2),
+        "min_same_cluster_ligament_mm": round(min(pair_distances) - hole_diameter, 2),
+        "holes": holes,
+    }
+
+
 def motor_tolerance_clearances(p: DiffDriveParams):
     rows = []
     for side in (-1, 1):
@@ -896,6 +1099,26 @@ def validate_diff_printed_reference_interferences(mesh_items, reference):
     return checks
 
 
+def render_audio_bracket_detail(frame_mesh, speaker_mesh, amp_mesh):
+    fig = plt.figure(figsize=(8, 7), dpi=160)
+    ax = fig.add_subplot(111, projection="3d")
+    ax.set_proj_type("ortho")
+    ax.set_xlim(-16, 34)
+    ax.set_ylim(-28, 20)
+    ax.set_zlim(-20, 15)
+    ax.set_box_aspect((1, 1, 1))
+    ax.set_axis_off()
+    ax.set_title("本体音声ブラケット詳細", fontsize=13, pad=8)
+    plot_mesh(ax, frame_mesh, "#f2a93b", alpha=0.38)
+    plot_mesh(ax, speaker_mesh, "#e45756", alpha=0.90)
+    plot_mesh(ax, amp_mesh, "#9c6ade", alpha=0.90)
+    ax.view_init(elev=24, azim=-58)
+    path = RENDERS / "aida_diff_audio_bracket_detail.png"
+    fig.savefig(path, bbox_inches="tight", pad_inches=0.05, transparent=False)
+    plt.close(fig)
+    return path
+
+
 def write_diff_notes(p: DiffDriveParams, validation, mast15):
     shell_clearance = {row["name"]: row["shell_clearance_mm"] for row in validation["printed_part_max_radius"]}
     interference = validation["printed_reference_interference"]
@@ -926,6 +1149,8 @@ def write_diff_notes(p: DiffDriveParams, validation, mast15):
 | マスト軸受 | 6800ZZ、外径19・内径10・幅5、2個 |
 | 磁気結合 | φ15×3磁石2個、中心間隔16.5、追加沈み代12.0（PR #27の値） |
 | 電源レギュレータ | Pololu D24V22F5/F6。PR #45の58×24mm電源キャリア上、2.54mmヘッダ実装包絡で検証 |
+| 本体スピーカー | LF-K2828B112A、28×28×11.2、8Ω2W。中心({p.speaker_center[0]:.0f},0,{p.speaker_center[2]:.2f})、+X前方の垂直y/z面。フレームM3ナットとの実体干渉を避けるため+x側へ2mm移動した電装統合位置 |
+| 音声アンプ | SparkFun DEV-14809 MAX98357A。配線直はんだ包絡20.4×4×21、中心(0,-20,-6.25)、垂直x/z面 |
 
 サーボとタイヤは購入品の細部までは公開CADがないため、検証形状は外形を覆う保守的な箱/円筒である。サーボの取付穴・高さだけはHitec 1:1図の数値を使う。実物到着後にホーン外形とケーブル出位置だけ実測確認する。
 
@@ -967,6 +1192,26 @@ def write_diff_notes(p: DiffDriveParams, validation, mast15):
 
 固定マストを回転マストへ変える核心は、一体マストをやめて **単独シャフト**、**ホーンカップラー**、**磁石キャップ** の3部品に分けたこと。細いシャフトは上から2個の軸受へ通し、カップラーはサーボ開口を通さずタワー下の開放部へ横から入れる。カップラー両側のフラットで挿入幅を21.6mmへ落とし、タワー柱間の22.5mm通路（片側約0.45mm）を通す。装着後の最大半径11.5mmは柱内角までの約12.2mmより小さく、回転中も当たらない。一体型だと太いカップラーが軸受・サーボプレートを通れず組立不可能である。
 
+## 本体音声ブラケットと音抜き構造
+
+| 項目 | 値 |
+|---|---:|
+| スピーカー中心 | x={p.speaker_center[0]:.2f}、y={p.speaker_center[1]:.2f}、z={p.speaker_center[2]:.2f} |
+| スピーカー包絡 | x深さ{p.speaker_size_xyz[0]:.1f}、y幅{p.speaker_size_xyz[1]:.1f}、z高さ{p.speaker_size_xyz[2]:.1f} |
+| スピーカー底面 / デッキ上面 | z=-16.75 / z=-16.75 |
+| スピーカー側面隙間 | 0.30 |
+| MAX98357A中心 | x=0.00、y=-20.00、z=-6.25 |
+| MAX98357A包絡 | x幅20.4、y厚さ4.0、z高さ21.0 |
+| MAX98357A側面隙間 | 0.35 |
+
+`aida_diff_upper_frame` には2つの一体保持構造を追加した。スピーカー用は前方へ6.6mm出るデッキ延長、リアフレーム、左右サイドチークからなる開放フレームで、中央窓がスピーカー背面ベントと端子配線を塞がない。チークの横スロットへ2本の結束バンドを通し、薄いfoam tapeと併用して振動を押さえる。スピーカー正面の28×28mm放射面はブラケットで覆わない。
+
+MAX98357A用は左右タワーと前後の低いタイレールからなる直はんだ基板ホルダーで、基板側面0.35mmを空ける。タワーの横スロットへ結束バンドを通し、基板はfoam tapeで振動固定する。ピンヘッダは使わず、はんだ面と配線へ触れないよう中央を開放した。
+
+音抜きは機構ブラケット側では完全開放とした。球殻用には、実機で無孔球殻の音量不足が確認された場合に開ける分散ベントパターンを `diff_drive_layout.json` へ図面化した。Ø2.0mm穴を7穴1クラスタ（中央1+半径6mm周囲6）×3クラスタ、半球シーム基準の方位0°/120°/240°、z=+10/-10/+10へ配置し、各穴は外面法線方向へ開ける。合計開口面積は約66mm²で、同一クラスタ内の最小リガメントは約4mmである。
+
+内部フレームは重力で姿勢を保ち、球殻は転がるため、固定穴がスピーカー正面へ追従することはない。ただし音声の低中域は球内キャビティ全体を経由するため、正面へ一直線に合わせなくても分散ベントから漏れさせられる可能性がある。高域の直接音と実際の音量は幾何検証では保証できない。したがって初版は無孔アクリル球殻で音量と音質を実測し、不足ならこのパターンを开孔して比較する。开孔はアクリル割れを避けるため未硬化の新品球へドリルプレス/低回転で行い、内側へ薄い防塵メッシュを貼る。
+
 ## 3Dプリント部品
 
 | 部品 | 数量 | 推奨印刷条件 |
@@ -990,7 +1235,8 @@ def write_diff_notes(p: DiffDriveParams, validation, mast15):
 7. `aida_diff_mast_cap_m15x3` を上からシャフトへ挿し、横穴を合わせてM3×16ねじ+M3ナットで締結する。手でキャップを回し、全周で固定部へ接触音がないことを確認する。
 8. φ15×3磁石2個を同じ磁化方向でキャップポケットへエポキシ固定する。頭部コア側磁石と向きを間違えない。
 9. 上部フレームと下部シャーシをM3×10皿ねじ4本+M3ナットで締結する。皿頭は下部フランジ下面へ沈め、電池側へ張り出さない。電池、モーター、キャリア、D24V22F5/F6、DRV8833、IMUを載せる。
-10. サーボを無通電で左右へ軽く振り、マストが滑らかに追従すること、その後サーボ出力±60°でホーン・カップラー・ケーブルが固定部へ当たらないことを確認する。
+10. LF-K2828B112Aを+X正面を開放した保持枠へ入れ、端子配線をリアフレームの開口から逃がす。foam tapeと2本の結束バンドで振動しないよう固定する。MAX98357Aは配線直はんだ後、左右タワー間へ入れてfoam tapeと結束バンドで固定する。I2S線とスピーカー線はモーター配線から離す。
+11. サーボを無通電で左右へ軽く振り、マストが滑らかに追従すること、その後サーボ出力±60°でホーン・カップラー・ケーブルが固定部へ当たらないことを確認する。
 
 ## 検証結果
 
@@ -1073,6 +1319,7 @@ def main():
             "battery_bottom_z": p.battery_bottom_z,
             "frame_bottom_z": p.frame_bottom_z,
             "mast_assembly_clearances": mast_assembly_clearances(p),
+            "shell_sound_vent_pattern": shell_sound_vent_pattern(p),
             "motor_tolerance_clearances": motor_tolerance_clearances(p),
         },
         "mast_m15x3": mast15d,
@@ -1102,6 +1349,21 @@ def main():
             {"side": "right", "point": [float(x) for x in p.wheel_center(1)]},
         ],
         "electronics": diff_electronics_layout(p),
+        "audio": {
+            "speaker_lf_k2828b112a": {
+                "size_xyz": list(p.speaker_size_xyz),
+                "center": list(p.speaker_center),
+                "orientation": "vertical_yz_panel_front_plus_x",
+                "bracket": "integrated_into_aida_diff_upper_frame",
+            },
+            "amplifier_dev14809_max98357a": {
+                "size_xyz": list(p.audio_amp_size_xyz),
+                "center": list(p.audio_amp_center),
+                "orientation": "vertical_xz_panel_direct_solder",
+                "bracket": "integrated_into_aida_diff_upper_frame",
+            },
+            "shell_sound_holes": shell_sound_vent_pattern(p),
+        },
     }
     (OUT / "diff_drive_layout.json").write_text(json.dumps(layout, indent=2, ensure_ascii=False), encoding="utf-8")
 
@@ -1121,8 +1383,17 @@ def main():
             render_items.append(("carrier", mesh))
         elif any(key in name for key in ("vl53l4cd", "icm42688")):
             render_items.append(("sensor", mesh))
+        elif name == "reference_body_speaker_lf_k2828b112a":
+            render_items.append(("speaker", mesh))
+        elif name == "reference_audio_amp_dev14809":
+            render_items.append(("audio_amp", mesh))
         elif any(key in name for key in ("esp32", "drv8833", "buck_regulator", "d24v22")):
             render_items.append(("electronics", mesh))
+    vent_check = shell_sound_vent_pattern(p)
+    assert vent_check["hole_count"] == 21
+    assert vent_check["total_open_area_mm2"] >= 60.0
+    assert vent_check["min_same_cluster_ligament_mm"] >= 3.5
+
     clearance_check = mast_assembly_clearances(p)
     assert clearance_check["coupler_insertion_clearance_mm"] > 0.0
     assert clearance_check["coupler_rotation_post_clearance_mm"] > 0.0
@@ -1134,6 +1405,10 @@ def main():
     assert all(row["pass"] is True for row in overinsertion_validation)
 
     render_paths = render_views(render_items, "aida_diff_drive_unit")
+    frame_mesh = next(mesh for name, mesh in mesh_items if name == "frame")
+    speaker_mesh = next(mesh for name, mesh in reference if name == "reference_body_speaker_lf_k2828b112a")
+    amp_mesh = next(mesh for name, mesh in reference if name == "reference_audio_amp_dev14809")
+    render_paths.append(render_audio_bracket_detail(frame_mesh, speaker_mesh, amp_mesh))
 
     write_diff_notes(p, validation, mast15d)
     print(
