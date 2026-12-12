@@ -1,4 +1,5 @@
 #include "../core/attitude_estimator.cpp"
+#include "../core/audio_stream.cpp"
 #include "../core/body_controller.cpp"
 #include "../core/body_firmware.cpp"
 #include "../core/drive_kinematics.cpp"

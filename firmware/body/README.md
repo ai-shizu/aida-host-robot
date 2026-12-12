@@ -127,7 +127,16 @@ pio device monitor -e esp32-s3-bringup -b 115200
 
 cross4 prototypeではM3/M4にGPIO15〜18とencoder GPIO12〜14/21を使うため、IMUは旧prototype harnessのSCK GPIO35、MISO GPIO37、MOSI GPIO36、CS GPIO38、INT GPIO39のままです。`esp32-s3-bringup`は本番2輪配線で、servo GPIO12とIMU GPIO16/18/21/2/39を使います。
 
-本番2輪buildではUSB serial command`SERVO <angle_deg>`で首振りサーボ、`TONE <freq_hz> <duration_ms>`でMAX98357Aの単音出力を確認できます。nFAULT lowとpack voltage 6.4V以下はemergency stopへ入り、6.8V以下はwarningを出します。音声データ受信経路はまだなく、単音は配線確認用です。
+本番2輪buildではUSB serial command`SERVO <angle_deg>`で首振りサーボ、`TONE <freq_hz> <duration_ms>`でMAX98357Aの単音出力を確認できます。nFAULT lowとpack voltage 6.4V以下はemergency stopへ入り、6.8V以下はwarningを出します。
+
+音声再生はmono PCM signed 16-bit little-endian・16000Hz・最大20秒(320000 frames / 640000 bytes)を対象にします。complete streamのframe/chunk/CRC32検証が通ってから再生queueへ入れ、monoをstereoへ複製してbounded gainを掛け、96 frameずつtimeout 0でI2Sへ書きます。partial write分だけcoreの再生位置を進めるため、DMA fullでもsamplesを取りこぼしません。
+
+- `esp32-s3-devkitc-1-diff`と`esp32-s3-bringup`はN8R8向けに`board_build.arduino.memory_type = qio_opi`を設定し、640000 bytesのspeech bufferをoctal PSRAMから確保する
+- speech bufferを確保できない場合はI2Sと単音確認だけを残し、speech streamは`storage`エラーで拒否する
+- 有効な新規`audio.start`は再生中のstreamを直ちに置き換える。後続chunkやCRCが不正なら新規streamはerrorになり、旧streamは再開しない
+- 単音は配線確認用でspeechより低優先。stream受信・queue・再生中は新規toneを拒否し、検証済みspeechがqueueされた時点で再生中のtoneを止める
+
+network受信経路はまだありません。
 
 ## 実機初回持込み項目
 
