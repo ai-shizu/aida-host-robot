@@ -130,6 +130,46 @@ curl -s -X POST http://localhost:8000/v1/sessions/$SESSION/utterances \
 
 キーワード検知は `src/aida_server/data/topics.json` の語彙と参加者プロフィールに対して行います。生の音声や全文ログは永続化しません。
 
+### 音声chunk ingress(pre-ASR)
+
+頭部マイクからの無線転送を、音声認識モデルや実機マイクがなくても検証するための入力境界です。HTTP transportは購入前のLAN実装です。音声認識モデルには接続しておらず、既存のutterance入力とdecision動作は変わりません。
+
+`POST /v1/sessions/{session_id}/audio/chunks` はoperator tokenだけを受け付けます。`Content-Type` は `application/octet-stream` です。
+
+| header | 値 |
+| --- | --- |
+| `X-AIDA-Audio-Stream` | 1〜64文字のASCII stream id |
+| `X-AIDA-Audio-Sequence` | 0始まりでchunkごとに1増えるuint32 decimal |
+| `X-AIDA-Audio-Timestamp-Ms` | uint32 decimalの送信時刻ms |
+| `X-AIDA-Audio-Format` | `pcm_s16le` |
+| `X-AIDA-Audio-Rate` | `16000` |
+| `X-AIDA-Audio-Channels` | `1` |
+| `X-AIDA-Audio-Final` | 最終chunkだけ `1`。省略時は非最終 |
+
+bodyはsigned little-endian 16-bit mono PCMで、偶数バイトかつ2〜16384バイトです。16kHz monoでは1chunk最大512msです。サーバーはstreamごとの最初のsequenceをbaselineとして扱います。欠けたsequenceは `gaps` に数え、重複または過去へ戻るsequenceは409で拒否します。`X-AIDA-Audio-Final: 1` を受け入れたstreamは閉じます。
+
+成功応答と `GET /v1/sessions/{session_id}/audio/streams/{stream_id}` のsummaryには、streamの累計byte数、chunk数、gap数、受け入れたpayloadをsequence順に連結したSHA-256、final状態が入ります。テストクライアントは生音声を残さずに、サーバーへ届いたbyte列を検証できます。
+
+起動中のサーバーへ合成テスト音声を送るには、別terminalで次を実行します。録音は使いません。
+
+```bash
+export AIDA_API_TOKEN=<operator token>
+python3 scripts/send_test_audio.py \
+  --server-url http://127.0.0.1:8000 \
+  --duration-ms 1000 \
+  --chunk-ms 100
+```
+
+`--session-id` を省略するとscriptはテストsessionを作成します。既存sessionへ送る場合は `--session-id "$SESSION" --stream-id manual-test` を指定します。`--skip-sequence 2` を繰り返し指定すると、欠損したsequenceのgap accountingを検証できます。scriptはlocal計算したSHA-256とgap数をserver summaryと比較し、一致しなければ非ゼロで終了します。
+
+音声privacyの境界は次の通りです。
+
+- 生PCMは検証とSHA-256更新の間だけ使い、stream状態やファイルへ残しません
+- API responseはcounterとhashだけを返し、音声を再構成できません
+- テスト音声はscriptが生成する合成toneで、録音データを使いません
+- stream状態はserver processのメモリにだけ残り、再起動で消えます
+- HTTPは平文です。購入前の検証では信頼できるLANだけで公開してください
+
 ### 判断取得
 
 ```bash
