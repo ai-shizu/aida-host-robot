@@ -135,7 +135,7 @@ void test_chunk_sizes_and_finish_validation_are_exact() {
     expect(store.begin(metadata, &error), "chunked stream starts");
     expect(store.writeChunk(pcm, kChunkFrames * 2U, &error), "full first chunk is accepted");
     expect(store.writeChunk(pcm + kChunkFrames * 2U, 2, &error), "short final chunk is accepted");
-    expect(store.finish(metadata.frame_count, metadata.chunk_count, crc, &error), "complete chunked stream finishes");
+    expect(store.finish(metadata.audio_id, metadata.frame_count, metadata.chunk_count, crc, &error), "complete chunked stream finishes");
     expect(store.state() == AudioStreamState::kReady, "finished stream is queued for playback");
 
     AudioStreamStore wrong_size_store(storage, kChunkFrames + 1U);
@@ -145,22 +145,32 @@ void test_chunk_sizes_and_finish_validation_are_exact() {
 
     AudioStreamStore incomplete_store(storage, kChunkFrames + 1U);
     expect(incomplete_store.begin(metadata, &error), "incomplete stream starts");
-    expect(!incomplete_store.finish(metadata.frame_count, metadata.chunk_count, crc, &error), "end before chunks is rejected");
+    expect(!incomplete_store.finish(metadata.audio_id, metadata.frame_count, metadata.chunk_count, crc, &error), "end before chunks is rejected");
     expect(error == AudioStreamError::kIncompleteStream, "incomplete stream error is visible");
 
     AudioStreamStore crc_store(storage, kChunkFrames + 1U);
     expect(crc_store.begin(metadata, &error), "crc stream starts");
     expect(crc_store.writeChunk(pcm, kChunkFrames * 2U, &error), "crc first chunk accepted");
     expect(crc_store.writeChunk(pcm + kChunkFrames * 2U, 2, &error), "crc final chunk accepted");
-    expect(!crc_store.finish(metadata.frame_count, metadata.chunk_count, crc ^ 1U, &error), "wrong end crc is rejected");
+    expect(!crc_store.finish(metadata.audio_id, metadata.frame_count, metadata.chunk_count, crc ^ 1U, &error), "wrong end crc is rejected");
     expect(error == AudioStreamError::kCrcMismatch, "crc error is visible");
 
     AudioStreamStore count_store(storage, kChunkFrames + 1U);
     expect(count_store.begin(metadata, &error), "count stream starts");
     expect(count_store.writeChunk(pcm, kChunkFrames * 2U, &error), "count first chunk accepted");
     expect(count_store.writeChunk(pcm + kChunkFrames * 2U, 2, &error), "count final chunk accepted");
-    expect(!count_store.finish(metadata.frame_count + 1U, metadata.chunk_count, crc, &error), "wrong end frame count is rejected");
+    expect(!count_store.finish(metadata.audio_id, metadata.frame_count + 1U, metadata.chunk_count, crc, &error), "wrong end frame count is rejected");
     expect(error == AudioStreamError::kEndCountMismatch, "end count error is visible");
+
+    AudioStreamStore wrong_id_store(storage, kChunkFrames + 1U);
+    expect(wrong_id_store.begin(metadata, &error), "wrong-id stream starts");
+    expect(wrong_id_store.writeChunk(pcm, kChunkFrames * 2U, &error), "wrong-id first chunk accepted");
+    expect(wrong_id_store.writeChunk(pcm + kChunkFrames * 2U, 2, &error), "wrong-id final chunk accepted");
+    AudioStreamId wrong_id;
+    expect(makeAudioStreamId("other", wrong_id), "wrong-id fixture is valid");
+    expect(!wrong_id_store.finish(wrong_id, metadata.frame_count, metadata.chunk_count, crc, &error), "wrong end audio id is rejected");
+    expect(error == AudioStreamError::kEndAudioIdMismatch, "end audio id error is visible");
+    expect(wrong_id_store.state() == AudioStreamState::kIdle, "wrong end audio id aborts the malformed stream");
 }
 
 void test_golden_stream_peek_consume_and_completion_behavior() {
@@ -171,7 +181,7 @@ void test_golden_stream_peek_consume_and_completion_behavior() {
 
     expect(store.begin(metadata, &error), "golden stream starts");
     expect(store.writeChunk(kGoldenPcm, sizeof(kGoldenPcm), &error), "golden chunk is accepted");
-    expect(store.finish(10, 1, kGoldenCrc32, &error), "golden stream validates");
+    expect(store.finish(metadata.audio_id, 10, 1, kGoldenCrc32, &error), "golden stream validates");
     expect(store.startPlayback(), "queued stream starts playback");
 
     std::int16_t stereo[20]{};
@@ -213,7 +223,7 @@ void test_gain_rendering_is_bounded() {
 
     expect(store.begin(metadata, &error), "gain stream starts");
     expect(store.writeChunk(pcm, sizeof(pcm), &error), "gain chunk is accepted");
-    expect(store.finish(4, 1, crc, &error), "gain stream validates");
+    expect(store.finish(metadata.audio_id, 4, 1, crc, &error), "gain stream validates");
     expect(store.startPlayback(), "gain stream starts playback");
 
     std::int16_t stereo[8]{};
@@ -234,7 +244,7 @@ void test_valid_start_replaces_playing_stream_but_invalid_start_does_not() {
     const AudioStreamMetadata first = makeMetadata("first", 4, first_crc);
     expect(store.begin(first, &error), "first stream starts");
     expect(store.writeChunk(first_pcm, sizeof(first_pcm), &error), "first chunk accepted");
-    expect(store.finish(4, 1, first_crc, &error), "first stream validates");
+    expect(store.finish(first.audio_id, 4, 1, first_crc, &error), "first stream validates");
     expect(store.startPlayback(), "first stream plays");
     store.consume(1);
 
@@ -242,7 +252,7 @@ void test_valid_start_replaces_playing_stream_but_invalid_start_does_not() {
     expect(store.begin(replacement, &error), "valid replacement start is accepted");
     expect(store.state() == AudioStreamState::kReceiving, "valid replacement supersedes playing stream");
     expect(store.writeChunk(kGoldenPcm, sizeof(kGoldenPcm), &error), "replacement chunk accepted");
-    expect(store.finish(10, 1, kGoldenCrc32, &error), "replacement validates");
+    expect(store.finish(replacement.audio_id, 10, 1, kGoldenCrc32, &error), "replacement validates");
     expect(store.startPlayback(), "replacement plays");
 
     AudioStreamMetadata invalid = replacement;

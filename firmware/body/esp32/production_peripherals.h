@@ -28,6 +28,7 @@ class ProductionPeripherals {
     bool beginSpeechStream(const audio::AudioStreamMetadata& metadata, audio::AudioStreamError* error = nullptr);
     bool writeSpeechChunk(const std::uint8_t* bytes, std::size_t length, audio::AudioStreamError* error = nullptr);
     bool finishSpeechStream(
+        const audio::AudioStreamId& audio_id,
         std::uint32_t frame_count,
         std::uint32_t chunk_count,
         std::uint32_t crc32,

@@ -197,6 +197,7 @@ bool ProductionPeripherals::writeSpeechChunk(const std::uint8_t* bytes, std::siz
 }
 
 bool ProductionPeripherals::finishSpeechStream(
+    const audio::AudioStreamId& audio_id,
     std::uint32_t frame_count,
     std::uint32_t chunk_count,
     std::uint32_t crc32,
@@ -208,7 +209,7 @@ bool ProductionPeripherals::finishSpeechStream(
         }
         return false;
     }
-    const bool finished = speech_stream_->finish(frame_count, chunk_count, crc32, error);
+    const bool finished = speech_stream_->finish(audio_id, frame_count, chunk_count, crc32, error);
     if (finished && tone_active_) {
         stopTone();
     }

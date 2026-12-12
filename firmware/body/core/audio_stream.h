@@ -31,6 +31,7 @@ enum class AudioStreamError {
     kUnexpectedChunk,
     kChunkSizeMismatch,
     kUnexpectedEnd,
+    kEndAudioIdMismatch,
     kIncompleteStream,
     kEndCountMismatch,
     kCrcMismatch,
@@ -78,6 +79,7 @@ class AudioStreamStore {
     bool begin(const AudioStreamMetadata& metadata, AudioStreamError* error = nullptr);
     bool writeChunk(const std::uint8_t* bytes, std::size_t length, AudioStreamError* error = nullptr);
     bool finish(
+        const AudioStreamId& audio_id,
         std::uint32_t frame_count,
         std::uint32_t chunk_count,
         std::uint32_t crc32,

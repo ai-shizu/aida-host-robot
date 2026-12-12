@@ -90,6 +90,7 @@ const char* audioStreamErrorDetail(AudioStreamError error) {
         case AudioStreamError::kUnexpectedChunk: return "binary chunk without active audio.start";
         case AudioStreamError::kChunkSizeMismatch: return "binary chunk size mismatch";
         case AudioStreamError::kUnexpectedEnd: return "audio.end without active audio.start";
+        case AudioStreamError::kEndAudioIdMismatch: return "audio.end audio_id differs from audio.start";
         case AudioStreamError::kIncompleteStream: return "audio.end before all chunks";
         case AudioStreamError::kEndCountMismatch: return "audio.end counts differ from audio.start";
         case AudioStreamError::kCrcMismatch: return "crc32 mismatch";
@@ -186,6 +187,7 @@ bool AudioStreamStore::writeChunk(const std::uint8_t* bytes, std::size_t length,
 }
 
 bool AudioStreamStore::finish(
+    const AudioStreamId& audio_id,
     std::uint32_t frame_count,
     std::uint32_t chunk_count,
     std::uint32_t crc32,
@@ -193,6 +195,9 @@ bool AudioStreamStore::finish(
 ) {
     if (state_ != AudioStreamState::kReceiving) {
         return fail(AudioStreamError::kUnexpectedEnd, error);
+    }
+    if (!audioStreamIdEquals(audio_id, metadata_.audio_id)) {
+        return fail(AudioStreamError::kEndAudioIdMismatch, error);
     }
     if (write_frame_ != metadata_.frame_count || chunks_written_ != metadata_.chunk_count) {
         return fail(AudioStreamError::kIncompleteStream, error);
