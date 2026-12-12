@@ -23,6 +23,8 @@ jobs:
         run: ruff check src tests scripts
       - name: Run tests
         run: pytest -q
+      - name: Validate electrical design documents
+        run: python scripts/validate_electrical_design.py
       - name: Run latency benchmark smoke test
         run: aida-jev-benchmark --iterations 3 --mock-llm-latency-ms 1
 

@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1026pt" height="576pt" viewBox="0 0 1026 576" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-10T15:58:05.011142</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.9, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 576 
+L 1026 576 
+L 1026 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 409.77 433.8072 
+L 616.23 433.8072 
+Q 620.694 433.8072 620.694 429.372 
+L 620.694 118.908 
+Q 620.694 114.4728 616.23 114.4728 
+L 409.77 114.4728 
+Q 405.306 114.4728 405.306 118.908 
+L 405.306 429.372 
+Q 405.306 433.8072 409.77 433.8072 
+z
+" clip-path="url(#p217b928f14)" style="fill: #eef5ff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 41.49 153.8352 
+L 203.31 153.8352 
+Q 207.774 153.8352 207.774 149.4 
+L 207.774 99.504 
+Q 207.774 95.0688 203.31 95.0688 
+L 41.49 95.0688 
+Q 37.026 95.0688 37.026 99.504 
+L 37.026 149.4 
+Q 37.026 153.8352 41.49 153.8352 
+z
+" clip-path="url(#p217b928f14)" style="fill: #ffffff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 41.49 239.7672 
+L 203.31 239.7672 
+Q 207.774 239.7672 207.774 235.332 
+L 207.774 185.436 
+Q 207.774 181.0008 203.31 181.0008 
+L 41.49 181.0008 
+Q 37.026 181.0008 37.026 185.436 
+L 37.026 235.332 
+Q 37.026 239.7672 41.49 239.7672 
+z
+" clip-path="url(#p217b928f14)" style="fill: #ffffff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 41.49 339.5592 
+L 203.31 339.5592 
+Q 207.774 339.5592 207.774 335.124 
+L 207.774 285.228 
+Q 207.774 280.7928 203.31 280.7928 
+L 41.49 280.7928 
+Q 37.026 280.7928 37.026 285.228 
+L 37.026 335.124 
+Q 37.026 339.5592 41.49 339.5592 
+z
+" clip-path="url(#p217b928f14)" style="fill: #ffffff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 41.49 439.3512 
+L 203.31 439.3512 
+Q 207.774 439.3512 207.774 434.916 
+L 207.774 385.02 
+Q 207.774 380.5848 203.31 380.5848 
+L 41.49 380.5848 
+Q 37.026 380.5848 37.026 385.02 
+L 37.026 434.916 
+Q 37.026 439.3512 41.49 439.3512 
+z
+" clip-path="url(#p217b928f14)" style="fill: #ffffff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 41.49 533.5992 
+L 203.31 533.5992 
+Q 207.774 533.5992 207.774 529.164 
+L 207.774 479.268 
+Q 207.774 474.8328 203.31 474.8328 
+L 41.49 474.8328 
+Q 37.026 474.8328 37.026 479.268 
+L 37.026 529.164 
+Q 37.026 533.5992 41.49 533.5992 
+z
+" clip-path="url(#p217b928f14)" style="fill: #ffffff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 761.31 145.5192 
+L 945.45 145.5192 
+Q 949.914 145.5192 949.914 141.084 
+L 949.914 91.188 
+Q 949.914 86.7528 945.45 86.7528 
+L 761.31 86.7528 
+Q 756.846 86.7528 756.846 91.188 
+L 756.846 141.084 
+Q 756.846 145.5192 761.31 145.5192 
+z
+" clip-path="url(#p217b928f14)" style="fill: #ffffff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 761.31 242.5392 
+L 945.45 242.5392 
+Q 949.914 242.5392 949.914 238.104 
+L 949.914 188.208 
+Q 949.914 183.7728 945.45 183.7728 
+L 761.31 183.7728 
+Q 756.846 183.7728 756.846 188.208 
+L 756.846 238.104 
+Q 756.846 242.5392 761.31 242.5392 
+z
+" clip-path="url(#p217b928f14)" style="fill: #ffffff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 761.31 436.5792 
+L 945.45 436.5792 
+Q 949.914 436.5792 949.914 432.144 
+L 949.914 382.248 
+Q 949.914 377.8128 945.45 377.8128 
+L 761.31 377.8128 
+Q 756.846 377.8128 756.846 382.248 
+L 756.846 432.144 
+Q 756.846 436.5792 761.31 436.5792 
+z
+" clip-path="url(#p217b928f14)" style="fill: #ffffff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 761.31 530.8272 
+L 945.45 530.8272 
+Q 949.914 530.8272 949.914 526.392 
+L 949.914 476.496 
+Q 949.914 472.0608 945.45 472.0608 
+L 761.31 472.0608 
+Q 756.846 472.0608 756.846 476.496 
+L 756.846 526.392 
+Q 756.846 530.8272 761.31 530.8272 
+z
+" clip-path="url(#p217b928f14)" style="fill: #ffffff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="line2d_1">
+    <path d="M 206.1 124.452 
+L 406.98 124.452 
+" clip-path="url(#p217b928f14)" style="fill: none; stroke: #1f77b4; stroke-width: 2; stroke-linecap: round"/>
+   </g>
+   <g id="line2d_2">
+    <path d="M 206.1 210.384 
+L 406.98 210.384 
+" clip-path="url(#p217b928f14)" style="fill: none; stroke: #1f77b4; stroke-width: 2; stroke-linecap: round"/>
+   </g>
+   <g id="line2d_3">
+    <path d="M 206.1 310.176 
+L 406.98 310.176 
+" clip-path="url(#p217b928f14)" style="fill: none; stroke: #1f77b4; stroke-width: 2; stroke-linecap: round"/>
+   </g>
+   <g id="line2d_4">
+    <path d="M 206.1 409.968 
+L 406.98 409.968 
+" clip-path="url(#p217b928f14)" style="fill: none; stroke: #1f77b4; stroke-width: 2; stroke-linecap: round"/>
+   </g>
+   <g id="line2d_5">
+    <path d="M 206.1 504.216 
+L 406.98 504.216 
+" clip-path="url(#p217b928f14)" style="fill: none; stroke: #1f77b4; stroke-width: 2; stroke-linecap: round"/>
+   </g>
+   <g id="line2d_6">
+    <path d="M 619.02 118.908 
+L 758.52 118.908 
+" clip-path="url(#p217b928f14)" style="fill: none; stroke: #9467bd; stroke-width: 2; stroke-linecap: round"/>
+   </g>
+   <g id="line2d_7">
+    <path d="M 619.02 213.156 
+L 758.52 213.156 
+" clip-path="url(#p217b928f14)" style="fill: none; stroke: #9467bd; stroke-width: 2; stroke-linecap: round"/>
+   </g>
+   <g id="line2d_8">
+    <path d="M 619.02 407.196 
+L 758.52 407.196 
+" clip-path="url(#p217b928f14)" style="fill: none; stroke: #9467bd; stroke-width: 2; stroke-linecap: round"/>
+   </g>
+   <g id="line2d_9">
+    <path d="M 853.38 434.916 
+L 853.38 473.724 
+" clip-path="url(#p217b928f14)" style="fill: none; stroke: #9467bd; stroke-width: 2; stroke-linecap: round"/>
+   </g>
+   <g id="text_1">
+    <text style="font-weight: 700; font-size: 16px; font-family: 'Noto Sans CJK JP'; text-anchor: middle" x="513" y="34.86775" transform="rotate(-0 513 34.86775)">AIDA本体信号配線図</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'" transform="translate(488.657344 248.579094)">ESP32-S3</text>
+    <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'" transform="translate(472.212344 262.918453)">DevKitC-1-N8R8</text>
+    <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'" transform="translate(485.891016 277.257813)">USB/UART</text>
+    <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'" transform="translate(491.862813 291.597172)">5V input</text>
+    <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'" transform="translate(483.74 305.936531)">GPIOは3.3V</text>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(83.650078 121.136836)">左MG12エンコーダ</text>
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(90.216562 132.869039)">VCC=DevKit3V3</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(83.650078 207.068836)">右MG12エンコーダ</text>
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(90.216562 218.801039)">VCC=DevKit3V3</text>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(100.5075 306.860836)">ICM-42688</text>
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(98.860781 318.593039)">SPI mode 3</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(93.460781 406.652836)">VL53L4CD ×3</text>
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(99.315 418.385039)">I2C 400kHz</text>
+   </g>
+   <g id="text_7">
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(108.220781 495.034734)">2S分圧</text>
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(94.341797 506.766938)">100kΩ / 33kΩ</text>
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(101.938359 518.499141)">中点0.1uF</text>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #1f77b4" x="306.54" y="113.7491" transform="rotate(-0 306.54 113.7491)">GPIO8/9 A/B</text>
+   </g>
+   <g id="text_9">
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #1f77b4" x="306.54" y="199.6811" transform="rotate(-0 306.54 199.6811)">GPIO10/11 A/B</text>
+   </g>
+   <g id="text_10">
+    <text style="font-size: 7px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #1f77b4" x="306.54" y="299.702163" transform="rotate(-0 306.54 299.702163)">SCK16 MOSI18 MISO21 CS2 INT39</text>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 7px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #1f77b4" x="306.54" y="399.494163" transform="rotate(-0 306.54 399.494163)">SDA47 SCL48 XSHUT40/41/42</text>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #1f77b4" x="306.54" y="493.5131" transform="rotate(-0 306.54 493.5131)">GPIO1 ADC</text>
+   </g>
+   <g id="text_13">
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(834.849141 106.954734)">DRV8833</text>
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(825.318281 118.686937)">AIN/BIN PWM</text>
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(812.655 130.419141)">nFAULT open-drain</text>
+   </g>
+   <g id="text_14">
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(829.115859 203.974734)">HS-5065MG</text>
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(833.921719 215.706938)">6V power</text>
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(819.818437 227.439141)">3.3V PWM direct</text>
+   </g>
+   <g id="text_15">
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'" transform="translate(831.87625 399.034875)">MAX98357A</text>
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'" transform="translate(816.356875 409.4635)">SD未接続 mono既定</text>
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'" transform="translate(818.375625 419.892125)">center (0,-20,-6.25)</text>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'" transform="translate(824.428125 493.163906)">LF-K2828B112A</text>
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'" transform="translate(810.791875 503.830469)">8Ω speaker (25,0,-2.75)</text>
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'" transform="translate(823.615 514.259094)">BTL OUT+/OUT-</text>
+   </g>
+   <g id="text_17">
+    <text style="font-size: 7px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #9467bd" x="688.77" y="108.434162" transform="rotate(-0 688.77 108.434162)">GPIO4/5左 GPIO6/7右 GPIO17 nFAULT</text>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #9467bd" x="688.77" y="202.4531" transform="rotate(-0 688.77 202.4531)">GPIO12 PWM 220Ω</text>
+   </g>
+   <g id="text_19">
+    <text style="font-size: 7px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #9467bd" x="688.77" y="396.722163" transform="rotate(-0 688.77 396.722163)">BCLK13 LRC14 DIN15</text>
+   </g>
+   <g id="text_20">
+    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #9467bd" x="853.38" y="443.6171" transform="rotate(-0 853.38 443.6171)">BTL OUT+/OUT-</text>
+   </g>
+   <g id="text_21">
+    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'; text-anchor: middle" x="513" y="556.884" transform="rotate(-0 513 556.884)">センサー電源はDevKitの3V3。サーボ信号は3.3V。音声と制御線はモーター線から離す。</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p217b928f14">
+   <rect x="10.8" y="10.8" width="1004.4" height="554.4"/>
+  </clipPath>
+ </defs>
+</svg>
