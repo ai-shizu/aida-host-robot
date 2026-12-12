@@ -930,6 +930,284 @@ void test_turn_to_uses_configured_yaw_coupling() {
     expect_near(output.target_wheel_speed_rad_s[3], -expected_delta, 1e-5f, "turn_to y-negative wheel delta");
 }
 
+void test_neck_servo_turn_to_replaces_wheel_yaw_when_enabled() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::TurnTo;
+    command.duration_ms = 1000;
+    command.intensity = 1.0f;
+    command.head_yaw_rate_dps = 60.0f;
+    expect(controller.startMotion(command, 0), "servo turn_to starts");
+
+    ControlOutput output = controller.update(makeFrame(10000), 0.01f);
+    expect_near(output.command.yaw_rate_dps, 60.0f, 1e-6f, "turn_to head yaw command remains visible");
+    expect_near(output.neck_servo.target_angle_deg, 0.6f, 1e-3f, "turn_to integrates servo target angle");
+    expect_near(output.neck_servo.commanded_angle_deg, 0.6f, 1e-3f, "servo command follows within rate limit");
+    for (float wheel_speed : output.target_wheel_speed_rad_s) {
+        expect_near(wheel_speed, 0.0f, 1e-6f, "servo turn_to does not yaw the wheelbase");
+    }
+
+    for (int step = 2; step <= 100; ++step) {
+        output = controller.update(makeFrame(step * 10000), 0.01f);
+    }
+    expect_near(output.neck_servo.target_angle_deg, 60.0f, 1e-3f, "turn_to leaves the head at its final yaw");
+    expect_near(output.neck_servo.commanded_angle_deg, 60.0f, 1e-3f, "servo reaches final turn_to yaw");
+    expect(!output.neck_servo.motion_active, "servo turn_to motion finishes");
+}
+
+void test_neck_servo_deny_shakes_head_and_returns_to_center() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::Deny;
+    command.duration_ms = 800;
+    command.intensity = 1.0f;
+    expect(controller.startMotion(command, 0), "servo deny starts");
+
+    ControlOutput output;
+    for (int step = 1; step <= 20; ++step) {
+        output = controller.update(makeFrame(step * 5000), 0.005f);
+    }
+    expect_near(output.neck_servo.target_angle_deg, 20.0f, 1e-3f, "deny first swing uses positive servo angle");
+
+    for (int step = 21; step <= 60; ++step) {
+        output = controller.update(makeFrame(step * 5000), 0.005f);
+    }
+    expect_near(output.neck_servo.target_angle_deg, -20.0f, 1e-3f, "deny second swing uses negative servo angle");
+
+    for (int step = 61; step <= 200; ++step) {
+        output = controller.update(makeFrame(step * 5000), 0.005f);
+    }
+    expect_near(output.neck_servo.target_angle_deg, 0.0f, 1e-6f, "deny target returns to center");
+    expect_near(output.neck_servo.commanded_angle_deg, 0.0f, 0.2f, "deny command settles near center");
+    expect(!output.neck_servo.motion_active, "servo deny motion finishes");
+}
+
+void test_neck_servo_counterrotates_measured_chassis_yaw() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    const ImuSample yawing_imu{
+        {0.0f, 0.0f, 9.81f},
+        {0.0f, 0.0f, degreesToRadians(90.0f)},
+        true,
+    };
+
+    ControlOutput output;
+    for (int step = 1; step <= 100; ++step) {
+        output = controller.update(makeFrame(step * 5000, {}, yawing_imu), 0.005f);
+    }
+    expect_near(output.neck_servo.chassis_yaw_deg, 45.0f, 1e-3f, "chassis yaw estimate integrates gyro z");
+    expect_near(output.neck_servo.target_angle_deg, -45.0f, 1e-3f, "servo counterrotates chassis yaw");
+    expect_near(output.neck_servo.commanded_angle_deg, -45.0f, 1e-3f, "servo command tracks yaw compensation");
+
+    controller.setNeckServoAngle(10.0f);
+    output = controller.update(makeFrame(505000), 0.005f);
+    expect_near(output.neck_servo.target_angle_deg, 10.0f, 1e-3f, "manual servo angle is relative to the chassis");
+}
+
+void test_neck_servo_turn_to_clamps_head_yaw_to_servo_range() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::TurnTo;
+    command.duration_ms = 1000;
+    command.intensity = 1.0f;
+    command.head_yaw_rate_dps = 240.0f;
+    expect(controller.startMotion(command, 0), "clamped servo turn starts");
+
+    ControlOutput output;
+    for (int step = 1; step <= 100; ++step) {
+        output = controller.update(makeFrame(step * 10000), 0.01f);
+    }
+    expect_near(output.neck_servo.head_goal_yaw_deg, 60.0f, 1e-3f, "head yaw command stops at the available servo travel");
+    expect_near(output.neck_servo.target_angle_deg, 60.0f, 1e-6f, "servo target clamps to positive angle limit");
+}
+
+void test_neck_servo_long_turn_to_holds_positive_travel_limit() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::TurnTo;
+    command.duration_ms = 2000;
+    command.intensity = 1.0f;
+    command.head_yaw_rate_dps = 180.0f;
+    expect(controller.startMotion(command, 0), "long servo turn starts");
+
+    ControlOutput output;
+    for (int step = 1; step <= 110; ++step) {
+        output = controller.update(makeFrame(step * 10000), 0.01f);
+    }
+    expect_near(output.neck_servo.head_goal_yaw_deg, 60.0f, 1e-3f, "long turn goal stops at the servo limit");
+    expect_near(output.neck_servo.target_angle_deg, 60.0f, 1e-3f, "long turn does not reverse at the servo limit");
+
+    for (int step = 111; step <= 200; ++step) {
+        output = controller.update(makeFrame(step * 10000), 0.01f);
+    }
+    expect_near(output.neck_servo.target_angle_deg, 60.0f, 1e-3f, "long turn ends at the servo limit");
+}
+
+void test_neck_servo_turn_to_uses_room_opened_by_chassis_rotation() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::TurnTo;
+    command.duration_ms = 1000;
+    command.intensity = 1.0f;
+    command.head_yaw_rate_dps = 180.0f;
+    expect(controller.startMotion(command, 0), "servo turn starts with same-direction chassis rotation");
+
+    const ImuSample yawing_imu{
+        {0.0f, 0.0f, 9.81f},
+        {0.0f, 0.0f, degreesToRadians(120.0f)},
+        true,
+    };
+    ControlOutput output;
+    for (int step = 1; step <= 100; ++step) {
+        output = controller.update(makeFrame(step * 10000, {}, yawing_imu), 0.01f);
+    }
+    expect_near(output.neck_servo.chassis_yaw_deg, 120.0f, 1e-3f, "chassis rotates in the turn direction");
+    expect_near(output.neck_servo.head_goal_yaw_deg, 180.0f, 0.2f, "turn integration uses servo room opened by chassis rotation");
+    expect_near(output.neck_servo.target_angle_deg, 60.0f, 1e-3f, "same-direction chassis rotation leaves the servo at its positive limit");
+}
+
+void test_neck_servo_deny_at_compensated_limit_still_shakes_inward() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    const ImuSample yawing_imu{
+        {0.0f, 0.0f, 9.81f},
+        {0.0f, 0.0f, degreesToRadians(90.0f)},
+        true,
+    };
+    ControlOutput output;
+    for (int step = 1; step <= 200; ++step) {
+        output = controller.update(makeFrame(step * 5000, {}, yawing_imu), 0.005f);
+    }
+    expect_near(output.neck_servo.target_angle_deg, -60.0f, 1e-3f, "chassis rotation saturates yaw compensation");
+
+    MotionCommand command;
+    command.action = RobotAction::Deny;
+    command.duration_ms = 800;
+    command.intensity = 1.0f;
+    expect(controller.startMotion(command, 1000000), "deny starts at compensated servo limit");
+    for (int step = 1; step <= 20; ++step) {
+        output = controller.update(makeFrame(1000000 + step * 5000), 0.005f);
+    }
+    expect_near(output.neck_servo.target_angle_deg, -40.0f, 1e-3f, "deny at the servo limit still swings inward");
+}
+
+void test_neck_servo_safety_override_holds_current_angle() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::Deny;
+    command.duration_ms = 800;
+    command.intensity = 1.0f;
+    expect(controller.startMotion(command, 0), "deny starts before edge detection");
+
+    ControlOutput output;
+    for (int step = 1; step <= 20; ++step) {
+        output = controller.update(makeFrame(step * 5000), 0.005f);
+    }
+    expect_near(output.neck_servo.commanded_angle_deg, 20.0f, 1e-3f, "deny reaches its first swing before edge detection");
+
+    SensorFrame edge = makeFrame(105000, {}, {{0.0f, 0.0f, 9.81f}, {0.0f, 0.0f, 0.0f}, true}, 300);
+    output = controller.update(edge, 0.005f);
+    expect_near(output.neck_servo.target_angle_deg, 20.0f, 1e-3f, "edge detection freezes the servo target");
+    expect_near(output.neck_servo.commanded_angle_deg, 20.0f, 1e-3f, "edge detection freezes the servo command");
+    expect(!output.neck_servo.motion_active, "edge detection cancels the neck gesture");
+
+    const ImuSample yawing_imu{
+        {0.0f, 0.0f, 9.81f},
+        {0.0f, 0.0f, degreesToRadians(90.0f)},
+        true,
+    };
+    for (int step = 22; step <= 60; ++step) {
+        output = controller.update(makeFrame(step * 5000, {}, yawing_imu, 300), 0.005f);
+    }
+    expect_near(output.neck_servo.target_angle_deg, 20.0f, 1e-3f, "safety override keeps the servo fixed while the chassis yaw estimate changes");
+    expect_near(output.neck_servo.commanded_angle_deg, 20.0f, 1e-3f, "safety override keeps the servo output fixed");
+}
+
+void test_neck_servo_motion_start_is_rejected_during_safety_override() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    ControlOutput output = controller.update(makeFrame(10000, {}, {{0.0f, 0.0f, 9.81f}, {0.0f, 0.0f, 0.0f}, true}, 300), 0.01f);
+    expect(output.tof.override_active, "edge override is active before motion start");
+
+    MotionCommand command;
+    command.action = RobotAction::Deny;
+    command.duration_ms = 800;
+    command.intensity = 1.0f;
+    expect(!controller.startMotion(command, 20000), "deny is rejected during edge override");
+    command.action = RobotAction::TurnTo;
+    command.head_yaw_rate_dps = 60.0f;
+    expect(!controller.startMotion(command, 20000), "turn_to is rejected during edge override");
+
+    output = controller.update(makeFrame(30000), 0.01f);
+    expect(!output.neck_servo.motion_active, "rejected neck motion does not start");
+}
+
+void test_neck_servo_emergency_stop_holds_current_angle() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::Deny;
+    command.duration_ms = 800;
+    command.intensity = 1.0f;
+    expect(controller.startMotion(command, 0), "deny starts before emergency stop");
+
+    ControlOutput output;
+    for (int step = 1; step <= 20; ++step) {
+        output = controller.update(makeFrame(step * 5000), 0.005f);
+    }
+    controller.emergencyStop();
+    output = controller.update(makeFrame(105000), 0.005f);
+    expect_near(output.neck_servo.target_angle_deg, 20.0f, 1e-3f, "emergency stop freezes the servo target");
+    expect_near(output.neck_servo.commanded_angle_deg, 20.0f, 1e-3f, "emergency stop freezes the servo command");
+    expect(!output.neck_servo.motion_active, "emergency stop cancels the neck gesture");
+}
+
+void test_non_neck_primitive_does_not_mark_servo_motion_active() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::Nod;
+    command.duration_ms = 500;
+    expect(controller.startMotion(command, 0), "nod starts");
+
+    const ControlOutput output = controller.update(makeFrame(10000), 0.01f);
+    expect(!output.neck_servo.motion_active, "nod does not start a neck servo gesture");
+    expect_near(output.neck_servo.target_angle_deg, 0.0f, 1e-6f, "nod leaves the neck servo centered");
+}
+
+void test_neck_servo_time_survives_micros_wrap() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::TurnTo;
+    command.duration_ms = 1000;
+    command.intensity = 1.0f;
+    command.head_yaw_rate_dps = 60.0f;
+    const std::uint32_t start_us = 0xfffff000U;
+    expect(controller.startMotion(command, start_us), "servo turn starts near micros wrap");
+
+    const ControlOutput output = controller.update(makeFrame(0x00001000U), 0.008192f);
+    expect_near(output.neck_servo.target_angle_deg, 0.49152f, 1e-3f, "servo primitive elapsed time survives micros wrap");
+}
+
 void test_wheel_bench_targets_single_wheel() {
     BodyController controller(withoutHeadRetentionStartup());
     expect(!controller.startWheelBench(4, 1.2f, 500), "wheel bench rejects invalid wheel");
@@ -1078,6 +1356,18 @@ int main() {
         run("body firmware wires hal to controller", test_body_firmware_wires_hal_to_controller);
         run("yaw bench commands differential wheel targets", test_yaw_bench_commands_differential_wheel_targets);
         run("turn_to uses configured yaw coupling", test_turn_to_uses_configured_yaw_coupling);
+        run("neck servo turn_to replaces wheel yaw when enabled", test_neck_servo_turn_to_replaces_wheel_yaw_when_enabled);
+        run("neck servo deny shakes head and returns to center", test_neck_servo_deny_shakes_head_and_returns_to_center);
+        run("neck servo counterrotates measured chassis yaw", test_neck_servo_counterrotates_measured_chassis_yaw);
+        run("neck servo turn_to clamps head yaw to servo range", test_neck_servo_turn_to_clamps_head_yaw_to_servo_range);
+        run("neck servo long turn_to holds positive travel limit", test_neck_servo_long_turn_to_holds_positive_travel_limit);
+        run("neck servo turn_to uses room opened by chassis rotation", test_neck_servo_turn_to_uses_room_opened_by_chassis_rotation);
+        run("neck servo deny at compensated limit still shakes inward", test_neck_servo_deny_at_compensated_limit_still_shakes_inward);
+        run("neck servo safety override holds current angle", test_neck_servo_safety_override_holds_current_angle);
+        run("neck servo motion start is rejected during safety override", test_neck_servo_motion_start_is_rejected_during_safety_override);
+        run("neck servo emergency stop holds current angle", test_neck_servo_emergency_stop_holds_current_angle);
+        run("non-neck primitive does not mark servo motion active", test_non_neck_primitive_does_not_mark_servo_motion_active);
+        run("neck servo time survives micros wrap", test_neck_servo_time_survives_micros_wrap);
         run("wheel bench targets single wheel", test_wheel_bench_targets_single_wheel);
         run("wheel bench timeout does not backdrive wheel pair", test_wheel_bench_timeout_does_not_backdrive_wheel_pair);
         run("wheel bench does not resume after imu fault", test_wheel_bench_does_not_resume_after_imu_fault);

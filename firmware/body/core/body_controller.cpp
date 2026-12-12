@@ -13,7 +13,8 @@ BodyController::BodyController(BodyControllerConfig config)
       kinematics_(config.drive),
       stabilizer_(config.lqr),
       slip_monitor_(config.slip),
-      tof_safety_(config.tof) {
+      tof_safety_(config.tof),
+      neck_servo_(config.neck_servo) {
     for (WheelVelocityController& controller : wheel_controllers_) {
         controller = WheelVelocityController(config.wheel_pid);
     }
@@ -24,6 +25,7 @@ void BodyController::reset() {
     slip_monitor_.reset();
     tof_safety_.reset();
     primitives_.stop();
+    neck_servo_.reset();
     wheel_bench_mode_ = WheelBenchMode::Inactive;
     for (WheelVelocityController& controller : wheel_controllers_) {
         controller.reset();
@@ -65,14 +67,20 @@ void BodyController::setVelocityCommand(Vec2 normalized_velocity) {
     }
 }
 
+bool BodyController::motionCommandsSuppressed() const {
+    return imu_fault_ || encoder_fault_ || encoder_stall_fault_ || emergency_stop_active_
+        || tof_status_.override_active || edge_latched_;
+}
+
 bool BodyController::startMotion(const MotionCommand& command, std::uint32_t now_us) {
-    if (emergency_stop_active_) {
+    if (motionCommandsSuppressed()) {
         return false;
     }
     wheel_bench_mode_ = WheelBenchMode::Inactive;
     if (!primitives_.start(command, now_us)) {
         return false;
     }
+    neck_servo_.startMotion(command, now_us);
     reference_position_m_ = estimated_position_m_;
     reference_velocity_m_s_ = {};
     primitive_anchor_position_m_ = estimated_position_m_;
@@ -93,6 +101,7 @@ bool BodyController::startYawBench(float wheel_delta_rad_s, std::uint32_t durati
         config_.max_yaw_bench_wheel_delta_rad_s
     );
     primitives_.stop();
+    neck_servo_.stopMotion();
     primitive_anchor_valid_ = false;
     manual_command_ = {};
     reference_position_m_ = estimated_position_m_;
@@ -118,6 +127,7 @@ bool BodyController::startWheelBench(std::size_t wheel_index, float wheel_speed_
         return false;
     }
     primitives_.stop();
+    neck_servo_.stopMotion();
     primitive_anchor_valid_ = false;
     manual_command_ = {};
     reference_position_m_ = estimated_position_m_;
@@ -136,12 +146,18 @@ bool BodyController::startWheelBench(std::size_t wheel_index, float wheel_speed_
 
 void BodyController::stopMotion() {
     primitives_.stop();
+    neck_servo_.stopMotion();
     primitive_anchor_valid_ = false;
     wheel_bench_mode_ = WheelBenchMode::Inactive;
 }
 
+void BodyController::setNeckServoAngle(float angle_deg) {
+    neck_servo_.setAngleCommand(angle_deg);
+}
+
 void BodyController::emergencyStop() {
     stopMotion();
+    neck_servo_.setSafetyHalt(true);
     manual_command_ = {};
     torque_nm_ = {};
     head_retention_centering_enabled_ = false;
@@ -196,6 +212,7 @@ ControlOutput BodyController::makeFaultOutput(const CommandStatus& command_statu
     torque_nm_ = {};
     manual_command_ = {};
     primitives_.stop();
+    neck_servo_.stopMotion();
     wheel_bench_mode_ = WheelBenchMode::Inactive;
     for (WheelVelocityController& controller : wheel_controllers_) {
         controller.reset();
@@ -213,6 +230,7 @@ ControlOutput BodyController::makeFaultOutput(const CommandStatus& command_statu
     output.drive_state = DriveState::FaultStopped;
     output.tof = tof_status_;
     output.command = command_status;
+    output.neck_servo = neck_servo_.status();
     const float torque_scale = config_.head_retention_torque_ramp_s > 0.0f
         ? clamp(control_elapsed_s_ / config_.head_retention_torque_ramp_s, 0.0f, 1.0f)
         : 1.0f;
@@ -246,6 +264,7 @@ ControlOutput BodyController::makeEmergencyStopOutput() {
     output.slip_severity = slip_status_.severity;
     output.drive_state = DriveState::EmergencyStop;
     output.tof = tof_status_;
+    output.neck_servo = neck_servo_.status();
     const float torque_scale = config_.head_retention_torque_ramp_s > 0.0f
         ? clamp(control_elapsed_s_ / config_.head_retention_torque_ramp_s, 0.0f, 1.0f)
         : 1.0f;
@@ -390,18 +409,25 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     }
 
     tof_status_ = tof_safety_.update(frame.tof, dt_s);
+    neck_servo_.setSafetyHalt(motionCommandsSuppressed());
+    neck_servo_.update(
+        frame.imu.valid ? frame.imu.gyro_rad_s.z : 0.0f,
+        frame.timestamp_us,
+        dt_s
+    );
 
     Vec2 desired_normalized = manual_command_;
-    float yaw_rate_dps = 0.0f;
+    float requested_yaw_rate_dps = 0.0f;
     const PrimitiveOutput primitive = primitives_.sample(frame.timestamp_us);
     if (primitive.active) {
         desired_normalized = primitive.normalized_velocity;
-        yaw_rate_dps = primitive.yaw_rate_dps;
+        requested_yaw_rate_dps = primitive.yaw_rate_dps;
     }
+    float wheel_yaw_rate_dps = config_.neck_servo.enabled ? 0.0f : requested_yaw_rate_dps;
     const CommandStatus command_status{
         desired_normalized,
-        yaw_rate_dps,
-        norm(desired_normalized) >= 0.001f || std::fabs(yaw_rate_dps) >= 0.001f,
+        requested_yaw_rate_dps,
+        norm(desired_normalized) >= 0.001f || std::fabs(requested_yaw_rate_dps) >= 0.001f,
     };
     if (imu_fault_ || encoder_fault_ || encoder_stall_fault_) {
         return makeFaultOutput(command_status);
@@ -416,11 +442,11 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     }
 
     const bool high_level_command_zero = norm(desired_normalized) < 0.001f
-        && std::fabs(yaw_rate_dps) < 0.001f;
+        && std::fabs(requested_yaw_rate_dps) < 0.001f;
     const bool safety_override = tof_status_.override_active || edge_latched_;
     if (safety_override) {
         desired_normalized = {};
-        yaw_rate_dps = 0.0f;
+        wheel_yaw_rate_dps = 0.0f;
     }
     if (edge_latched_) {
         if (high_level_command_zero && tof_status_.state == TofSafetyState::Clear) {
@@ -437,7 +463,7 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     const bool head_retention_startup = control_elapsed_s_ < config_.head_retention_startup_time_s;
     if (head_retention_startup && !safety_override) {
         desired_normalized = {};
-        yaw_rate_dps = 0.0f;
+        wheel_yaw_rate_dps = 0.0f;
     }
     advanceReference(desired_normalized, dt_s, safety_override);
     if (head_retention_startup && !safety_override) {
@@ -532,7 +558,7 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     }
 
     const float yaw_rate_rad_s = degreesToRadians(clamp(
-        yaw_rate_dps,
+        wheel_yaw_rate_dps,
         -config_.max_yaw_rate_dps,
         config_.max_yaw_rate_dps
     ));
@@ -577,6 +603,7 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     output.slip_severity = slip_status_.severity;
     output.tof = tof_status_;
     output.command = command_status;
+    output.neck_servo = neck_servo_.status();
     output.head_retention = makeHeadRetentionStatus(
         head_retention_startup,
         head_retention_torque_scale,
