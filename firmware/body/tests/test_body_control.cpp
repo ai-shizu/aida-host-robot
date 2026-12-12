@@ -1024,8 +1024,32 @@ void test_neck_servo_turn_to_clamps_head_yaw_to_servo_range() {
     for (int step = 1; step <= 100; ++step) {
         output = controller.update(makeFrame(step * 10000), 0.01f);
     }
-    expect_near(output.neck_servo.head_goal_yaw_deg, 180.0f, 1e-3f, "head yaw command uses the configured rate clamp");
+    expect_near(output.neck_servo.head_goal_yaw_deg, 60.0f, 1e-3f, "head yaw command stops at the available servo travel");
     expect_near(output.neck_servo.target_angle_deg, 60.0f, 1e-6f, "servo target clamps to positive angle limit");
+}
+
+void test_neck_servo_long_turn_to_holds_positive_travel_limit() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::TurnTo;
+    command.duration_ms = 2000;
+    command.intensity = 1.0f;
+    command.head_yaw_rate_dps = 180.0f;
+    expect(controller.startMotion(command, 0), "long servo turn starts");
+
+    ControlOutput output;
+    for (int step = 1; step <= 110; ++step) {
+        output = controller.update(makeFrame(step * 10000), 0.01f);
+    }
+    expect_near(output.neck_servo.head_goal_yaw_deg, 60.0f, 1e-3f, "long turn goal stops at the servo limit");
+    expect_near(output.neck_servo.target_angle_deg, 60.0f, 1e-3f, "long turn does not reverse at the servo limit");
+
+    for (int step = 111; step <= 200; ++step) {
+        output = controller.update(makeFrame(step * 10000), 0.01f);
+    }
+    expect_near(output.neck_servo.target_angle_deg, 60.0f, 1e-3f, "long turn ends at the servo limit");
 }
 
 void test_non_neck_primitive_does_not_mark_servo_motion_active() {
@@ -1210,6 +1234,7 @@ int main() {
         run("neck servo deny shakes head and returns to center", test_neck_servo_deny_shakes_head_and_returns_to_center);
         run("neck servo counterrotates measured chassis yaw", test_neck_servo_counterrotates_measured_chassis_yaw);
         run("neck servo turn_to clamps head yaw to servo range", test_neck_servo_turn_to_clamps_head_yaw_to_servo_range);
+        run("neck servo long turn_to holds positive travel limit", test_neck_servo_long_turn_to_holds_positive_travel_limit);
         run("non-neck primitive does not mark servo motion active", test_non_neck_primitive_does_not_mark_servo_motion_active);
         run("neck servo time survives micros wrap", test_neck_servo_time_survives_micros_wrap);
         run("wheel bench targets single wheel", test_wheel_bench_targets_single_wheel);

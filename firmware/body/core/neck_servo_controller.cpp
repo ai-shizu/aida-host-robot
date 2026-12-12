@@ -1,5 +1,6 @@
 #include "neck_servo_controller.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace aida::body {
@@ -24,6 +25,7 @@ void NeckServoController::reset() {
     command_ = {};
     start_time_us_ = 0;
     motion_start_head_goal_yaw_deg_ = 0.0f;
+    turn_travel_limit_deg_ = 0.0f;
     head_goal_yaw_deg_ = 0.0f;
     chassis_yaw_deg_ = 0.0f;
     target_angle_deg_ = 0.0f;
@@ -40,6 +42,21 @@ void NeckServoController::startMotion(const MotionCommand& command, std::uint32_
     command_.intensity = clamp(command_.intensity, 0.0f, 1.0f);
     start_time_us_ = now_us;
     motion_start_head_goal_yaw_deg_ = head_goal_yaw_deg_;
+    if (command_.action == RobotAction::TurnTo) {
+        const float start_relative_angle_deg = clamp(
+            wrapDegrees180(head_goal_yaw_deg_ - chassis_yaw_deg_),
+            config_.min_angle_deg,
+            config_.max_angle_deg
+        );
+        const float available_travel_deg = turnRateDps() >= 0.0f
+            ? config_.max_angle_deg - start_relative_angle_deg
+            : start_relative_angle_deg - config_.min_angle_deg;
+        turn_travel_limit_deg_ = clamp(
+            available_travel_deg,
+            0.0f,
+            config_.max_angle_deg - config_.min_angle_deg
+        );
+    }
     motion_active_ = true;
 }
 
@@ -88,8 +105,14 @@ NeckServoStatus NeckServoController::update(
 
         if (command_.action == RobotAction::TurnTo) {
             const float duration_s = static_cast<float>(command_.duration_ms) * 0.001f;
+            const float rate_dps = turnRateDps();
+            const float direction = rate_dps >= 0.0f ? 1.0f : -1.0f;
+            const float travel_deg = std::min(
+                std::fabs(rate_dps) * duration_s * u,
+                turn_travel_limit_deg_
+            );
             head_goal_yaw_deg_ = wrapDegrees180(
-                motion_start_head_goal_yaw_deg_ + turnRateDps() * duration_s * u
+                motion_start_head_goal_yaw_deg_ + direction * travel_deg
             );
         } else if (command_.action == RobotAction::Deny && !finished) {
             const float amplitude = config_.deny_amplitude_deg * clamp(command_.intensity, 0.15f, 1.0f);
