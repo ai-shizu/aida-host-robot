@@ -83,7 +83,10 @@ def sweep_cases(base: Drive3DParameters) -> list[tuple[str, Drive3DParameters, t
             )
         )
     for value in (0.01, 0.03, 0.08):
-        cases.append((f"omni_axial_friction_{value:.2f}", base.with_overrides(omni_axial_friction=value, wheel_friction=value), (0.5, 0.0), 40 + int(value * 100)))
+        if base.drive_layout == "differential2":
+            cases.append((f"wheel_friction_{value:.2f}", base.with_overrides(differential_wheel_friction=value), (0.5, 0.0), 40 + int(value * 100)))
+        else:
+            cases.append((f"omni_axial_friction_{value:.2f}", base.with_overrides(omni_axial_friction=value, wheel_friction=value), (0.5, 0.0), 40 + int(value * 100)))
     for value in (1.0, 3.0, 6.0):
         cases.append((f"traction_effectiveness_{value:.1f}", base.with_overrides(traction_effectiveness=value), (0.5, 0.0), 60 + int(value)))
     for value in (0.2, 0.3, 0.4):
@@ -163,6 +166,8 @@ def main() -> int:
     parser.add_argument("--velocity-y", type=float, default=0.0)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--sweep", action="store_true", help="run the broad condition sweep")
+    parser.add_argument("--traction-effectiveness", type=float, default=None, help="override the torque-proxy traction effectiveness; 0 validates pure contact physics")
+    parser.add_argument("--wheel-friction", type=float, default=None, help="override the active wheel contact friction")
     parser.add_argument("--fast", action="store_true", help="use a shorter smoke-test duration")
     parser.add_argument("--render", action="store_true", help="render the baseline trajectory as an mp4")
     args = parser.parse_args()
@@ -177,6 +182,13 @@ def main() -> int:
         base = base.with_overrides(chassis_mass_kg=base.chassis_mass_kg + args.keel_ballast)
     if args.controller_acceleration is not None:
         base = base.with_overrides(controller_normal_acceleration_m_s2=args.controller_acceleration)
+    friction_overrides = {}
+    if args.traction_effectiveness is not None:
+        friction_overrides["traction_effectiveness"] = args.traction_effectiveness
+    if args.wheel_friction is not None:
+        friction_overrides["differential_wheel_friction" if args.drive_layout == "differential2" else "wheel_friction"] = args.wheel_friction
+    if friction_overrides:
+        base = base.with_overrides(**friction_overrides)
     retention_overrides = {
         "controller_head_retention_startup_time_s": args.head_retention_startup_time,
         "controller_head_retention_torque_ramp_s": args.head_retention_torque_ramp,
