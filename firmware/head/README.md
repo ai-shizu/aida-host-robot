@@ -9,9 +9,9 @@ lib/aida_core       ESP32に依存しないwire protocol、camera fragmentation�
 lib/aida_embedded   ESP-NOW transportとXIAO/Waveshareのpin profile
 lib/aida_display    GC9A01A rendererとQMI8658 reader
 src/display_node    Waveshare顔表示ノード
-src/camera_node     XIAOカメラノード
+src/camera_node     XIAOカメラ/マイクノード
 test/test_protocol  native unit tests
-docs/               wire protocol reference
+docs/               wire protocol and audio upload references
 ```
 
 `aida_core`はArduinoやESP-IDFに依存しません。wire format、camera chunk再構成、顔の状態遷移をhost上のtestで確認できます。pin assignmentとsensor driver呼び出しは`aida_embedded`と`aida_display`に閉じ込めているので、最終BOMでpinが変わった場合はboard profileと初期化部だけを変更します。
@@ -61,6 +61,14 @@ openssl rand -hex 16
 
 `secrets.env`へ2つの値を設定します。build environmentに同名の環境変数があるときは、環境変数が`secrets.env`より優先されます。body側にも同じPMK/LMKが必要です。broadcast pairing packetは暗号化できないため、実機では`AIDA_BODY_MAC`を固定することを推奨します。
 
+## Wi-Fi audio upload
+
+XIAOカメラノードは頭部PDMマイクの16 kHz mono PCMを250 ms chunkに分け、bodyを経由せずWi-Fi経由で会話サーバーへHTTP POSTできます。この音声経路はESP-NOW protocolを使いません。ESP-NOWはcontrol、telemetry、pairing、camera frame用の経路です。音声は1 chunkずつ`POST /v1/sessions/<session>/audio/chunks`へ送ります。詳細なheader、byte数、失敗時の扱いは[docs/audio-upload.md](docs/audio-upload.md)を参照してください。
+
+音声uploadには`AIDA_AUDIO_WIFI_SSID`、`AIDA_AUDIO_WIFI_PASSWORD`、`AIDA_AUDIO_SERVER_BASE_URL`、`AIDA_AUDIO_SESSION_ID`、`AIDA_AUDIO_OPERATOR_TOKEN`を`secrets.env`またはbuild environmentに設定します。`AIDA_AUDIO_AUTOSTART=0`では起動後も停止したままです。USB serialの`AUDIOSTART`で開始、`AUDIOSTOP`で停止、`AUDIOSTATUS`でsequence、drop、POST errorを確認できます。`AIDA_AUDIO_AUTOSTART=1`では起動時に開始し、必要な値が欠けたbuildは失敗します。
+
+購入前検証ではtrusted LAN上の`http://`を使えます。HTTPはtokenと音声を暗号化しないため、productionではTLS検証またはtrusted network設計が必要です。Wi-Fi stationはaccess pointのchannelに従います。ESP-NOW default channel 1と異なるaccess pointではbodyとのESP-NOW通信が劣化または停止する可能性があるため、bench testではchannelをそろえてください。
+
 ## ESP-NOW pairing and configuration
 
 Defaultでは`AIDA_BODY_MAC`は空です。各head nodeは2秒ごとに`PairingAnnounce`をbroadcastし続けます。これは小さなpacketで、bodyの起動順やpacket lossに対して再発見できるようにするためです。bodyからversion 1のvalid packetが届くと、送信元MACをbody peerとして登録し、以後のheartbeat、telemetry、ack、camera frameを暗号化unicastで送ります。登録後のbody peerは再起動まで上書きしません。body側もheadの`PairingAnnounce`かheartbeatの送信元MACをlatchできます。
@@ -87,7 +95,7 @@ RendererはGC9A01AにLovyanGFXを使い、240x240 spriteへ2 pixel styleのcyan 
 
 ## Hardware isolation
 
-Waveshare pin profileは`lib/aida_embedded/include/aida_embedded/board_waveshare.h`、XIAO pin profileは`board_xiao.h`です。Waveshare側ではLCD、I2C、battery ADC、SH1.0 expansion pinを定義しています。XIAO側ではOV camera、status LED、内蔵PDM microphoneのGPIO41 data/GPIO42 clockを定義しています。USB serial command`MIC [duration_ms<=500]`は録音ピンの配線確認用にsample数、peak、RMSを返します。音声無線転送はまだありません。
+Waveshare pin profileは`lib/aida_embedded/include/aida_embedded/board_waveshare.h`、XIAO pin profileは`board_xiao.h`です。Waveshare側ではLCD、I2C、battery ADC、SH1.0 expansion pinを定義しています。XIAO側ではOV camera、status LED、内蔵PDM microphoneのGPIO41 data/GPIO42 clockを定義しています。USB serial command`MIC [duration_ms<=500]`は録音ピンの配線確認用にsample数、peak、RMSを返します。audio streaming中は同じPDM inputを使うため、`MIC`はbusy errorを返します。
 
 QMI8658 readerは0x6Bと0x6Aをprobeし、±8g、±512 dps、accelerometerとgyroscope有効で初期化します。I2C failureや連続したread failureはdisplay loopを止めません。nodeはheartbeatを`Degraded`にします。
 
@@ -101,5 +109,6 @@ QMI8658 readerは0x6Bと0x6Aをprobeし、±8g、±512 dps、accelerometerとgyr
 - XIAO camera detection、PSRAM frame buffer、JPEG frame size、PDM microphoneの左右slotと実音声レベル
 - ESP-NOWの実効throughput、packet loss、body側pairing実装との相互運用
 - VGAや高fps設定での無線帯域と遅延
+- Wi-Fi audio uploadとESP-NOW control/camera trafficのchannel共存、実効throughput、サーバーへの到達性
 
 Wire formatの詳細は[docs/wire-protocol.md](docs/wire-protocol.md)を参照してください。

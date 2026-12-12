@@ -1,6 +1,6 @@
 # AIDA head/body wire protocol v1
 
-This document is the reference for the ESP-NOW binary protocol implemented by `lib/aida_core`. All integer fields are little endian. One packet must fit the ESP-NOW payload limit of 250 bytes.
+This document is the reference for the ESP-NOW binary protocol implemented by `lib/aida_core`. All integer fields are little endian. One packet must fit the ESP-NOW payload limit of 250 bytes. Microphone audio upload does not use this protocol; see [audio-upload.md](audio-upload.md).
 
 ## Packet envelope
 
