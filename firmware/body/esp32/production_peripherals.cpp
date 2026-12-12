@@ -169,7 +169,7 @@ void ProductionPeripherals::serviceTone(std::uint32_t now_ms) {
     }
 
     std::size_t bytes_written = 0;
-    i2s_write(kAudioPort, samples, sizeof(samples), &bytes_written, 10 / portTICK_PERIOD_MS);
+    i2s_write(kAudioPort, samples, sizeof(samples), &bytes_written, 0);
 }
 
 bool ProductionPeripherals::driverFaultActive() const {
