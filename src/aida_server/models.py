@@ -11,7 +11,7 @@ import uuid
 from enum import Enum
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 def utc_now() -> float:
@@ -157,6 +157,65 @@ class TTSCommand(BaseModel):
     voice: TTSVoice
     target_participant_id: str | None = None
     reason: str = ""
+
+
+class AudioIngestRequest(BaseModel):
+    audio_id: str | None = None
+    sample_rate_hz: Literal[16000]
+    channels: Literal[1]
+    sample_format: Literal["pcm_s16le"]
+    pcm_base64: str
+    gain: float = Field(default=0.8, ge=0.0, le=1.0)
+
+
+class AudioIngestResponse(BaseModel):
+    audio_id: str
+    frame_count: int
+    byte_count: int
+    chunk_count: int
+    chunk_frames: int
+    crc32: str
+
+
+class AudioStartMessage(BaseModel):
+    type: Literal["audio.start"] = "audio.start"
+    audio_id: str
+    sample_rate_hz: Literal[16000] = 16000
+    channels: Literal[1] = 1
+    sample_format: Literal["pcm_s16le"] = "pcm_s16le"
+    frame_count: int
+    chunk_count: int
+    chunk_frames: int
+    gain: float
+    crc32: str
+
+
+class AudioEndMessage(BaseModel):
+    type: Literal["audio.end"] = "audio.end"
+    audio_id: str
+    frame_count: int
+    chunk_count: int
+    crc32: str
+
+
+class BodyAudioStatusMessage(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    type: Literal["audio.accepted", "audio.completed", "audio.error"]
+    audio_id: str
+
+
+class AudioTransferStatusEntry(BaseModel):
+    audio_id: str
+    type: Literal["audio.accepted", "audio.completed", "audio.error"]
+    received_at: float
+    details: dict[str, Any] = Field(default_factory=dict)
+
+
+class AudioTransferStatusResponse(BaseModel):
+    session_id: str
+    receiver_connected: bool
+    statuses: list[AudioTransferStatusEntry] = Field(default_factory=list)
 
 
 class MotionCommand(BaseModel):
