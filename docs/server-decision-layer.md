@@ -179,6 +179,56 @@ curl -s -X POST http://localhost:8000/v1/sessions/$SESSION/decision \
 {"type":"decision","decision":{"decision_id":"...","mode":"topic_supply","speech":{"volume":"normal"},"tts":{"type":"tts.speak"}}}
 ```
 
+### 本体スピーカー音声転送
+
+サーバー合成済みの通常声量音声は、専用WebSocket `/v1/body/{session_id}` で本体側receiverへ送ります。会話操作用の `/v1/ws/{session_id}` とは分離し、どちらも `Authorization: Bearer <token>` を使います。body receiverにはoperator tokenが必要です。1セッションでactiveなbody receiverは1つだけで、新しい接続は古い接続をclose code 1012で置き換えます。
+
+音声形式は次の通りです。
+
+| 項目 | 値 |
+| --- | --- |
+| sample format | mono PCM signed 16-bit little-endian (`pcm_s16le`) |
+| sample rate | 16000 Hz |
+| channels | 1 |
+| 最小長 | 1 frame、2 bytes |
+| 最大長 | 20秒、320000 frames、640000 bytes |
+| `pcm_base64`最大長 | 853336文字 |
+| chunk | 1024 frames、2048 bytes。最終chunkは残り bytes |
+| CRC32 | 連結したmono PCM bytesのIEEE CRC32。小文字8桁hex |
+
+`POST /v1/sessions/{session_id}/audio/output` はoperator tokenで音声を投入します。
+
+```json
+{
+  "audio_id": "optional-id",
+  "sample_rate_hz": 16000,
+  "channels": 1,
+  "sample_format": "pcm_s16le",
+  "pcm_base64": "base64-encoded-pcm",
+  "gain": 0.8
+}
+```
+
+`audio_id`と`gain`は省略できます。`audio_id`を省略するかnullにするとサーバーがIDを生成します。指定する`audio_id`は1〜64文字のASCII英数字・hyphen・underscoreだけに制限されます。`gain`の既定値は0.8で、範囲は0から1です。成功時は202で `audio_id`・`frame_count`・`byte_count`・`chunk_count`・`chunk_frames`・`crc32` を返します。unknown sessionは404、不正なtokenは401、participant tokenは403、base64・PCM形式・`audio_id`・サイズ範囲の違反は422、body receiver未接続は503です。
+
+receiver接続後、サーバーは各音声について次の順序で送ります。同じsessionの並行転送は直列化され、binary frameが混ざりません。
+
+1. text JSON `{"type":"audio.start","audio_id":"...","sample_rate_hz":16000,"channels":1,"sample_format":"pcm_s16le","frame_count":10,"chunk_count":1,"chunk_frames":1024,"gain":0.8,"crc32":"14693f5c"}`
+2. `chunk_count`個のbinary WebSocket message。各messageはmono PCM bytesだけを持ち、順序は入力PCMの順序です。
+3. text JSON `{"type":"audio.end","audio_id":"...","frame_count":10,"chunk_count":1,"crc32":"14693f5c"}`
+
+body receiverはtext JSONで `{"type":"audio.accepted","audio_id":"..."}`、`{"type":"audio.completed","audio_id":"..."}`、`{"type":"audio.error","audio_id":"..."}` を返せます。追加fieldもstatusとして保持されます。`audio_id`制約を満たさないstatusは無視します。同じ`audio_id`で新しい転送を始めると、以前のstatusは消えます。サーバーは転送完了を再生完了へ依存させません。最新20件のstatusは `GET /v1/sessions/{session_id}/audio/output/status` でoperatorが確認できます。
+
+ファームウェア側テストと共用するgolden vectorです。
+
+| 項目 | 値 |
+| --- | --- |
+| samples | `[0,1000,-1000,32767,-32768,12345,-12345,1,-1,0]` |
+| PCM hex | `0000e80318fcff7f00803930c7cf0100ffff0000` |
+| base64 | `AADoAxj8/38AgDkwx88BAP//AAA=` |
+| frame / byte count | 10 frames / 20 bytes |
+| CRC32 | `14693f5c` |
+
 ## BB-8動作コマンド契約
 
 `motions[]` は実機側が解釈する高水準コマンドです。位置制御ではなく、静かな短いプリミティブを返します。

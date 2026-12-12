@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import os
 import secrets
 from collections.abc import AsyncIterator
@@ -12,8 +13,19 @@ from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconn
 from pydantic import ValidationError
 
 from . import __version__
+from .audio import (
+    AudioSendError,
+    AudioValidationError,
+    BodyAudioTransferService,
+    NoBodyReceiverError,
+    prepare_audio_transfer,
+)
 from .facilitator import FacilitatorService
 from .models import (
+    AudioIngestRequest,
+    AudioIngestResponse,
+    AudioTransferStatusResponse,
+    BodyAudioStatusMessage,
     ConversationEvent,
     Decision,
     DecisionRequest,
@@ -39,8 +51,29 @@ class Caller:
         return self.participant_id is None
 
 
+class WebSocketAudioSender:
+    def __init__(self, websocket: WebSocket) -> None:
+        self.websocket = websocket
+
+    async def send_text(self, message: str) -> None:
+        try:
+            await self.websocket.send_text(message)
+        except Exception as exc:
+            raise AudioSendError("body receiver send failed") from exc
+
+    async def send_bytes(self, message: bytes) -> None:
+        try:
+            await self.websocket.send_bytes(message)
+        except Exception as exc:
+            raise AudioSendError("body receiver send failed") from exc
+
+    async def close(self, code: int = 1000) -> None:
+        await self.websocket.close(code=code)
+
+
 def create_app(service: FacilitatorService | None = None, api_token: str | None = None) -> FastAPI:
     facilitator_service = service or FacilitatorService()
+    body_audio_service = BodyAudioTransferService()
     operator_token = api_token or os.getenv("AIDA_API_TOKEN") or secrets.token_urlsafe(24)
 
     @asynccontextmanager
@@ -50,6 +83,7 @@ def create_app(service: FacilitatorService | None = None, api_token: str | None 
 
     app = FastAPI(title="AIDA decision layer", version=__version__, lifespan=lifespan)
     app.state.facilitator_service = facilitator_service
+    app.state.body_audio_service = body_audio_service
 
     def get_service() -> FacilitatorService:
         return facilitator_service
@@ -203,10 +237,77 @@ def create_app(service: FacilitatorService | None = None, api_token: str | None 
             raise HTTPException(status_code=404, detail="memory not found or participant not in session")
         service.forget_participant(session_id, participant_id)
 
+    @app.post("/v1/sessions/{session_id}/audio/output", status_code=202, response_model=AudioIngestResponse)
+    async def ingest_audio(http_request: Request, session_id: str, request: AudioIngestRequest) -> AudioIngestResponse:
+        require_operator(http_request, session_id)
+        service = get_service()
+        try:
+            service.facilitator(session_id)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="session not found") from None
+        try:
+            pcm = base64.b64decode(request.pcm_base64, validate=True)
+        except ValueError:
+            raise HTTPException(status_code=422, detail="pcm_base64 is not valid base64") from None
+        try:
+            transfer = prepare_audio_transfer(pcm=pcm, gain=request.gain, audio_id=request.audio_id)
+        except AudioValidationError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from None
+        try:
+            return await body_audio_service.stream(session_id, transfer)
+        except NoBodyReceiverError:
+            raise HTTPException(status_code=503, detail="body receiver is not connected") from None
+
+    @app.get("/v1/sessions/{session_id}/audio/output/status", response_model=AudioTransferStatusResponse)
+    async def audio_status(http_request: Request, session_id: str) -> AudioTransferStatusResponse:
+        require_operator(http_request, session_id)
+        try:
+            get_service().facilitator(session_id)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="session not found") from None
+        return body_audio_service.status(session_id)
+
     @app.get("/v1/metrics/latency")
     async def latency_metrics(http_request: Request):
         require_operator(http_request)
         return get_service().latency_tracker.snapshot()
+
+    @app.websocket("/v1/body/{session_id}")
+    async def websocket_body(websocket: WebSocket, session_id: str) -> None:
+        service = get_service()
+        try:
+            service.facilitator(session_id)
+        except KeyError:
+            await websocket.close(code=4404)
+            return
+        token = token_from_header(websocket.headers.get("authorization"))
+        caller = authenticate_token(token, session_id)
+        if caller is None:
+            await websocket.close(code=4401)
+            return
+        if not caller.is_operator:
+            await websocket.close(code=4403)
+            return
+        await websocket.accept()
+        sender = WebSocketAudioSender(websocket)
+        await body_audio_service.connect(session_id, sender)
+        try:
+            while True:
+                message = await websocket.receive()
+                if message["type"] == "websocket.disconnect":
+                    break
+                text = message.get("text")
+                if text is None:
+                    continue
+                try:
+                    status = BodyAudioStatusMessage.model_validate_json(text)
+                except ValidationError:
+                    continue
+                body_audio_service.record_status(session_id, status)
+        except WebSocketDisconnect:
+            pass
+        finally:
+            body_audio_service.disconnect(session_id, sender)
 
     @app.websocket("/v1/ws/{session_id}")
     async def websocket_session(websocket: WebSocket, session_id: str) -> None:
