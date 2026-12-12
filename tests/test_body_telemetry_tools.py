@@ -31,7 +31,7 @@ def test_parse_body_telemetry_flattens_run_log_sensor_and_retention_fields(tmp_p
         "time_ms=1234 state=manual ref_v=0.01,0 est_v=0.01,0 duty=0.1,0.1,0,0 "
         "target_w=1,1,0,0 meas_w=0.9,0.9,0,0 cmd_v=0.4,0 cmd_yaw=12.5 "
         "imu_a=0.1,0.2,9.8 imu_g=0.01,0.02,0.03 imu_valid=1 tof_mm=55,56,300 tof_valid=7 "
-        "hr=0,1,0.75,0.4,0.002,0.01 tilt=0.01,-0.02 yaw_rate=0.03 slip=0 tof=0 brake=0"
+        "hr=0,1,0.75,0.4,0.002,0.01 servo_deg=12.5,10.5 tilt=0.01,-0.02 yaw_rate=0.03 slip=0 tof=0 brake=0"
     )
     log = tmp_path / "body.log"
     output = tmp_path / "body.csv"
@@ -46,6 +46,8 @@ def test_parse_body_telemetry_flattens_run_log_sensor_and_retention_fields(tmp_p
     assert row["hr_torque_scale"] == "0.75"
     assert row["hr_torque_limit_mnm"] == "0.4"
     assert row["hr_speed_limit"] == "0.01"
+    assert row["servo_deg_target"] == "12.5"
+    assert row["servo_deg_command"] == "10.5"
 
 
 def test_telemetry_analysis_summarizes_yaw_bench(tmp_path):

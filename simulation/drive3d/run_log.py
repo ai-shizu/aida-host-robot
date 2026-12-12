@@ -24,6 +24,7 @@ ARRAY_KEY_NAMES = {
     "imu_a": ["x", "y", "z"],
     "imu_g": ["x", "y", "z"],
     "hr": ["startup", "centering", "torque_scale", "torque_limit_mnm", "acceleration_limit", "speed_limit"],
+    "servo_deg": ["target", "command"],
 }
 ARRAY_KEYS = {"duty", "target_w", "meas_w", "tof_mm", *ARRAY_KEY_NAMES}
 ARRAY_LENGTHS = {
@@ -38,6 +39,7 @@ ARRAY_LENGTHS = {
     "imu_a": 3,
     "imu_g": 3,
     "hr": 6,
+    "servo_deg": 2,
 }
 REQUIRED_KEYS = {"state", "ref_v", "est_v", "duty", "target_w", "meas_w", "tilt", "yaw_rate", "slip", "tof", "brake"}
 SCALAR_KEYS = ["state", "time_ms", "cmd_yaw", "yaw_rate", "slip", "tof", "tof_valid", "imu_valid", "brake"]
