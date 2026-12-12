@@ -123,7 +123,7 @@ def generate_mjcf(params: Drive3DParameters) -> str:
             f'<geom name="inner_bead_{bead_index}" type="sphere" size="{bead_radius:.8f}" '
             f'pos="{position[0]:.8f} {position[1]:.8f} {position[2]:.8f}" '
             'contype="4" conaffinity="24" '
-            f'friction="{params.wheel_friction:.4f} 0.002 0.0002" rgba="0.1 0.65 1 0.16"/>'
+            f'friction="{params.active_wheel_friction:.4f} 0.002 0.0002" rgba="0.1 0.65 1 0.16"/>'
         )
 
     shell_inertia = (2.0 / 3.0) * params.shell_mass_kg * radius * radius
@@ -174,9 +174,9 @@ def generate_mjcf(params: Drive3DParameters) -> str:
       <joint name="wheel_{index}_spin" type="hinge" axis="0 0 1" damping="{params.wheel_damping_nm_s:.8f}" frictionloss="{params.wheel_friction_loss_nm:.8f}"/>
       <inertial mass="{params.active_wheel_mass_kg:.8f}" pos="0 0 0" diaginertia="{wheel_radial_inertia:.10f} {wheel_radial_inertia:.10f} {wheel_axial_inertia:.10f}"/>
       <geom name="wheel_{index}_visual" type="cylinder" size="{params.active_wheel_radius_m:.8f} {params.active_wheel_half_width_m:.8f}" contype="0" conaffinity="0" rgba="0.9 0.08 0.06 0.75"/>
-      <geom name="wheel_{index}_contact_0" type="cylinder" size="{params.active_wheel_radius_m:.8f} 0.0018" pos="0 0 -0.0065" contype="16" conaffinity="4" friction="{params.wheel_friction:.4f} 0.002 0.0002" rgba="0.5 0 0 0.5"/>
-      <geom name="wheel_{index}_contact_1" type="cylinder" size="{params.active_wheel_radius_m:.8f} 0.0018" pos="0 0 0" contype="16" conaffinity="4" friction="{params.wheel_friction:.4f} 0.002 0.0002" rgba="0.5 0 0 0.5"/>
-      <geom name="wheel_{index}_contact_2" type="cylinder" size="{params.active_wheel_radius_m:.8f} 0.0018" pos="0 0 0.0065" contype="16" conaffinity="4" friction="{params.wheel_friction:.4f} 0.002 0.0002" rgba="0.5 0 0 0.5"/>
+      <geom name="wheel_{index}_contact_0" type="cylinder" size="{params.active_wheel_radius_m:.8f} 0.0018" pos="0 0 -0.0065" contype="16" conaffinity="4" friction="{params.active_wheel_friction:.4f} 0.002 0.0002" rgba="0.5 0 0 0.5"/>
+      <geom name="wheel_{index}_contact_1" type="cylinder" size="{params.active_wheel_radius_m:.8f} 0.0018" pos="0 0 0" contype="16" conaffinity="4" friction="{params.active_wheel_friction:.4f} 0.002 0.0002" rgba="0.5 0 0 0.5"/>
+      <geom name="wheel_{index}_contact_2" type="cylinder" size="{params.active_wheel_radius_m:.8f} 0.0018" pos="0 0 0.0065" contype="16" conaffinity="4" friction="{params.active_wheel_friction:.4f} 0.002 0.0002" rgba="0.5 0 0 0.5"/>
     </body>'''
         )
         actuators.append(

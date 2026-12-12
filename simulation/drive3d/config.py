@@ -100,6 +100,11 @@ class Drive3DParameters:
     contact_elevation_deg: float = -10.0
     wheel_preload_m: float = 0.0001
     wheel_friction: float = 0.03
+    # Silicone tire friction of the Pololu 32x7 mm wheels on smooth acrylic.
+    # Published coefficients for silicone rubber on hard plastics span roughly
+    # 0.3-1.5; 1.0 is the plausible center.  Design estimate, pre-purchase --
+    # the omni wheels of the cross layout keep their own lower value above.
+    differential_wheel_friction: float = 1.0
     omni_axial_friction: float = 0.03
     omni_drive_friction: float = 0.8
     traction_normal_force_n: float = 1.0
@@ -215,6 +220,10 @@ class Drive3DParameters:
     @property
     def active_wheel_mass_kg(self) -> float:
         return self.differential_wheel_mass_kg if self.drive_layout == "differential2" else self.wheel_mass_kg
+
+    @property
+    def active_wheel_friction(self) -> float:
+        return self.differential_wheel_friction if self.drive_layout == "differential2" else self.wheel_friction
 
     @property
     def magnet_spec(self) -> MagnetSpec:

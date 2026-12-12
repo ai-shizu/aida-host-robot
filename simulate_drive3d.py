@@ -137,6 +137,8 @@ def main() -> int:
     parser.add_argument("--velocity-y", type=float, default=0.0)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--sweep", action="store_true", help="run the broad condition sweep")
+    parser.add_argument("--traction-effectiveness", type=float, default=None, help="override the torque-proxy traction effectiveness; 0 validates pure contact physics")
+    parser.add_argument("--wheel-friction", type=float, default=None, help="override the active wheel contact friction")
     parser.add_argument("--fast", action="store_true", help="use a shorter smoke-test duration")
     parser.add_argument("--render", action="store_true", help="render the baseline trajectory as an mp4")
     args = parser.parse_args()
@@ -151,6 +153,13 @@ def main() -> int:
         base = base.with_overrides(chassis_mass_kg=base.chassis_mass_kg + args.keel_ballast)
     if args.controller_acceleration is not None:
         base = base.with_overrides(controller_normal_acceleration_m_s2=args.controller_acceleration)
+    friction_overrides = {}
+    if args.traction_effectiveness is not None:
+        friction_overrides["traction_effectiveness"] = args.traction_effectiveness
+    if args.wheel_friction is not None:
+        friction_overrides["differential_wheel_friction" if args.drive_layout == "differential2" else "wheel_friction"] = args.wheel_friction
+    if friction_overrides:
+        base = base.with_overrides(**friction_overrides)
     retention_overrides = {
         "controller_head_retention_startup_time_s": args.head_retention_startup_time,
         "controller_head_retention_torque_ramp_s": args.head_retention_torque_ramp,

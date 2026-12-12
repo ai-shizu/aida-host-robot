@@ -319,8 +319,8 @@ class Drive3DSimulator:
         commanded_wheel_speed_rad_s: np.ndarray,
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Approximate roller-traction torque transfer without rigid cross-axis lockup."""
-        _shell_xyz, chassis_xyz, _head_xyz = self.body_positions(qpos)
-        _shell_quat, chassis_quat, _head_quat = self.body_quats(qpos)
+        shell_xyz, chassis_xyz, _head_xyz = self.body_positions(qpos)
+        shell_quat, chassis_quat, _head_quat = self.body_quats(qpos)
         chassis_rotation = quat_to_matrix(chassis_quat)
         wheel_speed = qvel[self.wheel_qveladr]
         actuator_gain = 0.01
