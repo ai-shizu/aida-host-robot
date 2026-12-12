@@ -105,6 +105,9 @@ class Drive3DParameters:
     # 0.3-1.5; 1.0 is the plausible center.  Design estimate, pre-purchase --
     # the omni wheels of the cross layout keep their own lower value above.
     differential_wheel_friction: float = 1.0
+    # Smooth acrylic inner surface of the shell.  Independent of the tire
+    # friction so friction sensitivity runs isolate the tire parameter.
+    inner_surface_friction: float = 0.5
     omni_axial_friction: float = 0.03
     omni_drive_friction: float = 0.8
     traction_normal_force_n: float = 1.0

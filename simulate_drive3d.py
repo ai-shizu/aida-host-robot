@@ -83,6 +83,9 @@ def sweep_cases(base: Drive3DParameters) -> list[tuple[str, Drive3DParameters, t
             )
         )
     for value in (0.01, 0.03, 0.08):
+        if base.drive_layout == "differential2":
+        cases.append((f"wheel_friction_{value:.2f}", base.with_overrides(differential_wheel_friction=value), (0.5, 0.0), 40 + int(value * 100)))
+    else:
         cases.append((f"omni_axial_friction_{value:.2f}", base.with_overrides(omni_axial_friction=value, wheel_friction=value), (0.5, 0.0), 40 + int(value * 100)))
     for value in (1.0, 3.0, 6.0):
         cases.append((f"traction_effectiveness_{value:.1f}", base.with_overrides(traction_effectiveness=value), (0.5, 0.0), 60 + int(value)))

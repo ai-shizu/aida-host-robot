@@ -123,7 +123,7 @@ def generate_mjcf(params: Drive3DParameters) -> str:
             f'<geom name="inner_bead_{bead_index}" type="sphere" size="{bead_radius:.8f}" '
             f'pos="{position[0]:.8f} {position[1]:.8f} {position[2]:.8f}" '
             'contype="4" conaffinity="24" '
-            f'friction="{params.active_wheel_friction:.4f} 0.002 0.0002" rgba="0.1 0.65 1 0.16"/>'
+            f'friction="{params.inner_surface_friction:.4f} 0.002 0.0002" rgba="0.1 0.65 1 0.16"/>'
         )
 
     shell_inertia = (2.0 / 3.0) * params.shell_mass_kg * radius * radius
