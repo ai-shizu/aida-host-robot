@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 #include "../../common/bringup_report.h"
 #include "board_config.h"
@@ -19,8 +20,9 @@ constexpr std::uint32_t kServoPeriodUs = 20000;
 constexpr std::uint32_t kServoMaxDuty = (1U << kServoPwmResolutionBits) - 1U;
 
 constexpr i2s_port_t kAudioPort = I2S_NUM_0;
-constexpr std::uint32_t kAudioSampleRateHz = 16000;
+constexpr std::uint32_t kAudioSampleRateHz = audio::kSampleRateHz;
 constexpr std::size_t kAudioFramesPerWrite = 96;
+constexpr std::size_t kSpeechBufferBytes = audio::kMaxFrames * sizeof(std::int16_t);
 constexpr float kAudioAmplitude = 0.18f;
 constexpr std::int16_t kAudioFullScale = 32767;
 
@@ -29,6 +31,10 @@ float clampFloat(float value, float minimum, float maximum) {
 }
 
 }  // namespace
+
+ProductionPeripherals::~ProductionPeripherals() {
+    std::free(speech_storage_);
+}
 
 bool ProductionPeripherals::begin() {
     enabled_ = board::kProductionPeripheralsEnabled;
@@ -90,11 +96,32 @@ bool ProductionPeripherals::beginAudio() {
     }
     i2s_zero_dma_buffer(kAudioPort);
     audio_ready_ = true;
+
+    void* speech_memory = nullptr;
+    if (psramFound()) {
+        speech_memory = ps_malloc(kSpeechBufferBytes);
+    }
+    if (speech_memory == nullptr) {
+        speech_memory = std::malloc(kSpeechBufferBytes);
+    }
+    if (speech_memory == nullptr) {
+        last_error_ = "speech buffer allocation failed";
+        return false;
+    }
+    speech_storage_ = static_cast<std::int16_t*>(speech_memory);
+    speech_stream_.reset(new audio::AudioStreamStore(speech_storage_, audio::kMaxFrames));
     return true;
 }
 
 void ProductionPeripherals::service(std::uint32_t now_ms) {
-    if (enabled_ && tone_active_) {
+    if (!enabled_) {
+        return;
+    }
+    if (speechOutputActive()) {
+        serviceSpeech();
+        return;
+    }
+    if (tone_active_) {
         serviceTone(now_ms);
     }
 }
@@ -130,7 +157,8 @@ void ProductionPeripherals::centerNeckServo() {
 }
 
 bool ProductionPeripherals::startTone(float frequency_hz, std::uint32_t duration_ms) {
-    if (!audio_ready_ || duration_ms == 0 || duration_ms > 2000) {
+    const bool speech_busy = speech_stream_ != nullptr && speech_stream_->state() != audio::AudioStreamState::kIdle;
+    if (!audio_ready_ || speech_busy || duration_ms == 0 || duration_ms > 2000) {
         return false;
     }
     tone_frequency_hz_ = clampFloat(frequency_hz, 20.0f, 5000.0f);
@@ -146,6 +174,85 @@ void ProductionPeripherals::stopTone() {
     if (audio_ready_) {
         i2s_zero_dma_buffer(kAudioPort);
     }
+}
+
+bool ProductionPeripherals::beginSpeechStream(const audio::AudioStreamMetadata& metadata, audio::AudioStreamError* error) {
+    if (speech_stream_ == nullptr) {
+        if (error != nullptr) {
+            *error = audio::AudioStreamError::kStorageTooSmall;
+        }
+        return false;
+    }
+    return speech_stream_->begin(metadata, error);
+}
+
+bool ProductionPeripherals::writeSpeechChunk(const std::uint8_t* bytes, std::size_t length, audio::AudioStreamError* error) {
+    if (speech_stream_ == nullptr) {
+        if (error != nullptr) {
+            *error = audio::AudioStreamError::kStorageTooSmall;
+        }
+        return false;
+    }
+    return speech_stream_->writeChunk(bytes, length, error);
+}
+
+bool ProductionPeripherals::finishSpeechStream(
+    const audio::AudioStreamId& audio_id,
+    std::uint32_t frame_count,
+    std::uint32_t chunk_count,
+    std::uint32_t crc32,
+    audio::AudioStreamError* error
+) {
+    if (speech_stream_ == nullptr) {
+        if (error != nullptr) {
+            *error = audio::AudioStreamError::kStorageTooSmall;
+        }
+        return false;
+    }
+    const bool finished = speech_stream_->finish(audio_id, frame_count, chunk_count, crc32, error);
+    if (finished && tone_active_) {
+        stopTone();
+    }
+    return finished;
+}
+
+void ProductionPeripherals::abortSpeechStream() {
+    if (speech_stream_ != nullptr) {
+        speech_stream_->abort();
+    }
+}
+
+bool ProductionPeripherals::takeSpeechCompletion(audio::AudioPlaybackCompletion& completion) {
+    return speech_stream_ != nullptr && speech_stream_->takeCompletion(&completion);
+}
+
+bool ProductionPeripherals::speechOutputActive() const {
+    if (speech_stream_ == nullptr) {
+        return false;
+    }
+    const audio::AudioStreamState state = speech_stream_->state();
+    return state == audio::AudioStreamState::kReady || state == audio::AudioStreamState::kPlaying;
+}
+
+void ProductionPeripherals::serviceSpeech() {
+    if (!audio_ready_ || speech_stream_ == nullptr) {
+        return;
+    }
+    if (speech_stream_->state() == audio::AudioStreamState::kReady) {
+        speech_stream_->startPlayback();
+    }
+    if (speech_stream_->state() != audio::AudioStreamState::kPlaying) {
+        return;
+    }
+
+    std::int16_t samples[kAudioFramesPerWrite * 2];
+    const std::size_t frames = speech_stream_->peekStereo(samples, kAudioFramesPerWrite);
+    if (frames == 0) {
+        return;
+    }
+    std::size_t bytes_written = 0;
+    i2s_write(kAudioPort, samples, frames * 4U, &bytes_written, 0);
+    speech_stream_->consume(bytes_written / 4U);
 }
 
 void ProductionPeripherals::serviceTone(std::uint32_t now_ms) {
