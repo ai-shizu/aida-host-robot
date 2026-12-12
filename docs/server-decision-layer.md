@@ -215,7 +215,7 @@ receiver接続後、サーバーは各音声について次の順序で送りま
 2. `chunk_count`個のbinary WebSocket message。各messageはmono PCM bytesだけを持ち、順序は入力PCMの順序です。
 3. text JSON `{"type":"audio.end","audio_id":"...","frame_count":10,"chunk_count":1,"crc32":"14693f5c"}`
 
-body receiverはtext JSONで `{"type":"audio.accepted","audio_id":"..."}`、`{"type":"audio.completed","audio_id":"..."}`、`{"type":"audio.error","audio_id":"..."}` を返せます。追加fieldもstatusとして保持されます。`audio_id`制約を満たさないstatusは無視します。サーバーは転送完了を再生完了へ依存させません。最新20件のstatusは `GET /v1/sessions/{session_id}/audio/output/status` でoperatorが確認できます。
+body receiverはtext JSONで `{"type":"audio.accepted","audio_id":"..."}`、`{"type":"audio.completed","audio_id":"..."}`、`{"type":"audio.error","audio_id":"..."}` を返せます。追加fieldもstatusとして保持されます。`audio_id`制約を満たさないstatusは無視します。同じ`audio_id`で新しい転送を始めると、以前のstatusは消えます。サーバーは転送完了を再生完了へ依存させません。最新20件のstatusは `GET /v1/sessions/{session_id}/audio/output/status` でoperatorが確認できます。
 
 ファームウェア側テストと共用するgolden vectorです。
 
