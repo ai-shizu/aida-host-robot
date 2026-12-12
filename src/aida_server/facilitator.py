@@ -13,6 +13,13 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 
 from .asr import DEFAULT_KEYWORD_ALIASES, KeywordSpotter
+from .audio_ingest import (
+    AudioChunk,
+    AudioChunkAcceptedResponse,
+    AudioStreamNotFoundError,
+    AudioStreamState,
+    AudioStreamSummaryResponse,
+)
 from .common_ground import CommonGroundHunter
 from .jev import JevDecisionEngine
 from .latency import LatencyTracker
@@ -195,6 +202,7 @@ class FacilitatorService:
         self.latency_tracker = latency_tracker or LatencyTracker()
         self._facilitators: dict[str, Facilitator] = {}
         self._participant_tokens: dict[str, dict[str, str]] = {}
+        self._audio_streams: dict[str, dict[str, AudioStreamState]] = {}
         self._locks: dict[str, asyncio.Lock] = {}
         self._sessions_lock = asyncio.Lock()
 
@@ -241,6 +249,28 @@ class FacilitatorService:
             return self._facilitators[session_id]
         except KeyError as exc:
             raise KeyError(f"unknown session: {session_id}") from exc
+
+    def _session_lock(self, session_id: str) -> asyncio.Lock:
+        self.facilitator(session_id)
+        return self._locks[session_id]
+
+    async def ingest_audio_chunk(self, session_id: str, chunk: AudioChunk) -> AudioChunkAcceptedResponse:
+        async with self._session_lock(session_id):
+            streams = self._audio_streams.setdefault(session_id, {})
+            stream = streams.get(chunk.stream_id)
+            if stream is None:
+                stream = AudioStreamState(stream_id=chunk.stream_id)
+                streams[chunk.stream_id] = stream
+            stream.accept(chunk)
+            return stream.acknowledgement(session_id, chunk)
+
+    async def audio_stream_summary(self, session_id: str, stream_id: str) -> AudioStreamSummaryResponse:
+        async with self._session_lock(session_id):
+            try:
+                stream = self._audio_streams.get(session_id, {})[stream_id]
+            except KeyError as exc:
+                raise AudioStreamNotFoundError(f"unknown audio stream: {stream_id}") from exc
+            return stream.summary(session_id)
 
     async def ingest_utterance(self, session_id: str, utterance: Utterance) -> tuple[ConversationState, list[str]]:
         async with self._locks[session_id]:

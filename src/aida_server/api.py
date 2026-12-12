@@ -12,6 +12,16 @@ from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconn
 from pydantic import ValidationError
 
 from . import __version__
+from .audio_ingest import (
+    MAX_CHUNK_BYTES,
+    AudioChunkAcceptedResponse,
+    AudioPayloadTooLarge,
+    AudioSequenceConflict,
+    AudioStreamNotFoundError,
+    AudioStreamSummaryResponse,
+    AudioValidationError,
+    parse_audio_chunk,
+)
 from .facilitator import FacilitatorService
 from .models import (
     ConversationEvent,
@@ -103,6 +113,20 @@ def create_app(service: FacilitatorService | None = None, api_token: str | None 
         facilitator = get_service().facilitator(session_id)
         return participant_id in facilitator.state.participants
 
+    async def read_audio_payload(request: Request) -> bytes:
+        content_length = request.headers.get("content-length")
+        if content_length and content_length.isdigit() and int(content_length) > MAX_CHUNK_BYTES:
+            raise AudioPayloadTooLarge()
+
+        parts: list[bytes] = []
+        size = 0
+        async for part in request.stream():
+            size += len(part)
+            if size > MAX_CHUNK_BYTES:
+                raise AudioPayloadTooLarge()
+            parts.append(part)
+        return b"".join(parts)
+
     @app.get("/health", response_model=HealthResponse)
     async def health() -> HealthResponse:
         return HealthResponse(
@@ -148,6 +172,36 @@ def create_app(service: FacilitatorService | None = None, api_token: str | None 
         except KeyError:
             raise HTTPException(status_code=404, detail="session not found") from None
         return UtteranceIngestResponse(session_id=session_id, keywords=keywords, state=state)
+
+    @app.post("/v1/sessions/{session_id}/audio/chunks", response_model=AudioChunkAcceptedResponse)
+    async def ingest_audio_chunk(http_request: Request, session_id: str) -> AudioChunkAcceptedResponse:
+        require_operator(http_request, session_id)
+        media_type = http_request.headers.get("content-type", "").partition(";")[0].strip().lower()
+        if media_type != "application/octet-stream":
+            raise HTTPException(status_code=415, detail="content-type must be application/octet-stream")
+        try:
+            payload = await read_audio_payload(http_request)
+            chunk = parse_audio_chunk(http_request.headers, payload)
+        except AudioPayloadTooLarge as exc:
+            raise HTTPException(status_code=413, detail=str(exc)) from None
+        except AudioValidationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        try:
+            return await get_service().ingest_audio_chunk(session_id, chunk)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="session not found") from None
+        except AudioSequenceConflict as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from None
+
+    @app.get("/v1/sessions/{session_id}/audio/streams/{stream_id:path}", response_model=AudioStreamSummaryResponse)
+    async def get_audio_stream(http_request: Request, session_id: str, stream_id: str) -> AudioStreamSummaryResponse:
+        require_operator(http_request, session_id)
+        try:
+            return await get_service().audio_stream_summary(session_id, stream_id)
+        except AudioStreamNotFoundError:
+            raise HTTPException(status_code=404, detail="audio stream not found") from None
+        except KeyError:
+            raise HTTPException(status_code=404, detail="session not found") from None
 
     @app.post("/v1/sessions/{session_id}/events")
     async def ingest_event(http_request: Request, session_id: str, event: ConversationEvent):
