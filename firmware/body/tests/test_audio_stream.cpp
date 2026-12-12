@@ -42,6 +42,27 @@ void test_crc32_matches_shared_golden_vector() {
     expect(crc32Ieee(kGoldenPcm, sizeof(kGoldenPcm)) == kGoldenCrc32, "golden vector crc32 matches server contract");
 }
 
+void test_audio_id_contract_is_bounded_ascii() {
+    AudioStreamId audio_id;
+    expect(makeAudioStreamId("A9-_", audio_id), "allowed audio id characters are accepted");
+    const std::string longest_valid(64, 'a');
+    expect(makeAudioStreamId(longest_valid.c_str(), audio_id), "64 character audio id is accepted");
+    const std::string too_long(65, 'a');
+    expect(!makeAudioStreamId(too_long.c_str(), audio_id), "65 character audio id is rejected");
+    expect(!makeAudioStreamId("", audio_id), "empty audio id is rejected");
+    expect(!makeAudioStreamId("bad id", audio_id), "space in audio id is rejected");
+    expect(!makeAudioStreamId("bad:id", audio_id), "colon in audio id is rejected");
+    expect(!makeAudioStreamId("bad\xC3\xA9", audio_id), "non-ASCII audio id is rejected");
+
+    std::int16_t storage[1]{};
+    AudioStreamStore store(storage, 1);
+    AudioStreamMetadata metadata = makeMetadata("valid", 1, 0);
+    metadata.audio_id.bytes[0] = '!';
+    AudioStreamError error = AudioStreamError::kNone;
+    expect(!store.begin(metadata, &error), "invalid audio id inside metadata is rejected");
+    expect(error == AudioStreamError::kInvalidAudioId, "audio id error is visible");
+}
+
 void test_metadata_validation_preserves_current_stream_on_invalid_start() {
     std::int16_t storage[10]{};
     AudioStreamStore store(storage, 10);
@@ -233,6 +254,7 @@ void test_valid_start_replaces_playing_stream_but_invalid_start_does_not() {
 
 void run_audio_stream_tests() {
     run("crc32 matches shared golden vector", test_crc32_matches_shared_golden_vector);
+    run("audio id contract is bounded ascii", test_audio_id_contract_is_bounded_ascii);
     run("metadata validation preserves stream on invalid start", test_metadata_validation_preserves_current_stream_on_invalid_start);
     run("chunk sizes and finish validation are exact", test_chunk_sizes_and_finish_validation_are_exact);
     run("golden stream peek consume and completion behavior", test_golden_stream_peek_consume_and_completion_behavior);

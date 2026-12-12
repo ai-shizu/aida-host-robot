@@ -29,6 +29,25 @@ std::int16_t renderSample(std::int16_t sample, float gain) {
     return static_cast<std::int16_t>(rounded);
 }
 
+bool validAudioIdChar(char value) {
+    return (value >= 'a' && value <= 'z') ||
+        (value >= 'A' && value <= 'Z') ||
+        (value >= '0' && value <= '9') ||
+        value == '-' || value == '_';
+}
+
+bool validAudioId(const AudioStreamId& audio_id) {
+    if (audio_id.length == 0 || audio_id.length > kMaxAudioIdLength) {
+        return false;
+    }
+    for (std::size_t index = 0; index < audio_id.length; ++index) {
+        if (!validAudioIdChar(audio_id.bytes[index])) {
+            return false;
+        }
+    }
+    return true;
+}
+
 }  // namespace
 
 bool makeAudioStreamId(const char* text, AudioStreamId& out) {
@@ -39,6 +58,11 @@ bool makeAudioStreamId(const char* text, AudioStreamId& out) {
     const std::size_t length = std::strlen(text);
     if (length == 0 || length > kMaxAudioIdLength) {
         return false;
+    }
+    for (std::size_t index = 0; index < length; ++index) {
+        if (!validAudioIdChar(text[index])) {
+            return false;
+        }
     }
     std::memcpy(out.bytes.data(), text, length);
     out.bytes[length] = '\0';
@@ -82,7 +106,7 @@ AudioStreamStore::AudioStreamStore(std::int16_t* storage, std::size_t capacity_f
 
 bool AudioStreamStore::begin(const AudioStreamMetadata& metadata, AudioStreamError* error) {
     AudioStreamError validation = AudioStreamError::kNone;
-    if (metadata.audio_id.length == 0 || metadata.audio_id.length > kMaxAudioIdLength) {
+    if (!validAudioId(metadata.audio_id)) {
         validation = AudioStreamError::kInvalidAudioId;
     } else if (metadata.sample_rate_hz != kSampleRateHz) {
         validation = AudioStreamError::kInvalidSampleRate;
