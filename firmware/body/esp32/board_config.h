@@ -91,6 +91,10 @@ inline constexpr float kNeckServoPulseUsPerDegree = 10.0f;
 inline constexpr float kNeckServoMinAngleDeg = -60.0f;
 inline constexpr float kNeckServoMaxAngleDeg = 60.0f;
 inline constexpr int kNeckServoDirectionSign = 1;
+inline constexpr float kNeckServoMaxRateDps = 286.0f;
+inline constexpr float kNeckServoMaxHeadYawRateDps = 180.0f;
+inline constexpr float kNeckServoDenyAmplitudeDeg = 20.0f;
+inline constexpr float kNeckServoDenyCycles = 2.0f;
 
 inline constexpr std::uint8_t kI2sBclkPin = 13;
 inline constexpr std::uint8_t kI2sLrcPin = 14;

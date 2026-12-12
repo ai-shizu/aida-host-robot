@@ -48,6 +48,13 @@ BodyControllerConfig makeControllerConfig() {
     config.head_retention_operation_acceleration_limit_m_s2 = aida::body::board::kHeadRetentionOperationAccelerationLimitMps2;
     config.head_retention_operation_speed_limit_m_s = aida::body::board::kHeadRetentionOperationSpeedLimitMps;
     config.head_retention_operation_torque_limit_nm = aida::body::board::kHeadRetentionOperationTorqueLimitNm;
+    config.neck_servo.enabled = aida::body::board::kProductionPeripheralsEnabled;
+    config.neck_servo.min_angle_deg = aida::body::board::kNeckServoMinAngleDeg;
+    config.neck_servo.max_angle_deg = aida::body::board::kNeckServoMaxAngleDeg;
+    config.neck_servo.max_rate_dps = aida::body::board::kNeckServoMaxRateDps;
+    config.neck_servo.max_head_yaw_rate_dps = aida::body::board::kNeckServoMaxHeadYawRateDps;
+    config.neck_servo.deny_amplitude_deg = aida::body::board::kNeckServoDenyAmplitudeDeg;
+    config.neck_servo.deny_cycles = aida::body::board::kNeckServoDenyCycles;
     return config;
 }
 
@@ -199,6 +206,10 @@ void printStatus() {
     Serial.print(peripherals.driverFaultActive() ? 1 : 0);
     Serial.print(F(" servo_ready="));
     Serial.print(peripherals.servoReady() ? 1 : 0);
+    Serial.print(F(" servo_deg="));
+    Serial.print(latest_output.neck_servo.target_angle_deg, 2);
+    Serial.print(',');
+    Serial.print(latest_output.neck_servo.commanded_angle_deg, 2);
     Serial.print(F(" audio_ready="));
     Serial.println(peripherals.audioReady() ? 1 : 0);
 }
@@ -281,10 +292,11 @@ void handleSerialLine(char* line) {
             Serial.println(F("error usage: SERVO <angle_deg>"));
             return;
         }
-        if (!peripherals.writeNeckServoAngle(static_cast<float>(std::atof(angle_text)))) {
+        if (!peripherals.servoReady()) {
             Serial.println(F("error servo unavailable"));
             return;
         }
+        controller.setNeckServoAngle(static_cast<float>(std::atof(angle_text)));
         Serial.println(F("ok servo"));
         return;
     }
@@ -493,6 +505,9 @@ void loop() {
             last_control_us = now_us;
         }
         latest_output = firmware.update();
+        if (peripherals.enabled()) {
+            peripherals.writeNeckServoAngle(latest_output.neck_servo.commanded_angle_deg);
+        }
     }
 
     const std::uint32_t now_ms = millis();
