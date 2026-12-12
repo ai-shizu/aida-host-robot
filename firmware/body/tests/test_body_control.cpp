@@ -1052,6 +1052,32 @@ void test_neck_servo_long_turn_to_holds_positive_travel_limit() {
     expect_near(output.neck_servo.target_angle_deg, 60.0f, 1e-3f, "long turn ends at the servo limit");
 }
 
+void test_neck_servo_deny_at_compensated_limit_still_shakes_inward() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    const ImuSample yawing_imu{
+        {0.0f, 0.0f, 9.81f},
+        {0.0f, 0.0f, degreesToRadians(90.0f)},
+        true,
+    };
+    ControlOutput output;
+    for (int step = 1; step <= 200; ++step) {
+        output = controller.update(makeFrame(step * 5000, {}, yawing_imu), 0.005f);
+    }
+    expect_near(output.neck_servo.target_angle_deg, -60.0f, 1e-3f, "chassis rotation saturates yaw compensation");
+
+    MotionCommand command;
+    command.action = RobotAction::Deny;
+    command.duration_ms = 800;
+    command.intensity = 1.0f;
+    expect(controller.startMotion(command, 1000000), "deny starts at compensated servo limit");
+    for (int step = 1; step <= 20; ++step) {
+        output = controller.update(makeFrame(1000000 + step * 5000), 0.005f);
+    }
+    expect_near(output.neck_servo.target_angle_deg, -40.0f, 1e-3f, "deny at the servo limit still swings inward");
+}
+
 void test_non_neck_primitive_does_not_mark_servo_motion_active() {
     BodyControllerConfig config = withoutHeadRetentionStartup();
     config.neck_servo.enabled = true;
@@ -1235,6 +1261,7 @@ int main() {
         run("neck servo counterrotates measured chassis yaw", test_neck_servo_counterrotates_measured_chassis_yaw);
         run("neck servo turn_to clamps head yaw to servo range", test_neck_servo_turn_to_clamps_head_yaw_to_servo_range);
         run("neck servo long turn_to holds positive travel limit", test_neck_servo_long_turn_to_holds_positive_travel_limit);
+        run("neck servo deny at compensated limit still shakes inward", test_neck_servo_deny_at_compensated_limit_still_shakes_inward);
         run("non-neck primitive does not mark servo motion active", test_non_neck_primitive_does_not_mark_servo_motion_active);
         run("neck servo time survives micros wrap", test_neck_servo_time_survives_micros_wrap);
         run("wheel bench targets single wheel", test_wheel_bench_targets_single_wheel);

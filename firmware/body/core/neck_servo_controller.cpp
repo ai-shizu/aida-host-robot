@@ -124,10 +124,16 @@ NeckServoStatus NeckServoController::update(
         }
     }
 
-    const float relative_angle_deg = wrapDegrees180(
-        head_goal_yaw_deg_ + gesture_angle_deg - chassis_yaw_deg_
+    const float base_angle_deg = clamp(
+        wrapDegrees180(head_goal_yaw_deg_ - chassis_yaw_deg_),
+        config_.min_angle_deg,
+        config_.max_angle_deg
     );
-    target_angle_deg_ = clamp(relative_angle_deg, config_.min_angle_deg, config_.max_angle_deg);
+    target_angle_deg_ = clamp(
+        base_angle_deg + gesture_angle_deg,
+        config_.min_angle_deg,
+        config_.max_angle_deg
+    );
     commanded_angle_deg_ = approach(
         commanded_angle_deg_,
         target_angle_deg_,
