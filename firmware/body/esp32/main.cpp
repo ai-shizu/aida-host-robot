@@ -1,5 +1,6 @@
 #include <Arduino.h>
 
+#include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <cstdlib>
@@ -8,6 +9,7 @@
 #include "../core/body_firmware.h"
 #include "board_config.h"
 #include "esp32_board_hal.h"
+#include "production_peripherals.h"
 
 namespace {
 
@@ -19,6 +21,7 @@ using aida::body::ControlOutput;
 using aida::body::DriveState;
 using aida::body::Esp32BoardHal;
 using aida::body::MotionCommand;
+using aida::body::ProductionPeripherals;
 using aida::body::RobotAction;
 using aida::body::board::kControlPeriodUs;
 using aida::body::board::kTelemetryPeriodMs;
@@ -57,6 +60,7 @@ BodyFirmwareConfig makeFirmwareConfig() {
 }
 
 Esp32BoardHal hal;
+ProductionPeripherals peripherals;
 BodyController controller(makeControllerConfig());
 BodyFirmware firmware(hal, controller, makeFirmwareConfig());
 ControlOutput latest_output;
@@ -67,6 +71,12 @@ std::uint32_t last_control_us = 0;
 std::uint32_t last_telemetry_ms = 0;
 char serial_line[96];
 std::size_t serial_length = 0;
+bool pack_voltage_seen = false;
+bool driver_fault_reported = false;
+bool pack_stop_reported = false;
+std::uint8_t pack_present_samples = 0;
+std::uint8_t driver_fault_samples = 0;
+std::uint32_t last_power_warning_ms = 0;
 
 const char* driveStateName(DriveState state) {
     switch (state) {
@@ -98,7 +108,7 @@ bool actionFromName(const char* name, RobotAction& action) {
 }
 
 void printHelp() {
-    Serial.println(F("commands: VEL <x> <y> | ACTION <nod|deny|joy|prompt|retreat|approach|hold|turn_to> [intensity] [duration_ms] | YAWBENCH <wheel_delta_rad_s> <duration_ms> | WHEELBENCH <wheel_index> <speed_rad_s> <duration_ms> | STOP | RESET | STATUS"));
+    Serial.println(F("commands: VEL <x> <y> | ACTION <nod|deny|joy|prompt|retreat|approach|hold|turn_to> [intensity] [duration_ms] | SERVO <angle_deg> | TONE <freq_hz> <duration_ms> | TONEOFF | YAWBENCH <wheel_delta_rad_s> <duration_ms> | WHEELBENCH <wheel_index> <speed_rad_s> <duration_ms> | STOP | RESET | STATUS"));
 }
 
 void printStatus() {
@@ -182,7 +192,15 @@ void printStatus() {
     Serial.print(F(" tof="));
     Serial.print(static_cast<int>(latest_output.tof.state));
     Serial.print(F(" brake="));
-    Serial.println(latest_output.brake_requested ? 1 : 0);
+    Serial.print(latest_output.brake_requested ? 1 : 0);
+    Serial.print(F(" pack_mv="));
+    Serial.print(peripherals.packVoltageMv());
+    Serial.print(F(" drv_fault="));
+    Serial.print(peripherals.driverFaultActive() ? 1 : 0);
+    Serial.print(F(" servo_ready="));
+    Serial.print(peripherals.servoReady() ? 1 : 0);
+    Serial.print(F(" audio_ready="));
+    Serial.println(peripherals.audioReady() ? 1 : 0);
 }
 
 void stopMotion() {
@@ -254,6 +272,44 @@ void handleSerialLine(char* line) {
         }
         controller.setHeadRetentionCenteringEnabled(true);
         Serial.println(F("ok action"));
+        return;
+    }
+
+    if (std::strcmp(command, "servo") == 0) {
+        const char* angle_text = std::strtok(nullptr, " \t");
+        if (angle_text == nullptr) {
+            Serial.println(F("error usage: SERVO <angle_deg>"));
+            return;
+        }
+        if (!peripherals.writeNeckServoAngle(static_cast<float>(std::atof(angle_text)))) {
+            Serial.println(F("error servo unavailable"));
+            return;
+        }
+        Serial.println(F("ok servo"));
+        return;
+    }
+
+    if (std::strcmp(command, "tone") == 0) {
+        const char* frequency_text = std::strtok(nullptr, " \t");
+        const char* duration_text = std::strtok(nullptr, " \t");
+        if (frequency_text == nullptr || duration_text == nullptr) {
+            Serial.println(F("error usage: TONE <freq_hz> <duration_ms>"));
+            return;
+        }
+        if (!peripherals.startTone(
+                static_cast<float>(std::atof(frequency_text)),
+                static_cast<std::uint32_t>(std::strtoul(duration_text, nullptr, 10))
+            )) {
+            Serial.println(F("error tone unavailable"));
+            return;
+        }
+        Serial.println(F("ok tone"));
+        return;
+    }
+
+    if (std::strcmp(command, "toneoff") == 0) {
+        peripherals.stopTone();
+        Serial.println(F("ok toneoff"));
         return;
     }
 
@@ -366,6 +422,14 @@ void setup() {
         Serial.print(F("aida body sensor init failed: "));
         Serial.println(hal.lastError() != nullptr ? hal.lastError() : "unknown");
     }
+    if (peripherals.begin()) {
+        if (peripherals.enabled()) {
+            Serial.println(F("production peripherals ready"));
+        }
+    } else {
+        Serial.print(F("warn production peripheral init failed: "));
+        Serial.println(peripherals.lastError() != nullptr ? peripherals.lastError() : "unknown");
+    }
     printHelp();
     last_control_us = micros();
     last_telemetry_ms = millis();
@@ -373,6 +437,43 @@ void setup() {
 
 void loop() {
     processSerial();
+    peripherals.service(millis());
+
+    if (peripherals.enabled()) {
+        const bool driver_fault = peripherals.driverFaultActive();
+        driver_fault_samples = driver_fault
+            ? static_cast<std::uint8_t>(std::min<std::uint8_t>(driver_fault_samples + 1, 3))
+            : 0;
+        if (driver_fault_samples >= 3 && !driver_fault_reported) {
+            driver_fault_reported = true;
+            controller.emergencyStop();
+            manual_velocity_active = false;
+            Serial.println(F("error drv8833 fault; reset required"));
+        } else if (driver_fault_samples == 0) {
+            driver_fault_reported = false;
+        }
+
+        const std::uint16_t pack_mv = peripherals.packVoltageMv();
+        pack_present_samples = pack_mv >= 1000
+            ? static_cast<std::uint8_t>(std::min<std::uint8_t>(pack_present_samples + 1, 5))
+            : 0;
+        if (pack_present_samples >= 5) {
+            pack_voltage_seen = true;
+        }
+        if (pack_voltage_seen && pack_mv <= aida::body::board::kPackStopMv && !pack_stop_reported) {
+            pack_stop_reported = true;
+            controller.emergencyStop();
+            manual_velocity_active = false;
+            Serial.println(F("error pack voltage stop; reset required"));
+        } else if (pack_mv > aida::body::board::kPackStopMv + 200) {
+            pack_stop_reported = false;
+        }
+        if (pack_voltage_seen && pack_mv > aida::body::board::kPackStopMv && pack_mv <= aida::body::board::kPackWarnMv &&
+            static_cast<std::uint32_t>(millis() - last_power_warning_ms) >= 2000) {
+            last_power_warning_ms = millis();
+            Serial.println(F("warn pack voltage low"));
+        }
+    }
 
     const std::uint32_t loop_now_ms = millis();
     if (manual_velocity_active && loop_now_ms - last_manual_velocity_ms >= kManualVelocityTimeoutMs) {
