@@ -193,7 +193,7 @@ def create_app(service: FacilitatorService | None = None, api_token: str | None 
         except AudioSequenceConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from None
 
-    @app.get("/v1/sessions/{session_id}/audio/streams/{stream_id}", response_model=AudioStreamSummaryResponse)
+    @app.get("/v1/sessions/{session_id}/audio/streams/{stream_id:path}", response_model=AudioStreamSummaryResponse)
     async def get_audio_stream(http_request: Request, session_id: str, stream_id: str) -> AudioStreamSummaryResponse:
         require_operator(http_request, session_id)
         try:

@@ -86,6 +86,12 @@ def test_compare_summary_reports_only_mismatched_values():
     assert send_test_audio.compare_summary("s1", "stream", expected, actual) == ["sha256: expected 'abc', got 'def'"]
 
 
+def test_audio_stream_summary_path_percent_encodes_stream_id():
+    path = send_test_audio.audio_stream_summary_path("session", "mic/front?#%")
+
+    assert path == "/v1/sessions/session/audio/streams/mic%2Ffront%3F%23%25"
+
+
 def test_create_test_session_uses_unique_participant_ids():
     class Response:
         status_code = 201

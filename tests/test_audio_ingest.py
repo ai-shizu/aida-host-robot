@@ -281,3 +281,15 @@ def test_audio_stream_summary_requires_existing_stream(service, participants):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "audio stream not found"
+
+
+def test_audio_stream_summary_supports_slash_stream_id(service, participants):
+    client = make_client(service)
+    session_id = create_session(client, participants)["session_id"]
+    stream_id = "mic/front"
+
+    assert post_chunk(client, session_id, pcm_bytes(0), stream_id=stream_id, final=True).status_code == 200
+
+    response = client.get(f"/v1/sessions/{session_id}/audio/streams/mic%2Ffront")
+    assert response.status_code == 200, response.text
+    assert response.json()["stream_id"] == stream_id

@@ -10,6 +10,7 @@ import math
 import os
 import sys
 import uuid
+from urllib.parse import quote
 
 import httpx
 
@@ -97,6 +98,10 @@ def audio_chunk_headers(stream_id: str, sequence: int, timestamp_ms: int, final:
     if final:
         headers["X-AIDA-Audio-Final"] = "1"
     return headers
+
+
+def audio_stream_summary_path(session_id: str, stream_id: str) -> str:
+    return f"/v1/sessions/{session_id}/audio/streams/{quote(stream_id, safe='')}"
 
 
 def create_test_session(client: httpx.Client) -> str:
@@ -202,7 +207,7 @@ def main() -> int:
             client.headers.update({"Authorization": f"Bearer {args.token}"})
             session_id = args.session_id or create_test_session(client)
             send_audio_chunks(client, session_id, stream_id, sent_chunks, args.chunk_ms)
-            response = client.get(f"/v1/sessions/{session_id}/audio/streams/{stream_id}")
+            response = client.get(audio_stream_summary_path(session_id, stream_id))
             if response.status_code != 200:
                 raise RuntimeError(f"stream summary failed with HTTP {response.status_code}: {response.text}")
             summary = response.json()
