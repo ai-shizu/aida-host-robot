@@ -220,22 +220,34 @@ def validate_diagram_assets(text: str) -> None:
     passed("diagram references and assets")
 
 
-def validate_pr61_pr63_purchase_gate(purchase_text: str, design_text: str) -> None:
+def validate_pr64_purchase_gate(purchase_text: str, design_text: str) -> None:
     required = [
-        "零指令を1回だけ送るT4/MJX",
-        "forward74.8mm/reverse34.7mm",
-        "0.029/0.015m/s",
-        "forward40.0mm/reverse13.8mm",
-        "0.006/0.002m/s",
-        "既定は不変",
-        "wheel friction 1.5",
+        "10秒通常起動",
+        "停止指令0.195秒後",
+        "停止指令0.170秒前",
+        "停止判定不能",
+        "離脱後の距離は停止距離とし",
+        "実機不適合とは断定し",
+        "旧接触モデルの保持・停止値",
+        "計6品",
+        "購入・印刷は保留",
         "電池バックアップ付き時計（RTC）",
+    ]
+    forbidden = [
+        "forward74.8mm/reverse34.7mm",
+        "forward40.0mm/reverse13.8mm",
+        "0.029/0.015m/s",
+        "0.006/0.002m/s",
+        "wheel friction 1.5",
     ]
     for text_name, text in (("purchase list", purchase_text), ("electrical design", design_text)):
         for phrase in required:
             if phrase not in text:
-                fail(f"PR61/PR63 purchase gate missing from {text_name}: {phrase}")
-    passed("PR61/PR63 purchase gate")
+                fail(f"PR64 purchase gate missing from {text_name}: {phrase}")
+        for phrase in forbidden:
+            if phrase in text:
+                fail(f"superseded purchase evidence remains in {text_name}: {phrase}")
+    passed("PR64 purchase gate")
 
 
 def validate_included_header_alternative(purchase_text: str, design_text: str) -> None:
@@ -449,7 +461,7 @@ def main() -> None:
     validate_power_math(design_text)
     validate_mechanical_evidence(design_text)
     validate_diagram_assets(design_text)
-    validate_pr61_pr63_purchase_gate(purchase_text, design_text)
+    validate_pr64_purchase_gate(purchase_text, design_text)
     validate_included_header_alternative(purchase_text, design_text)
     validate_esp32_carrier_geometry()
     validate_layout()
