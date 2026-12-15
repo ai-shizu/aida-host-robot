@@ -68,7 +68,8 @@ def run_passive(params, duration_s: float, free_wheels: bool) -> dict[str, float
         "bead_count": params.inner_bead_count,
         "rolling_friction": params.shell_floor_rolling_friction,
         "free_wheels": int(free_wheels),
-        "tilt_at_0_8_deg": float(tilt_deg[at_08]),
+        "tilt_after_settle_deg": float(tilt_deg[0]),
+        "tilt_at_0_8_after_settle_deg": float(tilt_deg[at_08]),
         "max_tilt_deg": float(np.max(tilt_deg)),
         "final_tilt_deg": float(tilt_deg[-1]),
         "final_x_mm": float(samples[-1, 1] * 1000.0),
@@ -81,16 +82,17 @@ def run_passive(params, duration_s: float, free_wheels: bool) -> dict[str, float
 
 def markdown_table(rows: list[dict[str, float | int]]) -> str:
     lines = [
-        "| beads | rolling | free wheels | tilt@0.8s [deg] | final tilt [deg] | final x [mm] | final speed [m/s] |",
-        "|---:|---:|---:|---:|---:|---:|---:|",
+        "| beads | rolling | free wheels | tilt after settle [deg] | tilt@0.8s after settle [deg] | final tilt [deg] | final x [mm] | final speed [m/s] |",
+        "|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for row in rows:
         lines.append(
-            "| {beads} | {rolling:.4f} | {free} | {tilt08:.2f} | {tilt:.2f} | {x:.1f} | {speed:.4f} |".format(
+            "| {beads} | {rolling:.4f} | {free} | {settle:.2f} | {tilt08:.2f} | {tilt:.2f} | {x:.1f} | {speed:.4f} |".format(
                 beads=row["bead_count"],
                 rolling=row["rolling_friction"],
                 free=row["free_wheels"],
-                tilt08=row["tilt_at_0_8_deg"],
+                settle=row["tilt_after_settle_deg"],
+                tilt08=row["tilt_at_0_8_after_settle_deg"],
                 tilt=row["final_tilt_deg"],
                 x=row["final_x_mm"],
                 speed=row["final_mean_speed_m_s"],
@@ -120,7 +122,7 @@ def main() -> int:
             row = run_passive(params, args.duration_s, free_wheels=not args.braked)
             rows.append(row)
             print(
-                f"beads={bead_count} rolling={rolling:g}: tilt@0.8={row['tilt_at_0_8_deg']:.2f}deg "
+                f"beads={bead_count} rolling={rolling:g}: tilt_after_settle={row['tilt_after_settle_deg']:.2f}deg "
                 f"final_tilt={row['final_tilt_deg']:.2f}deg final_x={row['final_x_mm']:.1f}mm "
                 f"final_speed={row['final_mean_speed_m_s']:.4f}m/s"
             )
