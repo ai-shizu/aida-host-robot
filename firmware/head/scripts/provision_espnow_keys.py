@@ -103,7 +103,8 @@ if autostart_normalized not in TRUTHY_VALUES | FALSY_VALUES:
     print("provision_espnow_keys: AIDA_AUDIO_AUTOSTART must be a boolean value")
     env.Exit(1)
 audio_autostart = autostart_normalized in TRUTHY_VALUES
-if audio_autostart:
+audio_firmware_env = env.subst("$PIOENV") == "xiao_camera"
+if audio_autostart and audio_firmware_env:
     missing_audio = [name for name in AUDIO_REQUIRED_NAMES if not audio_values[name]]
     if missing_audio:
         print("provision_espnow_keys: audio autostart is enabled but required values are missing:")
