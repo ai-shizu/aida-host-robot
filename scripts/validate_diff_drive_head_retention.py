@@ -60,8 +60,10 @@ def operational_metrics(
         stop = first_index_at_or_after(time_s, command_change_time_s)
         segment_lengths = np.linalg.norm(np.diff(shell[stop:, :2], axis=0), axis=1)
         detached_before_stop = detach_time is not None and detach_time < command_change_time_s
+        post_stop_observation_s = float(time_s[-1] - command_change_time_s)
         result["detached_before_stop_command"] = bool(detached_before_stop)
-        result["stop_performance_evaluable"] = bool(not detached_before_stop)
+        result["post_stop_observation_s"] = post_stop_observation_s
+        result["stop_performance_evaluable"] = bool(not detached_before_stop and post_stop_observation_s >= 0.5)
         result["stop_command_time_s"] = float(command_change_time_s)
         result["displacement_at_stop_command_mm"] = float((shell[stop, 0] - shell[start, 0]) * 1000.0)
         result["path_after_stop_command_mm"] = float(np.sum(segment_lengths) * 1000.0)
@@ -100,7 +102,11 @@ def markdown_table(rows: list[dict[str, object]]) -> str:
                 else f"{metrics['path_after_stop_command_mm']:.1f}",
                 stop_evaluable="n/a"
                 if "stop_performance_evaluable" not in metrics
-                else ("yes" if metrics["stop_performance_evaluable"] else "no (detached first)"),
+                else (
+                    "yes"
+                    if metrics["stop_performance_evaluable"]
+                    else ("no (detached first)" if metrics["detached_before_stop_command"] else "no (short observation)")
+                ),
                 speed=metrics["final_mean_speed_m_s"],
                 tilt=metrics["operation_max_tilt_deg"],
             )
