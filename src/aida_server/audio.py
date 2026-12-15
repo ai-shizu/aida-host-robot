@@ -136,9 +136,21 @@ class BodyAudioSession:
 class BodyAudioTransferService:
     def __init__(self) -> None:
         self._sessions: dict[str, BodyAudioSession] = {}
+        self._close_tasks: set[asyncio.Task] = set()
 
     def _session(self, session_id: str) -> BodyAudioSession:
         return self._sessions.setdefault(session_id, BodyAudioSession())
+
+    def _close_in_background(self, sender: AudioSender, code: int) -> None:
+        async def close() -> None:
+            try:
+                await sender.close(code=code)
+            except Exception:
+                pass
+
+        task = asyncio.create_task(close())
+        self._close_tasks.add(task)
+        task.add_done_callback(self._close_tasks.discard)
 
     async def connect(self, session_id: str, sender: AudioSender) -> None:
         state = self._session(session_id)
@@ -146,10 +158,7 @@ class BodyAudioTransferService:
             previous = state.sender
             state.sender = sender
         if previous is not None and previous is not sender:
-            try:
-                await previous.close(code=1012)
-            except Exception:
-                pass
+            self._close_in_background(previous, code=1012)
 
     def disconnect(self, session_id: str, sender: AudioSender) -> None:
         state = self._sessions.get(session_id)
@@ -174,10 +183,7 @@ class BodyAudioTransferService:
         except AudioSendError as exc:
             if sender is not None and state.sender is sender:
                 state.sender = None
-                try:
-                    await sender.close(code=1011)
-                except Exception:
-                    pass
+                self._close_in_background(sender, code=1011)
             raise NoBodyReceiverError("body receiver is not connected") from exc
         return transfer.receipt()
 

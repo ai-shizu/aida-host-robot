@@ -434,10 +434,50 @@ async def test_concurrent_audio_streams_are_serialized():
     ]
 
 
+async def test_replacement_close_continues_when_old_receiver_stalls():
+    class IdleSender:
+        async def send_text(self, message: str) -> None:
+            pass
+
+        async def send_bytes(self, message: bytes) -> None:
+            pass
+
+        async def close(self, code: int = 1000) -> None:
+            pass
+
+    class StallClosingSender(IdleSender):
+        def __init__(self) -> None:
+            self.close_started = asyncio.Event()
+            self.close_finished = asyncio.Event()
+            self.release_close = asyncio.Event()
+            self.close_codes = []
+
+        async def close(self, code: int = 1000) -> None:
+            self.close_codes.append(code)
+            self.close_started.set()
+            await self.release_close.wait()
+            self.close_finished.set()
+
+    service = BodyAudioTransferService()
+    session_id = "replacement-stall-session"
+    old_sender = StallClosingSender()
+    await service.connect(session_id, old_sender)
+
+    await service.connect(session_id, IdleSender())
+    await asyncio.wait_for(old_sender.close_started.wait(), timeout=1)
+    await asyncio.sleep(0.01)
+    assert not old_sender.close_finished.is_set()
+
+    old_sender.release_close.set()
+    await asyncio.wait_for(old_sender.close_finished.wait(), timeout=1)
+    assert old_sender.close_codes == [1012]
+
+
 async def test_failed_transfer_closes_body_receiver():
     class FailingSender:
         def __init__(self) -> None:
             self.close_codes = []
+            self.closed = asyncio.Event()
 
         async def send_text(self, message: str) -> None:
             raise AudioSendError("send failed")
@@ -447,6 +487,7 @@ async def test_failed_transfer_closes_body_receiver():
 
         async def close(self, code: int = 1000) -> None:
             self.close_codes.append(code)
+            self.closed.set()
 
     service = BodyAudioTransferService()
     sender = FailingSender()
@@ -456,6 +497,7 @@ async def test_failed_transfer_closes_body_receiver():
 
     with pytest.raises(NoBodyReceiverError):
         await service.stream(session_id, transfer)
+    await asyncio.wait_for(sender.closed.wait(), timeout=1)
 
     assert sender.close_codes == [1011]
     assert service.status(session_id).receiver_connected is False

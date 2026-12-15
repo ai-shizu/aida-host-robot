@@ -70,7 +70,7 @@ class WebSocketAudioSender:
             raise AudioSendError("body receiver send failed") from exc
 
     async def close(self, code: int = 1000) -> None:
-        await asyncio.wait_for(self.websocket.close(code=code), timeout=BODY_AUDIO_SEND_TIMEOUT_SECONDS)
+        await self.websocket.close(code=code)
 
 
 def create_app(service: FacilitatorService | None = None, api_token: str | None = None) -> FastAPI:
