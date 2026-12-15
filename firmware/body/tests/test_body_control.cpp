@@ -393,6 +393,36 @@ void test_differential_tilt_rate_damping_brakes_forward_pitch_rate() {
     );
 }
 
+void test_edge_override_disables_tilt_rate_damping() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.drive.layout = DriveLayout::Differential2;
+    config.head_retention_position_gain_scale = 0.0f;
+    config.head_retention_velocity_gain_scale = 0.0f;
+    config.head_retention_tilt_gain_scale = 0.0f;
+    config.head_retention_tilt_rate_gain_scale = 0.0f;
+    config.head_retention_centering_x_gain_m_s_per_rad = 0.0f;
+    config.head_retention_centering_y_gain_m_s_per_rad = 0.0f;
+    config.head_retention_tilt_damping_x_gain_m_per_rad = 0.10f;
+    BodyController damped_edge(config);
+    config.head_retention_tilt_damping_x_gain_m_per_rad = 0.0f;
+    BodyController undamped_edge(config);
+    config.head_retention_tilt_damping_x_gain_m_per_rad = 0.10f;
+    BodyController damped_clear(config);
+
+    const ImuSample imu{{0.0f, 0.0f, 9.81f}, {0.0f, -1.0f, 0.0f}, true};
+    SensorFrame edge_frame = makeFrame(5000, {}, imu);
+    edge_frame.tof[0] = {500, true};
+    const ControlOutput damped_output = damped_edge.update(edge_frame, 0.005f);
+    const ControlOutput undamped_output = undamped_edge.update(edge_frame, 0.005f);
+    const ControlOutput clear_output = damped_clear.update(makeFrame(5000, {}, imu), 0.005f);
+
+    expect(damped_output.tof.override_active, "edge safety override is active");
+    expect(std::fabs(clear_output.target_wheel_speed_rad_s[0]) > 1.0f, "test input excites damping outside the edge override");
+    expect_near(damped_output.target_wheel_speed_rad_s[0], undamped_output.target_wheel_speed_rad_s[0], 1e-6f, "edge override disables left damping drive");
+    expect_near(damped_output.target_wheel_speed_rad_s[1], undamped_output.target_wheel_speed_rad_s[1], 1e-6f, "edge override disables right damping drive");
+}
+
+
 void test_differential_diagonal_command_keeps_full_forward_authority() {
     BodyControllerConfig config = withoutHeadRetentionStartup();
     config.drive.layout = DriveLayout::Differential2;
@@ -1091,6 +1121,7 @@ int main() {
         run("differential controller drives only two wheel slots", test_differential_controller_drives_only_two_wheel_slots);
         run("differential diagonal command keeps full forward authority", test_differential_diagonal_command_keeps_full_forward_authority);
         run("differential tilt-rate damping brakes forward pitch rate", test_differential_tilt_rate_damping_brakes_forward_pitch_rate);
+        run("edge override disables tilt-rate damping", test_edge_override_disables_tilt_rate_damping);
         run("head retention startup ramps torque and speed", test_head_retention_startup_ramps_torque_and_speed);
         run("head retention release restores operation envelope", test_head_retention_release_restores_operation_envelope);
         run("head retention torque ramp limits startup authority", test_head_retention_torque_ramp_limits_startup_authority);
