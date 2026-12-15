@@ -44,11 +44,6 @@
     "max_abs_diff": 0.0,
     "note": "bitwise identical across independent T4 processes on this software stack"
   },
-  "wall_time_s": {
-    "beads_nominal": 1177.3707989750005,
-    "smooth_nominal": 596.0656225699995,
-    "smooth_dt_half": 286.165658248
-  },
   "rows": [
     {
       "case": "hold",
