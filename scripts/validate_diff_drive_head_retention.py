@@ -24,6 +24,10 @@ def first_index_at_or_after(time_s: np.ndarray, target_s: float) -> int:
     return min(int(np.searchsorted(time_s, target_s)), len(time_s) - 1)
 
 
+def coefficient_label(value: float) -> str:
+    return repr(value)
+
+
 def operational_metrics(
     arrays: dict[str, np.ndarray], operation_start_s: float, command_change_time_s: float | None
 ) -> dict[str, float | bool]:
@@ -159,7 +163,7 @@ def main() -> int:
                 arrays = log.arrays()
                 combined = dict(metrics)
                 combined.update(operational_metrics(arrays, startup_s, change_time))
-                name = f"wheel_{wheel_friction:.3g}_roll_{rolling:.4g}_{case_name}"
+                name = f"wheel_{coefficient_label(wheel_friction)}_roll_{coefficient_label(rolling)}_{case_name}"
                 paths = save_run(args.output_dir, log, combined, params, xml=simulator.xml, name=name)
                 row = {
                     "rolling_friction": rolling,
