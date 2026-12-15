@@ -12,31 +12,8 @@
 #include <cstring>
 
 #include "aida/audio_chunker.h"
+#include "aida_audio_config.h"
 #include "pdm_input.h"
-
-#ifndef AIDA_AUDIO_WIFI_SSID
-#define AIDA_AUDIO_WIFI_SSID ""
-#endif
-
-#ifndef AIDA_AUDIO_WIFI_PASSWORD
-#define AIDA_AUDIO_WIFI_PASSWORD ""
-#endif
-
-#ifndef AIDA_AUDIO_SERVER_BASE_URL
-#define AIDA_AUDIO_SERVER_BASE_URL ""
-#endif
-
-#ifndef AIDA_AUDIO_SESSION_ID
-#define AIDA_AUDIO_SESSION_ID ""
-#endif
-
-#ifndef AIDA_AUDIO_OPERATOR_TOKEN
-#define AIDA_AUDIO_OPERATOR_TOKEN ""
-#endif
-
-#ifndef AIDA_AUDIO_AUTOSTART
-#define AIDA_AUDIO_AUTOSTART 0
-#endif
 
 namespace aida::camera_node {
 namespace {

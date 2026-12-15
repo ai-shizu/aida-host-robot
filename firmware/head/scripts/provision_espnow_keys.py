@@ -43,6 +43,38 @@ def cpp_string(value):
     return '\\"' + escaped + '\\"'
 
 
+def c_string_literal(value):
+    pieces = []
+    for byte in value.encode("utf-8"):
+        if byte == 0x22:
+            pieces.append('\\"')
+        elif byte == 0x5C:
+            pieces.append("\\\\")
+        elif 0x20 <= byte <= 0x7E:
+            pieces.append(chr(byte))
+        else:
+            pieces.append(f"\\{byte:03o}")
+    return '"' + "".join(pieces) + '"'
+
+
+def write_audio_config_header(path, audio_values, audio_autostart):
+    lines = [
+        "#pragma once",
+        "",
+        f"#define AIDA_AUDIO_WIFI_SSID {c_string_literal(audio_values['AIDA_AUDIO_WIFI_SSID'])}",
+        f"#define AIDA_AUDIO_WIFI_PASSWORD {c_string_literal(audio_values['AIDA_AUDIO_WIFI_PASSWORD'])}",
+        f"#define AIDA_AUDIO_SERVER_BASE_URL {c_string_literal(audio_values['AIDA_AUDIO_SERVER_BASE_URL'])}",
+        f"#define AIDA_AUDIO_SESSION_ID {c_string_literal(audio_values['AIDA_AUDIO_SESSION_ID'])}",
+        f"#define AIDA_AUDIO_OPERATOR_TOKEN {c_string_literal(audio_values['AIDA_AUDIO_OPERATOR_TOKEN'])}",
+        f"#define AIDA_AUDIO_AUTOSTART {1 if audio_autostart else 0}",
+        "",
+    ]
+    content = "\n".join(lines)
+    if not path.exists() or path.read_text(encoding="utf-8") != content:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+
+
 project_dir = Path(env.subst("$PROJECT_DIR"))
 file_values = read_key_file(project_dir / "secrets.env")
 values = {name: os.environ.get(name) or file_values.get(name, "") for name in KEY_NAMES}
@@ -62,7 +94,7 @@ audio_values = {name: os.environ.get(name) or file_values.get(name, "") for name
 autostart_text = os.environ.get("AIDA_AUDIO_AUTOSTART") or file_values.get("AIDA_AUDIO_AUTOSTART", "")
 autostart_normalized = autostart_text.strip().lower()
 if autostart_normalized not in TRUTHY_VALUES | FALSY_VALUES:
-    print("provision_espnow_keys: AIDA_AUDIO_AUTOSTART must be 0 or 1")
+    print("provision_espnow_keys: AIDA_AUDIO_AUTOSTART must be a boolean value")
     env.Exit(1)
 audio_autostart = autostart_normalized in TRUTHY_VALUES
 if audio_autostart:
@@ -73,15 +105,13 @@ if audio_autostart:
             print(f"provision_espnow_keys: {name} is not set")
         env.Exit(1)
 
+generated_dir = Path(env.subst("$BUILD_DIR")) / "generated"
+write_audio_config_header(generated_dir / "aida_audio_config.h", audio_values, audio_autostart)
+
 env.Append(
     CPPDEFINES=[
         ("AIDA_ESP_NOW_PMK", cpp_string(values["AIDA_ESP_NOW_PMK"])),
         ("AIDA_ESP_NOW_LMK", cpp_string(values["AIDA_ESP_NOW_LMK"])),
-        ("AIDA_AUDIO_WIFI_SSID", cpp_string(audio_values["AIDA_AUDIO_WIFI_SSID"])),
-        ("AIDA_AUDIO_WIFI_PASSWORD", cpp_string(audio_values["AIDA_AUDIO_WIFI_PASSWORD"])),
-        ("AIDA_AUDIO_SERVER_BASE_URL", cpp_string(audio_values["AIDA_AUDIO_SERVER_BASE_URL"])),
-        ("AIDA_AUDIO_SESSION_ID", cpp_string(audio_values["AIDA_AUDIO_SESSION_ID"])),
-        ("AIDA_AUDIO_OPERATOR_TOKEN", cpp_string(audio_values["AIDA_AUDIO_OPERATOR_TOKEN"])),
-        ("AIDA_AUDIO_AUTOSTART", 1 if audio_autostart else 0),
-    ]
+    ],
+    CPPPATH=[str(generated_dir)],
 )
