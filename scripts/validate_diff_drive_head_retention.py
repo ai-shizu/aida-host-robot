@@ -236,7 +236,8 @@ def main() -> int:
                 f"wheel_{coefficient_label(wheel_friction)}_roll_{coefficient_label(rolling)}"
                 f"_width_{coefficient_label(tire_half_width)}_tc_{coefficient_label(contact_time_constant)}"
                 f"_compression_{coefficient_label(tire_compression)}"
-                f"_magnet_{coefficient_label(magnet_force_scale)}_{case_name}"
+                f"_magnet_{coefficient_label(magnet_force_scale)}"
+                f"_surface_{args.inner_surface_model}_dt_{coefficient_label(params.physics_dt_s)}_{case_name}"
             )
             paths = save_run(args.output_dir, log, combined, params, xml=simulator.xml, name=name)
             row = {
