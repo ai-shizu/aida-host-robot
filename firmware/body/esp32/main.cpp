@@ -278,7 +278,7 @@ void handleSerialLine(char* line) {
         controller.setVelocityCommand({});
         manual_velocity_active = false;
         if (!controller.startMotion(motion, micros())) {
-            Serial.println(F("error invalid duration"));
+            Serial.println(F("error motion rejected"));
             return;
         }
         controller.setHeadRetentionCenteringEnabled(true);
