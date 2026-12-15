@@ -19,7 +19,7 @@ OUTPUT_FLOAT_COUNT = 27
 def build_firmware_bridge(force: bool = False) -> Path:
     """Compile the body-control core as a host shared library."""
     BUILD_DIR.mkdir(parents=True, exist_ok=True)
-    sources = sorted(CORE_DIR.glob("*.cpp")) + [BRIDGE_CPP]
+    sources = sorted(path for path in CORE_DIR.glob("*.cpp") if path.name != "audio_control.cpp") + [BRIDGE_CPP]
     dependencies = sources + sorted(CORE_DIR.glob("*.h"))
     if LIB_PATH.exists() and not force:
         library_mtime = LIB_PATH.stat().st_mtime
