@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -109,6 +110,7 @@ def validate_required_parts(text: str) -> None:
         "KEEPPOWER P1832J",
         "Keystone 1047",
         "PCB32-73",
+        "2211S-40G-85",
         "D24V22F5",
         "D24V22F6",
         "XT30U",
@@ -216,6 +218,64 @@ def validate_diagram_assets(text: str) -> None:
     passed("diagram references and assets")
 
 
+def validate_esp32_carrier_geometry() -> None:
+    pitch = 2.54
+    pin_rows = 22
+    carrier_length = 68.0
+    carrier_width = 26.0
+    carrier_thickness = 1.2
+    header_housing = 2.54
+    header_pin_end = 3.05
+    screw_head_height = 1.1
+    boss_gap = 4.5
+    row_spacing = 9 * pitch
+    pin_span = (pin_rows - 1) * pitch
+    length_margin = (carrier_length - pin_span) / 2
+    width_margin = (carrier_width - row_spacing) / 2
+    screw_clearance = header_housing - screw_head_height
+    pin_tail = header_pin_end - carrier_thickness
+    hole_spacing_x = 63.3 - 2 * 1.8
+    hole_spacing_z = 21.8
+    hole_x = hole_spacing_x / 2
+    hole_z = hole_spacing_z / 2
+    boss_distance = math.hypot(30.0 - hole_x, 8.0 - hole_z)
+    boss_hole_overlap = 2.5 + 1.0 - boss_distance
+    wall_outer_y = 25.0
+    carrier_model_thickness = 1.6
+    controller_size = [63.4, 8.0, 25.4]
+    controller_center_y = wall_outer_y + boss_gap + carrier_model_thickness + header_housing + controller_size[1] / 2
+    controller_center_z = -36.5
+    controller_max_radius = max(
+        math.sqrt(
+            (controller_size[0] / 2) ** 2
+            + (controller_center_y + y_sign * controller_size[1] / 2) ** 2
+            + (controller_center_z + z_sign * controller_size[2] / 2) ** 2
+        )
+        for y_sign in (-1.0, 1.0)
+        for z_sign in (-1.0, 1.0)
+    )
+    shell_clearance = 72.5 - controller_max_radius
+    if abs(controller_center_y - 37.64) > 0.001:
+        fail(f"mounted ESP32 envelope center mismatch: {controller_center_y}")
+    if shell_clearance < 0.5:
+        fail(f"mounted ESP32 conservative shell clearance too small: {shell_clearance:.2f}")
+    if abs(row_spacing - 22.86) > 0.001:
+        fail(f"ESP32 header row spacing mismatch: {row_spacing}")
+    if length_margin < 5.0 or width_margin < 1.0:
+        fail(f"ESP32 carrier hole margins too small: x={length_margin:.2f} z={width_margin:.2f}")
+    if screw_clearance < 1.0:
+        fail(f"ESP32 carrier screw-head clearance too small: {screw_clearance:.2f}")
+    if pin_tail <= 0.5 or pin_tail >= boss_gap:
+        fail(f"ESP32 carrier pin tail outside boss gap: {pin_tail:.2f}")
+    if boss_hole_overlap <= 0:
+        fail("Waveshare corner holes unexpectedly clear the M2 bosses; direct mounting should be reconsidered")
+    passed(
+        "ESP32 carrier geometry "
+        f"margins={length_margin:.2f}/{width_margin:.2f}mm screw_clearance={screw_clearance:.2f}mm "
+        f"pin_tail={pin_tail:.2f}mm boss_overlap={boss_hole_overlap:.2f}mm shell_clearance={shell_clearance:.2f}mm"
+    )
+
+
 def validate_layout() -> None:
     layout = json.loads(LAYOUT.read_text(encoding="utf-8"))
     if layout["units"] != "mm":
@@ -272,6 +332,24 @@ def validate_layout() -> None:
     if validation_result.get("head_total_mass_estimate_g") != 59.13 or validation_result.get("microphone_bore_blocked_volume_mm3") != 0.0:
         fail("head validation metadata mismatch")
 
+    esp32_carrier = layout.get("esp32_carrier")
+    if esp32_carrier is None:
+        fail("ESP32 carrier layout missing")
+    if esp32_carrier["size"] != [68.0, 1.6, 26.0] or esp32_carrier["center"] != [0.0, 30.3, -36.5]:
+        fail("ESP32 carrier layout mismatch")
+    controller_mounting = esp32_carrier.get("controller_mounting", "")
+    if "2211S-40G-85" not in controller_mounting or "44 pins" not in controller_mounting or "4.5 mm ESP32-side boss gap" not in controller_mounting:
+        fail("ESP32 carrier mounting metadata mismatch")
+    controller_note = layout["body_controller_reference"].get("mounting_note", "")
+    if "R1.0" not in controller_note or "59.7 x 21.8" not in controller_note:
+        fail("Waveshare mounting-hole metadata mismatch")
+    if layout["body_controller_reference"].get("mounted_envelope_center") != [0.0, 37.64, -36.5]:
+        fail("mounted ESP32 envelope center metadata mismatch")
+    if layout["body_controller_reference"].get("mounted_shell_clearance_mm") != 0.67:
+        fail("mounted ESP32 shell-clearance metadata mismatch")
+    if "center y=37.64" not in layout["body_controller_reference"].get("cad_validation", ""):
+        fail("mounted ESP32 CAD validation metadata mismatch")
+
     carrier_center_x, _, carrier_center_z = layout["power_carrier"]["center"]
 
     def span_xz(module: dict) -> tuple[tuple[float, float], tuple[float, float]]:
@@ -313,6 +391,7 @@ def main() -> None:
     validate_power_math(design_text)
     validate_mechanical_evidence(design_text)
     validate_diagram_assets(design_text)
+    validate_esp32_carrier_geometry()
     validate_layout()
     print("PASS electrical design validation")
 

@@ -1,6 +1,21 @@
 {
   "units": "mm",
   "coordinate_system": "sphere_center_x_forward_y_left_z_up",
+  "esp32_carrier": {
+    "size": [
+      68.0,
+      1.6,
+      26.0
+    ],
+    "center": [
+      0.0,
+      30.3,
+      -36.5
+    ],
+    "source": "second Takachi PCB32-73 cut to 68 x 26 mm; actual board thickness 1.2 mm, modeled as 1.6 mm conservative envelope",
+    "carrier_holes": "x +/-30 mm and z +/-8 mm relative to carrier center, matching Hard Bot bosses",
+    "controller_mounting": "SKU 28409 ships with unsoldered 20-pin header strips whose dimensions are not published; for a fixed low-profile design, solder two low-profile 2211S-40G-85 male header strips to both 22-pin board edge rows (44 pins total), with the 2.54 mm housing under the board as the spacer. Solder the opposite 3.05 mm pin ends directly to the carrier so the pins are the structural mount. Nominal pin tail below the carrier back is 1.85 mm; trim only if solder makes it exceed 2 mm so it cannot hit the wall at the back of the 4.5 mm ESP32-side boss gap. Do not use tall female sockets or foam-only mounting."
+  },
   "power_carrier": {
     "size": [
       58.0,
@@ -218,8 +233,14 @@
       8.0,
       25.4
     ],
+    "mounted_envelope_center": [
+      0.0,
+      37.64,
+      -36.5
+    ],
+    "mounted_shell_clearance_mm": 0.67,
     "pin_compatibility": "ESP32-S3-DevKitC-1 compatible; GPIO47/48 high-level 3.3V for WROOM-1-N16R8",
-    "mounting_note": "mounting holes are documented for M1.4 screws on Waveshare schematic; do not assume M2 board-hole compatibility",
-    "cad_validation": "63.4 mm conservative envelope in PR34/47/48 integrated CAD: printed-reference 150/150 pass, reference-reference 433/433 pass, printed-printed 10/10 pass"
+    "mounting_note": "Waveshare dimensions show four corner holes R1.0 (about 2.0 mm diameter), center spacing 59.7 x 21.8 mm; they overlap the current M2 boss footprint and are not used in the first carrier design. Do not assume M2 board-hole compatibility or add M1.4/M1.6 screws.",
+    "cad_validation": "63.4 mm conservative envelope shifted outward by the 2.54 mm header spacer to center y=37.64 mm in PR34/47/48 integrated CAD: printed-reference 150/150 pass, reference-reference 433/433 pass, printed-printed 10/10 pass; conservative shell clearance 0.67 mm"
   }
 }
