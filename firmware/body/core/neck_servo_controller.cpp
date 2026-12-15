@@ -24,8 +24,7 @@ NeckServoController::NeckServoController(NeckServoConfig config)
 void NeckServoController::reset() {
     command_ = {};
     start_time_us_ = 0;
-    motion_start_head_goal_yaw_deg_ = 0.0f;
-    turn_travel_limit_deg_ = 0.0f;
+    turn_elapsed_us_ = 0;
     head_goal_yaw_deg_ = 0.0f;
     chassis_yaw_deg_ = 0.0f;
     target_angle_deg_ = 0.0f;
@@ -43,22 +42,7 @@ void NeckServoController::startMotion(const MotionCommand& command, std::uint32_
     command_ = command;
     command_.intensity = clamp(command_.intensity, 0.0f, 1.0f);
     start_time_us_ = now_us;
-    motion_start_head_goal_yaw_deg_ = head_goal_yaw_deg_;
-    if (command_.action == RobotAction::TurnTo) {
-        const float start_relative_angle_deg = clamp(
-            wrapDegrees180(head_goal_yaw_deg_ - chassis_yaw_deg_),
-            config_.min_angle_deg,
-            config_.max_angle_deg
-        );
-        const float available_travel_deg = turnRateDps() >= 0.0f
-            ? config_.max_angle_deg - start_relative_angle_deg
-            : start_relative_angle_deg - config_.min_angle_deg;
-        turn_travel_limit_deg_ = clamp(
-            available_travel_deg,
-            0.0f,
-            config_.max_angle_deg - config_.min_angle_deg
-        );
-    }
+    turn_elapsed_us_ = 0;
     motion_active_ = true;
 }
 
@@ -137,16 +121,24 @@ NeckServoStatus NeckServoController::update(
             : static_cast<float>(elapsed_us) / static_cast<float>(duration_us);
 
         if (command_.action == RobotAction::TurnTo) {
-            const float duration_s = static_cast<float>(command_.duration_ms) * 0.001f;
-            const float rate_dps = turnRateDps();
-            const float direction = rate_dps >= 0.0f ? 1.0f : -1.0f;
-            const float travel_deg = std::min(
-                std::fabs(rate_dps) * duration_s * u,
-                turn_travel_limit_deg_
-            );
-            head_goal_yaw_deg_ = wrapDegrees180(
-                motion_start_head_goal_yaw_deg_ + direction * travel_deg
-            );
+            const std::uint32_t integrated_elapsed_us = finished ? duration_us : elapsed_us;
+            const std::uint32_t integration_delta_us = integrated_elapsed_us - turn_elapsed_us_;
+            turn_elapsed_us_ = integrated_elapsed_us;
+            if (integration_delta_us > 0) {
+                const float rate_dps = turnRateDps();
+                float step_deg = rate_dps * static_cast<float>(integration_delta_us) * 1.0e-6f;
+                const float base_angle_deg = clamp(
+                    wrapDegrees180(head_goal_yaw_deg_ - chassis_yaw_deg_),
+                    config_.min_angle_deg,
+                    config_.max_angle_deg
+                );
+                if (step_deg >= 0.0f) {
+                    step_deg = std::min(step_deg, config_.max_angle_deg - base_angle_deg);
+                } else {
+                    step_deg = std::max(step_deg, config_.min_angle_deg - base_angle_deg);
+                }
+                head_goal_yaw_deg_ = wrapDegrees180(head_goal_yaw_deg_ + step_deg);
+            }
         } else if (command_.action == RobotAction::Deny && !finished) {
             const float amplitude = config_.deny_amplitude_deg * clamp(command_.intensity, 0.15f, 1.0f);
             gesture_angle_deg = amplitude * std::sin(2.0f * kPi * config_.deny_cycles * u);

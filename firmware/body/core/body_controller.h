@@ -84,6 +84,7 @@ class BodyController {
     };
 
     bool wheelBenchActive() const { return wheel_bench_mode_ != WheelBenchMode::Inactive; }
+    bool motionCommandsSuppressed() const;
     float headRetentionReleaseProgress() const;
     float headRetentionBlend(float startup_value, float operation_value) const;
     void advanceReference(Vec2 desired_normalized, float dt_s, bool emergency);

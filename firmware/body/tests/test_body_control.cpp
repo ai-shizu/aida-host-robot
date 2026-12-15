@@ -1052,6 +1052,31 @@ void test_neck_servo_long_turn_to_holds_positive_travel_limit() {
     expect_near(output.neck_servo.target_angle_deg, 60.0f, 1e-3f, "long turn ends at the servo limit");
 }
 
+void test_neck_servo_turn_to_uses_room_opened_by_chassis_rotation() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::TurnTo;
+    command.duration_ms = 1000;
+    command.intensity = 1.0f;
+    command.head_yaw_rate_dps = 180.0f;
+    expect(controller.startMotion(command, 0), "servo turn starts with same-direction chassis rotation");
+
+    const ImuSample yawing_imu{
+        {0.0f, 0.0f, 9.81f},
+        {0.0f, 0.0f, degreesToRadians(120.0f)},
+        true,
+    };
+    ControlOutput output;
+    for (int step = 1; step <= 100; ++step) {
+        output = controller.update(makeFrame(step * 10000, {}, yawing_imu), 0.01f);
+    }
+    expect_near(output.neck_servo.chassis_yaw_deg, 120.0f, 1e-3f, "chassis rotates in the turn direction");
+    expect_near(output.neck_servo.head_goal_yaw_deg, 180.0f, 0.2f, "turn integration uses servo room opened by chassis rotation");
+    expect_near(output.neck_servo.target_angle_deg, 60.0f, 1e-3f, "same-direction chassis rotation leaves the servo at its positive limit");
+}
+
 void test_neck_servo_deny_at_compensated_limit_still_shakes_inward() {
     BodyControllerConfig config = withoutHeadRetentionStartup();
     config.neck_servo.enabled = true;
@@ -1110,6 +1135,57 @@ void test_neck_servo_safety_override_holds_current_angle() {
     }
     expect_near(output.neck_servo.target_angle_deg, 20.0f, 1e-3f, "safety override keeps the servo fixed while the chassis yaw estimate changes");
     expect_near(output.neck_servo.commanded_angle_deg, 20.0f, 1e-3f, "safety override keeps the servo output fixed");
+}
+
+void test_neck_servo_motion_start_is_rejected_during_safety_override() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    ControlOutput output = controller.update(makeFrame(10000, {}, {{0.0f, 0.0f, 9.81f}, {0.0f, 0.0f, 0.0f}, true}, 300), 0.01f);
+    expect(output.tof.override_active, "edge override is active before motion start");
+
+    MotionCommand command;
+    command.action = RobotAction::Deny;
+    command.duration_ms = 800;
+    command.intensity = 1.0f;
+    expect(!controller.startMotion(command, 20000), "deny is rejected during edge override");
+    command.action = RobotAction::TurnTo;
+    command.head_yaw_rate_dps = 60.0f;
+    expect(!controller.startMotion(command, 20000), "turn_to is rejected during edge override");
+
+    output = controller.update(makeFrame(30000), 0.01f);
+    expect(!output.neck_servo.motion_active, "rejected neck motion does not start");
+}
+
+void test_hold_motion_is_accepted_during_edge_latch_and_releases_it() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand approach;
+    approach.action = RobotAction::Approach;
+    approach.duration_ms = 1000;
+    approach.intensity = 1.0f;
+    expect(controller.startMotion(approach, 0), "approach starts before edge detection");
+
+    ControlOutput output;
+    for (int step = 1; step <= 20; ++step) {
+        output = controller.update(makeFrame(step * 10000), 0.01f);
+    }
+    expect(output.command.active, "approach is active before edge detection");
+
+    output = controller.update(makeFrame(210000, {}, {{0.0f, 0.0f, 9.81f}, {0.0f, 0.0f, 0.0f}, true}, 300), 0.01f);
+    expect(output.tof.override_active, "edge override is active");
+
+    MotionCommand hold;
+    hold.action = RobotAction::Hold;
+    hold.duration_ms = 500;
+    hold.intensity = 0.2f;
+    expect(controller.startMotion(hold, 220000), "hold is accepted during edge override");
+
+    for (int step = 23; step <= 130; ++step) {
+        output = controller.update(makeFrame(step * 10000), 0.01f);
+    }
+    expect(output.drive_state == DriveState::Ready, "accepted hold releases the edge latch after the surface clears");
 }
 
 void test_neck_servo_emergency_stop_holds_current_angle() {
@@ -1316,8 +1392,11 @@ int main() {
         run("neck servo counterrotates measured chassis yaw", test_neck_servo_counterrotates_measured_chassis_yaw);
         run("neck servo turn_to clamps head yaw to servo range", test_neck_servo_turn_to_clamps_head_yaw_to_servo_range);
         run("neck servo long turn_to holds positive travel limit", test_neck_servo_long_turn_to_holds_positive_travel_limit);
+        run("neck servo turn_to uses room opened by chassis rotation", test_neck_servo_turn_to_uses_room_opened_by_chassis_rotation);
         run("neck servo deny at compensated limit still shakes inward", test_neck_servo_deny_at_compensated_limit_still_shakes_inward);
         run("neck servo safety override holds current angle", test_neck_servo_safety_override_holds_current_angle);
+        run("neck servo motion start is rejected during safety override", test_neck_servo_motion_start_is_rejected_during_safety_override);
+        run("hold motion is accepted during edge latch and releases it", test_hold_motion_is_accepted_during_edge_latch_and_releases_it);
         run("neck servo emergency stop holds current angle", test_neck_servo_emergency_stop_holds_current_angle);
         run("non-neck primitive does not mark servo motion active", test_non_neck_primitive_does_not_mark_servo_motion_active);
         run("neck servo time survives micros wrap", test_neck_servo_time_survives_micros_wrap);

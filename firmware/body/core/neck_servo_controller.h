@@ -34,8 +34,7 @@ class NeckServoController {
     NeckServoConfig config_;
     MotionCommand command_;
     std::uint32_t start_time_us_ = 0;
-    float motion_start_head_goal_yaw_deg_ = 0.0f;
-    float turn_travel_limit_deg_ = 0.0f;
+    std::uint32_t turn_elapsed_us_ = 0;
     float head_goal_yaw_deg_ = 0.0f;
     float chassis_yaw_deg_ = 0.0f;
     float target_angle_deg_ = 0.0f;
