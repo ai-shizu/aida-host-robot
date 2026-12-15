@@ -26,6 +26,7 @@ constexpr std::uint32_t kWifiRetryIntervalMs = 5000;
 constexpr std::uint16_t kHttpTimeoutMs = 1200;
 constexpr std::size_t kI2sReadCapacityBytes = 256;
 constexpr std::size_t kStreamIdCapacity = 65;
+constexpr char kHttpScheme[] = "http://";
 
 enum class AudioStreamPhase : std::uint8_t {
     kStopped = 0,
@@ -64,13 +65,12 @@ bool audio_config_complete() {
 }
 
 bool audio_server_url_supported() {
-    constexpr char prefix[] = "http://";
-    for (std::size_t index = 0; prefix[index] != '\0'; ++index) {
+    for (std::size_t index = 0; kHttpScheme[index] != '\0'; ++index) {
         char value = AIDA_AUDIO_SERVER_BASE_URL[index];
         if (value >= 'A' && value <= 'Z') {
             value = static_cast<char>(value - 'A' + 'a');
         }
-        if (value != prefix[index]) {
+        if (value != kHttpScheme[index]) {
             return false;
         }
     }
@@ -96,6 +96,9 @@ void print_missing_audio_config() {
 
 String audio_upload_url() {
     String base(AIDA_AUDIO_SERVER_BASE_URL);
+    for (std::size_t index = 0; kHttpScheme[index] != '\0' && index < base.length(); ++index) {
+        base.setCharAt(index, kHttpScheme[index]);
+    }
     while (base.endsWith("/")) {
         base.remove(base.length() - 1);
     }
