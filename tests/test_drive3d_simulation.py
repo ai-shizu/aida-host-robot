@@ -6,6 +6,7 @@ import mujoco
 import numpy as np
 import pytest
 
+import simulation.drive3d.runtime as drive3d_runtime
 from simulate_drive3d import resolve_duration_s
 from simulation.drive3d.config import DEFAULT_PARAMETERS, MAGNET_SPECS, magnet_gap_force_scale
 from simulation.drive3d.firmware import BodyControllerBridge
@@ -21,6 +22,46 @@ def test_standard_sweep_duration_includes_post_startup_travel() -> None:
     assert resolve_duration_s(None, sweep=False, fast=False, **kwargs) == pytest.approx(2.0)
     assert resolve_duration_s(1.0, sweep=True, fast=False, **kwargs) == pytest.approx(1.0)
     assert resolve_duration_s(None, sweep=True, fast=True, **kwargs) == pytest.approx(0.35)
+
+
+def test_command_change_is_sent_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    velocity_calls = []
+
+    class FakeBridge:
+        def __init__(self, **_kwargs: object) -> None:
+            pass
+
+        def __enter__(self) -> FakeBridge:
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            pass
+
+        def reset(self) -> None:
+            pass
+
+        def set_velocity(self, x: float, y: float) -> None:
+            velocity_calls.append((x, y))
+
+        def update(self, *_args: object) -> np.ndarray:
+            return np.zeros(27, dtype=np.float32)
+
+    monkeypatch.setattr(drive3d_runtime, "BodyControllerBridge", FakeBridge)
+    params = DEFAULT_PARAMETERS.with_overrides(
+        drive_layout="differential2",
+        traction_effectiveness=0.0,
+        inner_bead_count=64,
+        settle_time_s=0.0,
+    )
+    simulator = Drive3DSimulator(params, seed=0)
+    simulator.run(
+        0.2,
+        velocity_command_xy=(0.5, 0.0),
+        command_change_time_s=0.1,
+        command_after_xy=(0.0, 0.0),
+    )
+
+    assert velocity_calls == [(0.5, 0.0), (0.0, 0.0)]
 
 
 def test_drive3d_model_loads_with_production_geometry() -> None:

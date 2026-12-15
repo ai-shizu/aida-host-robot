@@ -521,6 +521,7 @@ class Drive3DSimulator:
         ) as controller:
             controller.reset()
             controller.set_velocity(*velocity_command_xy)
+            command_changed = False
             steps = int(round(duration_s / self.params.control_dt_s))
             for step in range(steps + 1):
                 t = step * self.params.control_dt_s
@@ -538,8 +539,9 @@ class Drive3DSimulator:
                     _head_quat,
                 )
                 accel, gyro, imu_valid, wheel_speed = self.sensor_sample(qpos, qvel)
-                if command_change_time_s is not None and t >= command_change_time_s:
+                if command_change_time_s is not None and not command_changed and t >= command_change_time_s:
                     controller.set_velocity(*command_after_xy)
+                    command_changed = True
                 control_output = controller.update(
                     int(round(t * 1_000_000.0)),
                     accel,
