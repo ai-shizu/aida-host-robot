@@ -8,6 +8,7 @@ import pytest
 
 import simulation.drive3d.runtime as drive3d_runtime
 from scripts.probe_diff_drive_contact_geometry import contact_geometry_audit, run_case
+from scripts.validate_diff_drive_head_retention import operational_metrics
 from simulate_drive3d import resolve_duration_s
 from simulation.drive3d.config import DEFAULT_PARAMETERS, MAGNET_SPECS, magnet_gap_force_scale
 from simulation.drive3d.firmware import BodyControllerBridge
@@ -194,6 +195,24 @@ def test_differential2_contact_compliance_overrides_reach_mjcf() -> None:
     assert wheel_geometry(params)[0]["sphere_relative"][2] == pytest.approx(
         wheel_geometry(nominal)[0]["sphere_relative"][2] - 0.0002
     )
+
+
+def test_stop_performance_is_marked_unevaluable_when_detached_first() -> None:
+    base = {
+        "time_s": np.array([0.0, 1.0, 2.0, 3.0]),
+        "shell_xyz_m": np.zeros((4, 3)),
+        "shell_velocity_xy_m_s": np.zeros((4, 2)),
+        "roll_pitch_rad": np.zeros((4, 2)),
+        "head_lateral_m": np.zeros(4),
+    }
+    early = dict(base, head_detached=np.array([False, True, True, True]))
+    late = dict(base, head_detached=np.array([False, False, False, True]))
+    early_metrics = operational_metrics(early, 0.0, 2.0)
+    late_metrics = operational_metrics(late, 0.0, 2.0)
+    assert early_metrics["detached_before_stop_command"] is True
+    assert early_metrics["stop_performance_evaluable"] is False
+    assert late_metrics["detached_before_stop_command"] is False
+    assert late_metrics["stop_performance_evaluable"] is True
 
 
 def test_contact_geometry_probe_smoke() -> None:

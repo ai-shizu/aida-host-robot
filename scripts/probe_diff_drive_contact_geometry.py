@@ -271,7 +271,7 @@ def markdown_report(summary: dict[str, object]) -> str:
     lines = [
         "# Magnet-free differential contact probe",
         "",
-        "Constant +10/-10 rad/s wheel commands step MuJoCo directly after a zero-command settle. The runtime magnetic force model is not called. Normal-force means use the final 2 s; maxima use the full run.",
+        "Constant +10/-10 rad/s wheel commands step MuJoCo directly after a zero-command settle. The runtime magnetic force model is not called. Normal-force means use final-2 s samples and force maxima use 0.1 s samples; penetration maxima are tracked every physics step.",
         "`useful` means at least 50 mm signed travel and at least 5 mm/s signed speed over the last 4 s; it is a screening threshold, not a product requirement.",
         "",
         "| width [mm] | compression [mm] | tc [s] | rolling | wheel friction | direction | x4 [mm] | x final [mm] | late v [mm/s] | useful | cap mean/max [N] | wheel mean/max [N] | penetration max [mm] |",
