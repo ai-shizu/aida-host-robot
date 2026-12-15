@@ -142,6 +142,38 @@ def run_case(args: tuple[float, float, float, float, float, int, float, float, i
     )
     model = mujoco.MjModel.from_xml_string(generate_mjcf(params))
     data = mujoco.MjData(model)
+    contact_geom_ids: set[int] = set()
+    for geom_id in range(model.ngeom):
+        name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM, geom_id)
+        if name and ("mast_cap" in name or (name.startswith("wheel_") and "_contact" in name)):
+            contact_geom_ids.add(geom_id)
+
+    def contact_measurements() -> tuple[float, float, float]:
+        cap_n = 0.0
+        wheel_n = 0.0
+        deepest = 0.0
+        for contact_index in range(data.ncon):
+            contact = data.contact[contact_index]
+            if contact.geom1 not in contact_geom_ids and contact.geom2 not in contact_geom_ids:
+                continue
+            names = contact_names(model, contact)
+            force = np.zeros(6)
+            mujoco.mj_contactForce(model, data, contact_index, force)
+            if "mast_cap" in names:
+                cap_n += abs(float(force[0]))
+            if "wheel_" in names:
+                wheel_n += abs(float(force[0]))
+            deepest = max(deepest, -float(contact.dist))
+        return cap_n, wheel_n, deepest * 1000.0
+
+    def contact_penetration_mm() -> float:
+        deepest = 0.0
+        for contact_index in range(data.ncon):
+            contact = data.contact[contact_index]
+            if contact.geom1 in contact_geom_ids or contact.geom2 in contact_geom_ids:
+                deepest = max(deepest, -float(contact.dist))
+        return deepest * 1000.0
+
     samples: list[tuple[float, float]] = []
     cap_normal: list[float] = []
     wheel_normal: list[float] = []
@@ -149,33 +181,35 @@ def run_case(args: tuple[float, float, float, float, float, int, float, float, i
     command = 10.0 * direction
     sample_every = max(1, int(0.1 / params.physics_dt_s))
     steps = int((settle_s + duration_s) / params.physics_dt_s)
+    settle_step = int(round(settle_s / params.physics_dt_s))
+    final2_start_s = settle_s + duration_s - 2.0
+    max_penetration_mm = 0.0
+    final2_max_penetration_mm = 0.0
+    settle_cap_n = 0.0
+    settle_wheel_n = 0.0
+    settle_penetration_mm = 0.0
+    mujoco.mj_forward(model, data)
     for step in range(steps + 1):
-        if step:
-            if step * params.physics_dt_s >= settle_s:
-                data.ctrl[:] = [command, command]
-            else:
-                data.ctrl[:] = [0.0, 0.0]
-            mujoco.mj_step(model, data)
+        time_s = step * params.physics_dt_s
+        penetration_now_mm = contact_penetration_mm()
+        max_penetration_mm = max(max_penetration_mm, penetration_now_mm)
+        if time_s >= final2_start_s:
+            final2_max_penetration_mm = max(final2_max_penetration_mm, penetration_now_mm)
+        if step == settle_step:
+            settle_cap_n, settle_wheel_n, settle_penetration_mm = contact_measurements()
         if step % sample_every == 0:
-            samples.append((step * params.physics_dt_s, float(data.qpos[0])))
-            cap_n = 0.0
-            wheel_n = 0.0
-            deepest = 0.0
-            for contact_index in range(data.ncon):
-                contact = data.contact[contact_index]
-                names = contact_names(model, contact)
-                if "mast_cap" not in names and "wheel_" not in names:
-                    continue
-                force = np.zeros(6)
-                mujoco.mj_contactForce(model, data, contact_index, force)
-                if "mast_cap" in names:
-                    cap_n += abs(float(force[0]))
-                if "wheel_" in names:
-                    wheel_n += abs(float(force[0]))
-                deepest = max(deepest, -float(contact.dist))
+            samples.append((time_s, float(data.qpos[0])))
+            cap_n, wheel_n, _ = contact_measurements()
             cap_normal.append(cap_n)
             wheel_normal.append(wheel_n)
-            penetration_mm.append(deepest * 1000.0)
+            penetration_mm.append(penetration_now_mm)
+        if step == steps:
+            break
+        if time_s >= settle_s:
+            data.ctrl[:] = [command, command]
+        else:
+            data.ctrl[:] = [0.0, 0.0]
+        mujoco.mj_step(model, data)
 
     series = np.asarray(samples)
 
@@ -192,11 +226,10 @@ def run_case(args: tuple[float, float, float, float, float, int, float, float, i
     x8 = x_displaced(settle_s + min(8.0, duration_s))
     final = x_displaced(settle_s + duration_s)
     late_window = min(4.0, duration_s)
-    late_velocity = (final - x_displaced(settle_s + duration_s - late_window)) / late_window
+    late_velocity = (final - x_displaced(settle_s + duration_s - late_window)) / late_window if late_window > 0.0 else 0.0
     signed_late_velocity = late_velocity * direction
     signed_final = final * direction
     weight_n = (params.total_internal_mass_kg + params.shell_mass_kg + params.head_mass_kg) * params.gravity_m_s2
-    settle_index = min(len(cap_normal) - 1, int(round(settle_s / 0.1)))
     final_sample_count = min(len(cap_normal), int(2.0 / 0.1))
     cap_mean = float(np.mean(cap_normal[-final_sample_count:]))
     wheel_mean = float(np.mean(wheel_normal[-final_sample_count:]))
@@ -222,13 +255,13 @@ def run_case(args: tuple[float, float, float, float, float, int, float, float, i
         "wheel_normal_max_n": float(np.max(wheel_normal)),
         "cap_normal_full_run_mean_n": cap_transient_mean,
         "wheel_normal_full_run_mean_n": wheel_transient_mean,
-        "cap_normal_after_settle_n": cap_normal[settle_index],
-        "wheel_normal_after_settle_n": wheel_normal[settle_index],
-        "contact_penetration_after_settle_mm": penetration_mm[settle_index],
-        "max_contact_penetration_final2s_mm": float(np.max(penetration_mm[-final_sample_count:])),
+        "cap_normal_after_settle_n": settle_cap_n,
+        "wheel_normal_after_settle_n": settle_wheel_n,
+        "contact_penetration_after_settle_mm": settle_penetration_mm,
+        "max_contact_penetration_final2s_mm": final2_max_penetration_mm,
         "cap_mean_over_total_weight": cap_mean / weight_n,
         "wheel_mean_over_total_weight": wheel_mean / weight_n,
-        "max_contact_penetration_mm": float(np.max(penetration_mm)),
+        "max_contact_penetration_mm": max_penetration_mm,
         "total_weight_n": weight_n,
     }
 

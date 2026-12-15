@@ -168,6 +168,13 @@ def test_differential2_contact_geometry_matches_cad_envelope() -> None:
         assert model.geom_pos[geom_id, 0] == pytest.approx(sign * (spec.cap_length_m - spec.cap_width_m) / 2.0)
 
 
+def test_cross4_mast_cap_keeps_box_end_approximation() -> None:
+    model = mujoco.MjModel.from_xml_string(generate_mjcf(DEFAULT_PARAMETERS))
+    for name in ("mast_cap_xpos", "mast_cap_xneg"):
+        geom_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, name)
+        assert model.geom_type[geom_id] == mujoco.mjtGeom.mjGEOM_BOX
+
+
 def test_differential2_contact_compliance_overrides_reach_mjcf() -> None:
     params = DEFAULT_PARAMETERS.with_overrides(
         drive_layout="differential2",
@@ -193,11 +200,13 @@ def test_contact_geometry_probe_smoke() -> None:
     audit = contact_geometry_audit()
     assert audit["continuous_sphere_capsule_pitch_onset_deg"] == pytest.approx(4.865, abs=0.01)
     result = run_case((0.0035, 0.02, 0.001, 1.0, 0.0, 1, 0.2, 0.1, 256))
+    undriven = run_case((0.0035, 0.02, 0.001, 1.0, 0.0, 1, 0.0, 0.1, 256))
     assert result["duration_s"] == pytest.approx(0.2)
     assert np.isfinite(result["x_final_mm"])
-    assert result["wheel_normal_after_settle_n"] >= 0.0
-    assert result["cap_normal_after_settle_n"] >= 0.0
-    assert result["contact_penetration_after_settle_mm"] >= 0.0
+    assert result["wheel_normal_after_settle_n"] == pytest.approx(undriven["wheel_normal_after_settle_n"])
+    assert result["cap_normal_after_settle_n"] == pytest.approx(undriven["cap_normal_after_settle_n"])
+    assert result["contact_penetration_after_settle_mm"] == pytest.approx(undriven["contact_penetration_after_settle_mm"])
+    assert result["max_contact_penetration_mm"] >= result["contact_penetration_after_settle_mm"]
 
 
 def test_differential2_traction_rolls_forward_and_steers_in_yaw() -> None:
