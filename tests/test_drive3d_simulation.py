@@ -207,10 +207,12 @@ def test_stop_performance_is_marked_unevaluable_when_detached_first() -> None:
     }
     early = dict(base, head_detached=np.array([False, True, True, True]))
     late = dict(base, head_detached=np.array([False, False, False, True]))
-    early_metrics = operational_metrics(early, 0.0, 2.0)
-    late_metrics = operational_metrics(late, 0.0, 2.0)
+    early_metrics = operational_metrics(early, 2.0, 2.0)
+    late_metrics = operational_metrics(late, 2.0, 2.0)
+    assert early_metrics["startup_retained"] is False
     assert early_metrics["detached_before_stop_command"] is True
     assert early_metrics["stop_performance_evaluable"] is False
+    assert late_metrics["startup_retained"] is True
     assert late_metrics["detached_before_stop_command"] is False
     assert late_metrics["stop_performance_evaluable"] is True
 

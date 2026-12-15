@@ -42,8 +42,11 @@ def operational_metrics(
     detach_indices = np.flatnonzero(detached)
     detach_time = float(time_s[detach_indices[0]]) if len(detach_indices) else None
     final_window = time_s >= time_s[-1] - 0.5
+    startup_retained = bool(not np.any(detached[:start]))
     result: dict[str, float | bool] = {
         "head_retained": bool(not np.any(detached)),
+        "startup_retained": startup_retained,
+        "detached_before_operation_start": not startup_retained,
         "first_detach_time_s": detach_time,
         "operation_max_tilt_deg": float(np.max(tilt_deg[op])),
         "operation_final_tilt_deg": float(tilt_deg[-1]),
