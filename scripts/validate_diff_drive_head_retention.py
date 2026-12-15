@@ -86,10 +86,14 @@ def operational_metrics(
             np.linalg.norm(shell[-1, :2] - shell[stop, :2]) * 1000.0
         )
         if not detached_before_stop:
+            attached_speed = speed[stop : attached_end + 1]
             result["path_after_stop_while_attached_mm"] = float(np.sum(attached_segment_lengths) * 1000.0)
             result["net_displacement_after_stop_while_attached_mm"] = float(
                 np.linalg.norm(shell[attached_end, :2] - shell[stop, :2]) * 1000.0
             )
+            result["max_speed_after_stop_while_attached_m_s"] = float(np.max(attached_speed))
+            result["mean_speed_after_stop_while_attached_m_s"] = float(np.mean(attached_speed))
+            result["final_speed_while_attached_m_s"] = float(attached_speed[-1])
         if detach_time is not None:
             detached_start = first_index_at_or_after(time_s, max(detach_time, command_change_time_s))
             post_detach_segment_lengths = np.linalg.norm(np.diff(shell[detached_start:, :2], axis=0), axis=1)
