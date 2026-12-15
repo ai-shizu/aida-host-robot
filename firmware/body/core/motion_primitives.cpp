@@ -27,7 +27,7 @@ struct PrimitiveSpec {
 constexpr std::array<PrimitiveSpec, 8> kSpecs{{
     {PrimitiveShape::Hold, {0.0f, 0.0f}, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
     {PrimitiveShape::Transport, {1.0f, 0.0f}, 0.15f, 0.0f, 0.0f, 0.0f, 0.0f},
-    {PrimitiveShape::Turn, {0.0f, 0.0f}, 0.0f, 0.0f, 0.0f, 0.0f, 60.0f},
+    {PrimitiveShape::Turn, {0.0f, 0.0f}, 0.0f, 0.0f, 0.0f, 0.0f, kDefaultTurnYawRateDps},
     {PrimitiveShape::Transport, {-1.0f, 0.0f}, 0.24f, 0.0f, 0.0f, 0.0f, 0.0f},
     {PrimitiveShape::Oscillate, {1.0f, 0.0f}, 0.18f, 2.0f, 0.0f, 0.0f, 0.0f},
     {PrimitiveShape::Oscillate, {0.0f, 1.0f}, 0.16f, 2.0f, 0.0f, 0.0f, 0.0f},
