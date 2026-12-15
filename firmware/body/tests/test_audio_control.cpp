@@ -36,6 +36,10 @@ constexpr const char* kGoldenStartJson =
     "{\"type\":\"audio.start\",\"audio_id\":\"golden-vector\",\"sample_rate_hz\":16000,\"channels\":1,\"sample_format\":\"pcm_s16le\",\"frame_count\":10,\"chunk_count\":1,\"chunk_frames\":1024,\"gain\":0.8,\"crc32\":\"14693f5c\"}";
 constexpr const char* kGoldenEndJson =
     "{\"type\":\"audio.end\",\"audio_id\":\"golden-vector\",\"frame_count\":10,\"chunk_count\":1,\"crc32\":\"14693f5c\"}";
+constexpr const char* kDummyCaCert =
+    "-----BEGIN CERTIFICATE-----\n"
+    "dummy-ca-certificate\n"
+    "-----END CERTIFICATE-----\n";
 
 class StoreEndpoint final : public AudioStreamEndpoint {
   public:
@@ -493,17 +497,20 @@ void test_websocket_reconnect_schedule_survives_millis_wrap() {
 }
 
 void test_audio_network_config_requires_ca_certificate() {
-    constexpr const char* kCaCert =
-        "-----BEGIN CERTIFICATE-----\n"
-        "dummy-ca-certificate\n"
-        "-----END CERTIFICATE-----\n";
-    expect(audioNetworkConfigComplete("wifi-ssid", "server.example", "session", "token", kCaCert), "complete network config is accepted");
+    expect(audioNetworkConfigComplete("wifi-ssid", "server.example", "session", "token", kDummyCaCert), "complete network config is accepted");
     expect(!audioNetworkConfigComplete("wifi-ssid", "server.example", "session", "token", ""), "missing CA certificate disables network config");
     expect(!audioNetworkConfigComplete("wifi-ssid", "server.example", "session", "token", nullptr), "null CA certificate disables network config");
-    expect(!audioNetworkConfigComplete("", "server.example", "session", "token", kCaCert), "missing wifi ssid disables network config");
-    expect(!audioNetworkConfigComplete("wifi-ssid", "", "session", "token", kCaCert), "missing server host disables network config");
-    expect(!audioNetworkConfigComplete("wifi-ssid", "server.example", "", "token", kCaCert), "missing session id disables network config");
-    expect(!audioNetworkConfigComplete("wifi-ssid", "server.example", "session", "", kCaCert), "missing token disables network config");
+    expect(!audioNetworkConfigComplete("", "server.example", "session", "token", kDummyCaCert), "missing wifi ssid disables network config");
+    expect(!audioNetworkConfigComplete("wifi-ssid", "", "session", "token", kDummyCaCert), "missing server host disables network config");
+    expect(!audioNetworkConfigComplete("wifi-ssid", "server.example", "", "token", kDummyCaCert), "missing session id disables network config");
+    expect(!audioNetworkConfigComplete("wifi-ssid", "server.example", "session", "", kDummyCaCert), "missing token disables network config");
+}
+
+void test_audio_network_config_requires_dns_hostname() {
+    expect(audioNetworkConfigComplete("wifi-ssid", "aida-server.example", "session", "token", kDummyCaCert), "DNS server hostname is accepted");
+    expect(audioNetworkConfigComplete("wifi-ssid", "aida-server.local", "session", "token", kDummyCaCert), "mDNS server hostname is accepted");
+    expect(!audioNetworkConfigComplete("wifi-ssid", "192.168.10.20", "session", "token", kDummyCaCert), "IPv4 server host disables network config");
+    expect(!audioNetworkConfigComplete("wifi-ssid", "001.002.003.004", "session", "token", kDummyCaCert), "zero-padded IPv4 server host disables network config");
 }
 
 void test_reconnect_backoff_progression_is_capped() {
@@ -541,6 +548,7 @@ void run_audio_control_tests() {
     run("receiver accepts twenty second chunked transfer", test_receiver_accepts_twenty_second_chunked_transfer);
     run("completed and error status json are exact", test_completed_and_error_status_json_are_exact);
     run("audio network config requires ca certificate", test_audio_network_config_requires_ca_certificate);
+    run("audio network config requires dns hostname", test_audio_network_config_requires_dns_hostname);
     run("reconnect backoff progression is capped", test_reconnect_backoff_progression_is_capped);
     run("websocket reconnect schedule backoff and recovery", test_websocket_reconnect_schedule_backs_off_and_recovers);
     run("websocket reconnect schedule survives millis wrap", test_websocket_reconnect_schedule_survives_millis_wrap);
