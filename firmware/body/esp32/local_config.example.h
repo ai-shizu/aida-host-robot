@@ -6,6 +6,7 @@
 #define AIDA_SERVER_PORT 8443
 #define AIDA_BODY_SESSION_ID "aida-example-session"
 #define AIDA_API_TOKEN "your-operator-token"
+#define AIDA_TRUSTED_NTP_SERVER "aida-time.local"
 #define AIDA_SERVER_CA_CERT \
     "-----BEGIN CERTIFICATE-----\n" \
     "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n" \

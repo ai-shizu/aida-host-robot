@@ -34,14 +34,16 @@ inline bool audioNetworkConfigComplete(
     const char* server_host,
     const char* body_session_id,
     const char* api_token,
-    const char* server_ca_cert
+    const char* server_ca_cert,
+    const char* trusted_time_server
 ) {
     return configTextPresent(wifi_ssid) &&
         configTextPresent(server_host) &&
         !isIpv4Literal(server_host) &&
         configTextPresent(body_session_id) &&
         configTextPresent(api_token) &&
-        configTextPresent(server_ca_cert);
+        configTextPresent(server_ca_cert) &&
+        configTextPresent(trusted_time_server);
 }
 
 }  // namespace aida::body::audio

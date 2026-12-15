@@ -138,11 +138,11 @@ cross4 prototypeではM3/M4にGPIO15〜18とencoder GPIO12〜14/21を使うた�
 
 network受信は本番2輪buildで動きます。bodyは`wss://<AIDA_SERVER_HOST>:<AIDA_SERVER_PORT>/v1/body/<AIDA_BODY_SESSION_ID>`へ`AIDA_SERVER_CA_CERT`でserver certificate chainとhostnameを検証しながらBearer token付きで接続します。`pcm_s16le`の`audio.start`、順序どおりのbinary PCM chunk、`audio.end`を受け付け、検証完了時は`audio.accepted`、再生完了時は`audio.completed`、validation/CRC/storage失敗時は`audio.error`を返します。`audio.error`は有効な`audio_id`を特定できる場合だけ返します。WebSocket接続・再接続は専用taskへ隔離し、motor control loop側は1回のserviceで最大1件の受信eventだけを処理します。
 
-- 設定は`esp32/local_config.example.h`を`esp32/local_config.h`へコピーして編集する。`local_config.h`はgit無視対象。Wi-Fi SSID、server hostname、session id、token、CA certificateのどれかが空ならnetworkだけ無効のまま残りのfirmwareは動く。server hostがIPv4 literalでもnetworkだけ無効になる。tokenはfirmware imageに残るが、送信はTLS内だけ
+- 設定は`esp32/local_config.example.h`を`esp32/local_config.h`へコピーして編集する。`local_config.h`はgit無視対象。Wi-Fi SSID、server hostname、session id、token、CA certificate、trusted NTP serverのどれかが空ならnetworkだけ無効のまま残りのfirmwareは動く。server hostがIPv4 literalでもnetworkだけ無効になる。tokenはfirmware imageに残るが、送信はTLS内だけ
 - local/dummy環境ではlocal CAとそのCAで署名したserver certificateを使う。CA:TRUEでないordinary self-signed leafは`AIDA_SERVER_CA_CERT`にしない
 - `AIDA_SERVER_HOST`はIPv4 literalではなくDNSまたはmDNS hostnameを使い、server certificateにはそのhostnameと完全一致するDNS SANを持たせる。SANがないcertificateではCN fallbackが使える場合がある。現行のArduino/ESP32 mbedTLSはSANの`dNSName`だけを照合し、IP SANを検証しないため
 - serverはuvicorn TLSで直接公開するか、TLS終端reverse proxy経由で公開できる
-- 現行pinのArduino/ESP32 mbedTLS buildはcertificateの有効期限を検証しない。厳密な期限/time validationはTASK-21のshowcase hardeningへ分け、このPRでは未対応の制限として扱う
+- `AIDA_TRUSTED_NTP_SERVER`にはoperatorが管理するNTP serverを指定する。bodyはその時計同期が取れるまでWebSocket接続を始めず、TLS handshake完了後かつBearer token送信前にserverが提示したcertificate chainの`notBefore`/`notAfter`をtrusted UTCと照合する。CA chainとDNS hostname検証は引き続きmbedTLS側で必須。時計未同期、期限外、またはcertificate parse失敗では接続を閉じる
 - Wi-FiとWebSocketは指数backoffで再接続する。平文wsや証明書検証なしのfallbackはない
 - body/head ESP-NOWは既定channel 1なので、robot APもchannel 1を使う。別channelにする場合はESP-NOW channelを全体で一致させる
 - 切断時は未完streamを破棄する。fragmented WebSocket messageと2048 bytesを超えるbinary chunkはmalformedとして扱う

@@ -16,6 +16,14 @@
 
 namespace aida::body {
 
+class TimeValidatingWebSocketsClient final : public WebSocketsClient {
+  public:
+    void loop();
+
+  private:
+    bool peerCertificateTimeValid() const;
+};
+
 class BodyAudioNetwork {
   public:
     bool begin(ProductionPeripherals* peripherals);
@@ -71,7 +79,7 @@ class BodyAudioNetwork {
     ProductionPeripherals* peripherals_ = nullptr;
     QueueHandle_t inbound_queue_ = nullptr;
     QueueHandle_t outbound_queue_ = nullptr;
-    WebSocketsClient web_socket_;
+    TimeValidatingWebSocketsClient web_socket_;
     std::optional<audio::AudioStreamReceiver> receiver_;
     std::atomic<bool> connected_{false};
     bool enabled_ = false;
