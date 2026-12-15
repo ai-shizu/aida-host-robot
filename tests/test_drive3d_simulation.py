@@ -203,6 +203,14 @@ def test_differential2_contact_traction_rolls_forward_without_proxy() -> None:
     assert x_final > x_early + 0.003  # motion is sustained, not a settle transient
     assert abs(float(data.qpos[1])) < abs(x_final)  # motion is predominantly forward
 
+    mujoco.mj_resetData(model, data)
+    for _step in range(2000):
+        data.ctrl[:] = [-10.0, -10.0]
+        mujoco.mj_step(model, data)
+    x_reverse = float(data.qpos[0])
+    assert x_reverse < -0.003  # equal negative wheel speeds drive reverse
+    assert abs(float(data.qpos[1])) < abs(x_reverse)
+
 
 def test_phi15_magnetic_force_curve_matches_design_points() -> None:
     spec = MAGNET_SPECS["b15x3"]
