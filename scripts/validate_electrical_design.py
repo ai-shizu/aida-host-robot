@@ -87,8 +87,8 @@ def validate_purchase_totals(text: str) -> None:
         fail(f"total {total} != documented {expected_total}")
 
     hold = sum(yen(cells[5]) for cells in electrical_rows + mechanical_rows if cells[8] == "保留")
-    expected_hold = yen(re.search(r"うち磁石・回転マスト保留候補: \*\*約(¥[\d,]+)\*\*", text).group(1))
-    expected_orderable = yen(re.search(r"磁石・回転マスト保留候補を除く発注可能分: \*\*約(¥[\d,]+)\*\*", text).group(1))
+    expected_hold = yen(re.search(r"うち発注保留候補: \*\*約(¥[\d,]+)\*\*", text).group(1))
+    expected_orderable = yen(re.search(r"発注保留候補を除く参考残額: \*\*約(¥[\d,]+)\*\*（発注許可ではない）", text).group(1))
     if hold != expected_hold:
         fail(f"hold subtotal {hold} != documented {expected_hold}")
     if total - hold != expected_orderable:
