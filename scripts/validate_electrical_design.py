@@ -25,7 +25,7 @@ def yen(value: str) -> int:
     return int(value.replace("¥", "").replace(",", ""))
 
 
-def validate_purchase_totals(text: str) -> None:
+def purchase_order_rows(text: str) -> list[str]:
     rows = []
     in_table = False
     for line in text.splitlines():
@@ -39,9 +39,13 @@ def validate_purchase_totals(text: str) -> None:
             continue
         if in_table and rows:
             break
-
     if len(rows) < 30:
         fail(f"purchase table row count is too small: {len(rows)}")
+    return rows
+
+
+def validate_purchase_totals(text: str) -> None:
+    rows = purchase_order_rows(text)
 
     electrical_rows = []
     mechanical_rows = []
@@ -114,10 +118,10 @@ def validate_required_parts(text: str) -> None:
         "Molex PicoBlade",
         "Adafruit JST-PH 2-Pin",
     ]
+    order_table = "\n".join(purchase_order_rows(text))
     for part in required:
-        if part not in text:
+        if part not in order_table:
             fail(f"missing required part {part}")
-    order_table = text.split("## 概算", 1)[0]
     forbidden = ["INMP441", "SN74AHCT125N", "18650用2直列バッテリーボックス", "502030 LiPo 3.7V 200mAh", "Keystone 1049P", "D36V6F3", "S9V11E2F5", "HOBBYWING UBEC"]
     for part in forbidden:
         if part in order_table:
