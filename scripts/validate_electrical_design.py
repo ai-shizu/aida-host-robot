@@ -220,20 +220,32 @@ def validate_diagram_assets(text: str) -> None:
     passed("diagram references and assets")
 
 
-def validate_pr64_purchase_gate(purchase_text: str, design_text: str) -> None:
+def validate_pr65_purchase_gate(purchase_text: str, design_text: str) -> None:
     required = [
-        "10秒通常起動",
-        "停止指令0.195秒後",
-        "停止指令0.170秒前",
-        "停止判定不能",
+        "起動を含む14秒",
+        "forwardは12.005秒",
+        "reverseは11.820秒",
+        "停止指令0.005秒後",
+        "0.285秒",
+        "両方向とも停止評価不能",
         "離脱後の距離は停止距離とし",
         "実機不適合とは断定し",
-        "旧接触モデルの保持・停止値",
+        "実機測定が必要な項目",
+        "シリコンタイヤの荷重-変位",
+        "タイヤ/アクリル摩擦とクリープ",
+        "マストキャップ実接触荷重配分",
         "計6品",
         "購入・印刷は保留",
         "電池バックアップ付き時計（RTC）",
     ]
     forbidden = [
+        "停止指令0.195秒後",
+        "停止指令0.170秒前",
+        "12.175秒",
+        "12.500秒",
+        "11.985秒",
+        "+44.0mm",
+        "-13.9mm",
         "forward74.8mm/reverse34.7mm",
         "forward40.0mm/reverse13.8mm",
         "0.029/0.015m/s",
@@ -243,11 +255,11 @@ def validate_pr64_purchase_gate(purchase_text: str, design_text: str) -> None:
     for text_name, text in (("purchase list", purchase_text), ("electrical design", design_text)):
         for phrase in required:
             if phrase not in text:
-                fail(f"PR64 purchase gate missing from {text_name}: {phrase}")
+                fail(f"PR65 purchase gate missing from {text_name}: {phrase}")
         for phrase in forbidden:
             if phrase in text:
                 fail(f"superseded purchase evidence remains in {text_name}: {phrase}")
-    passed("PR64 purchase gate")
+    passed("PR65 purchase gate")
 
 
 def validate_included_header_alternative(purchase_text: str, design_text: str) -> None:
@@ -461,7 +473,7 @@ def main() -> None:
     validate_power_math(design_text)
     validate_mechanical_evidence(design_text)
     validate_diagram_assets(design_text)
-    validate_pr64_purchase_gate(purchase_text, design_text)
+    validate_pr65_purchase_gate(purchase_text, design_text)
     validate_included_header_alternative(purchase_text, design_text)
     validate_esp32_carrier_geometry()
     validate_layout()
