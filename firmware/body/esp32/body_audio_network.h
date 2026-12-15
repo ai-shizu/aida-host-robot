@@ -43,10 +43,8 @@ class BodyAudioNetwork {
 
     struct InboundEvent {
         InboundType type = InboundType::kDisconnected;
-        union {
-            TextPayload text;
-            BinaryPayload binary;
-        };
+        TextPayload text;
+        BinaryPayload binary;
     };
 
     struct OutboundEvent {
