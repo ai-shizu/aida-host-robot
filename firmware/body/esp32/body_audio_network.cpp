@@ -8,6 +8,7 @@
 #include <cstring>
 
 #include "../core/network_backoff.h"
+#include "../core/network_config.h"
 
 #if __has_include("local_config.h")
 #include "local_config.h"
@@ -31,6 +32,9 @@
 #ifndef AIDA_API_TOKEN
 #define AIDA_API_TOKEN ""
 #endif
+#ifndef AIDA_SERVER_CA_CERT
+#define AIDA_SERVER_CA_CERT ""
+#endif
 
 namespace aida::body {
 namespace {
@@ -46,19 +50,19 @@ constexpr std::uint32_t kWebSocketPingIntervalMs = 15000;
 constexpr std::uint32_t kWebSocketPongTimeoutMs = 3000;
 constexpr std::uint8_t kWebSocketPongTimeoutCount = 2;
 
-bool networkConfigComplete() {
-    return AIDA_WIFI_SSID[0] != '\0' &&
-        AIDA_SERVER_HOST[0] != '\0' &&
-        AIDA_BODY_SESSION_ID[0] != '\0' &&
-        AIDA_API_TOKEN[0] != '\0';
-}
-
 }  // namespace
 
 bool BodyAudioNetwork::begin(ProductionPeripherals* peripherals) {
     peripherals_ = peripherals;
     enabled_ = false;
-    if (peripherals_ == nullptr || !peripherals_->enabled() || !networkConfigComplete()) {
+    const bool config_complete = audio::audioNetworkConfigComplete(
+        AIDA_WIFI_SSID,
+        AIDA_SERVER_HOST,
+        AIDA_BODY_SESSION_ID,
+        AIDA_API_TOKEN,
+        AIDA_SERVER_CA_CERT
+    );
+    if (peripherals_ == nullptr || !peripherals_->enabled() || !config_complete) {
         return false;
     }
     const int path_length = std::snprintf(path_, sizeof(path_), "/v1/body/%s", AIDA_BODY_SESSION_ID);
@@ -172,7 +176,7 @@ void BodyAudioNetwork::taskMain() {
 }
 
 void BodyAudioNetwork::configureWebSocket() {
-    web_socket_.begin(AIDA_SERVER_HOST, AIDA_SERVER_PORT, path_, "");
+    web_socket_.beginSslWithCA(AIDA_SERVER_HOST, AIDA_SERVER_PORT, path_, AIDA_SERVER_CA_CERT, "");
     String authorization = "Bearer ";
     authorization += AIDA_API_TOKEN;
     web_socket_.setAuthorization(authorization.c_str());

@@ -9,6 +9,7 @@
 
 #include "audio_control.h"
 #include "network_backoff.h"
+#include "network_config.h"
 
 namespace {
 
@@ -491,6 +492,20 @@ void test_websocket_reconnect_schedule_survives_millis_wrap() {
     expect(schedule.beginAttemptIfDue(999U), "wrapped websocket retry starts at the wrapped deadline");
 }
 
+void test_audio_network_config_requires_ca_certificate() {
+    constexpr const char* kCaCert =
+        "-----BEGIN CERTIFICATE-----\n"
+        "dummy-ca-certificate\n"
+        "-----END CERTIFICATE-----\n";
+    expect(audioNetworkConfigComplete("wifi-ssid", "server.example", "session", "token", kCaCert), "complete network config is accepted");
+    expect(!audioNetworkConfigComplete("wifi-ssid", "server.example", "session", "token", ""), "missing CA certificate disables network config");
+    expect(!audioNetworkConfigComplete("wifi-ssid", "server.example", "session", "token", nullptr), "null CA certificate disables network config");
+    expect(!audioNetworkConfigComplete("", "server.example", "session", "token", kCaCert), "missing wifi ssid disables network config");
+    expect(!audioNetworkConfigComplete("wifi-ssid", "", "session", "token", kCaCert), "missing server host disables network config");
+    expect(!audioNetworkConfigComplete("wifi-ssid", "server.example", "", "token", kCaCert), "missing session id disables network config");
+    expect(!audioNetworkConfigComplete("wifi-ssid", "server.example", "session", "", kCaCert), "missing token disables network config");
+}
+
 void test_reconnect_backoff_progression_is_capped() {
     expect(wifiReconnectDelayMs(0) == 5000, "wifi first retry delay is five seconds");
     expect(wifiReconnectDelayMs(1) == 10000, "wifi second retry delay doubles");
@@ -525,6 +540,7 @@ void run_audio_control_tests() {
     run("receiver reports end mismatch and crc mismatch", test_receiver_reports_end_mismatch_and_crc_mismatch);
     run("receiver accepts twenty second chunked transfer", test_receiver_accepts_twenty_second_chunked_transfer);
     run("completed and error status json are exact", test_completed_and_error_status_json_are_exact);
+    run("audio network config requires ca certificate", test_audio_network_config_requires_ca_certificate);
     run("reconnect backoff progression is capped", test_reconnect_backoff_progression_is_capped);
     run("websocket reconnect schedule backoff and recovery", test_websocket_reconnect_schedule_backs_off_and_recovers);
     run("websocket reconnect schedule survives millis wrap", test_websocket_reconnect_schedule_survives_millis_wrap);
