@@ -42,6 +42,17 @@ void test_crc32_matches_shared_golden_vector() {
     expect(crc32Ieee(kGoldenPcm, sizeof(kGoldenPcm)) == kGoldenCrc32, "golden vector crc32 matches server contract");
 }
 
+void test_crc32_hex_parser_is_exact_lowercase_contract() {
+    std::uint32_t parsed = 0;
+    expect(parseCrc32Hex("14693f5c", parsed), "lowercase crc32 hex is accepted");
+    expect(parsed == kGoldenCrc32, "crc32 hex decodes to the golden value");
+    expect(!parseCrc32Hex("14693F5C", parsed), "uppercase crc32 hex is rejected");
+    expect(!parseCrc32Hex("14693f5", parsed), "short crc32 hex is rejected");
+    expect(!parseCrc32Hex("14693f5c00", parsed), "long crc32 hex is rejected");
+    expect(!parseCrc32Hex("14693f5x", parsed), "non-hex crc32 text is rejected");
+    expect(!parseCrc32Hex(nullptr, parsed), "null crc32 text is rejected");
+}
+
 void test_audio_id_contract_is_bounded_ascii() {
     AudioStreamId audio_id;
     expect(makeAudioStreamId("A9-_", audio_id), "allowed audio id characters are accepted");
@@ -84,6 +95,12 @@ void test_metadata_validation_preserves_current_stream_on_invalid_start() {
     expect(error == AudioStreamError::kInvalidChannels, "stereo input error is visible");
 
     invalid = valid;
+    invalid.frame_count = 0;
+    invalid.chunk_count = 0;
+    expect(!store.begin(invalid, &error), "zero frames are rejected");
+    expect(error == AudioStreamError::kInvalidFrameCount, "zero frame error is visible");
+
+    invalid = valid;
     invalid.frame_count = kMaxFrames + 1U;
     invalid.chunk_count = (invalid.frame_count + kChunkFrames - 1U) / kChunkFrames;
     expect(!store.begin(invalid, &error), "frames above the 20 second bound are rejected");
@@ -122,6 +139,15 @@ void test_metadata_validation_preserves_current_stream_on_invalid_start() {
 }
 
 void test_chunk_sizes_and_finish_validation_are_exact() {
+    AudioStreamStore ordering_store(nullptr, 0);
+    AudioStreamError ordering_error = AudioStreamError::kNone;
+    AudioStreamId ordering_id;
+    expect(makeAudioStreamId("ordering", ordering_id), "ordering fixture id is valid");
+    expect(!ordering_store.writeChunk(kGoldenPcm, sizeof(kGoldenPcm), &ordering_error), "binary before start is rejected");
+    expect(ordering_error == AudioStreamError::kUnexpectedChunk, "unexpected binary error is visible");
+    expect(!ordering_store.finish(ordering_id, 10, 1, kGoldenCrc32, &ordering_error), "end before start is rejected");
+    expect(ordering_error == AudioStreamError::kUnexpectedEnd, "unexpected end error is visible");
+
     std::uint8_t pcm[(kChunkFrames + 1U) * 2U];
     for (std::size_t index = 0; index < sizeof(pcm); ++index) {
         pcm[index] = static_cast<std::uint8_t>((index * 37U + 11U) & 0xffU);
@@ -269,6 +295,7 @@ void test_valid_start_replaces_playing_stream_but_invalid_start_does_not() {
 
 void run_audio_stream_tests() {
     run("crc32 matches shared golden vector", test_crc32_matches_shared_golden_vector);
+    run("crc32 hex parser is exact lowercase contract", test_crc32_hex_parser_is_exact_lowercase_contract);
     run("audio id contract is bounded ascii", test_audio_id_contract_is_bounded_ascii);
     run("metadata validation preserves stream on invalid start", test_metadata_validation_preserves_current_stream_on_invalid_start);
     run("chunk sizes and finish validation are exact", test_chunk_sizes_and_finish_validation_are_exact);

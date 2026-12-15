@@ -1,6 +1,11 @@
 CXX ?= g++
 CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra -Werror -pedantic
 CPPFLAGS ?= -Icore
+ARDUINOJSON_INCLUDE := $(firstword $(wildcard .pio/libdeps/*/ArduinoJson/src))
+ifeq ($(ARDUINOJSON_INCLUDE),)
+$(error ArduinoJson headers not found; install PlatformIO, then run `python3 -m platformio pkg install --project-dir . --environment esp32-s3-devkitc-1-diff` from firmware/body)
+endif
+CPPFLAGS += -I$(ARDUINOJSON_INCLUDE)
 BUILD_DIR := build
 CORE_SOURCES := $(filter-out core/control_constants.h,$(wildcard core/*.cpp))
 TEST_SOURCES := $(wildcard tests/*.cpp)
