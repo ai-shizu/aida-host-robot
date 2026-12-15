@@ -154,8 +154,11 @@ def stop_pair_consistency(rows: list[dict], comparison: str) -> list[dict[str, o
         stopping_arrays = np.load(stopping["paths"]["npz"])
         stop_time_s = float(stopping["metrics"]["stop_command_time_s"])
         sample_count = min(len(continuous_arrays["time_s"]), len(stopping_arrays["time_s"]))
+        # At the exact stop-time sample the runtime has already applied the
+        # zero command before logging controller output.  Pre-stop consistency
+        # therefore uses only samples strictly before the command time.
         end = min(
-            int(np.searchsorted(continuous_arrays["time_s"][:sample_count], stop_time_s)) + 1,
+            int(np.searchsorted(continuous_arrays["time_s"][:sample_count], stop_time_s)),
             sample_count,
         )
 

@@ -683,7 +683,7 @@ def test_stop_pair_consistency_compares_only_pre_stop_samples(tmp_path) -> None:
     continuous_path = tmp_path / "continuous.npz"
     stopping_path = tmp_path / "stopping.npz"
     write_case(continuous_path, [0.0, 1.0, 2.0, 999.0])
-    write_case(stopping_path, [0.0, 1.0, 2.0, -999.0])
+    write_case(stopping_path, [0.0, 1.0, -2.0, -999.0])
     rows = [
         {"case": "forward", "seed": 1, "paths": {"npz": str(continuous_path)}, "metrics": {}},
         {
@@ -697,7 +697,7 @@ def test_stop_pair_consistency_compares_only_pre_stop_samples(tmp_path) -> None:
     checks = stop_pair_consistency(rows, "unit")
 
     assert len(checks) == 1
-    assert checks[0]["pre_stop_sample_count"] == 3
+    assert checks[0]["pre_stop_sample_count"] == 2
     assert checks[0]["continuous_seed"] == checks[0]["stop_seed"] == 1
     assert checks[0]["max_shell_position_diff_mm"] == pytest.approx(0.0)
     assert checks[0]["max_time_grid_diff_s"] == pytest.approx(0.0)
