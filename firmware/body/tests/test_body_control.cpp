@@ -16,6 +16,7 @@
 #include "tof_safety.h"
 #include "wheel_velocity_controller.h"
 #include "../../common/bringup_report.h"
+#include "../esp32/board_config.h"
 
 namespace {
 
@@ -422,6 +423,12 @@ void test_edge_override_disables_tilt_rate_damping() {
     expect_near(damped_output.target_wheel_speed_rad_s[1], undamped_output.target_wheel_speed_rad_s[1], 1e-6f, "edge override disables right damping drive");
 }
 
+void test_tilt_damping_defaults_to_zero() {
+    expect(board::kHeadRetentionTiltDampingXGainMPerRad == 0.0f, "board default keeps x tilt damping disabled");
+    expect(board::kHeadRetentionTiltDampingYGainMPerRad == 0.0f, "board default keeps y tilt damping disabled");
+    expect(BodyControllerConfig{}.head_retention_tilt_damping_x_gain_m_per_rad == 0.0f, "controller default keeps x tilt damping disabled");
+    expect(BodyControllerConfig{}.head_retention_tilt_damping_y_gain_m_per_rad == 0.0f, "controller default keeps y tilt damping disabled");
+}
 
 void test_differential_diagonal_command_keeps_full_forward_authority() {
     BodyControllerConfig config = withoutHeadRetentionStartup();
@@ -1122,6 +1129,7 @@ int main() {
         run("differential diagonal command keeps full forward authority", test_differential_diagonal_command_keeps_full_forward_authority);
         run("differential tilt-rate damping brakes forward pitch rate", test_differential_tilt_rate_damping_brakes_forward_pitch_rate);
         run("edge override disables tilt-rate damping", test_edge_override_disables_tilt_rate_damping);
+        run("tilt damping defaults to zero", test_tilt_damping_defaults_to_zero);
         run("head retention startup ramps torque and speed", test_head_retention_startup_ramps_torque_and_speed);
         run("head retention release restores operation envelope", test_head_retention_release_restores_operation_envelope);
         run("head retention torque ramp limits startup authority", test_head_retention_torque_ramp_limits_startup_authority);

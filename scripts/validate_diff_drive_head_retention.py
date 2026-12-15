@@ -109,7 +109,7 @@ def main() -> int:
     parser.add_argument("--startup-tilt-rate-gain-scale", type=float, default=None)
     parser.add_argument("--centering-x-gain", type=float, default=None)
     parser.add_argument("--centering-y-gain", type=float, default=None)
-    parser.add_argument("--tilt-damping-x-gain", type=float, default=0.10)
+    parser.add_argument("--tilt-damping-x-gain", type=float, default=None)
     parser.add_argument("--tilt-damping-y-gain", type=float, default=None)
     parser.add_argument("--wheel-frictions", type=float, nargs="+", default=[1.0])
     parser.add_argument("--operation-duration-s", type=float, default=8.0)

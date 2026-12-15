@@ -207,14 +207,18 @@ def test_firmware_bridge_passes_differential_tilt_damping() -> None:
     )
     imu = np.array([0.0, 0.0, 9.81])
     gyro = np.array([0.0, 1.0, 0.0])
-    with BodyControllerBridge(**kwargs) as undamped, BodyControllerBridge(
+    with BodyControllerBridge(
+        head_retention_tilt_damping_x_gain_m_per_rad=0.0, **kwargs
+    ) as undamped, BodyControllerBridge(**kwargs) as default, BodyControllerBridge(
         head_retention_tilt_damping_x_gain_m_per_rad=0.10, **kwargs
     ) as damped:
         for step in range(200):
             undamped_output = undamped.update(step * 5000, imu, gyro, True, np.zeros(4), True, 0.005)
+            default_output = default.update(step * 5000, imu, gyro, True, np.zeros(4), True, 0.005)
             damped_output = damped.update(step * 5000, imu, gyro, True, np.zeros(4), True, 0.005)
     assert damped_output[0] < undamped_output[0] - 1.0
     assert damped_output[1] < undamped_output[1] - 1.0
+    assert np.allclose(default_output, undamped_output)
 
 
 def test_closed_loop_differential2_is_finite_upright_and_keeps_head() -> None:
