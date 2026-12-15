@@ -120,9 +120,11 @@ def validate_required_parts(text: str) -> None:
         "Molex PicoBlade",
         "Adafruit JST-PH 2-Pin",
     ]
-    order_table = "\n".join(purchase_order_rows(text))
+    order_rows = purchase_order_rows(text)
+    ordered_part_names = "\n".join(row.strip("|").split("|")[1].strip() for row in order_rows)
+    order_table = "\n".join(order_rows)
     for part in required:
-        if part not in order_table:
+        if part not in ordered_part_names:
             fail(f"missing required part {part}")
     forbidden = ["INMP441", "SN74AHCT125N", "18650用2直列バッテリーボックス", "502030 LiPo 3.7V 200mAh", "Keystone 1049P", "D36V6F3", "S9V11E2F5", "HOBBYWING UBEC"]
     for part in forbidden:
