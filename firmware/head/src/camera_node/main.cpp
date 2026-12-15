@@ -1,6 +1,5 @@
 #include <Arduino.h>
 #include <esp_camera.h>
-#include <driver/i2s.h>
 
 #include <algorithm>
 #include <array>
@@ -14,18 +13,20 @@
 #include "aida/protocol.h"
 #include "aida_embedded/board_xiao.h"
 #include "aida_embedded/espnow_link.h"
+#include "audio_streaming.h"
+#include "pdm_input.h"
 
 using aida::embedded::EspNowLink;
 using aida::embedded::ReceivedPacket;
 using namespace aida::protocol;
 namespace boards = aida::boards;
+namespace camera_node = aida::camera_node;
 
 namespace {
 
 constexpr std::uint32_t kHeartbeatIntervalMs = 1000;
 constexpr std::uint32_t kChunkPacingMs = 1;
 constexpr std::uint32_t kMaxStreamingDurationMs = 10000;
-constexpr i2s_port_t kPdmI2sPort = I2S_NUM_0;
 constexpr std::size_t kMicReadSampleCapacity = 128;
 constexpr std::uint8_t kCameraStateUnavailable = 0;
 constexpr std::uint8_t kCameraStateIdle = 1;
@@ -247,29 +248,7 @@ bool capture_microphone_stats(std::uint32_t duration_ms, int& peak, float& rms, 
     rms = 0.0f;
     sample_count = 0;
 
-    i2s_config_t config{};
-    config.mode = static_cast<i2s_mode_t>(I2S_MODE_MASTER | I2S_MODE_RX | I2S_MODE_PDM);
-    config.sample_rate = 16000;
-    config.bits_per_sample = I2S_BITS_PER_SAMPLE_16BIT;
-    config.channel_format = I2S_CHANNEL_FMT_ONLY_LEFT;
-    config.communication_format = I2S_COMM_FORMAT_STAND_I2S;
-    config.intr_alloc_flags = ESP_INTR_FLAG_LEVEL1;
-    config.dma_buf_count = 4;
-    config.dma_buf_len = 128;
-    config.use_apll = false;
-    config.tx_desc_auto_clear = false;
-    config.fixed_mclk = 0;
-    if (i2s_driver_install(kPdmI2sPort, &config, 0, nullptr) != ESP_OK) {
-        return false;
-    }
-
-    i2s_pin_config_t pins{};
-    pins.bck_io_num = I2S_PIN_NO_CHANGE;
-    pins.ws_io_num = boards::xiao::kPdmMicClockPin;
-    pins.data_out_num = I2S_PIN_NO_CHANGE;
-    pins.data_in_num = boards::xiao::kPdmMicDataPin;
-    if (i2s_set_pin(kPdmI2sPort, &pins) != ESP_OK) {
-        i2s_driver_uninstall(kPdmI2sPort);
+    if (!camera_node::install_pdm_input()) {
         return false;
     }
 
@@ -278,8 +257,8 @@ bool capture_microphone_stats(std::uint32_t duration_ms, int& peak, float& rms, 
     std::int16_t samples[kMicReadSampleCapacity];
     while (static_cast<std::uint32_t>(millis() - started_ms) < duration_ms) {
         std::size_t bytes_read = 0;
-        if (i2s_read(kPdmI2sPort, samples, sizeof(samples), &bytes_read, 20 / portTICK_PERIOD_MS) != ESP_OK) {
-            i2s_driver_uninstall(kPdmI2sPort);
+        if (!camera_node::read_pdm_input(reinterpret_cast<std::uint8_t*>(samples), sizeof(samples), &bytes_read, 20)) {
+            camera_node::uninstall_pdm_input();
             return false;
         }
         if (static_cast<std::uint32_t>(millis() - started_ms) < 30) {
@@ -294,7 +273,7 @@ bool capture_microphone_stats(std::uint32_t duration_ms, int& peak, float& rms, 
             ++sample_count;
         }
     }
-    i2s_driver_uninstall(kPdmI2sPort);
+    camera_node::uninstall_pdm_input();
     if (sample_count == 0) {
         return false;
     }
@@ -307,8 +286,15 @@ void process_serial_line(char* line) {
         *cursor = static_cast<char>(std::tolower(static_cast<unsigned char>(*cursor)));
     }
     char* command = std::strtok(line, " \t");
+    if (command != nullptr && camera_node::audio_serial_command(command)) {
+        return;
+    }
     if (command == nullptr || std::strcmp(command, "mic") != 0) {
-        Serial.println(F("error usage: MIC [duration_ms<=500]"));
+        Serial.println(F("error usage: MIC [duration_ms<=500] | AUDIOSTART | AUDIOSTOP | AUDIOSTATUS"));
+        return;
+    }
+    if (camera_node::audio_capture_active()) {
+        Serial.println(F("error microphone busy while audio streaming"));
         return;
     }
     std::uint32_t duration_ms = 100;
@@ -495,10 +481,12 @@ void setup() {
     } else if (!camera_sensor_variant_known) {
         send_error_event(ErrorSeverity::kWarning, 0x0208, "unknown camera sensor variant");
     }
+    camera_node::audio_setup();
 }
 
 void loop() {
     process_serial();
+    camera_node::audio_loop();
     const std::uint32_t now_ms = millis();
     espnow_link.loop(now_ms);
 
