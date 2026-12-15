@@ -228,6 +228,18 @@ def test_stop_performance_is_marked_unevaluable_when_detached_first() -> None:
     assert truncated_metrics["post_stop_observation_s"] == pytest.approx(0.0)
     assert truncated_metrics["stop_performance_evaluable"] is False
 
+    borderline = {
+        "time_s": np.array([0.0, 1.0, 2.0, 2.4999999999999996]),
+        "shell_xyz_m": np.zeros((4, 3)),
+        "shell_velocity_xy_m_s": np.zeros((4, 2)),
+        "roll_pitch_rad": np.zeros((4, 2)),
+        "head_lateral_m": np.zeros(4),
+        "head_detached": np.zeros(4, dtype=bool),
+    }
+    borderline_metrics = operational_metrics(borderline, 2.0, 2.0)
+    assert borderline_metrics["post_stop_observation_s"] == pytest.approx(0.5)
+    assert borderline_metrics["stop_performance_evaluable"] is True
+
 
 def test_contact_geometry_probe_smoke() -> None:
     audit = contact_geometry_audit()

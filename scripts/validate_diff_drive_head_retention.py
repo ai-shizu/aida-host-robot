@@ -63,7 +63,7 @@ def operational_metrics(
         post_stop_observation_s = float(time_s[-1] - command_change_time_s)
         result["detached_before_stop_command"] = bool(detached_before_stop)
         result["post_stop_observation_s"] = post_stop_observation_s
-        result["stop_performance_evaluable"] = bool(not detached_before_stop and post_stop_observation_s >= 0.5)
+        result["stop_performance_evaluable"] = bool(not detached_before_stop and post_stop_observation_s >= 0.5 - 1e-9)
         result["stop_command_time_s"] = float(command_change_time_s)
         result["displacement_at_stop_command_mm"] = float((shell[stop, 0] - shell[start, 0]) * 1000.0)
         result["path_after_stop_command_mm"] = float(np.sum(segment_lengths) * 1000.0)
