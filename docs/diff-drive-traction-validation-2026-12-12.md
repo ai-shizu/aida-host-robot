@@ -110,7 +110,7 @@ PR #46のけん引プロキシでは前進がほぼゼロだった問題につ�
 
 ### 修正後の純粋接触オープンループ
 
-両輪+10rad/s、磁気結合なし、転がり係数0.001ではx変位は1秒ごとに+3.3,+5.9,+7.9,+9.2,+10.0,+10.2mmだった。正方向へ持続するが、従来記録の数十mm/sではなく1-2mm/sまで落ちる。転がり係数0.0001でもほぼ同じで、少なくとも0.0001-0.001の範囲では床転がり抵抗は速度低下の主項ではない。負指令では符号が反転し、左右輪の符号統一後は少なくとも前後方向の因果は正しい。
+両輪+10rad/s、磁気結合なし、転がり係数0.001ではx変位は1秒ごとに+3.3,+5.9,+7.9,+9.2,+10.0,+10.2mmだった。ただし12秒まで延長すると7秒付近の+10.2mmを頭打ちに+6.3mmまで戻る。したがって正方向の初動は再現するが、定常的な持続走行ではない。転がり係数0.0001でもほぼ同じで、少なくとも0.0001-0.001の範囲では床転がり抵抗は速度低下の主項ではない。負指令では符号が反転し、左右輪の符号統一後は少なくとも前後方向の因果は正しい。
 
 ### 閉ループ感度検証(CPU、実ファームウェアブリッジ)
 
@@ -147,13 +147,13 @@ T4結果はCPU結果と同じ構造を示す。0.001級では頭部を保った�
 - 連続指令と停止ケースの初動ではforwardとreverseの符号は正しく、零指令まで+12-20mm/-9-12mm進む。ただし低抵抗ではその後逆向きへ振れて8秒で約10-13mmへ戻り、持続走行にはならない。
 - 頭部はこの起動抑止なし条件では全ケース保持された。
 - 停止は転がり係数に強く依存する。0.001以下では零指令後に47-74mmさらに動き、終端速度は0.02-0.03m/sへ戻る。0.01では停止後経路は6-8mmに減るが、連続forwardも約2秒で駆動が停まり、reverseも1mm/s未満のごく低速移動になる。
-- したがって現行制御では「頭部保持と実用的な正逆走行と停止の同時成立」はどの転がり係数でも示せなかった。0.001級では走行も停止も振動し、0.01級の停止は駆動不能と表裏である。
+- したがってPR #61時点の制御では「頭部保持と実用的な正逆走行と停止の同時成立」はどの転がり係数でも示せなかった。0.001級では走行も停止も振動し、0.01級の停止は駆動不能と表裏である。
 - エンコーダを理想化(殻転がり速度を直接見る近似)しても0.001級では停止せず、停止後経路はforward 68.6→50.3mm、reverse 46.7→38.3mmに減るだけだった。操作トルク上限1-34.3mNm(モーター定格)の sweep でもforward 55.5-70.9mm、reverse 25.4-51.1mm動いた。
 - 停止後のxトルクは既定5mNm条件で98.9%の時間が上限へ張り付くため、停止不足は傾き結合を持つ接触系への制御権限不足を伴う持続振動である。head centeringを0にするとforward 49.6mm、reverse 25.6mmまで減るが、振動は残り、エンコーダ理想化や定格トルク化と組み合わせてもforwardは43.7-56.2mm残った。したがって単なるセンサー理想化・トルク上限・centering gainの調整では、この停止不足は消えない。
 
 ### 現行10秒スタートアップでの差分
 
-同じ接触幾何で現行の10秒抑止と10秒トルクランプを使うと、起動中に受動振動が育ち、既定の0.5mNmスタートアップトルクでは抑えきれない。操作開始後のforwardはt=12.11秒に頭部剥離し、forward→stopもt=12.13秒に剥離した。横方向の絶対ずれは離脱後の値なので使えない。起動トルク2mNm・操作トルク20mNm・startup tilt gain 0.3へ仮に上げると剥離は消えたが、holdでも21.9mm漂流した。つまり現行制御パラメータは修正後の接触物理に対して未整定であり、単純なトルク増加では解決しない。
+同じ接触幾何で現行の10秒抑止と10秒トルクランプを使うと、起動中に受動振動が育ち、既定の0.5mNmスタートアップトルクでは抑えきれない。操作開始後のforwardはt=12.11秒に頭部剥離し、forward→stopもt=12.13秒に剥離した。横方向の絶対ずれは離脱後の値なので使えない。起動トルク2mNm・操作トルク20mNm・startup tilt gain 0.3へ仮に上げると剥離は消えたが、holdでも21.9mm漂流した。つまりPR #61時点の制御パラメータは修正後の接触物理に対して未整定であり、単純なトルク増加では解決しない。
 
 ### 再現コマンド
 
@@ -172,7 +172,8 @@ CPU感度マトリクス:
   --output-dir /tmp/aida_val_cpu_single_command --bead-count 3072 \
   --startup-time-s 0 --torque-ramp-s 0 --operation-duration-s 8 \
   --drive-before-stop-s 4 --rolling-frictions 0.0001 0.001 0.01 \
-  --wheel-frictions 1.0 --encoder-traction-fraction 0
+  --wheel-frictions 1.0 --encoder-traction-fraction 0 \
+  --tilt-damping-x-gain 0
 ```
 
 T4/MJX証拠:
@@ -183,7 +184,7 @@ T4/MJX証拠:
   --startup-time-s 0 --torque-ramp-s 0 --operation-duration-s 8 \
   --drive-before-stop-s 4 --rolling-frictions 0.001 0.01 \
   --wheel-frictions 1.0 --encoder-traction-fraction 0 \
-  --cases forward_stop reverse_stop
+  --tilt-damping-x-gain 0 --cases forward_stop reverse_stop
 ```
 
 T4結果は`head_retention_validation.md/json`に出力される。今回の比較ではCPU/MJXの数値差はあるが、頭部保持・停止不足・高抵抗時の駆動不能という結論は同じだった。
@@ -196,8 +197,109 @@ T4結果は`head_retention_validation.md/json`に出力される。今回の比�
 | タイヤ摩擦・プリロード | 公表範囲とCADだけ。実測なし | 大 |
 | 内壁離散化 | 3072でも整定直後2.85°の初期傾きが残り、6144でも1.34°。接触数をこれ以上増やすとT4検証が数倍重くなる | 定量的な距離・剥離時刻に影響 |
 | 車輪エンコーダと実移動のずれ | 接触滑りがあるためオドメトリは実位置を直接見ない | 制御設計に必須 |
-| スタートアップ制御 | 現行10秒低トルクでは修正後モデルで剥離 | ソフトで改善可能だが未解決 |
+| スタートアップ制御 | baselineの10秒低トルクでは修正後モデルで剥離。2026-12-16のx減衰でnominalは改善するが高摩擦では未解決 | 大 |
 | 磁石方向性 | x弱軸のスカラ剛性のみ。y強軸0.395Nは未導入 | 横保持の楽観/悲観補正が必要 |
 | マストキャップ接触・ピボット | Hard Botの比較では支持に効くが、本検証では機構変更なし現行CADのみ | 機構選定は別チケット |
 
-購入適性に対するシミュレーション側の答えは「現行制御・現行2輪機構のままでは、頭部を保った実用的な正逆走行と停止を示せない」である。少なくとも車輪・モーター・磁石の最終発注前に、床転がり抵抗とタイヤプリロードを実測するか、それらを不要にする機構・制御の余裕を示す必要がある。
+PR #61時点の制御に対するシミュレーション側の答えは「その制御・現行2輪機構のままでは、頭部を保った実用的な正逆走行と停止を示せない」である。少なくとも車輪・モーター・磁石の最終発注前に、床転がり抵抗とタイヤプリロードを実測するか、それらを不要にする機構・制御の余裕を示す必要がある。
+
+## x傾き速度減衰による制御改善と残る走行ブロッカー(2026-12-16)
+
+PR #61の`eb59a2d`時点の単発停止baselineに対し、速度制御カスケードへx傾き速度比例の制動項を追加した。ゲインはx状態符号系で+0.10m/rad、差速2輪ビルドだけに有効で、y方向とcross4ビルドは0である。これは実機検証や機構変更ではなく、修正済み接触モデル上のsimulation-onlyな制御整定である。
+
+### 起動抑止なしCPU比較(操作8秒、4秒後に単発停止)
+
+baselineはPR #61の表、改善側は同じ接触XML・実ファームウェアブリッジでx減衰0.10m/radである。停止後経路は低抵抗で大きく減り、終端速度は0.02-0.03m/sから0.002-0.004m/sへ下がった。ゲインはnominalだけでなく車輪摩擦感度で選んだ。rolling 0.001・起動抑止なしでは、wheel friction 1.0のforward/reverse停止後経路はgain 0で68.6/46.7mm、0.05で45.6/32.4mm、0.10で37.0/20.4mm、0.15で20.5/20.2mmまで減る。一方wheel friction 1.25ではgain 0で61.1/55.1mm、0.05で29.0/34.7mm、0.10で21.4/19.0mmへ減るが、0.15ではreverseだけ93.7mm・終端速度0.060m/sへ再発振した。したがって0.10はnominalのforward抑制を一部犠牲にして、高摩擦側で不安定化する共振を避ける保守値である。
+
+各行は固定seedのdeterministicな1回実行で、run-to-run分散は測っていない。数mm級の差はCPU/MJXソルバ差や接触離散化で動くためnoise floor扱いとし、頭部剥離の有無・停止後経路の倍率差・mm/s級終端速度だけを結論に使う。
+
+| 床転がり係数 | ケース | baseline停止後経路 | x減衰0.10停止後経路 | x減衰0.10終端速度 |
+|---:|---|---:|---:|---:|
+| 0.0001 | forward→stop | 73.6mm | 39.8mm | 0.005m/s |
+| 0.0001 | reverse→stop | 49.9mm | 22.0mm | 0.003m/s |
+| 0.001 | forward→stop | 68.6mm | 37.0mm | 0.004m/s |
+| 0.001 | reverse→stop | 46.7mm | 20.4mm | 0.003m/s |
+| 0.01 | forward→stop | 6.0mm | 5.3mm | 0.001m/s |
+| 0.01 | reverse→stop | 7.5mm | 6.1mm | 0.002m/s |
+
+連続走行の8秒変位は0.001でforward +11.2→+13.8mm、reverse -9.8→-10.9mmとなった。ただし指令速度上限0.055m/sなら8秒で440mm進むはずなので、これは実用走行ではない。終端速度も符号が振れうる数mm/s級で、持続的な正逆走行とは呼べない。
+
+車輪摩擦感度も狭い。rolling 0.001ではwheel friction 0.3と0.5がsolver精度内で同じ結果になり、停止後経路はbaselineのforward/reverse 25.8/30.9mmから0.10では21.8/28.9mmへ小幅に減るだけだった。wheel friction 1.25では上記のように0.10はforward/reverse 21.4/19.0mmまで改善する。しかしwheel friction 1.5では、baselineが操作開始後2.3-2.7秒で頭部剥離し、gain 0.05/0.10は剥離を3.0-3.7秒へ遅らせるだけで防止できない。gain 0.15でも2.9-3.5秒で剥離する。したがって公表摩擦範囲の上限側では、頭部保持自体が未解決である。
+
+### 現行10秒スタートアップ込みCPU検証(rolling 0.001)
+
+同じ単発停止runtimeのbaseline(x減衰0)ではforward/forward→stopがt=12.11/12.13秒に頭部剥離し、holdでも8秒で-23.1mm漂流した。剥離しないreverse→stopでも停止後経路116.7mm・終端速度0.037m/sだった。x減衰0.10では全ケース頭部を保持した。
+
+| ケース | 頭部保持 | 操作dx | 停止指令時dx | 停止後経路 | 終端速度 | 最大傾き |
+|---|---|---:|---:|---:|---:|---:|
+| hold | yes | -2.2mm | n/a | n/a | 0.003m/s | 2.6° |
+| forward | yes | +13.7mm | n/a | n/a | 0.004m/s | 8.3° |
+| reverse | yes | -11.1mm | n/a | n/a | 0.004m/s | 9.1° |
+| forward→stop | yes | +8.9mm | +15.5mm | 20.8mm | 0.003m/s | 8.3° |
+| reverse→stop | yes | -4.6mm | -11.4mm | 21.7mm | 0.003m/s | 8.8° |
+
+### T4/MJX検証(起動抑止なし、単発停止)
+
+| 床転がり係数 | ケース | baseline停止後経路/終端速度 | x減衰0.10停止後経路/終端速度 | x減衰0.10正味変位 |
+|---:|---|---:|---:|---:|
+| 0.001 | forward→stop | 74.8mm / 0.029m/s | 40.0mm / 0.006m/s | +9.6mm |
+| 0.001 | reverse→stop | 34.7mm / 0.015m/s | 13.8mm / 0.002m/s | +4.5mm |
+| 0.01 | forward→stop | 6.2mm / 0.0003m/s | 6.0mm / 0.0009m/s | +5.3mm |
+| 0.01 | reverse→stop | 6.2mm / 0.0016m/s | 5.5mm / 0.0009m/s | +3.8mm |
+
+T4でも頭部は保持され、rolling 0.001の停止後経路はforward 74.8→40.0mm、reverse 34.7→13.8mmへ減り、終端速度は0.029/0.015m/sから0.006/0.002m/sへ下がった。正味変位は+9.6/+4.5mmなので、残りは減衰しきれない低速度振動である。rolling 0.01ではforward/reverseの停止後経路は6.2/6.2mmから6.0/5.5mmだが、baseline同様に走行自体が弱いため、停止距離だけを改善とは読めない。
+
+### 残る走行ブロッカーの切り分け
+
+実用的な持続走行はこの制御改善でも示せなかった。原因は単なる停止指令の再送、エンコーダ理想化、操作トルク上限、centering gain、またはパルス/正弦波の開ループ指令では説明できない。修正済み純粋接触モデルで両輪へ+10rad/sを直接指令すると、x変位は約7秒で+10.2mmへ達した後、12秒には+6.3mmまで戻る。これは回帰test `test_differential2_contact_constant_spin_does_not_sustain_travel` に固定した。定格トルクを2倍/3倍へ仮定した感度確認でも、+10rad/s指令は12秒で+13.7mm/+45.8mmへ増えるだけで、最終4秒の平均速度は-0.70mm/s/-0.05mm/sと持続しない。さらに車輪速度を直接いじる非零pitch目標PD制御(target 0.03-0.10rad、kp 0.2-1.0、kd 0.05-0.12、24通り)でも、最良条件は12秒で+13.3mm・最終4秒平均+1.47mm/sだけで、多くは数mmへ張り付くか振動した。したがって速度上限・トルク上限・開ループ波形・単純な傾き目標制御のいずれでも、内部振り子から球殻への連続仕事を持続させられない。少なくとも床転がり抵抗、タイヤ摩擦、プリロードの実測か、機構/アクチュエータ余裕の見直しなしには、購入判断を実用走行ありきで行えない。
+
+### 再現コマンド(2026-12-16)
+
+改善側CPUマトリクス:
+
+```bash
+.venv/bin/python scripts/validate_diff_drive_head_retention.py \
+  --output-dir /tmp/aida_val_cpu_tilt_damping --bead-count 3072 \
+  --startup-time-s 0 --torque-ramp-s 0 --operation-duration-s 8 \
+  --drive-before-stop-s 4 --rolling-frictions 0.0001 0.001 0.01 \
+  --wheel-frictions 1.0 --encoder-traction-fraction 0 \
+  --tilt-damping-x-gain 0.10
+```
+
+現行スタートアップ込みCPU:
+
+```bash
+.venv/bin/python scripts/validate_diff_drive_head_retention.py \
+  --output-dir /tmp/aida_val_cpu_startup_tilt_damping --bead-count 3072 \
+  --operation-duration-s 8 --drive-before-stop-s 4 \
+  --rolling-frictions 0.001 --wheel-frictions 1.0 \
+  --encoder-traction-fraction 0 --tilt-damping-x-gain 0.10 \
+  --cases hold forward reverse forward_stop reverse_stop
+```
+
+T4/MJX:
+
+```bash
+.venv/bin/python scripts/validate_diff_drive_head_retention.py \
+  --output-dir /tmp/aida_val_t4_tilt_damping --gpu --bead-count 3072 \
+  --startup-time-s 0 --torque-ramp-s 0 --operation-duration-s 8 \
+  --drive-before-stop-s 4 --rolling-frictions 0.001 0.01 \
+  --wheel-frictions 1.0 --encoder-traction-fraction 0 \
+  --tilt-damping-x-gain 0.10 --cases forward_stop reverse_stop
+```
+
+車輪摩擦感度は同じスクリプトで再現できる:
+
+```bash
+.venv/bin/python scripts/validate_diff_drive_head_retention.py \
+  --output-dir /tmp/aida_val_cpu_friction_sensitivity --bead-count 3072 \
+  --startup-time-s 0 --torque-ramp-s 0 --operation-duration-s 8 \
+  --drive-before-stop-s 4 --rolling-frictions 0.001 \
+  --wheel-frictions 0.3 0.5 1.0 1.25 1.5 \
+  --encoder-traction-fraction 0 --tilt-damping-x-gain 0.10 \
+  --cases forward_stop reverse_stop
+```
+
+baselineへ戻す場合は同じコマンドに`--tilt-damping-x-gain 0`を指定する。PR #61の数値はこの0条件である。
+
+更新後の購入判断向け結論は、x傾き速度減衰で通常スタートアップの頭部保持と低抵抗時の停止は大きく改善したが、実用的な持続正逆走行は依然示せず、wheel friction 1.5では頭部剥離も残る。したがって現行2輪構成の購入適性は、このsimulation-only改善だけでは肯定できない。

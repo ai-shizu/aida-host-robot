@@ -34,6 +34,8 @@ void* aida_body_controller_create(
     float head_retention_tilt_rate_gain_scale,
     float head_retention_centering_x_gain_m_s_per_rad,
     float head_retention_centering_y_gain_m_s_per_rad,
+    float head_retention_tilt_damping_x_gain_m_per_rad,
+    float head_retention_tilt_damping_y_gain_m_per_rad,
     float head_retention_release_time_s,
     float head_retention_operation_acceleration_limit_m_s2,
     float head_retention_operation_speed_limit_m_s,
@@ -57,6 +59,8 @@ void* aida_body_controller_create(
     config.head_retention_tilt_rate_gain_scale = head_retention_tilt_rate_gain_scale;
     config.head_retention_centering_x_gain_m_s_per_rad = head_retention_centering_x_gain_m_s_per_rad;
     config.head_retention_centering_y_gain_m_s_per_rad = head_retention_centering_y_gain_m_s_per_rad;
+    config.head_retention_tilt_damping_x_gain_m_per_rad = head_retention_tilt_damping_x_gain_m_per_rad;
+    config.head_retention_tilt_damping_y_gain_m_per_rad = head_retention_tilt_damping_y_gain_m_per_rad;
     config.head_retention_release_time_s = head_retention_release_time_s;
     config.head_retention_operation_acceleration_limit_m_s2 = head_retention_operation_acceleration_limit_m_s2;
     config.head_retention_operation_speed_limit_m_s = head_retention_operation_speed_limit_m_s;
@@ -78,6 +82,8 @@ void* aida_body_controller_create_without_encoder_stall_fault(
     float head_retention_tilt_rate_gain_scale,
     float head_retention_centering_x_gain_m_s_per_rad,
     float head_retention_centering_y_gain_m_s_per_rad,
+    float head_retention_tilt_damping_x_gain_m_per_rad,
+    float head_retention_tilt_damping_y_gain_m_per_rad,
     float head_retention_release_time_s,
     float head_retention_operation_acceleration_limit_m_s2,
     float head_retention_operation_speed_limit_m_s,
@@ -101,6 +107,8 @@ void* aida_body_controller_create_without_encoder_stall_fault(
     config.head_retention_tilt_rate_gain_scale = head_retention_tilt_rate_gain_scale;
     config.head_retention_centering_x_gain_m_s_per_rad = head_retention_centering_x_gain_m_s_per_rad;
     config.head_retention_centering_y_gain_m_s_per_rad = head_retention_centering_y_gain_m_s_per_rad;
+    config.head_retention_tilt_damping_x_gain_m_per_rad = head_retention_tilt_damping_x_gain_m_per_rad;
+    config.head_retention_tilt_damping_y_gain_m_per_rad = head_retention_tilt_damping_y_gain_m_per_rad;
     config.head_retention_release_time_s = head_retention_release_time_s;
     config.head_retention_operation_acceleration_limit_m_s2 = head_retention_operation_acceleration_limit_m_s2;
     config.head_retention_operation_speed_limit_m_s = head_retention_operation_speed_limit_m_s;

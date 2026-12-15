@@ -109,6 +109,8 @@ def main() -> int:
     parser.add_argument("--startup-tilt-rate-gain-scale", type=float, default=None)
     parser.add_argument("--centering-x-gain", type=float, default=None)
     parser.add_argument("--centering-y-gain", type=float, default=None)
+    parser.add_argument("--tilt-damping-x-gain", type=float, default=0.10)
+    parser.add_argument("--tilt-damping-y-gain", type=float, default=None)
     parser.add_argument("--wheel-frictions", type=float, nargs="+", default=[1.0])
     parser.add_argument("--operation-duration-s", type=float, default=8.0)
     parser.add_argument("--drive-before-stop-s", type=float, default=4.0)
@@ -136,6 +138,10 @@ def main() -> int:
         overrides["controller_head_retention_centering_x_gain_m_s_per_rad"] = args.centering_x_gain
     if args.centering_y_gain is not None:
         overrides["controller_head_retention_centering_y_gain_m_s_per_rad"] = args.centering_y_gain
+    if args.tilt_damping_x_gain is not None:
+        overrides["controller_head_retention_tilt_damping_x_gain_m_per_rad"] = args.tilt_damping_x_gain
+    if args.tilt_damping_y_gain is not None:
+        overrides["controller_head_retention_tilt_damping_y_gain_m_per_rad"] = args.tilt_damping_y_gain
     base = DEFAULT_PARAMETERS.with_overrides(**overrides)
     startup_s = base.controller_head_retention_startup_time_s
     duration_s = startup_s + args.operation_duration_s

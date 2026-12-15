@@ -534,9 +534,11 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     const float y_centering_scale = stationary_centering ? 1.0f : 0.0f;
     Vec2 target_linear_velocity{
         reference_velocity_m_s_.x + torque_nm_.x * velocity_correction
-            + x_centering_scale * config_.head_retention_centering_x_gain_m_s_per_rad * x_state.tilt_rad,
+            + x_centering_scale * config_.head_retention_centering_x_gain_m_s_per_rad * x_state.tilt_rad
+            + config_.head_retention_tilt_damping_x_gain_m_per_rad * x_state.tilt_rate_rad_s,
         reference_velocity_m_s_.y + torque_nm_.y * velocity_correction
-            + y_centering_scale * config_.head_retention_centering_y_gain_m_s_per_rad * y_state.tilt_rad,
+            + y_centering_scale * config_.head_retention_centering_y_gain_m_s_per_rad * y_state.tilt_rad
+            + config_.head_retention_tilt_damping_y_gain_m_per_rad * y_state.tilt_rate_rad_s,
     };
     float control_speed_limit = config_.max_control_speed_m_s;
     if (config_.head_retention_speed_limit_m_s > 0.0f) {

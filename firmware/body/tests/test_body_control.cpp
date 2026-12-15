@@ -361,6 +361,38 @@ void test_differential_controller_drives_only_two_wheel_slots() {
     expect(!controller.startWheelBench(2, 1.0f, 100), "differential layout rejects a wheel bench for an unpopulated slot");
 }
 
+void test_differential_tilt_rate_damping_brakes_forward_pitch_rate() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.drive.layout = DriveLayout::Differential2;
+    config.head_retention_position_gain_scale = 0.0f;
+    config.head_retention_velocity_gain_scale = 0.0f;
+    config.head_retention_tilt_gain_scale = 0.0f;
+    config.head_retention_tilt_rate_gain_scale = 0.0f;
+    config.head_retention_tilt_damping_x_gain_m_per_rad = 0.10f;
+    BodyController damped(config);
+    config.head_retention_tilt_damping_x_gain_m_per_rad = 0.0f;
+    BodyController undamped(config);
+
+    const ImuSample imu{{0.0f, 0.0f, 9.81f}, {0.0f, 1.0f, 0.0f}, true};
+    ControlOutput damped_output;
+    ControlOutput undamped_output;
+    for (int step = 1; step <= 20; ++step) {
+        damped_output = damped.update(makeFrame(step * 5000, {}, imu), 0.005f);
+        undamped_output = undamped.update(makeFrame(step * 5000, {}, imu), 0.005f);
+    }
+
+    expect(damped_output.target_wheel_speed_rad_s[0] < -1.0f, "positive pitch rate receives braking wheel speed");
+    expect(damped_output.target_wheel_speed_rad_s[1] < -1.0f, "braking is applied symmetrically");
+    expect(
+        damped_output.target_wheel_speed_rad_s[0] < undamped_output.target_wheel_speed_rad_s[0] - 1.0f,
+        "damping reduces the wheel target relative to the undamped controller"
+    );
+    expect(
+        damped_output.target_wheel_speed_rad_s[1] < undamped_output.target_wheel_speed_rad_s[1] - 1.0f,
+        "damping is applied symmetrically relative to the undamped controller"
+    );
+}
+
 void test_differential_diagonal_command_keeps_full_forward_authority() {
     BodyControllerConfig config = withoutHeadRetentionStartup();
     config.drive.layout = DriveLayout::Differential2;
@@ -1058,6 +1090,7 @@ int main() {
         run("body controller velocity command produces wheel output", test_body_controller_velocity_command_produces_wheel_output);
         run("differential controller drives only two wheel slots", test_differential_controller_drives_only_two_wheel_slots);
         run("differential diagonal command keeps full forward authority", test_differential_diagonal_command_keeps_full_forward_authority);
+        run("differential tilt-rate damping brakes forward pitch rate", test_differential_tilt_rate_damping_brakes_forward_pitch_rate);
         run("head retention startup ramps torque and speed", test_head_retention_startup_ramps_torque_and_speed);
         run("head retention release restores operation envelope", test_head_retention_release_restores_operation_envelope);
         run("head retention torque ramp limits startup authority", test_head_retention_torque_ramp_limits_startup_authority);
