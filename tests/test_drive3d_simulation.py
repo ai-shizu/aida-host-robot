@@ -246,10 +246,12 @@ def test_stop_performance_is_marked_unevaluable_when_detached_first() -> None:
 
     shell = np.zeros((6, 3))
     shell[:, 0] = [0.0, 0.0, 0.0, 1.0, 3.0, 6.0]
+    shell_velocity = np.zeros((6, 2))
+    shell_velocity[:, 0] = [0.0, 0.0, 1.0, 2.0, 99.0, 100.0]
     detached_mid_stop = {
         "time_s": np.array([0.0, 1.0, 2.0, 3.0, 4.0, 5.0]),
         "shell_xyz_m": shell,
-        "shell_velocity_xy_m_s": np.zeros((6, 2)),
+        "shell_velocity_xy_m_s": shell_velocity,
         "roll_pitch_rad": np.zeros((6, 2)),
         "head_lateral_m": np.zeros(6),
         "head_detached": np.array([False, False, False, False, True, True]),
@@ -260,6 +262,9 @@ def test_stop_performance_is_marked_unevaluable_when_detached_first() -> None:
     assert detached_mid_metrics["net_displacement_after_stop_while_attached_mm"] == pytest.approx(3000.0)
     assert detached_mid_metrics["post_detach_path_after_stop_command_mm"] == pytest.approx(3000.0)
     assert detached_mid_metrics["attached_post_stop_observation_s"] == pytest.approx(2.0)
+    assert detached_mid_metrics["max_speed_after_stop_while_attached_m_s"] == pytest.approx(2.0)
+    assert detached_mid_metrics["mean_speed_after_stop_while_attached_m_s"] == pytest.approx(1.5)
+    assert detached_mid_metrics["final_speed_while_attached_m_s"] == pytest.approx(2.0)
 
 
 def test_inner_bead_surface_audit_quantifies_discretization_gap() -> None:
