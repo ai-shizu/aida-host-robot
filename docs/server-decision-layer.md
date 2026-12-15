@@ -81,7 +81,9 @@ aida-server --ssl-certfile /path/to/aida.crt --ssl-keyfile /path/to/aida.key
 AIDA_SSL_CERTFILE=/path/to/aida.crt AIDA_SSL_KEYFILE=/path/to/aida.key aida-server
 ```
 
-certificateのSAN/CNは、本体がwss接続に使う正確なhost名と一致させてください。本体が`aida.local`へ接続するなら`aida.local`、IPアドレスへ接続するならそのIPアドレスが必要です。本体がCA検証できるcertificate chainを使ってください。TLS終端reverse proxyを使う場合も、proxy公開側の証明書と本体の接続hostを一致させます。
+本体向けendpointはIP literalではなく、DNSまたはmDNSのhostnameを使ってください。certificateのDNS SAN/CNは、本体がwss接続に使う正確なhostnameと一致させる必要があります。現在のpinned Arduino/ESP32 mbedTLSはdNSName SANだけを検証し、IP SANを検証できないため、IPアドレスとIP SANの組み合わせでは本体のhostname検証を通せません。本体が`aida.local`へ接続するならcertificateにも`aida.local`が必要です。本体がCA検証できるcertificate chainを使ってください。TLS終端reverse proxyを使う場合も、proxy公開側の証明書と本体の接続hostnameを一致させます。
+
+現行の本体TLS検証ではcertificateのnotBefore/notAfterをまだ強制していません。厳密な期限・時刻検証はshowcase hardeningとして後続対応です。
 
 参加者メモリをファイルに残す場合だけ指定します。未指定時はインメモリで、プロセス終了時に消えます。
 
