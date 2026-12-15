@@ -218,6 +218,13 @@ def validate_diagram_assets(text: str) -> None:
     passed("diagram references and assets")
 
 
+def validate_included_header_alternative(purchase_text: str, design_text: str) -> None:
+    for text_name, text in (("purchase list", purchase_text), ("electrical design", design_text)):
+        if "4本" not in text or "20+2ピン" not in text or "22連続ピン" not in text:
+            fail(f"included-header pin count rationale missing from {text_name}")
+    passed("included-header pin count rationale")
+
+
 def validate_esp32_carrier_geometry() -> None:
     pitch = 2.54
     pin_rows = 22
@@ -391,6 +398,7 @@ def main() -> None:
     validate_power_math(design_text)
     validate_mechanical_evidence(design_text)
     validate_diagram_assets(design_text)
+    validate_included_header_alternative(purchase_text, design_text)
     validate_esp32_carrier_geometry()
     validate_layout()
     print("PASS electrical design validation")

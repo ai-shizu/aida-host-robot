@@ -14,7 +14,7 @@
     ],
     "source": "second Takachi PCB32-73 cut to 68 x 26 mm; actual board thickness 1.2 mm, modeled as 1.6 mm conservative envelope",
     "carrier_holes": "x +/-30 mm and z +/-8 mm relative to carrier center, matching Hard Bot bosses",
-    "controller_mounting": "SKU 28409 ships with unsoldered 20-pin header strips whose dimensions are not published; for a fixed low-profile design, solder two low-profile 2211S-40G-85 male header strips to both 22-pin board edge rows (44 pins total), with the 2.54 mm housing under the board as the spacer. Solder the opposite 3.05 mm pin ends directly to the carrier so the pins are the structural mount. Nominal pin tail below the carrier back is 1.85 mm; trim only if solder makes it exceed 2 mm so it cannot hit the wall at the back of the 4.5 mm ESP32-side boss gap. Do not use tall female sockets or foam-only mounting."
+    "controller_mounting": "SKU 28409 ships with four unsoldered 20-pin header strips. Although 80 pins exceed the required 44 pins, each board edge needs 22 contiguous pins, so the included strips would require a 20+2 pin splice per edge; their pin length and housing height are also unpublished. For a fixed low-profile design, solder two low-profile 2211S-40G-85 male header strips to both 22-pin board edge rows (44 pins total), with the 2.54 mm housing under the board as the spacer. Solder the opposite 3.05 mm pin ends directly to the carrier so the pins are the structural mount. Nominal pin tail below the carrier back is 1.85 mm; trim only if solder makes it exceed 2 mm so it cannot hit the wall at the back of the 4.5 mm ESP32-side boss gap. Do not use tall female sockets or foam-only mounting."
   },
   "power_carrier": {
     "size": [
