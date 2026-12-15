@@ -67,7 +67,7 @@ XIAOカメラノードは頭部PDMマイクの16 kHz mono PCMを250 ms chunkに�
 
 音声uploadには`AIDA_AUDIO_WIFI_SSID`、`AIDA_AUDIO_WIFI_PASSWORD`、`AIDA_AUDIO_SERVER_BASE_URL`、`AIDA_AUDIO_SESSION_ID`、`AIDA_AUDIO_OPERATOR_TOKEN`を`secrets.env`またはbuild environmentに設定します。`AIDA_AUDIO_AUTOSTART=0`では起動後も停止したままです。USB serialの`AUDIOSTART`で開始、`AUDIOSTOP`で停止、`AUDIOSTATUS`でsequence、drop、POST errorを確認できます。`AIDA_AUDIO_AUTOSTART=1`では起動時に開始し、必要な値が欠けたbuildは失敗します。
 
-購入前検証ではtrusted LAN上の`http://`を使えます。HTTPはtokenと音声を暗号化しないため、productionではTLS検証またはtrusted network設計が必要です。Wi-Fi stationはaccess pointのchannelに従います。ESP-NOW default channel 1と異なるaccess pointではbodyとのESP-NOW通信が劣化または停止する可能性があるため、bench testではchannelをそろえてください。
+購入前検証ではtrusted LAN上の`http://`を使えます。証明書検証がないため、このfirmwareは`https://`を拒否します。HTTPはtokenと音声を暗号化しないため、productionではTLS検証またはtrusted network設計が必要です。Wi-Fi stationはaccess pointのchannelに従います。ESP-NOW default channel 1と異なるaccess pointではbodyとのESP-NOW通信が劣化または停止する可能性があるため、bench testではchannelをそろえてください。
 
 ## ESP-NOW pairing and configuration
 

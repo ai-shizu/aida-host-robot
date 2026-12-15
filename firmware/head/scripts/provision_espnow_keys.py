@@ -110,6 +110,9 @@ if audio_autostart:
         for name in missing_audio:
             print(f"provision_espnow_keys: {name} is not set")
         env.Exit(1)
+    if not audio_values["AIDA_AUDIO_SERVER_BASE_URL"].lower().startswith("http://"):
+        print("provision_espnow_keys: AIDA_AUDIO_SERVER_BASE_URL must use http:// in this firmware")
+        env.Exit(1)
 
 generated_dir = Path(env.subst("$BUILD_DIR")) / "generated"
 write_audio_config_header(generated_dir / "aida_audio_config.h", audio_values, audio_autostart)

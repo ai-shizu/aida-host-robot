@@ -60,6 +60,20 @@ bool audio_config_complete() {
            std::strlen(AIDA_AUDIO_SESSION_ID) != 0 && std::strlen(AIDA_AUDIO_OPERATOR_TOKEN) != 0;
 }
 
+bool audio_server_url_supported() {
+    constexpr char prefix[] = "http://";
+    for (std::size_t index = 0; prefix[index] != '\0'; ++index) {
+        char value = AIDA_AUDIO_SERVER_BASE_URL[index];
+        if (value >= 'A' && value <= 'Z') {
+            value = static_cast<char>(value - 'A' + 'a');
+        }
+        if (value != prefix[index]) {
+            return false;
+        }
+    }
+    return true;
+}
+
 void print_missing_audio_config() {
     Serial.print(F("error audio config missing"));
     if (std::strlen(AIDA_AUDIO_WIFI_SSID) == 0) {
@@ -210,6 +224,10 @@ bool start_audio_stream() {
     }
     if (!audio_config_complete()) {
         print_missing_audio_config();
+        return false;
+    }
+    if (!audio_server_url_supported()) {
+        Serial.println(F("error audio server url must use http:// in this build"));
         return false;
     }
     if (!ensure_network_resources()) {

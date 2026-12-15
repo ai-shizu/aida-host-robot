@@ -66,7 +66,7 @@ AIDA_AUDIO_OPERATOR_TOKEN=
 AIDA_AUDIO_AUTOSTART=0
 ```
 
-`AIDA_AUDIO_WIFI_PASSWORD` may be empty only for an open network. Streaming stays stopped when `AIDA_AUDIO_AUTOSTART=0`; use `AUDIOSTART` after boot. When `AIDA_AUDIO_AUTOSTART=1`, the build fails if Wi-Fi SSID, server URL, session id, or operator token is missing. Manual `AUDIOSTART` prints the missing variable names without printing secret values.
+`AIDA_AUDIO_WIFI_PASSWORD` may be empty only for an open network. `AIDA_AUDIO_SERVER_BASE_URL` must use the `http://` scheme; this firmware rejects `https://` because certificate validation is not implemented. Streaming stays stopped when `AIDA_AUDIO_AUTOSTART=0`; use `AUDIOSTART` after boot. When `AIDA_AUDIO_AUTOSTART=1`, the build fails if Wi-Fi SSID, server URL, session id, or operator token is missing or the server URL does not use `http://`. Manual `AUDIOSTART` prints the missing variable names without printing secret values.
 
 ## Wi-Fi and ESP-NOW coexistence
 
@@ -74,4 +74,4 @@ ESP-NOW uses `AIDA_ESP_NOW_CHANNEL`, default channel 1. A Wi-Fi station follows 
 
 ## Security
 
-The pre-purchase client is intended for a local `http://` LAN endpoint. HTTP sends the bearer token and audio without encryption. Use it only on a trusted test network. Production deployment needs TLS validation or a trusted network design before audio leaves the device.
+The pre-purchase client accepts only a local `http://` LAN endpoint. HTTP sends the bearer token and audio without encryption. Use it only on a trusted test network. Production deployment needs explicit TLS certificate validation or a trusted network design before audio leaves the device.
