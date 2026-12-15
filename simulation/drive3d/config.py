@@ -85,6 +85,12 @@ class Drive3DParameters:
     wheel_half_width_m: float = 0.0117
     differential_wheel_radius_m: float = 0.016
     differential_wheel_half_width_m: float = 0.0035
+    # Full Pololu 32x7 mm half width by default; narrower values are sensitivity surrogates.
+    differential_tire_contact_half_width_m: float = 0.0035
+    # Effective contact compliance surrogate, not a measured material constant.
+    internal_contact_time_constant_s: float = 0.02
+    # Silicone radial-compression sensitivity surrogate; zero keeps the rigid CAD envelope.
+    differential_tire_radial_compression_m: float = 0.0
     differential_contact_half_track_m: float = 0.025
     differential_wheel_x_offset_m: float = 0.0065
     # CAD-derived mass properties of the PR #34/#48 differential cart
