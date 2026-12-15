@@ -49,6 +49,7 @@ AudioRuntime runtime;
 QueuedAudioChunk output_chunk;
 QueuedAudioChunk network_chunk;
 std::uint32_t boot_timestamp_ms = 0;
+std::uint32_t stream_start_count = 0;
 std::atomic<std::uint32_t> sent_chunks{0};
 std::atomic<std::uint32_t> post_errors{0};
 std::atomic<std::uint32_t> post_error_bytes{0};
@@ -184,10 +185,11 @@ void make_stream_id(char* out, std::size_t capacity) {
     const unsigned long mac_low = static_cast<unsigned long>(mac & 0xFFFFFFFFu);
     std::snprintf(out,
                   capacity,
-                  "xiao-%04x%08lx-%08lx",
+                  "xiao-%04x%08lx-%08lx-%08lx",
                   mac_high,
                   mac_low,
-                  static_cast<unsigned long>(boot_timestamp_ms));
+                  static_cast<unsigned long>(boot_timestamp_ms),
+                  static_cast<unsigned long>(stream_start_count));
     if (capacity != 0) {
         out[capacity - 1] = '\0';
     }
@@ -221,6 +223,7 @@ bool start_audio_stream() {
 
     xQueueReset(runtime.queue);
     runtime.chunker.reset();
+    ++stream_start_count;
     make_stream_id(runtime.stream_id, sizeof(runtime.stream_id));
     sent_chunks.store(0);
     post_errors.store(0);

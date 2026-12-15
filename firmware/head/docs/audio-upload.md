@@ -34,7 +34,7 @@ The body is signed little-endian 16-bit mono PCM. A normal chunk is 250 ms, whic
 
 ## Client behavior
 
-- One stream id has the form `xiao-<mac hex>-<boot millis hex>`.
+- One stream id has the form `xiao-<mac hex>-<boot millis hex>-<stream start count hex>`.
 - The sequence starts at 0 when `AUDIOSTART` succeeds or configured auto-start succeeds.
 - The timestamp is derived from the device `millis()` value at the end of each I2S read minus the duration of the returned samples.
 - The main loop owns I2S reads and chunk assembly. A separate network task owns Wi-Fi and HTTP.
