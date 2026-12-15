@@ -172,6 +172,30 @@ def test_closed_loop_differential2_is_finite_upright_and_keeps_head() -> None:
     assert np.allclose(arrays["motor_duty"][:, 2:], 0.0)
 
 
+def test_differential2_contact_traction_rolls_forward_without_proxy() -> None:
+    """Pure contact physics validation: with silicone-tire friction (design
+    estimate 1.0, published range 0.3-1.5) and zero torque-proxy assistance,
+    constant forward wheel spin must roll the sphere forward and sustain it.
+    This is the pre-purchase forward-direction validation; absolute distance
+    still depends on unmeasured rolling resistance."""
+    import mujoco
+
+    params = DEFAULT_PARAMETERS.with_overrides(drive_layout="differential2", traction_effectiveness=0.0)
+    model = mujoco.MjModel.from_xml_string(generate_mjcf(params))
+    data = mujoco.MjData(model)
+    x_early = None
+    for step in range(4000):
+        data.ctrl[:] = [10.0, 10.0]
+        mujoco.mj_step(model, data)
+        if step == 1999:
+            x_early = float(data.qpos[0])
+    x_final = float(data.qpos[0])
+    assert x_early is not None
+    assert x_early > 0.005  # forward direction is correct after 2 s
+    assert x_final > x_early + 0.005  # motion is sustained, not a settle transient
+    assert abs(float(data.qpos[1])) < abs(x_final)  # motion is predominantly forward
+
+
 def test_phi15_magnetic_force_curve_matches_design_points() -> None:
     spec = MAGNET_SPECS["b15x3"]
     nominal = spec.measured_nominal_force_n
