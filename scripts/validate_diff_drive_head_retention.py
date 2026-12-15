@@ -66,15 +66,34 @@ def operational_metrics(
         segment_lengths = np.linalg.norm(np.diff(shell[stop:, :2], axis=0), axis=1)
         detached_before_stop = detach_time is not None and detach_time < command_change_time_s
         post_stop_observation_s = float(time_s[-1] - command_change_time_s)
+        attached_end = len(time_s) - 1
+        if detach_time is not None and detach_time >= command_change_time_s:
+            attached_end = first_index_at_or_after(time_s, detach_time)
+        attached_segment_lengths = np.linalg.norm(np.diff(shell[stop : attached_end + 1, :2], axis=0), axis=1)
+        attached_post_stop_observation_s = (
+            0.0 if detached_before_stop else float(time_s[attached_end] - command_change_time_s)
+        )
         result["detached_before_stop_command"] = bool(detached_before_stop)
         result["post_stop_observation_s"] = post_stop_observation_s
-        result["stop_performance_evaluable"] = bool(not detached_before_stop and post_stop_observation_s >= 0.5 - 1e-9)
+        result["attached_post_stop_observation_s"] = attached_post_stop_observation_s
+        result["stop_performance_evaluable"] = bool(
+            not detached_before_stop and attached_post_stop_observation_s >= 0.5 - 1e-9
+        )
         result["stop_command_time_s"] = float(command_change_time_s)
         result["displacement_at_stop_command_mm"] = float((shell[stop, 0] - shell[start, 0]) * 1000.0)
         result["path_after_stop_command_mm"] = float(np.sum(segment_lengths) * 1000.0)
         result["net_displacement_after_stop_command_mm"] = float(
             np.linalg.norm(shell[-1, :2] - shell[stop, :2]) * 1000.0
         )
+        if not detached_before_stop:
+            result["path_after_stop_while_attached_mm"] = float(np.sum(attached_segment_lengths) * 1000.0)
+            result["net_displacement_after_stop_while_attached_mm"] = float(
+                np.linalg.norm(shell[attached_end, :2] - shell[stop, :2]) * 1000.0
+            )
+        if detach_time is not None:
+            detached_start = first_index_at_or_after(time_s, max(detach_time, command_change_time_s))
+            post_detach_segment_lengths = np.linalg.norm(np.diff(shell[detached_start:, :2], axis=0), axis=1)
+            result["post_detach_path_after_stop_command_mm"] = float(np.sum(post_detach_segment_lengths) * 1000.0)
         result["speed_at_stop_command_m_s"] = float(speed[stop])
     return result
 
@@ -188,8 +207,10 @@ def main() -> int:
         ("hold", (0.0, 0.0), None, (0.0, 0.0), 0),
         ("forward", (0.5, 0.0), None, (0.0, 0.0), 1),
         ("reverse", (-0.5, 0.0), None, (0.0, 0.0), 2),
-        ("forward_stop", (0.5, 0.0), stop_time_s, (0.0, 0.0), 3),
-        ("reverse_stop", (-0.5, 0.0), stop_time_s, (0.0, 0.0), 4),
+        # Stop cases reuse the continuous-drive seed so their pre-stop sensor
+        # noise realization and feedback trajectory are directly comparable.
+        ("forward_stop", (0.5, 0.0), stop_time_s, (0.0, 0.0), 1),
+        ("reverse_stop", (-0.5, 0.0), stop_time_s, (0.0, 0.0), 2),
     ]
     if args.cases is not None:
         cases = [case for case in cases if case[0] in args.cases]
@@ -248,6 +269,7 @@ def main() -> int:
                 "tire_compression_m": tire_compression,
                 "magnet_force_scale": magnet_force_scale,
                 "case": case_name,
+                "seed": seed,
                 "inner_surface_model": args.inner_surface_model,
                 "physics_dt_s": params.physics_dt_s,
                 "backend": metrics["backend"],

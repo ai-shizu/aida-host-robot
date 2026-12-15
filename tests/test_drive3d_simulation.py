@@ -244,6 +244,23 @@ def test_stop_performance_is_marked_unevaluable_when_detached_first() -> None:
     assert borderline_metrics["post_stop_observation_s"] == pytest.approx(0.5)
     assert borderline_metrics["stop_performance_evaluable"] is True
 
+    shell = np.zeros((6, 3))
+    shell[:, 0] = [0.0, 0.0, 0.0, 1.0, 3.0, 6.0]
+    detached_mid_stop = {
+        "time_s": np.array([0.0, 1.0, 2.0, 3.0, 4.0, 5.0]),
+        "shell_xyz_m": shell,
+        "shell_velocity_xy_m_s": np.zeros((6, 2)),
+        "roll_pitch_rad": np.zeros((6, 2)),
+        "head_lateral_m": np.zeros(6),
+        "head_detached": np.array([False, False, False, False, True, True]),
+    }
+    detached_mid_metrics = operational_metrics(detached_mid_stop, 2.0, 2.0)
+    assert detached_mid_metrics["path_after_stop_command_mm"] == pytest.approx(6000.0)
+    assert detached_mid_metrics["path_after_stop_while_attached_mm"] == pytest.approx(3000.0)
+    assert detached_mid_metrics["net_displacement_after_stop_while_attached_mm"] == pytest.approx(3000.0)
+    assert detached_mid_metrics["post_detach_path_after_stop_command_mm"] == pytest.approx(3000.0)
+    assert detached_mid_metrics["attached_post_stop_observation_s"] == pytest.approx(2.0)
+
 
 def test_inner_bead_surface_audit_quantifies_discretization_gap() -> None:
     coarse = inner_bead_surface_audit(DEFAULT_PARAMETERS.with_overrides(inner_bead_count=3072), sample_count=4096)
@@ -645,6 +662,45 @@ def test_mjx_inner_sphere_collision_functions_match_exact_numpy_support() -> Non
         np.asarray(expected_box_witness / jp.linalg.norm(expected_box_witness)),
         atol=1e-6,
     )
+
+
+def test_stop_pair_consistency_compares_only_pre_stop_samples(tmp_path) -> None:
+    from scripts.compare_smooth_inner_shell import stop_pair_consistency
+
+    def write_case(path, shell_x: list[float]):
+        shell = np.zeros((4, 3))
+        shell[:, 0] = shell_x
+        np.savez(
+            path,
+            time_s=np.array([0.0, 1.0, 2.0, 3.0]),
+            reference_velocity_xy_m_s=np.zeros((4, 2)),
+            wheel_speed_rad_s=np.zeros((4, 4)),
+            motor_duty=np.zeros((4, 4)),
+            shell_xyz_m=shell,
+            head_lateral_m=np.zeros(4),
+        )
+
+    continuous_path = tmp_path / "continuous.npz"
+    stopping_path = tmp_path / "stopping.npz"
+    write_case(continuous_path, [0.0, 1.0, 2.0, 999.0])
+    write_case(stopping_path, [0.0, 1.0, 2.0, -999.0])
+    rows = [
+        {"case": "forward", "seed": 1, "paths": {"npz": str(continuous_path)}, "metrics": {}},
+        {
+            "case": "forward_stop",
+            "seed": 1,
+            "paths": {"npz": str(stopping_path)},
+            "metrics": {"stop_command_time_s": 2.0},
+        },
+    ]
+
+    checks = stop_pair_consistency(rows, "unit")
+
+    assert len(checks) == 1
+    assert checks[0]["pre_stop_sample_count"] == 3
+    assert checks[0]["continuous_seed"] == checks[0]["stop_seed"] == 1
+    assert checks[0]["max_shell_position_diff_mm"] == pytest.approx(0.0)
+    assert checks[0]["max_time_grid_diff_s"] == pytest.approx(0.0)
 
 
 def test_box_inner_clearance_uses_exact_vertex_support() -> None:
