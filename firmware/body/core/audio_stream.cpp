@@ -81,7 +81,7 @@ const char* audioStreamErrorDetail(AudioStreamError error) {
         case AudioStreamError::kInvalidAudioId: return "invalid audio_id";
         case AudioStreamError::kInvalidSampleRate: return "sample_rate_hz must be 16000";
         case AudioStreamError::kInvalidChannels: return "channels must be 1";
-        case AudioStreamError::kInvalidSampleFormat: return "sample_format must be s16le";
+        case AudioStreamError::kInvalidSampleFormat: return "sample_format must be pcm_s16le";
         case AudioStreamError::kInvalidFrameCount: return "frame_count outside 1..320000";
         case AudioStreamError::kInvalidChunkCount: return "chunk_count does not match frame_count";
         case AudioStreamError::kInvalidChunkFrames: return "chunk_frames must be 1024";
@@ -100,6 +100,27 @@ const char* audioStreamErrorDetail(AudioStreamError error) {
 
 std::uint32_t crc32Ieee(const std::uint8_t* bytes, std::size_t length) {
     return crc32Update(0xffffffffU, bytes, length) ^ 0xffffffffU;
+}
+
+bool parseCrc32Hex(const char* text, std::uint32_t& out) {
+    out = 0;
+    if (text == nullptr || std::strlen(text) != 8U) {
+        return false;
+    }
+    for (std::size_t index = 0; index < 8U; ++index) {
+        const char value = text[index];
+        std::uint32_t digit = 0;
+        if (value >= '0' && value <= '9') {
+            digit = static_cast<std::uint32_t>(value - '0');
+        } else if (value >= 'a' && value <= 'f') {
+            digit = static_cast<std::uint32_t>(value - 'a') + 10U;
+        } else {
+            out = 0;
+            return false;
+        }
+        out = (out << 4U) | digit;
+    }
+    return true;
 }
 
 AudioStreamStore::AudioStreamStore(std::int16_t* storage, std::size_t capacity_frames)
@@ -223,7 +244,9 @@ bool AudioStreamStore::finish(
 }
 
 void AudioStreamStore::abort() {
-    clearStream();
+    if (state_ == AudioStreamState::kReceiving) {
+        clearStream();
+    }
 }
 
 bool AudioStreamStore::startPlayback() {

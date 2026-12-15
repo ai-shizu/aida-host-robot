@@ -8,6 +8,7 @@
 
 #include "../core/body_firmware.h"
 #include "board_config.h"
+#include "body_audio_network.h"
 #include "esp32_board_hal.h"
 #include "production_peripherals.h"
 
@@ -15,6 +16,7 @@ namespace {
 
 using aida::body::BodyController;
 using aida::body::BodyControllerConfig;
+using aida::body::BodyAudioNetwork;
 using aida::body::BodyFirmware;
 using aida::body::BodyFirmwareConfig;
 using aida::body::ControlOutput;
@@ -61,6 +63,7 @@ BodyFirmwareConfig makeFirmwareConfig() {
 
 Esp32BoardHal hal;
 ProductionPeripherals peripherals;
+BodyAudioNetwork audio_network;
 BodyController controller(makeControllerConfig());
 BodyFirmware firmware(hal, controller, makeFirmwareConfig());
 ControlOutput latest_output;
@@ -200,7 +203,11 @@ void printStatus() {
     Serial.print(F(" servo_ready="));
     Serial.print(peripherals.servoReady() ? 1 : 0);
     Serial.print(F(" audio_ready="));
-    Serial.println(peripherals.audioReady() ? 1 : 0);
+    Serial.print(peripherals.audioReady() ? 1 : 0);
+    Serial.print(F(" net_ready="));
+    Serial.print(audio_network.enabled() ? 1 : 0);
+    Serial.print(F(" net_conn="));
+    Serial.println(audio_network.connected() ? 1 : 0);
 }
 
 void stopMotion() {
@@ -430,6 +437,11 @@ void setup() {
         Serial.print(F("warn production peripheral init failed: "));
         Serial.println(peripherals.lastError() != nullptr ? peripherals.lastError() : "unknown");
     }
+    if (audio_network.begin(&peripherals)) {
+        Serial.println(F("body audio network ready"));
+    } else if (peripherals.enabled()) {
+        Serial.println(F("warn body audio network disabled"));
+    }
     printHelp();
     last_control_us = micros();
     last_telemetry_ms = millis();
@@ -437,6 +449,7 @@ void setup() {
 
 void loop() {
     processSerial();
+    audio_network.service();
     peripherals.service(millis());
 
     if (peripherals.enabled()) {

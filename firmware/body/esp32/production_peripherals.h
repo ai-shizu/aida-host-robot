@@ -3,13 +3,13 @@
 #include <cstdint>
 #include <memory>
 
-#include "../core/audio_stream.h"
+#include "../core/audio_control.h"
 
 namespace aida::body {
 
-class ProductionPeripherals {
+class ProductionPeripherals : public audio::AudioStreamEndpoint {
   public:
-    ~ProductionPeripherals();
+    ~ProductionPeripherals() override;
 
     bool begin();
     void service(std::uint32_t now_ms);
@@ -25,16 +25,16 @@ class ProductionPeripherals {
     bool startTone(float frequency_hz, std::uint32_t duration_ms);
     void stopTone();
 
-    bool beginSpeechStream(const audio::AudioStreamMetadata& metadata, audio::AudioStreamError* error = nullptr);
-    bool writeSpeechChunk(const std::uint8_t* bytes, std::size_t length, audio::AudioStreamError* error = nullptr);
+    bool beginSpeechStream(const audio::AudioStreamMetadata& metadata, audio::AudioStreamError* error = nullptr) override;
+    bool writeSpeechChunk(const std::uint8_t* bytes, std::size_t length, audio::AudioStreamError* error = nullptr) override;
     bool finishSpeechStream(
         const audio::AudioStreamId& audio_id,
         std::uint32_t frame_count,
         std::uint32_t chunk_count,
         std::uint32_t crc32,
         audio::AudioStreamError* error = nullptr
-    );
-    void abortSpeechStream();
+    ) override;
+    void abortSpeechStream() override;
     bool takeSpeechCompletion(audio::AudioPlaybackCompletion& completion);
     bool speechOutputActive() const;
 

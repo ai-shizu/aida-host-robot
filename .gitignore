@@ -17,3 +17,4 @@ var/
 .pio/
 firmware/head/secrets.env
 .venv-cad/
+firmware/body/esp32/local_config.h

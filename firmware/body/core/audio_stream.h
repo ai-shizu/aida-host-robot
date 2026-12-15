@@ -61,6 +61,13 @@ struct AudioStreamMetadata {
     std::uint32_t crc32 = 0;
 };
 
+struct AudioStreamEnd {
+    AudioStreamId audio_id;
+    std::uint32_t frame_count = 0;
+    std::uint32_t chunk_count = 0;
+    std::uint32_t crc32 = 0;
+};
+
 struct AudioPlaybackCompletion {
     AudioStreamId audio_id;
     std::uint32_t frames_played = 0;
@@ -71,6 +78,7 @@ bool makeAudioStreamId(const char* text, AudioStreamId& out);
 bool audioStreamIdEquals(const AudioStreamId& left, const AudioStreamId& right);
 const char* audioStreamErrorDetail(AudioStreamError error);
 std::uint32_t crc32Ieee(const std::uint8_t* bytes, std::size_t length);
+bool parseCrc32Hex(const char* text, std::uint32_t& out);
 
 class AudioStreamStore {
   public:

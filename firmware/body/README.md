@@ -56,7 +56,7 @@ ToFセンサー値が無効な場合も縁検知として扱います。テー�
 
 ## ビルドとホスト検証
 
-制御コアは実機なしで検証できます。ホスト検証にはmakeとC++17対応g++、生成定数checkにはPythonのnumpy/scipyが必要です。numpy/scipyが未導入の場合は`python3 -m pip install numpy scipy`で入れられます。
+制御コアは実機なしで検証できます。ホスト検証にはmakeとC++17対応g++、生成定数checkにはPythonのnumpy/scipyが必要です。numpy/scipyが未導入の場合は`python3 -m pip install numpy scipy`で入れられます。network parserのhost testではArduinoJson headerも使うため、最初に`python3 -m platformio pkg install --project-dir . --environment esp32-s3-devkitc-1-diff`を`firmware/body`で実行します。
 
 ```sh
 cd firmware/body
@@ -64,7 +64,7 @@ make test
 make check-generated
 ```
 
-`make test`は、g++で`-Wall -Wextra -Werror -pedantic`付きビルドし、LQRゲイン/飽和、クロス駆動配分、IMU重力分離、ToFヒステリシス、無効ToF fail-safe、滑り検知、プリミティブ正味変位、速度PI飽和、エンコーダ換算、統合制御、fault stop、HAL配線、設定反映など35件のtest caseを実行します。CIでは`make test-sanitized`によるAddressSanitizer/UndefinedBehaviorSanitizer付き実行も行います。
+`make test`は、g++で`-Wall -Wextra -Werror -pedantic`付きビルドし、LQRゲイン/飽和、クロス駆動配分、IMU重力分離、ToFヒステリシス、無効ToF fail-safe、滑り検知、プリミティブ正味変位、速度PI飽和、エンコーダ換算、統合制御、fault stop、HAL配線、設定反映、音声stream/contract parserのtest caseを実行します。CIでは`make test-sanitized`によるAddressSanitizer/UndefinedBehaviorSanitizer付き実行も行います。
 
 ESP32向けビルドはPlatformIOを使います。CIでも同じ`esp32-s3-devkitc-1`環境をコンパイルします。
 
@@ -136,7 +136,16 @@ cross4 prototypeではM3/M4にGPIO15〜18とencoder GPIO12〜14/21を使うた�
 - 有効な新規`audio.start`は再生中のstreamを直ちに置き換える。後続chunkやCRCが不正なら新規streamはerrorになり、旧streamは再開しない
 - 単音は配線確認用でspeechより低優先。stream受信・queue・再生中は新規toneを拒否し、検証済みspeechがqueueされた時点で再生中のtoneを止める
 
-network受信経路はまだありません。
+network受信は本番2輪buildで動きます。bodyは`wss://<AIDA_SERVER_HOST>:<AIDA_SERVER_PORT>/v1/body/<AIDA_BODY_SESSION_ID>`へ`AIDA_SERVER_CA_CERT`でserver certificate chainとhostnameを検証しながらBearer token付きで接続します。`pcm_s16le`の`audio.start`、順序どおりのbinary PCM chunk、`audio.end`を受け付け、検証完了時は`audio.accepted`、再生完了時は`audio.completed`、validation/CRC/storage失敗時は`audio.error`を返します。`audio.error`は有効な`audio_id`を特定できる場合だけ返します。WebSocket接続・再接続は専用taskへ隔離し、motor control loop側は1回のserviceで最大1件の受信eventだけを処理します。
+
+- 設定は`esp32/local_config.example.h`を`esp32/local_config.h`へコピーして編集する。`local_config.h`はgit無視対象。Wi-Fi SSID、server hostname、session id、token、CA certificateのどれかが空ならnetworkだけ無効のまま残りのfirmwareは動く。server hostがIPv4 literalでもnetworkだけ無効になる。tokenはfirmware imageに残るが、送信はTLS内だけ
+- local/dummy環境ではlocal CAとそのCAで署名したserver certificateを使う。CA:TRUEでないordinary self-signed leafは`AIDA_SERVER_CA_CERT`にしない
+- `AIDA_SERVER_HOST`はIPv4 literalではなくDNSまたはmDNS hostnameを使い、server certificateにはそのhostnameと完全一致するDNS SANを持たせる。SANがないcertificateではCN fallbackが使える場合がある。現行のArduino/ESP32 mbedTLSはSANの`dNSName`だけを照合し、IP SANを検証しないため
+- serverはuvicorn TLSで直接公開するか、TLS終端reverse proxy経由で公開できる
+- 現行pinのArduino/ESP32 mbedTLS buildはcertificateの有効期限を検証しない。厳密な期限/time validationはTASK-21のshowcase hardeningへ分け、このPRでは未対応の制限として扱う
+- Wi-FiとWebSocketは指数backoffで再接続する。平文wsや証明書検証なしのfallbackはない
+- body/head ESP-NOWは既定channel 1なので、robot APもchannel 1を使う。別channelにする場合はESP-NOW channelを全体で一致させる
+- 切断時は未完streamを破棄する。fragmented WebSocket messageと2048 bytesを超えるbinary chunkはmalformedとして扱う
 
 ## 実機初回持込み項目
 
