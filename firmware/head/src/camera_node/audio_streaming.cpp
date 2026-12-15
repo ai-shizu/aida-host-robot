@@ -9,6 +9,7 @@
 #include <freertos/task.h>
 
 #include <atomic>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 
@@ -23,6 +24,7 @@ namespace {
 constexpr std::size_t kAudioQueueLength = 4;
 constexpr std::size_t kAudioNetworkTaskStackBytes = 8192;
 constexpr std::uint32_t kWifiRetryIntervalMs = 5000;
+constexpr std::uint32_t kStoppedQueueDrainTimeoutMs = 5000;
 constexpr std::uint16_t kHttpTimeoutMs = 1200;
 constexpr std::size_t kI2sReadCapacityBytes = 256;
 constexpr std::size_t kStreamIdCapacity = 65;
@@ -42,6 +44,7 @@ struct AudioRuntime {
     bool wifi_start_attempted = false;
     bool wifi_release_pending = false;
     std::uint32_t last_wifi_attempt_ms = 0;
+    std::uint32_t stopped_queue_deadline_ms = 0;
 };
 
 struct QueuedAudioChunk {
@@ -250,6 +253,22 @@ void enqueue_output_chunk() {
     }
 }
 
+void drop_expired_stopped_queue() {
+    if (runtime.phase.load() == AudioStreamPhase::kActive || runtime.queue == nullptr ||
+        runtime.stopped_queue_deadline_ms == 0) {
+        return;
+    }
+    if (static_cast<std::int32_t>(millis() - runtime.stopped_queue_deadline_ms) < 0) {
+        return;
+    }
+
+    QueuedAudioChunk expired_chunk;
+    while (xQueueReceive(runtime.queue, &expired_chunk, 0) == pdTRUE) {
+        runtime.chunker.note_output_drop(expired_chunk.chunk.length_bytes);
+    }
+    runtime.stopped_queue_deadline_ms = 0;
+}
+
 bool start_audio_stream() {
     if (runtime.phase.load() == AudioStreamPhase::kActive) {
         Serial.println(F("audio_already_active"));
@@ -273,6 +292,7 @@ bool start_audio_stream() {
     }
 
     runtime.chunker.reset();
+    runtime.stopped_queue_deadline_ms = 0;
     ++stream_start_count;
     make_stream_id(runtime.stream_id, sizeof(runtime.stream_id));
     sent_chunks.store(0);
@@ -296,6 +316,7 @@ void stop_audio_stream() {
     }
     uninstall_pdm_input();
     runtime.phase.store(AudioStreamPhase::kStopped);
+    runtime.stopped_queue_deadline_ms = millis() + kStoppedQueueDrainTimeoutMs;
     Serial.println(F("audio_stopped"));
 }
 
@@ -348,6 +369,7 @@ void audio_setup() {
 
 void audio_loop() {
     if (runtime.phase.load() != AudioStreamPhase::kActive) {
+        drop_expired_stopped_queue();
         return;
     }
 

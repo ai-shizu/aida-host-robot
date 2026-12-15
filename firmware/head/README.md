@@ -65,7 +65,7 @@ openssl rand -hex 16
 
 XIAOカメラノードは頭部PDMマイクの16 kHz mono PCMを250 ms chunkに分け、bodyを経由せずWi-Fi経由で会話サーバーへHTTP POSTできます。この音声経路はESP-NOW protocolを使いません。ESP-NOWはcontrol、telemetry、pairing、camera frame用の経路です。音声は1 chunkずつ`POST /v1/sessions/<session>/audio/chunks`へ送ります。詳細なheader、byte数、失敗時の扱いは[docs/audio-upload.md](docs/audio-upload.md)を参照してください。
 
-音声uploadには`AIDA_AUDIO_WIFI_SSID`、`AIDA_AUDIO_WIFI_PASSWORD`、`AIDA_AUDIO_SERVER_BASE_URL`、`AIDA_AUDIO_SESSION_ID`、`AIDA_AUDIO_OPERATOR_TOKEN`を`secrets.env`またはbuild environmentに設定します。`AIDA_AUDIO_AUTOSTART=0`では起動後も停止したままです。USB serialの`AUDIOSTART`で開始、`AUDIOSTOP`で停止、`AUDIOSTATUS`でsequence、drop、POST errorを確認できます。`AIDA_AUDIO_AUTOSTART=1`では起動時に開始し、必要な値が欠けたbuildは失敗します。
+音声uploadには`AIDA_AUDIO_WIFI_SSID`、`AIDA_AUDIO_WIFI_PASSWORD`、`AIDA_AUDIO_SERVER_BASE_URL`、`AIDA_AUDIO_SESSION_ID`、`AIDA_AUDIO_OPERATOR_TOKEN`を`secrets.env`またはbuild environmentに設定します。`AIDA_AUDIO_AUTOSTART=0`では起動後も停止したままです。USB serialの`AUDIOSTART`で開始、`AUDIOSTOP`で停止、`AUDIOSTATUS`でsequence、drop、POST errorを確認できます。`AIDA_AUDIO_AUTOSTART=1`では起動時に開始し、必要な値が欠けたbuildは失敗します。停止後は最大5秒だけqueue内chunkの送信を待ち、残りはdropに数えてから音声Wi-Fiを切断してESP-NOW channelへ戻ります。
 
 購入前検証ではtrusted LAN上の`http://`を使えます。証明書検証がないため、このfirmwareは`https://`を拒否します。HTTPはtokenと音声を暗号化しないため、productionではTLS検証またはtrusted network設計が必要です。Wi-Fi stationはaccess pointのchannelに従います。ESP-NOW default channel 1と異なるaccess pointではbodyとのESP-NOW通信が劣化または停止する可能性があるため、bench testではchannelをそろえてください。
 

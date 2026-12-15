@@ -40,7 +40,7 @@ The body is signed little-endian 16-bit mono PCM. A normal chunk is 250 ms, whic
 - The main loop owns I2S reads and chunk assembly. A separate network task owns Wi-Fi and HTTP.
 - The queue holds four chunks, about 1 second of audio and about 32 KiB of payload storage. A full queue drops the new chunk and increments the drop counters.
 - POST failure increments the error counters. Capture continues.
-- `AUDIOSTOP` sends pending samples shorter than 250 ms as one final partial chunk with `X-AIDA-Audio-Final: 1`. A stop exactly on a chunk boundary sends no empty final chunk. After the queue drains, the client disconnects from the audio Wi-Fi network and restores the configured ESP-NOW channel.
+- `AUDIOSTOP` sends pending samples shorter than 250 ms as one final partial chunk with `X-AIDA-Audio-Final: 1`. A stop exactly on a chunk boundary sends no empty final chunk. Queued chunks have up to 5 seconds to drain after a stop; chunks still queued after that are counted as dropped. Once the queue is empty, the client disconnects from the audio Wi-Fi network and restores the configured ESP-NOW channel.
 - Restarting a stream resets the sequence to 0 and creates a new stream id. A chunk already in flight keeps the stream id it had when it entered the queue.
 
 USB serial commands:
