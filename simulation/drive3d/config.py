@@ -115,7 +115,9 @@ class Drive3DParameters:
     y_traction_sign: float = -1.0
     traction_effectiveness: float = 3.0
     shell_friction: float = 0.9
-    inner_bead_count: int = 768
+    shell_floor_torsional_friction: float = 0.01
+    shell_floor_rolling_friction: float = 0.001
+    inner_bead_count: int = 3072
     inner_bead_radius_m: float = 0.004
 
     motor_rated_torque_nm: float = 0.0343

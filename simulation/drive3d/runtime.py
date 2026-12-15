@@ -616,6 +616,8 @@ def evaluate_log(log: Drive3DLog, params: Drive3DParameters) -> dict[str, float 
     detach_count = int(np.count_nonzero(detached & ~np.roll(detached, 1)))
     if len(detached) and detached[0]:
         detach_count = max(1, detach_count)
+    detach_indices = np.flatnonzero(detached)
+    first_detach_time_s = float(arrays["time_s"][detach_indices[0]]) if len(detach_indices) else -1.0
     return {
         "finite": finite,
         "upright": upright,
@@ -628,6 +630,7 @@ def evaluate_log(log: Drive3DLog, params: Drive3DParameters) -> dict[str, float 
         "final_head_lateral_mm": float(head_lateral[-1] * 1000.0),
         "head_travel_mm": float(np.sum(np.linalg.norm(np.diff(arrays["head_xyz_m"], axis=0), axis=1)) * 1000.0),
         "head_detach_count": detach_count,
+        "first_detach_time_s": first_detach_time_s,
         "head_detached_final": bool(detached[-1]),
         "max_abs_duty": float(np.max(np.abs(arrays["motor_duty"]))),
         "max_control_torque_mnm": float(np.max(np.abs(arrays["controller_torque_nm"])) * 1000.0),

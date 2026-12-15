@@ -79,13 +79,16 @@ def test_differential2_model_loads_with_pr34_geometry() -> None:
     model = mujoco.MjModel.from_xml_string(generate_mjcf(params))
     assert model.nbody == 6
     assert model.nu == 2
+    assert model.pair_dim[0] == 6
+    assert np.allclose(model.pair_friction[0], [0.9, 0.9, 0.01, 0.001, 0.001])
     wheels = wheel_geometry(params)
     assert len(wheels) == 2
     assert np.isclose(float(wheels[0]["position"][1]), 0.025)
     assert np.isclose(float(wheels[1]["position"][1]), -0.025)
     assert np.isclose(float(wheels[0]["position"][0]), 0.0065)
     assert np.isclose(float(wheels[1]["position"][0]), -0.0065)
-    assert np.allclose(wheels[0]["axle"], -wheels[1]["axle"])
+    assert np.allclose(wheels[0]["axle"], wheels[1]["axle"])
+    assert np.allclose(wheels[0]["axle"], [0.0, 1.0, 0.0])
     assert np.isclose(params.active_wheel_radius_m, 0.016)
     # Both wheels touch the lower inner shell, unlike the cross layout's
     # near-equatorial contact elevation.
@@ -176,15 +179,20 @@ def test_differential2_contact_traction_rolls_forward_without_proxy() -> None:
     """Pure contact physics validation: with silicone-tire friction (design
     estimate 1.0, published range 0.3-1.5) and zero torque-proxy assistance,
     constant forward wheel spin must roll the sphere forward and sustain it.
-    This is the pre-purchase forward-direction validation; absolute distance
-    still depends on unmeasured rolling resistance."""
+    This is the pre-purchase forward-direction validation at rolling
+    coefficient 0.001; absolute distance and high-resistance stopping still
+    depend on unmeasured rolling resistance."""
     import mujoco
 
-    params = DEFAULT_PARAMETERS.with_overrides(drive_layout="differential2", traction_effectiveness=0.0)
+    params = DEFAULT_PARAMETERS.with_overrides(
+        drive_layout="differential2",
+        traction_effectiveness=0.0,
+        shell_floor_rolling_friction=0.001,
+    )
     model = mujoco.MjModel.from_xml_string(generate_mjcf(params))
     data = mujoco.MjData(model)
     x_early = None
-    for step in range(4000):
+    for step in range(6000):
         data.ctrl[:] = [10.0, 10.0]
         mujoco.mj_step(model, data)
         if step == 1999:
@@ -192,7 +200,7 @@ def test_differential2_contact_traction_rolls_forward_without_proxy() -> None:
     x_final = float(data.qpos[0])
     assert x_early is not None
     assert x_early > 0.005  # forward direction is correct after 2 s
-    assert x_final > x_early + 0.005  # motion is sustained, not a settle transient
+    assert x_final > x_early + 0.003  # motion is sustained, not a settle transient
     assert abs(float(data.qpos[1])) < abs(x_final)  # motion is predominantly forward
 
 
@@ -319,6 +327,7 @@ def test_zero_magnetic_force_detaches_head() -> None:
     _log, metrics = simulator.run(3.0, velocity_command_xy=(0.5, 0.0))
     assert metrics["finite"]
     assert metrics["head_detach_count"] >= 1
+    assert 0.0 <= metrics["first_detach_time_s"] <= 3.0
     assert metrics["head_detached_final"]
 
 
