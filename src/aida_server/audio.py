@@ -160,20 +160,25 @@ class BodyAudioTransferService:
         state = self._session(session_id)
         start_json = transfer.start_message().model_dump_json()
         end_json = transfer.end_message().model_dump_json()
-        async with state.stream_lock:
-            sender = state.sender
-            if sender is None:
-                raise NoBodyReceiverError("body receiver is not connected")
-            state.statuses.pop(transfer.audio_id, None)
-            try:
+        sender: AudioSender | None = None
+        try:
+            async with state.stream_lock:
+                sender = state.sender
+                if sender is None:
+                    raise NoBodyReceiverError("body receiver is not connected")
+                state.statuses.pop(transfer.audio_id, None)
                 await sender.send_text(start_json)
                 for chunk in transfer.chunks():
                     await sender.send_bytes(chunk)
                 await sender.send_text(end_json)
-            except AudioSendError as exc:
-                if state.sender is sender:
-                    state.sender = None
-                raise NoBodyReceiverError("body receiver is not connected") from exc
+        except AudioSendError as exc:
+            if sender is not None and state.sender is sender:
+                state.sender = None
+                try:
+                    await sender.close(code=1011)
+                except Exception:
+                    pass
+            raise NoBodyReceiverError("body receiver is not connected") from exc
         return transfer.receipt()
 
     def record_status(self, session_id: str, status: BodyAudioStatusMessage) -> None:

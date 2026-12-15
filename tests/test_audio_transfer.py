@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from aida_server.api import WebSocketAudioSender, create_app
-from aida_server.audio import AudioSendError, BodyAudioTransferService, prepare_audio_transfer
+from aida_server.audio import AudioSendError, BodyAudioTransferService, NoBodyReceiverError, prepare_audio_transfer
 
 API_TOKEN = "test-api-token"
 GOLDEN_PCM_HEX = "0000e80318fcff7f00803930c7cf0100ffff0000"
@@ -432,6 +432,33 @@ async def test_concurrent_audio_streams_are_serialized():
         "bytes",
         "audio.end:stream-b",
     ]
+
+
+async def test_failed_transfer_closes_body_receiver():
+    class FailingSender:
+        def __init__(self) -> None:
+            self.close_codes = []
+
+        async def send_text(self, message: str) -> None:
+            raise AudioSendError("send failed")
+
+        async def send_bytes(self, message: bytes) -> None:
+            pass
+
+        async def close(self, code: int = 1000) -> None:
+            self.close_codes.append(code)
+
+    service = BodyAudioTransferService()
+    sender = FailingSender()
+    session_id = "failed-session"
+    await service.connect(session_id, sender)
+    transfer = prepare_audio_transfer(GOLDEN_PCM, gain=0.8, audio_id="failed-audio")
+
+    with pytest.raises(NoBodyReceiverError):
+        await service.stream(session_id, transfer)
+
+    assert sender.close_codes == [1011]
+    assert service.status(session_id).receiver_connected is False
 
 
 async def test_websocket_audio_sender_times_out_stalled_writes(monkeypatch):
