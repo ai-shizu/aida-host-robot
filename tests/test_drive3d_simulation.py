@@ -7,7 +7,11 @@ import numpy as np
 import pytest
 
 import simulation.drive3d.runtime as drive3d_runtime
-from scripts.probe_diff_drive_contact_geometry import contact_geometry_audit, run_case
+from scripts.probe_diff_drive_contact_geometry import (
+    contact_geometry_audit,
+    inner_bead_surface_audit,
+    run_case,
+)
 from scripts.validate_diff_drive_head_retention import operational_metrics
 from simulate_drive3d import resolve_duration_s
 from simulation.drive3d.config import DEFAULT_PARAMETERS, MAGNET_SPECS, magnet_gap_force_scale
@@ -239,6 +243,16 @@ def test_stop_performance_is_marked_unevaluable_when_detached_first() -> None:
     borderline_metrics = operational_metrics(borderline, 2.0, 2.0)
     assert borderline_metrics["post_stop_observation_s"] == pytest.approx(0.5)
     assert borderline_metrics["stop_performance_evaluable"] is True
+
+
+def test_inner_bead_surface_audit_quantifies_discretization_gap() -> None:
+    coarse = inner_bead_surface_audit(DEFAULT_PARAMETERS.with_overrides(inner_bead_count=3072), sample_count=4096)
+    fine = inner_bead_surface_audit(DEFAULT_PARAMETERS.with_overrides(inner_bead_count=12288), sample_count=4096)
+
+    assert coarse["covered_fraction"] == pytest.approx(1.0)
+    assert 1.5 < coarse["max_radial_gap_mm"] < 3.0
+    assert 0.0 < fine["max_radial_gap_mm"] < coarse["max_radial_gap_mm"] / 2.0
+    assert contact_geometry_audit(256)["inner_bead_surface"]["bead_count"] == 256
 
 
 def test_contact_geometry_probe_smoke() -> None:

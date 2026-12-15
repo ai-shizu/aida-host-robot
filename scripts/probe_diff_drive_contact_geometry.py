@@ -17,13 +17,14 @@ from pathlib import Path
 
 import mujoco
 import numpy as np
+from scipy.spatial import cKDTree
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from simulation.drive3d.config import DEFAULT_PARAMETERS  # noqa: E402
-from simulation.drive3d.mjcf import generate_mjcf  # noqa: E402
+from simulation.drive3d.mjcf import fibonacci_directions, generate_mjcf  # noqa: E402
 
 
 def geom_id(model: mujoco.MjModel, name: str) -> int:
@@ -70,8 +71,35 @@ def capsule_pitch_onset_deg(params, samples_per_edge: int = 120) -> float:
     return float(np.degrees(high))
 
 
-def contact_geometry_audit() -> dict[str, object]:
-    params = DEFAULT_PARAMETERS.with_overrides(drive_layout="differential2")
+def inner_bead_surface_audit(params, sample_count: int = 20000) -> dict[str, float | int]:
+    bead_directions = np.asarray(fibonacci_directions(params.inner_bead_count))
+    sample_directions = np.asarray(fibonacci_directions(sample_count))
+    chord_distances, _ = cKDTree(bead_directions).query(sample_directions, k=1)
+    nearest_angles = np.arccos(np.clip(1.0 - chord_distances**2 / 2.0, -1.0, 1.0))
+
+    bead_center_radius = params.inner_radius_m + params.inner_bead_radius_m
+    bead_radius = params.inner_bead_radius_m
+    angular_radius = np.arcsin(bead_radius / bead_center_radius)
+    sin_angle = np.sin(nearest_angles)
+    discriminant = bead_radius**2 - (bead_center_radius * sin_angle) ** 2
+    covered = discriminant >= 0.0
+    surface_radii = bead_center_radius * np.cos(nearest_angles[covered]) - np.sqrt(discriminant[covered])
+    radial_gaps_mm = (surface_radii - params.inner_radius_m) * 1000.0
+    return {
+        "bead_count": params.inner_bead_count,
+        "sample_count": sample_count,
+        "bead_angular_radius_deg": float(np.rad2deg(angular_radius)),
+        "mean_nearest_bead_angle_deg": float(np.rad2deg(np.mean(nearest_angles))),
+        "max_nearest_bead_angle_deg": float(np.rad2deg(np.max(nearest_angles))),
+        "covered_fraction": float(np.mean(covered)),
+        "median_radial_gap_mm": float(np.median(radial_gaps_mm)),
+        "p95_radial_gap_mm": float(np.quantile(radial_gaps_mm, 0.95)),
+        "max_radial_gap_mm": float(np.max(radial_gaps_mm)),
+    }
+
+
+def contact_geometry_audit(bead_count: int = DEFAULT_PARAMETERS.inner_bead_count) -> dict[str, object]:
+    params = DEFAULT_PARAMETERS.with_overrides(drive_layout="differential2", inner_bead_count=bead_count)
     model = mujoco.MjModel.from_xml_string(generate_mjcf(params))
     wheels = []
     for wheel in range(2):
@@ -109,6 +137,7 @@ def contact_geometry_audit() -> dict[str, object]:
         "cad_cap_width_mm": params.magnet_spec.cap_width_m * 1000.0,
         "cad_cap_height_mm": params.magnet_spec.cap_height_m * 1000.0,
         "continuous_sphere_capsule_pitch_onset_deg": capsule_pitch_onset_deg(params),
+        "inner_bead_surface": inner_bead_surface_audit(params),
     }
 
 
@@ -271,7 +300,7 @@ def markdown_report(summary: dict[str, object]) -> str:
     lines = [
         "# Magnet-free differential contact probe",
         "",
-        "Constant +10/-10 rad/s wheel commands step MuJoCo directly after a zero-command settle. The runtime magnetic force model is not called. Normal-force means use final-2 s samples and force maxima use 0.1 s samples; penetration maxima are tracked every physics step.",
+        "Constant +10/-10 rad/s wheel commands step MuJoCo directly after a zero-command settle. The runtime magnetic force model is not called. Normal-force means use final-2 s samples and force maxima use 0.1 s samples; penetration maxima are tracked every physics step. `inner_bead_surface` radial gaps are a ray-cast proxy for the geometric depth past the ideal inner sphere before intersecting the nearest tangent bead surface.",
         "`useful` means at least 50 mm signed travel and at least 5 mm/s signed speed over the last 4 s; it is a screening threshold, not a product requirement.",
         "",
         "| width [mm] | compression [mm] | tc [s] | rolling | wheel friction | direction | x4 [mm] | x final [mm] | late v [mm/s] | useful | cap mean/max [N] | wheel mean/max [N] | penetration max [mm] |",
@@ -354,7 +383,7 @@ def main() -> int:
         "bead_count": args.bead_count,
         "wall_time_s": time.perf_counter() - started,
         "magnet_free": True,
-        "geometry": contact_geometry_audit(),
+        "geometry": contact_geometry_audit(args.bead_count),
         "rows": rows,
     }
     (args.output_dir / "contact_geometry_probe.json").write_text(json.dumps(summary, indent=2) + "\n")
