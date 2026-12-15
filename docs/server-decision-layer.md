@@ -71,7 +71,17 @@ aida-server --host 0.0.0.0 --port 8000
 python3 -m aida_server --port 8000
 ```
 
-`AIDA_API_TOKEN`を設定しないか空にすると、起動ごとにランダムなoperator tokenを生成してコンソールへ表示します。固定が必要な場合だけ、環境変数に十分長い乱数を設定してください。HTTPとWebSocketは平文なので、信頼できるローカルネットワークだけで公開してください。
+`AIDA_API_TOKEN`を設定しないか空にすると、起動ごとにランダムなoperator tokenを生成してコンソールへ表示します。固定が必要な場合だけ、環境変数に十分長い乱数を設定してください。
+
+平文のHTTP/wsはloopback開発専用です。本体音声受信、およびLANへ公開するoperator token利用では、uvicorn TLSまたはTLS終端reverse proxyによるHTTPS/wssを必須にします。uvicornでTLS終端する場合はcertificateとprivate keyを両方指定します。片方だけの指定は起動エラーです。
+
+```bash
+aida-server --ssl-certfile /path/to/aida.crt --ssl-keyfile /path/to/aida.key
+# または環境変数
+AIDA_SSL_CERTFILE=/path/to/aida.crt AIDA_SSL_KEYFILE=/path/to/aida.key aida-server
+```
+
+certificateのSAN/CNは、本体がwss接続に使う正確なhost名と一致させてください。本体が`aida.local`へ接続するなら`aida.local`、IPアドレスへ接続するならそのIPアドレスが必要です。本体がCA検証できるcertificate chainを使ってください。TLS終端reverse proxyを使う場合も、proxy公開側の証明書と本体の接続hostを一致させます。
 
 参加者メモリをファイルに残す場合だけ指定します。未指定時はインメモリで、プロセス終了時に消えます。
 
