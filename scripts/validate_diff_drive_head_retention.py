@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""Validate differential-drive head retention, travel, and stopping in the 3D model."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from simulation.drive3d.analysis import save_run, serializable_metrics  # noqa: E402
+from simulation.drive3d.config import DEFAULT_PARAMETERS  # noqa: E402
+from simulation.drive3d.runtime import Drive3DSimulator  # noqa: E402
+
+
+def first_index_at_or_after(time_s: np.ndarray, target_s: float) -> int:
+    return min(int(np.searchsorted(time_s, target_s)), len(time_s) - 1)
+
+
+def operational_metrics(
+    arrays: dict[str, np.ndarray], operation_start_s: float, command_change_time_s: float | None
+) -> dict[str, float | bool]:
+    time_s = arrays["time_s"]
+    shell = arrays["shell_xyz_m"]
+    speed = np.linalg.norm(arrays["shell_velocity_xy_m_s"], axis=1)
+    tilt_deg = np.rad2deg(np.linalg.norm(arrays["roll_pitch_rad"], axis=1))
+    detached = arrays["head_detached"]
+    start = first_index_at_or_after(time_s, operation_start_s)
+    op = slice(start, None)
+    detach_indices = np.flatnonzero(detached)
+    detach_time = float(time_s[detach_indices[0]]) if len(detach_indices) else None
+    final_window = time_s >= time_s[-1] - 0.5
+    result: dict[str, float | bool] = {
+        "head_retained": bool(not np.any(detached)),
+        "first_detach_time_s": detach_time,
+        "operation_max_tilt_deg": float(np.max(tilt_deg[op])),
+        "operation_final_tilt_deg": float(tilt_deg[-1]),
+        "operation_max_head_lateral_mm": float(np.max(arrays["head_lateral_m"][op]) * 1000.0),
+        "operation_dx_mm": float((shell[-1, 0] - shell[start, 0]) * 1000.0),
+        "operation_dy_mm": float((shell[-1, 1] - shell[start, 1]) * 1000.0),
+        "operation_max_speed_m_s": float(np.max(speed[op])),
+        "final_mean_speed_m_s": float(np.mean(speed[final_window])),
+    }
+    if command_change_time_s is not None:
+        stop = first_index_at_or_after(time_s, command_change_time_s)
+        segment_lengths = np.linalg.norm(np.diff(shell[stop:, :2], axis=0), axis=1)
+        result["stop_command_time_s"] = float(command_change_time_s)
+        result["displacement_at_stop_command_mm"] = float((shell[stop, 0] - shell[start, 0]) * 1000.0)
+        result["path_after_stop_command_mm"] = float(np.sum(segment_lengths) * 1000.0)
+        result["net_displacement_after_stop_command_mm"] = float(
+            np.linalg.norm(shell[-1, :2] - shell[stop, :2]) * 1000.0
+        )
+        result["speed_at_stop_command_m_s"] = float(speed[stop])
+    return result
+
+
+def markdown_table(rows: list[dict[str, object]]) -> str:
+    lines = [
+        "| wheel friction | rolling coefficient | case | retained | first detach [s] | op dx [mm] | op dy [mm] | dx at stop [mm] | post-stop path [mm] | final speed [m/s] | max tilt [deg] |",
+        "|---:|---:|---|---|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for row in rows:
+        metrics = row["metrics"]
+        lines.append(
+            "| {wheel:.4f} | {rolling:.4f} | {case} | {retained} | {detach} | {dx:.1f} | {dy:.1f} | {dx_stop} | {stop} | {speed:.3f} | {tilt:.1f} |".format(
+                wheel=row["wheel_friction"],
+                rolling=row["rolling_friction"],
+                case=row["case"],
+                retained="yes" if metrics["head_retained"] else "no",
+                detach="none" if metrics["first_detach_time_s"] is None else f"{metrics['first_detach_time_s']:.2f}",
+                dx=metrics["operation_dx_mm"],
+                dy=metrics["operation_dy_mm"],
+                dx_stop="n/a"
+                if "displacement_at_stop_command_mm" not in metrics
+                else f"{metrics['displacement_at_stop_command_mm']:.1f}",
+                stop="n/a"
+                if "path_after_stop_command_mm" not in metrics
+                else f"{metrics['path_after_stop_command_mm']:.1f}",
+                speed=metrics["final_mean_speed_m_s"],
+                tilt=metrics["operation_max_tilt_deg"],
+            )
+        )
+    return "\n".join(lines) + "\n"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--gpu", action="store_true")
+    parser.add_argument("--rolling-frictions", type=float, nargs="+", default=[0.0001, 0.001, 0.01])
+    parser.add_argument("--bead-count", type=int, default=3072)
+    parser.add_argument("--startup-time-s", type=float, default=None)
+    parser.add_argument("--torque-ramp-s", type=float, default=None)
+    parser.add_argument("--encoder-traction-fraction", type=float, default=None)
+    parser.add_argument("--startup-torque-nm", type=float, default=None)
+    parser.add_argument("--operation-torque-nm", type=float, default=None)
+    parser.add_argument("--startup-tilt-gain-scale", type=float, default=None)
+    parser.add_argument("--startup-tilt-rate-gain-scale", type=float, default=None)
+    parser.add_argument("--wheel-frictions", type=float, nargs="+", default=[1.0])
+    parser.add_argument("--operation-duration-s", type=float, default=8.0)
+    parser.add_argument("--drive-before-stop-s", type=float, default=4.0)
+    parser.add_argument(
+        "--cases", nargs="+", choices=["hold", "forward", "reverse", "forward_stop", "reverse_stop"], default=None
+    )
+    args = parser.parse_args()
+
+    overrides = {"drive_layout": "differential2", "traction_effectiveness": 0.0, "inner_bead_count": args.bead_count}
+    if args.startup_time_s is not None:
+        overrides["controller_head_retention_startup_time_s"] = args.startup_time_s
+    if args.torque_ramp_s is not None:
+        overrides["controller_head_retention_torque_ramp_s"] = args.torque_ramp_s
+    if args.encoder_traction_fraction is not None:
+        overrides["encoder_traction_fraction"] = args.encoder_traction_fraction
+    if args.startup_torque_nm is not None:
+        overrides["controller_head_retention_torque_limit_nm"] = args.startup_torque_nm
+    if args.operation_torque_nm is not None:
+        overrides["controller_head_retention_operation_torque_limit_nm"] = args.operation_torque_nm
+    if args.startup_tilt_gain_scale is not None:
+        overrides["controller_head_retention_tilt_gain_scale"] = args.startup_tilt_gain_scale
+    if args.startup_tilt_rate_gain_scale is not None:
+        overrides["controller_head_retention_tilt_rate_gain_scale"] = args.startup_tilt_rate_gain_scale
+    base = DEFAULT_PARAMETERS.with_overrides(**overrides)
+    startup_s = base.controller_head_retention_startup_time_s
+    duration_s = startup_s + args.operation_duration_s
+    stop_time_s = startup_s + args.drive_before_stop_s
+    cases = [
+        ("hold", (0.0, 0.0), None, (0.0, 0.0), 0),
+        ("forward", (0.5, 0.0), None, (0.0, 0.0), 1),
+        ("reverse", (-0.5, 0.0), None, (0.0, 0.0), 2),
+        ("forward_stop", (0.5, 0.0), stop_time_s, (0.0, 0.0), 3),
+        ("reverse_stop", (-0.5, 0.0), stop_time_s, (0.0, 0.0), 4),
+    ]
+    if args.cases is not None:
+        cases = [case for case in cases if case[0] in args.cases]
+    rows: list[dict[str, object]] = []
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    started = time.perf_counter()
+    for wheel_friction in args.wheel_frictions:
+        for rolling in args.rolling_frictions:
+            params = base.with_overrides(
+                shell_floor_rolling_friction=rolling, differential_wheel_friction=wheel_friction
+            )
+            for case_name, velocity, change_time, after, seed in cases:
+                case_started = time.perf_counter()
+                simulator = Drive3DSimulator(params, use_gpu=args.gpu, seed=seed)
+                log, metrics = simulator.run(
+                    duration_s,
+                    velocity_command_xy=velocity,
+                    command_change_time_s=change_time,
+                    command_after_xy=after,
+                )
+                arrays = log.arrays()
+                combined = dict(metrics)
+                combined.update(operational_metrics(arrays, startup_s, change_time))
+                name = f"wheel_{wheel_friction:.3g}_roll_{rolling:.4g}_{case_name}"
+                paths = save_run(args.output_dir, log, combined, params, xml=simulator.xml, name=name)
+                row = {
+                    "rolling_friction": rolling,
+                    "wheel_friction": wheel_friction,
+                    "case": case_name,
+                    "backend": metrics["backend"],
+                    "duration_s": duration_s,
+                    "operation_start_s": startup_s,
+                    "wall_time_s": time.perf_counter() - case_started,
+                    "metrics": serializable_metrics(combined),
+                    "paths": {key: str(value) for key, value in paths.items()},
+                }
+                rows.append(row)
+                print(
+                    f"{name}: retained={combined['head_retained']} detach={combined['first_detach_time_s']} "
+                    f"dx={combined['operation_dx_mm']:.1f}mm final_speed={combined['final_mean_speed_m_s']:.3f}m/s"
+                )
+
+    summary = {
+        "backend": rows[0]["backend"] if rows else None,
+        "duration_s": duration_s,
+        "operation_start_s": startup_s,
+        "stop_time_s": stop_time_s,
+        "wall_time_s": time.perf_counter() - started,
+        "rows": rows,
+    }
+    (args.output_dir / "head_retention_validation.json").write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False) + "\n"
+    )
+    (args.output_dir / "head_retention_validation.md").write_text(markdown_table(rows))
+    print(f"summary: {args.output_dir / 'head_retention_validation.md'}")
+    return 0 if all(bool(row["metrics"]["finite"]) for row in rows) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
