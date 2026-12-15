@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import base64
-import concurrent.futures
-import threading
+import json
 import time
 import zlib
 
@@ -10,7 +10,8 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from aida_server.api import create_app
+from aida_server.api import WebSocketAudioSender, create_app
+from aida_server.audio import AudioSendError, BodyAudioTransferService, prepare_audio_transfer
 
 API_TOKEN = "test-api-token"
 GOLDEN_PCM_HEX = "0000e80318fcff7f00803930c7cf0100ffff0000"
@@ -377,29 +378,74 @@ def test_new_transfer_clears_prior_status_for_reused_audio_id(service, participa
         assert status_response.json()["statuses"] == []
 
 
-def test_concurrent_audio_streams_are_serialized(service, participants):
-    client = make_client(service)
-    session_id = create_session(client, participants)["session_id"]
-    frames = 1024 * 64
-    pcm_by_audio_id = {
-        "stream-a": bytes((index * 31 + 17) % 256 for index in range(frames * 2)),
-        "stream-b": bytes((index * 31 + 34) % 256 for index in range(frames * 2)),
-    }
-    barrier = threading.Barrier(2)
+async def test_concurrent_audio_streams_are_serialized():
+    class RecordingSender:
+        def __init__(self) -> None:
+            self.events = []
+            self.first_chunk_entered = asyncio.Event()
+            self.release_first_chunk = asyncio.Event()
 
-    def post_stream(item):
-        audio_id, pcm = item
-        barrier.wait(timeout=5)
-        response = client.post(f"/v1/sessions/{session_id}/audio/output", json=audio_payload(pcm, audio_id=audio_id))
-        assert response.status_code == 202, response.text
-        return response.json()
+        async def send_text(self, message: str) -> None:
+            self.events.append(("text", json.loads(message)))
 
-    with client.websocket_connect(f"/v1/body/{session_id}") as body:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-            futures = [pool.submit(post_stream, item) for item in pcm_by_audio_id.items()]
-            receipts = [future.result() for future in futures]
+        async def send_bytes(self, message: bytes) -> None:
+            if not self.first_chunk_entered.is_set():
+                self.first_chunk_entered.set()
+                await self.release_first_chunk.wait()
+            self.events.append(("bytes", bytes(message)))
 
-        assert {receipt["audio_id"] for receipt in receipts} == set(pcm_by_audio_id)
-        first_audio_id = receive_exact_transfer(body, pcm_by_audio_id)
-        second_audio_id = receive_exact_transfer(body, pcm_by_audio_id)
-        assert {first_audio_id, second_audio_id} == set(pcm_by_audio_id)
+        async def close(self, code: int = 1000) -> None:
+            pass
+
+    service = BodyAudioTransferService()
+    sender = RecordingSender()
+    session_id = "serialized-session"
+    await service.connect(session_id, sender)
+
+    pcm_a = bytes((index * 31 + 17) % 256 for index in range(2068))
+    pcm_b = bytes((index * 31 + 34) % 256 for index in range(2068))
+    transfer_a = prepare_audio_transfer(pcm_a, gain=0.8, audio_id="stream-a")
+    transfer_b = prepare_audio_transfer(pcm_b, gain=0.8, audio_id="stream-b")
+
+    first_task = asyncio.create_task(service.stream(session_id, transfer_a))
+    await asyncio.wait_for(sender.first_chunk_entered.wait(), timeout=1)
+    second_task = asyncio.create_task(service.stream(session_id, transfer_b))
+    await asyncio.sleep(0)
+    await asyncio.sleep(0)
+    sender.release_first_chunk.set()
+    receipts = await asyncio.gather(first_task, second_task)
+
+    assert {receipt.audio_id for receipt in receipts} == {"stream-a", "stream-b"}
+    stream_ids = []
+    for kind, payload in sender.events:
+        if kind == "bytes":
+            stream_ids.append("bytes")
+        else:
+            stream_ids.append(f"{payload['type']}:{payload['audio_id']}")
+    assert stream_ids == [
+        "audio.start:stream-a",
+        "bytes",
+        "bytes",
+        "audio.end:stream-a",
+        "audio.start:stream-b",
+        "bytes",
+        "bytes",
+        "audio.end:stream-b",
+    ]
+
+
+async def test_websocket_audio_sender_times_out_stalled_writes(monkeypatch):
+    class HangingWebSocket:
+        async def send_text(self, message: str) -> None:
+            await asyncio.sleep(60)
+
+        async def send_bytes(self, message: bytes) -> None:
+            await asyncio.sleep(60)
+
+    monkeypatch.setattr("aida_server.api.BODY_AUDIO_SEND_TIMEOUT_SECONDS", 0.01)
+    sender = WebSocketAudioSender(HangingWebSocket())
+
+    with pytest.raises(AudioSendError):
+        await sender.send_text("start")
+    with pytest.raises(AudioSendError):
+        await sender.send_bytes(b"chunk")

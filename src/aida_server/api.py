@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import os
 import secrets
@@ -40,6 +41,7 @@ from .models import (
 )
 
 PARTICIPANT_EVENT_TYPES = {EventType.LAUGHTER, EventType.DRINK_LEVEL, EventType.FACE_DIRECTION}
+BODY_AUDIO_SEND_TIMEOUT_SECONDS = 5.0
 
 
 @dataclass(frozen=True)
@@ -57,13 +59,13 @@ class WebSocketAudioSender:
 
     async def send_text(self, message: str) -> None:
         try:
-            await self.websocket.send_text(message)
+            await asyncio.wait_for(self.websocket.send_text(message), timeout=BODY_AUDIO_SEND_TIMEOUT_SECONDS)
         except Exception as exc:
             raise AudioSendError("body receiver send failed") from exc
 
     async def send_bytes(self, message: bytes) -> None:
         try:
-            await self.websocket.send_bytes(message)
+            await asyncio.wait_for(self.websocket.send_bytes(message), timeout=BODY_AUDIO_SEND_TIMEOUT_SECONDS)
         except Exception as exc:
             raise AudioSendError("body receiver send failed") from exc
 
