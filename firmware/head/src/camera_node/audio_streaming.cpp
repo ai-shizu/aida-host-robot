@@ -262,7 +262,7 @@ void drop_expired_stopped_queue() {
         return;
     }
 
-    QueuedAudioChunk expired_chunk;
+    QueuedAudioChunk& expired_chunk = output_chunk;
     while (xQueueReceive(runtime.queue, &expired_chunk, 0) == pdTRUE) {
         runtime.chunker.note_output_drop(expired_chunk.chunk.length_bytes);
     }
