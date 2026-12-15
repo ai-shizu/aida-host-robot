@@ -513,6 +513,8 @@ class Drive3DSimulator:
             head_retention_tilt_rate_gain_scale=self.params.controller_head_retention_tilt_rate_gain_scale,
             head_retention_centering_x_gain_m_s_per_rad=self.params.controller_head_retention_centering_x_gain_m_s_per_rad,
             head_retention_centering_y_gain_m_s_per_rad=self.params.controller_head_retention_centering_y_gain_m_s_per_rad,
+            head_retention_tilt_damping_x_gain_m_per_rad=self.params.controller_head_retention_tilt_damping_x_gain_m_per_rad,
+            head_retention_tilt_damping_y_gain_m_per_rad=self.params.controller_head_retention_tilt_damping_y_gain_m_per_rad,
             head_retention_release_time_s=self.params.controller_head_retention_release_time_s,
             head_retention_operation_acceleration_limit_m_s2=self.params.controller_head_retention_operation_acceleration_limit_m_s2,
             head_retention_operation_speed_limit_m_s=self.params.controller_head_retention_operation_speed_limit_m_s,

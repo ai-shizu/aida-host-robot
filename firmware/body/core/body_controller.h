@@ -26,6 +26,8 @@ struct BodyControllerConfig {
     float head_retention_tilt_rate_gain_scale = 0.05f;
     float head_retention_centering_x_gain_m_s_per_rad = 0.1f;
     float head_retention_centering_y_gain_m_s_per_rad = 0.1f;
+    float head_retention_tilt_damping_x_gain_m_per_rad = 0.0f;
+    float head_retention_tilt_damping_y_gain_m_per_rad = 0.0f;
     float head_retention_release_time_s = 3.0f;
     float head_retention_operation_acceleration_limit_m_s2 = 0.06f;
     float head_retention_operation_speed_limit_m_s = 0.055f;

@@ -196,6 +196,36 @@ def test_firmware_bridge_differential2_allocates_only_two_wheels() -> None:
     assert output[7] == 0.0
 
 
+def test_drive3d_tilt_damping_defaults_to_zero() -> None:
+    assert DEFAULT_PARAMETERS.controller_head_retention_tilt_damping_x_gain_m_per_rad == 0.0
+    assert DEFAULT_PARAMETERS.controller_head_retention_tilt_damping_y_gain_m_per_rad == 0.0
+
+
+def test_firmware_bridge_passes_differential_tilt_damping() -> None:
+    kwargs = dict(
+        encoder_stall_fault=False,
+        head_retention_startup_time_s=0.0,
+        head_retention_torque_ramp_s=0.0,
+        head_retention_centering_x_gain_m_s_per_rad=0.0,
+        head_retention_centering_y_gain_m_s_per_rad=0.0,
+        drive_layout="differential2",
+    )
+    imu = np.array([0.0, 0.0, 9.81])
+    gyro = np.array([0.0, 1.0, 0.0])
+    with BodyControllerBridge(
+        head_retention_tilt_damping_x_gain_m_per_rad=0.0, **kwargs
+    ) as undamped, BodyControllerBridge(**kwargs) as default, BodyControllerBridge(
+        head_retention_tilt_damping_x_gain_m_per_rad=0.10, **kwargs
+    ) as damped:
+        for step in range(200):
+            undamped_output = undamped.update(step * 5000, imu, gyro, True, np.zeros(4), True, 0.005)
+            default_output = default.update(step * 5000, imu, gyro, True, np.zeros(4), True, 0.005)
+            damped_output = damped.update(step * 5000, imu, gyro, True, np.zeros(4), True, 0.005)
+    assert damped_output[0] < undamped_output[0] - 1.0
+    assert damped_output[1] < undamped_output[1] - 1.0
+    assert np.allclose(default_output, undamped_output)
+
+
 def test_closed_loop_differential2_is_finite_upright_and_keeps_head() -> None:
     params = DEFAULT_PARAMETERS.with_overrides(
         drive_layout="differential2",
@@ -216,13 +246,11 @@ def test_closed_loop_differential2_is_finite_upright_and_keeps_head() -> None:
     assert np.allclose(arrays["motor_duty"][:, 2:], 0.0)
 
 
-def test_differential2_contact_traction_rolls_forward_without_proxy() -> None:
-    """Pure contact physics validation: with silicone-tire friction (design
-    estimate 1.0, published range 0.3-1.5) and zero torque-proxy assistance,
-    constant forward wheel spin must roll the sphere forward and sustain it.
-    This is the pre-purchase forward-direction validation at rolling
-    coefficient 0.001; absolute distance and high-resistance stopping still
-    depend on unmeasured rolling resistance."""
+def test_differential2_contact_constant_spin_does_not_sustain_travel() -> None:
+    """Pure contact physics validation: constant forward wheel spin starts in
+    the correct direction but is a bounded transient in the corrected model,
+    not sustained travel. This is a purchase-blocking plant limitation, not a
+    passing controller requirement."""
     import mujoco
 
     params = DEFAULT_PARAMETERS.with_overrides(
@@ -233,16 +261,19 @@ def test_differential2_contact_traction_rolls_forward_without_proxy() -> None:
     model = mujoco.MjModel.from_xml_string(generate_mjcf(params))
     data = mujoco.MjData(model)
     x_early = None
-    for step in range(6000):
+    x_peak = 0.0
+    for step in range(12000):
         data.ctrl[:] = [10.0, 10.0]
         mujoco.mj_step(model, data)
+        x = float(data.qpos[0])
+        x_peak = max(x_peak, x)
         if step == 1999:
-            x_early = float(data.qpos[0])
+            x_early = x
     x_final = float(data.qpos[0])
     assert x_early is not None
     assert x_early > 0.005  # forward direction is correct after 2 s
-    assert x_final > x_early + 0.003  # motion is sustained, not a settle transient
-    assert abs(float(data.qpos[1])) < abs(x_final)  # motion is predominantly forward
+    assert x_peak > 0.008
+    assert x_final < x_peak - 0.002  # the transient reverses instead of sustaining travel
 
     mujoco.mj_resetData(model, data)
     for _step in range(2000):
