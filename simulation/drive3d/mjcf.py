@@ -62,7 +62,8 @@ def wheel_geometry(params: Drive3DParameters) -> list[dict[str, object]]:
             x = side * params.differential_wheel_x_offset_m
             y = side * params.differential_contact_half_track_m
             shell_z = -math.sqrt(max(params.inner_radius_m**2 - x * x - y * y, 0.0))
-            sphere_relative = np.array([x, y, shell_z + params.active_wheel_radius_m])
+            wheel_center_z = shell_z + params.active_wheel_radius_m - params.differential_tire_radial_compression_m
+            sphere_relative = np.array([x, y, wheel_center_z])
             chassis_relative = sphere_relative + np.array([0.0, 0.0, params.active_chassis_com_below_center_m])
             axle = np.array([0.0, 1.0, 0.0])
             wheels.append(
@@ -123,6 +124,7 @@ def generate_mjcf(params: Drive3DParameters) -> str:
             f'<geom name="inner_bead_{bead_index}" type="sphere" size="{bead_radius:.8f}" '
             f'pos="{position[0]:.8f} {position[1]:.8f} {position[2]:.8f}" '
             'contype="4" conaffinity="24" '
+            f'solref="{params.internal_contact_time_constant_s:.8f} 1.0" '
             f'friction="{params.inner_surface_friction:.4f} 0.002 0.0002" rgba="0.1 0.65 1 0.16"/>'
         )
 
@@ -169,14 +171,24 @@ def generate_mjcf(params: Drive3DParameters) -> str:
         index = int(wheel["index"])
         position = wheel["position"]
         quat = wheel["quat"]
+        if params.drive_layout == "differential2":
+            contact_xml = (
+                f'<geom name="wheel_{index}_contact_center" type="cylinder" '
+                f'size="{params.active_wheel_radius_m:.8f} {params.differential_tire_contact_half_width_m:.8f}" '
+                f'pos="0 0 0" contype="16" conaffinity="4" solref="{params.internal_contact_time_constant_s:.8f} 1.0" '
+                f'friction="{params.active_wheel_friction:.4f} 0.002 0.0002" rgba="0.5 0 0 0.5"/>'
+            )
+        else:
+            contact_xml = "\n      ".join(
+                f'<geom name="wheel_{index}_contact_{contact_index}" type="cylinder" size="{params.active_wheel_radius_m:.8f} 0.0018" pos="0 0 {contact_z:.8f}" contype="16" conaffinity="4" friction="{params.active_wheel_friction:.4f} 0.002 0.0002" rgba="0.5 0 0 0.5"/>'
+                for contact_index, contact_z in enumerate((-0.0065, 0.0, 0.0065))
+            )
         wheel_bodies.append(
             f'''<body name="wheel_{index}" pos="{position[0]:.8f} {position[1]:.8f} {position[2]:.8f}" quat="{quat[0]:.9f} {quat[1]:.9f} {quat[2]:.9f} {quat[3]:.9f}">
       <joint name="wheel_{index}_spin" type="hinge" axis="0 0 1" damping="{params.wheel_damping_nm_s:.8f}" frictionloss="{params.wheel_friction_loss_nm:.8f}"/>
       <inertial mass="{params.active_wheel_mass_kg:.8f}" pos="0 0 0" diaginertia="{wheel_radial_inertia:.10f} {wheel_radial_inertia:.10f} {wheel_axial_inertia:.10f}"/>
       <geom name="wheel_{index}_visual" type="cylinder" size="{params.active_wheel_radius_m:.8f} {params.active_wheel_half_width_m:.8f}" contype="0" conaffinity="0" rgba="0.9 0.08 0.06 0.75"/>
-      <geom name="wheel_{index}_contact_0" type="cylinder" size="{params.active_wheel_radius_m:.8f} 0.0018" pos="0 0 -0.0065" contype="16" conaffinity="4" friction="{params.active_wheel_friction:.4f} 0.002 0.0002" rgba="0.5 0 0 0.5"/>
-      <geom name="wheel_{index}_contact_1" type="cylinder" size="{params.active_wheel_radius_m:.8f} 0.0018" pos="0 0 0" contype="16" conaffinity="4" friction="{params.active_wheel_friction:.4f} 0.002 0.0002" rgba="0.5 0 0 0.5"/>
-      <geom name="wheel_{index}_contact_2" type="cylinder" size="{params.active_wheel_radius_m:.8f} 0.0018" pos="0 0 0.0065" contype="16" conaffinity="4" friction="{params.active_wheel_friction:.4f} 0.002 0.0002" rgba="0.5 0 0 0.5"/>
+      {contact_xml}
     </body>'''
         )
         actuators.append(
@@ -191,10 +203,8 @@ def generate_mjcf(params: Drive3DParameters) -> str:
     spec = params.magnet_spec
     cap_center_z = spec.cap_top_above_sphere_center_m + params.active_chassis_com_below_center_m - spec.cap_height_m / 2.0
     cap_center_half_x = max(0.0, (spec.cap_length_m - spec.cap_width_m) / 2.0)
-    cap_end_half_x = spec.cap_width_m / 4.0
-    cap_half_y = spec.cap_width_m * 0.39
+    cap_half_y = spec.cap_width_m / 2.0
     cap_half_z = spec.cap_height_m / 2.0
-    cap_end_offset_x = cap_center_half_x + cap_end_half_x
 
     pad_xml: list[str] = []
     pad_pairs: list[str] = []
@@ -251,11 +261,11 @@ def generate_mjcf(params: Drive3DParameters) -> str:
     <body name="chassis" pos="0 0 {chassis_initial_z:.8f}">
       <freejoint name="chassis_free"/>
       <inertial mass="{total_chassis_mass:.8f}" pos="0 0 {chassis_com_z:.8f}" diaginertia="{chassis_inertia_x:.10f} {chassis_inertia_y:.10f} {chassis_inertia_z:.10f}"/>
-      <geom name="keel" type="box" size="{keel_half_x:.8f} {keel_half_y:.8f} {keel_half_z:.8f}" pos="0 0 {keel_pos_z:.8f}" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.95 0.45 0.08 0.88"/>
-      <geom name="mast_column" type="cylinder" size="0.0044 0.0324" pos="0 0 0.0574" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
-      <geom name="mast_cap_center" type="box" size="{cap_center_half_x:.8f} {cap_half_y:.8f} {cap_half_z:.8f}" pos="0 0 {cap_center_z:.8f}" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
-      <geom name="mast_cap_xpos" type="box" size="{cap_end_half_x:.8f} {cap_half_y:.8f} {cap_half_z:.8f}" pos="{cap_end_offset_x:.8f} 0 {cap_center_z:.8f}" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
-      <geom name="mast_cap_xneg" type="box" size="{cap_end_half_x:.8f} {cap_half_y:.8f} {cap_half_z:.8f}" pos="{-cap_end_offset_x:.8f} 0 {cap_center_z:.8f}" contype="8" conaffinity="4" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
+      <geom name="keel" type="box" size="{keel_half_x:.8f} {keel_half_y:.8f} {keel_half_z:.8f}" pos="0 0 {keel_pos_z:.8f}" contype="8" conaffinity="4" solref="{params.internal_contact_time_constant_s:.8f} 1.0" friction="0.5 0.01 0.001" rgba="0.95 0.45 0.08 0.88"/>
+      <geom name="mast_column" type="cylinder" size="0.0044 0.0324" pos="0 0 0.0574" contype="8" conaffinity="4" solref="{params.internal_contact_time_constant_s:.8f} 1.0" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
+      <geom name="mast_cap_center" type="box" size="{cap_center_half_x:.8f} {cap_half_y:.8f} {cap_half_z:.8f}" pos="0 0 {cap_center_z:.8f}" contype="8" conaffinity="4" solref="{params.internal_contact_time_constant_s:.8f} 1.0" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
+      <geom name="mast_cap_xpos" type="cylinder" size="{cap_half_y:.8f} {cap_half_z:.8f}" pos="{cap_center_half_x:.8f} 0 {cap_center_z:.8f}" contype="8" conaffinity="4" solref="{params.internal_contact_time_constant_s:.8f} 1.0" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
+      <geom name="mast_cap_xneg" type="cylinder" size="{cap_half_y:.8f} {cap_half_z:.8f}" pos="{-cap_center_half_x:.8f} 0 {cap_center_z:.8f}" contype="8" conaffinity="4" solref="{params.internal_contact_time_constant_s:.8f} 1.0" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
       {wheel_xml}
     </body>
 

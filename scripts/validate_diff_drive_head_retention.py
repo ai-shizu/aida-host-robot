@@ -7,6 +7,7 @@ import argparse
 import json
 import sys
 import time
+from itertools import product
 from pathlib import Path
 
 import numpy as np
@@ -67,15 +68,19 @@ def operational_metrics(
 
 def markdown_table(rows: list[dict[str, object]]) -> str:
     lines = [
-        "| wheel friction | rolling coefficient | case | retained | first detach [s] | op dx [mm] | op dy [mm] | dx at stop [mm] | post-stop path [mm] | final speed [m/s] | max tilt [deg] |",
-        "|---:|---:|---|---|---:|---:|---:|---:|---:|---:|---:|",
+        "| wheel friction | rolling coefficient | tire half width [mm] | compression [mm] | contact tc [s] | magnet scale | case | retained | first detach [s] | op dx [mm] | op dy [mm] | dx at stop [mm] | post-stop path [mm] | final speed [m/s] | max tilt [deg] |",
+        "|---:|---:|---:|---:|---:|---:|---|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for row in rows:
         metrics = row["metrics"]
         lines.append(
-            "| {wheel:.4f} | {rolling:.4f} | {case} | {retained} | {detach} | {dx:.1f} | {dy:.1f} | {dx_stop} | {stop} | {speed:.3f} | {tilt:.1f} |".format(
+            "| {wheel:.4f} | {rolling:.4f} | {width:.2f} | {compression:.2f} | {tc:.3f} | {magnet:.2f} | {case} | {retained} | {detach} | {dx:.1f} | {dy:.1f} | {dx_stop} | {stop} | {speed:.3f} | {tilt:.1f} |".format(
                 wheel=row["wheel_friction"],
                 rolling=row["rolling_friction"],
+                width=1000.0 * row["tire_contact_half_width_m"],
+                compression=1000.0 * row["tire_compression_m"],
+                tc=row["contact_time_constant_s"],
+                magnet=row["magnet_force_scale"],
                 case=row["case"],
                 retained="yes" if metrics["head_retained"] else "no",
                 detach="none" if metrics["first_detach_time_s"] is None else f"{metrics['first_detach_time_s']:.2f}",
@@ -112,6 +117,10 @@ def main() -> int:
     parser.add_argument("--tilt-damping-x-gain", type=float, default=None)
     parser.add_argument("--tilt-damping-y-gain", type=float, default=None)
     parser.add_argument("--wheel-frictions", type=float, nargs="+", default=[1.0])
+    parser.add_argument("--tire-contact-half-widths", type=float, nargs="+", default=[0.0035])
+    parser.add_argument("--contact-time-constants", type=float, nargs="+", default=[0.02])
+    parser.add_argument("--tire-compressions", type=float, nargs="+", default=[0.0])
+    parser.add_argument("--magnet-force-scales", type=float, nargs="+", default=[1.0])
     parser.add_argument("--operation-duration-s", type=float, default=8.0)
     parser.add_argument("--drive-before-stop-s", type=float, default=4.0)
     parser.add_argument(
@@ -158,41 +167,69 @@ def main() -> int:
     rows: list[dict[str, object]] = []
     args.output_dir.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
-    for wheel_friction in args.wheel_frictions:
-        for rolling in args.rolling_frictions:
-            params = base.with_overrides(
-                shell_floor_rolling_friction=rolling, differential_wheel_friction=wheel_friction
+    parameter_rows = product(
+        args.wheel_frictions,
+        args.rolling_frictions,
+        args.tire_contact_half_widths,
+        args.contact_time_constants,
+        args.tire_compressions,
+        args.magnet_force_scales,
+    )
+    for (
+        wheel_friction,
+        rolling,
+        tire_half_width,
+        contact_time_constant,
+        tire_compression,
+        magnet_force_scale,
+    ) in parameter_rows:
+        params = base.with_overrides(
+            shell_floor_rolling_friction=rolling,
+            differential_wheel_friction=wheel_friction,
+            differential_tire_contact_half_width_m=tire_half_width,
+            differential_tire_radial_compression_m=tire_compression,
+            internal_contact_time_constant_s=contact_time_constant,
+            magnet_force_scale=magnet_force_scale,
+        )
+        for case_name, velocity, change_time, after, seed in cases:
+            case_started = time.perf_counter()
+            simulator = Drive3DSimulator(params, use_gpu=args.gpu, seed=seed)
+            log, metrics = simulator.run(
+                duration_s,
+                velocity_command_xy=velocity,
+                command_change_time_s=change_time,
+                command_after_xy=after,
             )
-            for case_name, velocity, change_time, after, seed in cases:
-                case_started = time.perf_counter()
-                simulator = Drive3DSimulator(params, use_gpu=args.gpu, seed=seed)
-                log, metrics = simulator.run(
-                    duration_s,
-                    velocity_command_xy=velocity,
-                    command_change_time_s=change_time,
-                    command_after_xy=after,
-                )
-                arrays = log.arrays()
-                combined = dict(metrics)
-                combined.update(operational_metrics(arrays, startup_s, change_time))
-                name = f"wheel_{coefficient_label(wheel_friction)}_roll_{coefficient_label(rolling)}_{case_name}"
-                paths = save_run(args.output_dir, log, combined, params, xml=simulator.xml, name=name)
-                row = {
-                    "rolling_friction": rolling,
-                    "wheel_friction": wheel_friction,
-                    "case": case_name,
-                    "backend": metrics["backend"],
-                    "duration_s": duration_s,
-                    "operation_start_s": startup_s,
-                    "wall_time_s": time.perf_counter() - case_started,
-                    "metrics": serializable_metrics(combined),
-                    "paths": {key: str(value) for key, value in paths.items()},
-                }
-                rows.append(row)
-                print(
-                    f"{name}: retained={combined['head_retained']} detach={combined['first_detach_time_s']} "
-                    f"dx={combined['operation_dx_mm']:.1f}mm final_speed={combined['final_mean_speed_m_s']:.3f}m/s"
-                )
+            arrays = log.arrays()
+            combined = dict(metrics)
+            combined.update(operational_metrics(arrays, startup_s, change_time))
+            name = (
+                f"wheel_{coefficient_label(wheel_friction)}_roll_{coefficient_label(rolling)}"
+                f"_width_{coefficient_label(tire_half_width)}_tc_{coefficient_label(contact_time_constant)}"
+                f"_compression_{coefficient_label(tire_compression)}"
+                f"_magnet_{coefficient_label(magnet_force_scale)}_{case_name}"
+            )
+            paths = save_run(args.output_dir, log, combined, params, xml=simulator.xml, name=name)
+            row = {
+                "rolling_friction": rolling,
+                "wheel_friction": wheel_friction,
+                "tire_contact_half_width_m": tire_half_width,
+                "contact_time_constant_s": contact_time_constant,
+                "tire_compression_m": tire_compression,
+                "magnet_force_scale": magnet_force_scale,
+                "case": case_name,
+                "backend": metrics["backend"],
+                "duration_s": duration_s,
+                "operation_start_s": startup_s,
+                "wall_time_s": time.perf_counter() - case_started,
+                "metrics": serializable_metrics(combined),
+                "paths": {key: str(value) for key, value in paths.items()},
+            }
+            rows.append(row)
+            print(
+                f"{name}: retained={combined['head_retained']} detach={combined['first_detach_time_s']} "
+                f"dx={combined['operation_dx_mm']:.1f}mm final_speed={combined['final_mean_speed_m_s']:.3f}m/s"
+            )
 
     summary = {
         "backend": rows[0]["backend"] if rows else None,

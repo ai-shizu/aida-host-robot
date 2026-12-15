@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 import simulation.drive3d.runtime as drive3d_runtime
+from scripts.probe_diff_drive_contact_geometry import contact_geometry_audit, run_case
 from simulate_drive3d import resolve_duration_s
 from simulation.drive3d.config import DEFAULT_PARAMETERS, MAGNET_SPECS, magnet_gap_force_scale
 from simulation.drive3d.firmware import BodyControllerBridge
@@ -134,6 +135,69 @@ def test_differential2_model_loads_with_pr34_geometry() -> None:
     # Both wheels touch the lower inner shell, unlike the cross layout's
     # near-equatorial contact elevation.
     assert wheels[0]["sphere_relative"][2] < -0.05
+
+
+def test_differential2_contact_geometry_matches_cad_envelope() -> None:
+    params = DEFAULT_PARAMETERS.with_overrides(drive_layout="differential2")
+    model = mujoco.MjModel.from_xml_string(generate_mjcf(params))
+
+    for wheel in range(2):
+        names = [
+            mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM, geom_id)
+            for geom_id in range(model.ngeom)
+            if (mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM, geom_id) or "").startswith(f"wheel_{wheel}_contact")
+        ]
+        assert names == [f"wheel_{wheel}_contact_center"]
+        geom_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, names[0])
+        assert model.geom_type[geom_id] == mujoco.mjtGeom.mjGEOM_CYLINDER
+        assert model.geom_size[geom_id, 0] == pytest.approx(0.016)
+        assert model.geom_size[geom_id, 1] == pytest.approx(params.differential_wheel_half_width_m)
+        assert abs(model.geom_pos[geom_id, 2]) + model.geom_size[geom_id, 1] <= params.differential_wheel_half_width_m + 1e-9
+        assert model.geom_solref[geom_id, 0] == pytest.approx(params.internal_contact_time_constant_s)
+
+    spec = params.magnet_spec
+    center_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, "mast_cap_center")
+    assert model.geom_type[center_id] == mujoco.mjtGeom.mjGEOM_BOX
+    assert model.geom_size[center_id, 0] == pytest.approx((spec.cap_length_m - spec.cap_width_m) / 2.0)
+    assert model.geom_size[center_id, 1] == pytest.approx(spec.cap_width_m / 2.0)
+    for sign, name in ((1.0, "mast_cap_xpos"), (-1.0, "mast_cap_xneg")):
+        geom_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, name)
+        assert model.geom_type[geom_id] == mujoco.mjtGeom.mjGEOM_CYLINDER
+        assert model.geom_size[geom_id, 0] == pytest.approx(spec.cap_width_m / 2.0)
+        assert model.geom_size[geom_id, 1] == pytest.approx(spec.cap_height_m / 2.0)
+        assert model.geom_pos[geom_id, 0] == pytest.approx(sign * (spec.cap_length_m - spec.cap_width_m) / 2.0)
+
+
+def test_differential2_contact_compliance_overrides_reach_mjcf() -> None:
+    params = DEFAULT_PARAMETERS.with_overrides(
+        drive_layout="differential2",
+        differential_tire_contact_half_width_m=0.0025,
+        differential_tire_radial_compression_m=0.0002,
+        internal_contact_time_constant_s=0.05,
+    )
+    nominal = DEFAULT_PARAMETERS.with_overrides(drive_layout="differential2")
+    model = mujoco.MjModel.from_xml_string(generate_mjcf(params))
+    wheel_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, "wheel_0_contact_center")
+    cap_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, "mast_cap_center")
+    bead_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, "inner_bead_0")
+    assert model.geom_size[wheel_id, 1] == pytest.approx(0.0025)
+    assert model.geom_solref[wheel_id, 0] == pytest.approx(0.05)
+    assert model.geom_solref[cap_id, 0] == pytest.approx(0.05)
+    assert model.geom_solref[bead_id, 0] == pytest.approx(0.05)
+    assert wheel_geometry(params)[0]["sphere_relative"][2] == pytest.approx(
+        wheel_geometry(nominal)[0]["sphere_relative"][2] - 0.0002
+    )
+
+
+def test_contact_geometry_probe_smoke() -> None:
+    audit = contact_geometry_audit()
+    assert audit["continuous_sphere_capsule_pitch_onset_deg"] == pytest.approx(4.865, abs=0.01)
+    result = run_case((0.0035, 0.02, 0.001, 1.0, 0.0, 1, 0.2, 0.1, 256))
+    assert result["duration_s"] == pytest.approx(0.2)
+    assert np.isfinite(result["x_final_mm"])
+    assert result["wheel_normal_after_settle_n"] >= 0.0
+    assert result["cap_normal_after_settle_n"] >= 0.0
+    assert result["contact_penetration_after_settle_mm"] >= 0.0
 
 
 def test_differential2_traction_rolls_forward_and_steers_in_yaw() -> None:
