@@ -154,6 +154,7 @@ def main() -> int:
     parser.add_argument("--skip-beads", action="store_true")
     parser.add_argument("--skip-dt-check", action="store_true")
     args = parser.parse_args()
+    args.output_dir = args.output_dir.resolve()
 
     started = time.perf_counter()
     summaries: dict[str, dict] = {}
