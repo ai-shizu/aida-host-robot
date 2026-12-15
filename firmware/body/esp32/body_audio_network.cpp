@@ -72,9 +72,20 @@ bool trustedTimeSynchronized() {
 }
 
 void configureTrustedTime() {
+    static bool callback_registered = false;
+    static bool time_service_started = false;
     trusted_time_synced.store(false);
-    sntp_set_time_sync_notification_cb(noteTrustedTimeSync);
-    configTime(0, 0, AIDA_TRUSTED_NTP_SERVER);
+    if (!callback_registered) {
+        sntp_set_time_sync_notification_cb(noteTrustedTimeSync);
+        callback_registered = true;
+    }
+    if (time_service_started) {
+        esp_sntp_stop();
+    }
+    esp_sntp_setoperatingmode(ESP_SNTP_OPMODE_POLL);
+    esp_sntp_setservername(0, AIDA_TRUSTED_NTP_SERVER);
+    esp_sntp_init();
+    time_service_started = true;
 }
 
 }  // namespace
