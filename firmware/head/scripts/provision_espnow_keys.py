@@ -38,6 +38,12 @@ def read_key_file(path):
     return values
 
 
+def configured_value(name, file_values):
+    if name in os.environ:
+        return os.environ[name]
+    return file_values.get(name, "")
+
+
 def cpp_string(value):
     escaped = value.replace("\\", "\\\\").replace('"', '\\"')
     return '\\"' + escaped + '\\"'
@@ -77,7 +83,7 @@ def write_audio_config_header(path, audio_values, audio_autostart):
 
 project_dir = Path(env.subst("$PROJECT_DIR"))
 file_values = read_key_file(project_dir / "secrets.env")
-values = {name: os.environ.get(name) or file_values.get(name, "") for name in KEY_NAMES}
+values = {name: configured_value(name, file_values) for name in KEY_NAMES}
 missing = [name for name, value in values.items() if not value]
 invalid = [name for name, value in values.items() if value and not KEY_PATTERN.fullmatch(value)]
 
@@ -90,8 +96,8 @@ if missing or invalid:
     print("provision_espnow_keys: or set the variables in the build environment")
     env.Exit(1)
 
-audio_values = {name: os.environ.get(name) or file_values.get(name, "") for name in AUDIO_VALUE_NAMES}
-autostart_text = os.environ.get("AIDA_AUDIO_AUTOSTART") or file_values.get("AIDA_AUDIO_AUTOSTART", "")
+audio_values = {name: configured_value(name, file_values) for name in AUDIO_VALUE_NAMES}
+autostart_text = configured_value("AIDA_AUDIO_AUTOSTART", file_values)
 autostart_normalized = autostart_text.strip().lower()
 if autostart_normalized not in TRUTHY_VALUES | FALSY_VALUES:
     print("provision_espnow_keys: AIDA_AUDIO_AUTOSTART must be a boolean value")
