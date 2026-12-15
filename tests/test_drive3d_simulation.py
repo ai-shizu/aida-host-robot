@@ -196,6 +196,11 @@ def test_firmware_bridge_differential2_allocates_only_two_wheels() -> None:
     assert output[7] == 0.0
 
 
+def test_drive3d_tilt_damping_defaults_to_zero() -> None:
+    assert DEFAULT_PARAMETERS.controller_head_retention_tilt_damping_x_gain_m_per_rad == 0.0
+    assert DEFAULT_PARAMETERS.controller_head_retention_tilt_damping_y_gain_m_per_rad == 0.0
+
+
 def test_firmware_bridge_passes_differential_tilt_damping() -> None:
     kwargs = dict(
         encoder_stall_fault=False,
