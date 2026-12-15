@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-12-15T22:03:13Z",
+  "created_utc": "2026-12-15T22:10:48Z",
   "backend": "mjx-cuda",
   "gpu": "NVIDIA Tesla T4",
   "purpose": "fixed 3072-bead vs smooth continuous spherical interior comparison at PR64 nominal conditions",
@@ -132,9 +132,9 @@
       "net_displacement_after_stop_while_attached_mm": 1.0800905227661133,
       "post_detach_path_after_stop_command_mm": 183.77536010742188,
       "speed_at_stop_command_m_s": 0.009759324602782726,
-      "max_speed_after_stop_while_attached_m_s": 0.04233518987894058,
-      "mean_speed_after_stop_while_attached_m_s": 0.01767485775053501,
-      "final_speed_while_attached_m_s": 0.04233518987894058
+      "max_speed_after_stop_while_attached_m_s": 0.04128260910511017,
+      "mean_speed_after_stop_while_attached_m_s": 0.017460418865084648,
+      "final_speed_while_attached_m_s": 0.04128260910511017
     },
     {
       "case": "reverse_stop",
@@ -262,8 +262,8 @@
       "post_detach_path_after_stop_command_mm": 409.1930847167969,
       "speed_at_stop_command_m_s": 0.10277090966701508,
       "max_speed_after_stop_while_attached_m_s": 0.10277090966701508,
-      "mean_speed_after_stop_while_attached_m_s": 0.10120315849781036,
-      "final_speed_while_attached_m_s": 0.09963539987802505,
+      "mean_speed_after_stop_while_attached_m_s": 0.10277090966701508,
+      "final_speed_while_attached_m_s": 0.10277090966701508,
       "smooth_max_control_penetration_mm": 1.3916231066450901,
       "smooth_max_control_penetration_before_detach_mm": 1.3916231066450901,
       "smooth_min_control_clearance_mm": -1.3916231066450901,
@@ -333,8 +333,8 @@
       "post_detach_path_after_stop_command_mm": 341.618896484375,
       "speed_at_stop_command_m_s": 0.12263708561658859,
       "max_speed_after_stop_while_attached_m_s": 0.13791833817958832,
-      "mean_speed_after_stop_while_attached_m_s": 0.12455542385578156,
-      "final_speed_while_attached_m_s": 0.0827164575457573,
+      "mean_speed_after_stop_while_attached_m_s": 0.1252894401550293,
+      "final_speed_while_attached_m_s": 0.08604276180267334,
       "smooth_max_control_penetration_mm": 1.4372427259170122,
       "smooth_max_control_penetration_before_detach_mm": 1.4372427259170122,
       "smooth_min_control_clearance_mm": -1.4372427259170122,

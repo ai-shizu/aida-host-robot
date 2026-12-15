@@ -8,7 +8,7 @@ PR #64 の離散ビード内面で報告された頭部剥離が、内面近似�
 
 **初回runでforward_stopだけが停止前に早く剥離した差は、計算のばらつきではなくsensor noise seedの不一致だった。** 停止指令前の物理初期状態と指令参照速度は同じで、同seedへ揃えるとbeads/smoothともforward・forward_stop、reverse・reverse_stopの停止前2400 sampleがshell位置・encoder読値・motor duty・head lateralまでbit差0で一致した。したがって停止前の挙動差として解釈できるのは、停止指令後に分岐した部分だけである。
 
-**滑らかな内面では単発停止を評価できるだけ頭部が保持されなかった。** reverse_stopは連続reverseと同じ11.820 s、つまり停止指令前に剥離し、forward_stopも連続forwardと同じ12.005 s、停止指令の0.005 s後に剥離した。物理stepを半分にしてもforward_stopは12.285 sに剥離し、attached観測0.285 sでは停止判定に足りない。beadsのforward_stopは0.575 s保持したが、attached区間の終端速度は0.042 m/sへ増えており停止成功とは言えない。剥離後pathは停止性能から外した。
+**滑らかな内面では単発停止を評価できるだけ頭部が保持されなかった。** reverse_stopは連続reverseと同じ11.820 s、つまり停止指令前に剥離し、forward_stopも連続forwardと同じ12.005 s、停止指令の0.005 s後に剥離した。物理stepを半分にしてもforward_stopは12.285 sに剥離し、attached観測0.285 sでは停止判定に足りない。beadsのforward_stopは0.575 s保持したが、attached区間の終端速度は0.041 m/sへ増えており停止成功とは言えない。剥離後pathは停止性能から外した。
 
 **この比較は内面 artifact の切り分けには使えるが、購入判断できる実機性能予測ではない。** 滑らかなモデルでもタイヤは剛体円柱であり、正立CAD基準位置で内面へ1.368 mm重なる。実シリコンタイヤの荷重-変位、接触斑、肩の丸み、摩擦/クリープが未計測なので、この重なりとsolver penetrationのどこまでが実変形代理かを分離できない。否定結果は「実機で失敗する証明」ではなく、実測が必要なことを示す。
 
@@ -35,7 +35,7 @@ PR #64 の離散ビード内面で報告された頭部剥離が、内面近似�
 
 このseed合わせはstop指令の因果効果を同条件比較するためのもので、noise realization全体の分布を推定しない。したがって剥離・停止の確率や中央値は出せない。別seedでも定性が保たれるかは、今回のboundedな比較ではなく別の統計検証である。
 
-停止性能は剥離後のpathと分ける。停止指令後の`attached post-stop path`だけを停止性能とし、剥離後に進んだpathは`detached post-stop path`として別欄に記録する。停止前に剥離したcase、または停止後のattached観測が0.5秒未満のcaseは、停止性能を評価不能とする。
+停止性能は剥離後のpathと分ける。停止指令後の`attached post-stop path`だけを停止性能とし、剥離後に進んだpathは`detached post-stop path`として別欄に記録する。速度は最初に剥離が観測されたsampleを除き、pathは剥離境界までの上限として計算する。停止前に剥離したcase、または停止後のattached観測が0.5秒未満のcaseは、停止性能を評価不能とする。
 
 ## 滑らかな内面の実装
 
@@ -87,12 +87,12 @@ backendはすべて`mjx-cuda`、物理stepは1.0 ms、固定3072ビードと滑�
 
 | surface | case | first detach | x at stop | attached観測 | attached post-stop path | attached終端速度 | detached post-stop path | 停止判定 |
 |---|---|---:|---:|---:|---:|---:|---:|---|
-| beads3072 | forward_stop | 12.575 s | +30.3 mm | 0.575 s | 10.1 mm | 0.042 m/s | 183.8 mm | 速度が増え停止成功とは言えない |
+| beads3072 | forward_stop | 12.575 s | +30.3 mm | 0.575 s | 10.1 mm | 0.041 m/s | 183.8 mm | 速度が増え停止成功とは言えない |
 | beads3072 | reverse_stop | 11.985 s | -13.9 mm | 0 s | n/a | n/a | 231.2 mm | 停止前剥離で評価不能 |
-| smooth | forward_stop | 12.005 s | +59.4 mm | 0.005 s | 0.5 mm | 0.100 m/s | 409.2 mm | attached観測不足で評価不能 |
+| smooth | forward_stop | 12.005 s | +59.4 mm | 0.005 s | 0.5 mm | 0.103 m/s | 409.2 mm | attached観測不足で評価不能 |
 | smooth | reverse_stop | 11.820 s | -39.3 mm | 0 s | n/a | n/a | 449.9 mm | 停止前剥離で評価不能 |
 
-beadsのforward_stopだけは0.5秒の評価可能判定を満たしたが、停止指令時0.0098 m/sだった速度がattached終端0.0423 m/sまで増えた。したがって単発停止成功の証拠ではない。smoothではforward/reverseとも停止性能を評価できるだけ頭部が保持されず、単発停止の成立・不成立をこのrunからは判定できない。言えるのは、保持が先に失敗するため停止評価へ進めないことである。
+beadsのforward_stopだけは0.5秒の評価可能判定を満たしたが、停止指令時0.0098 m/sだった速度がattached終端0.0413 m/sまで増えた。したがって単発停止成功の証拠ではない。smoothではforward/reverseとも停止性能を評価できるだけ頭部が保持されず、単発停止の成立・不成立をこのrunからは判定できない。言えるのは、保持が先に失敗するため停止評価へ進めないことである。
 
 ## 時間刻み確認と幾何audit
 
