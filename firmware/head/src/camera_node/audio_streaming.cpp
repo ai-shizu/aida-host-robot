@@ -221,7 +221,6 @@ bool start_audio_stream() {
         return false;
     }
 
-    xQueueReset(runtime.queue);
     runtime.chunker.reset();
     ++stream_start_count;
     make_stream_id(runtime.stream_id, sizeof(runtime.stream_id));
