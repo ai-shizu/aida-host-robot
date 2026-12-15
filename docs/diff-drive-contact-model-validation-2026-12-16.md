@@ -4,9 +4,9 @@ PR #63の接触モデルを実CADの寸法へ限定し、購入前判断に必�
 
 ## 結論
 
-**接触寸法はCADへ修正できたが、現行部品・現行制御では4条件の同時成立を示せなかった。** 修正後モデルではholdすら頭部保持に失敗し、正転・逆転・停止ケースも操作開始直後に剥離する。PR #63の旧接触モデルは頭部を保持するが、これはタイヤ幅外まで届く接触ストリップを含む結果であり、購入根拠には使えない。しかも旧モデルでも4秒の操作区間の変位は小さく、持続した有用走行の証拠にはならない。
+**接触寸法はCADへ修正できたが、現行部品と実機既定制御では4条件の同時成立を示せなかった。** 修正後モデルのT4 nominal条件では、実機既定の`tilt_damping_x_gain=0`でも10秒の通常起動自体は全ケースで保持したが、hold/forward/reverseは操作開始後約2秒で剥離した。forwardは+44.0 mm、reverseは-13.9 mmで剥離した。forward_stopは停止指令までは保持したが0.195 s後に剥離して正常停止せず、reverse_stopは停止指令前に剥離したため停止性能は判定不能である。PR #63の旧接触モデルは頭部を保持するが、これはタイヤ幅外まで届く接触ストリップを含む結果であり、購入根拠には使えない。しかも旧モデルでも4秒の操作区間の変位は小さく、持続した有用走行の証拠にはならない。
 
-したがって現時点で購入判断はできない。否定結果そのものも、剛体ビード内面・剛体タイヤ近似の artifact を含むため「実機不可能」の証明ではない。
+接触幅1.8 mmまたは接触時定数0.05 sの感度条件ではT4でも起動中1.045/0.680 sに剥離したため、nominal条件で見えた通常起動の保持は未計測の接触状態へ敏感である。したがって現時点で購入判断はできない。否定結果そのものも、剛体ビード内面・剛体タイヤ近似の artifact を含むため「実機不可能」の証明ではない。
 
 ## 修正した接触寸法
 
@@ -22,6 +22,7 @@ PR #63の接触モデルを実CADの寸法へ限定し、購入前判断に必�
 - CADのslot2D形状 34.5 x 18.0 x 16.8 mm を、中央boxと両端のz軸円柱で近似した
 - 連続球内面に対する解析的なピッチ接触開始角は約4.87°。PR #63の角張ったbox近似では約2.95°だった
 - 端部円柱と中央boxは重なり合うため、重なり領域の接触力は二重計上され得る。絶対荷重の根拠にはできない
+- capsule近似は差速2輪モデルだけに適用し、既定cross4モデルの従来box端近似は変えていない
 
 ## マグネットなし接触診断(全体挙動ではない)
 
@@ -36,7 +37,7 @@ PR #63の接触モデルを実CADの寸法へ限定し、購入前判断に必�
 | forward | +10.6 mm | +11.7 mm | 0.0 mm/s | no | 28.4/28.6 N | 20.2/20.6 N | 1.24 mm |
 | reverse | +21.1 mm(符号換算) | +35.2 mm(符号換算) | +0.8 mm/s | no | 28.3/28.8 N | 20.1/22.6 N | 1.52 mm |
 
-324条件中111条件は screening threshold を通るが、その多くは1-2.4 mmの接触 penetration を伴う。penetration が0.5 mm以下の40条件では2条件だけ、0.25 mm以下の23条件では0条件だった。半径16 mmタイヤと半径4 mmビードの剛体表現でこの penetration を実材料変形と解釈することはできない。つまり、**速く動く条件ほど剛体接触の食い込みに依存している可能性が高く、正の走行結果は購入根拠にできない**。逆に、既定の硬い全幅接触で進まないことは、食い込みが接触力を大きく歪め得る条件下でも起きるため、この剛体包絡モデル内では強い否定側の証拠である。
+324条件中107条件は screening threshold を通る。ただし全物理stepで追跡した penetration 最大値は全条件で0.675 mm以上(中央値1.39 mm)あり、0.5 mm以下の条件は1つもない。`useful`条件の中央値は2.36 mmで、非useful条件の1.26 mmより大きい。特に接触時定数0.05 sや車輪摩擦1.5で`useful`率が高く、正の走行結果は柔らかい接触・大きな食い込み・未計測摩擦へ強く依存する。半径16 mmタイヤと半径4 mmビードの剛体表現でこの penetration を実材料変形と解釈することはできない。したがって**正の走行結果は購入根拠にできない**。逆に、既定の硬い全幅接触で進まないことは、食い込みが接触力を大きく歪め得る条件下でも起きるため、この剛体包絡モデル内では強い否定側の証拠である。
 
 正逆の非対称、床転がり係数に対する非単調な応答、ビード離散化への強い感度も残った。これらは物理というよりモデル離散化と接触ソルバー特性を含む。
 
@@ -44,22 +45,54 @@ PR #63の接触モデルを実CADの寸法へ限定し、購入前判断に必�
 
 磁石なし・指令前のsettle直後の代表値(車輪摩擦1.0、床転がり0.001、forward行だが指令前の値):
 
-| tire half width | compression | contact tc | wheel normal | cap normal | max penetration | (wheel+cap)/total weight |
+| tire half width | compression | contact tc | wheel normal | cap normal | settle penetration | (wheel+cap)/total weight |
 |---:|---:|---:|---:|---:|---:|---:|
-| 1.8 mm | 0.0 mm | 0.02 s | 6.92 N | 1.56 N | 0.479 mm | 1.26 |
-| 1.8 mm | 0.0 mm | 0.05 s | 6.39 N | 0.00 N | 0.944 mm | 0.95 |
-| 3.5 mm | 0.0 mm | 0.02 s | 11.05 N | 5.60 N | 0.441 mm | 2.48 |
-| 3.5 mm | 0.0 mm | 0.05 s | 6.39 N | 3.69 N | 1.112 mm | 1.50 |
-| 3.5 mm | 0.1 mm | 0.02 s | 11.52 N | 6.82 N | 0.422 mm | 2.73 |
-| 3.5 mm | 0.3 mm | 0.05 s | 6.95 N | 3.36 N | 1.263 mm | 1.54 |
+| 1.8 mm | 0.0 mm | 0.02 s | 5.10 N | 0.83 N | 0.479 mm | 0.88 |
+| 1.8 mm | 0.0 mm | 0.05 s | 4.02 N | 0.00 N | 0.944 mm | 0.60 |
+| 3.5 mm | 0.0 mm | 0.02 s | 5.31 N | 0.41 N | 0.441 mm | 0.85 |
+| 3.5 mm | 0.0 mm | 0.05 s | 5.04 N | 0.72 N | 1.112 mm | 0.86 |
+| 3.5 mm | 0.1 mm | 0.02 s | 5.39 N | 0.46 N | 0.422 mm | 0.87 |
+| 3.5 mm | 0.3 mm | 0.05 s | 5.67 N | 0.89 N | 1.263 mm | 0.98 |
 
-総重量は約6.71 N。内部で車輪とキャップが球殻を挟む構造なので合力が重量を超えること自体はあり得るが、全幅・硬い接触で2.5倍前後へ跳ね上がり、0.1-0.3 mmのタイヤ圧縮よりビード離散化と接触時定数の方が大きく効く。したがって**接触寸法はCAD照合できるが、接触荷重の絶対値は購入品質の根拠にならない**。キャップ近似の重なりによる二重計上も残る。
+総重量は約6.71 N。車輪+キャップの法線力の単純和は重量と同じ程度だが、接触方向には水平成分があり、床が外部支持を受け持つため、この比だけでは荷重配分を検証できない。0.8 s settleは完全には収束していないが、全幅・圧縮なし・時定数0.02 sではsettle 0.8/2/4 sで車輪5.31/5.60/5.70 N、キャップ0.41/0.58/0.67 N、penetration 0.441/0.441/0.424 mmとなり、少なくとも桁は安定している。それでも0.42-1.26 mmの剛体penetrationへ依存し、0.1-0.3 mmのタイヤ圧縮よりビード離散化と接触時定数の方が大きく効く。したがって**接触寸法はCAD照合できるが、接触荷重の絶対値は購入品質の根拠にならない**。キャップ近似の重なりによる二重計上も残る。
 
 ## 磁気力込み閉ループ比較
 
-共通条件: bead数3072、起動10秒、トルクランプ10秒、操作4秒、停止ケースは操作2秒後に停止指令、`encoder_traction_fraction=0`、`tilt_damping_x_gain=0.10`。T4列は `mjx-cuda`、CPU列はMuJoCo CPU。wall timeは並列実行の影響を含む。
+共通条件: bead数3072、起動10秒、トルクランプ10秒、操作4秒、停止ケースは操作2秒後に停止指令、`encoder_traction_fraction=0`。T4列は `mjx-cuda`、CPU列はMuJoCo CPU。wall timeは並列実行の影響を含む。`tilt_damping_x_gain=0.10`の表はPR #63検証条件を引き継いだ制御感度diagnosticであり、実機既定ではない。実機既定は`0`であり、nominal条件をT4で別途記録した。
 
-### CPU: PR #63旧接触モデルとの比較
+### T4: 実機既定`tilt_damping_x_gain=0`のnominal条件
+
+幅3.5 mm、圧縮なし、接触時定数0.02 s、床転がり0.001、車輪摩擦1.0。停止指令時刻は12.0 s、操作開始は10.0 s。`x at 2 s`は操作開始2秒後のx変位、`x at detach`は初回剥離時の操作開始からのx変位である。最終時刻までの変位は剥離後漂流を含むため、ここでは製品走行性能として使わない。
+
+| case | 通常起動の保持 | first detach | 走行・停止の記録 | 停止判定 |
+|---|---|---:|---|---|
+| hold | yes | 12.175 s | 駆動指令なしでも操作開始2.175 s後に剥離 | n/a |
+| forward | yes | 12.500 s | x at 2 s +30.3 mm、x at detach +44.0 mm。4秒持続せず剥離 | n/a |
+| reverse | yes | 11.985 s | x at 2 s -13.9 mm、x at detach -13.9 mm。4秒持続せず剥離 | n/a |
+| forward_stop | yes | 12.195 s | 停止指令時x +25.4 mm、速度63.5 mm/s。停止指令0.195 s後に剥離し、指令後path 290.6 mm/net 67.0 mm | 失敗 |
+| reverse_stop | yes | 11.830 s | 停止指令0.170 s前に剥離 | 判定不能 |
+
+実機既定0ではnominal T4条件の通常起動は通るが、操作後の磁気頭部保持・持続走行・単発停止は同時に成立しない。forward_stopは停止指令時点まで保持したため評価可能だが失敗であり、reverse_stopは停止指令前剥離なので停止性能そのものは判定不能と区別する。
+
+### 実機既定0の接触・床感度
+
+T4では代表条件として狭い接触幅・柔らかい接触・低い床転がりをforwardで確認した。CPUでは同じ実機既定0で広めのone-off感度も記録した。CPU値はbackend差の影響を含む参考値であり、同じ条件にT4値がある場合はT4値を優先する。
+
+| parameter row | backend | first detach | 判定 |
+|---|---|---:|---|
+| width1.8 mm, comp0, tc0.02, rolling0.001 | mjx-cuda | 1.045 s | 起動中に剥離 |
+| width3.5 mm, comp0, tc0.05, rolling0.001 | mjx-cuda | 0.680 s | 起動中に剥離 |
+| width3.5 mm, comp0, tc0.02, rolling0.0001 | mjx-cuda | 11.835 s | 起動は保持、操作後剥離 |
+| width3.5 mm, comp0.1 mm, tc0.02, rolling0.001 | CPU | 12.115 s | 起動は保持、操作後剥離 |
+| width3.5 mm, comp0, tc0.01, rolling0.001 | CPU | 11.830 s | 起動は保持、操作後剥離 |
+| width3.5 mm, comp0, tc0.05, rolling0.001 | CPU | 0.655 s | 起動中に剥離 |
+| width3.5 mm, comp0, tc0.02, rolling0.0001 | CPU | 5.960 s | 起動中に剥離 |
+| width3.5 mm, comp0, tc0.02, rolling0.01 | CPU | 12.100 s | 起動は保持、操作後剥離 |
+| width1.8 mm, comp0, tc0.02, rolling0.001 | CPU | 0.640 s | 起動中に剥離 |
+
+狭い接触幅と柔らかい接触ではT4/CPUとも起動中に剥離する。低い床転がりではT4では起動を通り操作後に剥離、CPUでは起動中に剥離と分かれたため、床条件とbackend/接触ソルバー差の結合も購入前に残る不確実性である。各感度条件は少なくともforwardの保持で失敗した。
+
+### CPU: PR #63旧接触モデルとの比較(検証用減衰0.10)
 
 | model | case | retained | first detach | operation dx | operation max tilt | operation max head lateral |
 |---|---|---|---:|---:|---:|---:|
@@ -87,7 +120,7 @@ PR #63の接触モデルを実CADの寸法へ限定し、購入前判断に必�
 
 保持喪失の主因はマストキャップ capsule化ではなく、タイヤ幅外ストリップをCAD包絡の単一円柱へ直した車輪接触側にある。キャップ形状は剥離時刻へ影響するが、単独では保持を崩さなかった。つまりPR #63の保持結果は、実在しないタイヤ幅外接触による支持・安定化へ強く依存していた。
 
-### T4再現性チェック
+### T4再現性チェック(検証用減衰0.10)
 
 | parameters | case | backend | retained | first detach | operation dx | operation max tilt |
 |---|---|---|---|---:|---:|---:|
@@ -99,16 +132,16 @@ PR #63の接触モデルを実CADの寸法へ限定し、購入前判断に必�
 | width3.5 mm, comp0, tc0.02, rolling0.0001 | forward | mjx-cuda | no | 12.205 s | -0.7 mm | 19.6° |
 | width3.5 mm, comp0, tc0.02, rolling0.01 | forward | mjx-cuda | no | 12.440 s | -7.1 mm | 22.5° |
 
-CPUとT4で絶対値は違うが、修正接触では正転・逆転とも操作開始直後に保持へ失敗する結論は一致した。T4のforward_stopは停止指令時刻12.0 s前の11.385 sに剥離しており、停止性能の測定にはならない。0.1 mm圧縮では剥離がわずかに遅れるだけで、柔らかい接触時定数0.05 sではsettle中に剥離する。床転がり係数を0.0001/0.01へ変えても剥離は残り、床条件の不確実性だけでは保持失敗を説明できない。これらの運動量・変位は剥離後を含むため、製品走行性能として解釈しない。
+この表は実機既定ではない検証用減衰0.10のbackend/感度diagnosticである。CPUとT4で絶対値は違うが、修正接触では正転・逆転とも操作開始直後に保持へ失敗する結論は一致した。T4のforward_stopは停止指令時刻12.0 s前の11.385 sに剥離しており、この条件では停止性能の測定にはならない。0.1 mm圧縮では剥離がわずかに遅れるだけで、柔らかい接触時定数0.05 sではsettle中に剥離する。床転がり係数を0.0001/0.01へ変えても剥離は残り、床条件の不確実性だけでは保持失敗を説明できない。これらの運動量・変位は剥離後を含むため、製品走行性能として解釈しない。
 
 ## 判断を阻む残りの不確実性
 
 1. **タイヤ接触幅と圧縮**: シリコンタイヤの実接触幅、径方向つぶれ、圧力分布が未計測。剛体円柱の半幅1.8/3.5 mmは感度代理であって実測値ではない
 2. **タイヤ/アクリル摩擦とクリープ**: 公表値の範囲は広く、グリップ・クリープ・表面粗さで大きく変わる
 3. **床との転がり抵抗**: 転がり抵抗と滑りの分離が不十分で、 swept 結果は単調でない
-4. **内面ビード離散化**: 3072個の半径4 mm球で滑らかな内面を近似しており、 penetration・荷重・初期姿勢に強く効く。滑らかな内面接触またはビード数依存性の定量が必要
+4. **内面ビード離散化**: 3072個の半径4 mm球で滑らかな内面を近似しており、 penetration・荷重・初期姿勢に強く効く。静止時ですらnominalで約0.44 mm、全走行sweepで最大0.675 mm以上の剛体penetrationがあり、滑らかな内面接触またはビード数依存性の定量が必要
 5. **マストキャップ接触**: box+円柱の重なりで接触力を二重計上し得る。磁気プリロード込みの実接触開始角・荷重配分が未検証
-6. **起動初期条件と制御**: settle開始時の接触確立、実機へ静かに置く操作、LQR/頭部保持制御の再整定が未分離
+6. **起動初期条件と制御**: settle開始時の接触確立、実機へ静かに置く操作、LQR/頭部保持制御の再整定が未分離。検証用減衰0.10と実機既定0は分離したが、接触条件との相互作用やCPU/MJX backend差は残る
 7. **磁石特性**: 実ギャップでの法線力、横剛性、角度依存性はカタログ外挿であり、頭部保持限界を直接決める
 
 ## 再現コマンド
@@ -123,7 +156,7 @@ CPUとT4で絶対値は違うが、修正接触では正転・逆転とも操作
   --rolling-frictions 0.0001 0.001 0.01 \
   --wheel-frictions 0.5 1.0 1.5 --workers 4
 
-# 修正モデルの磁気力込みCPU比較
+# 修正モデルの磁気力込みCPU比較(検証用減衰0.10)
 .venv/bin/python scripts/validate_diff_drive_head_retention.py \
   --output-dir /tmp/cpu_corrected_nominal --bead-count 3072 \
   --rolling-frictions 0.001 --wheel-frictions 1.0 \
@@ -133,7 +166,26 @@ CPUとT4で絶対値は違うが、修正接触では正転・逆転とも操作
   --operation-duration-s 4 --drive-before-stop-s 2 \
   --encoder-traction-fraction 0 --tilt-damping-x-gain 0.10
 
-# T4比較(例: nominal/comp0.1/soft-contactのforward、nominalのreverse/stop)
+# T4実機既定0のnominal比較
+XLA_PYTHON_CLIENT_MEM_FRACTION=0.20 .venv/bin/python scripts/validate_diff_drive_head_retention.py \
+  --output-dir /tmp/t4_default0_nominal --gpu --bead-count 3072 \
+  --rolling-frictions 0.001 --wheel-frictions 1.0 \
+  --tire-contact-half-widths 0.0035 --contact-time-constants 0.02 \
+  --tire-compressions 0 --magnet-force-scales 1.0 \
+  --cases hold forward reverse forward_stop reverse_stop \
+  --operation-duration-s 4 --drive-before-stop-s 2 \
+  --encoder-traction-fraction 0 --tilt-damping-x-gain 0
+
+# T4実機既定0の感度例(狭い接触幅)
+XLA_PYTHON_CLIENT_MEM_FRACTION=0.20 .venv/bin/python scripts/validate_diff_drive_head_retention.py \
+  --output-dir /tmp/t4_default0_narrow --gpu --bead-count 3072 \
+  --rolling-frictions 0.001 --wheel-frictions 1.0 \
+  --tire-contact-half-widths 0.0018 --contact-time-constants 0.02 \
+  --tire-compressions 0 --magnet-force-scales 1.0 \
+  --cases forward --operation-duration-s 4 --drive-before-stop-s 2 \
+  --encoder-traction-fraction 0 --tilt-damping-x-gain 0
+
+# T4比較diagnostic(検証用減衰0.10、実機既定ではない)
 XLA_PYTHON_CLIENT_MEM_FRACTION=0.20 .venv/bin/python scripts/validate_diff_drive_head_retention.py \
   --output-dir /tmp/t4_nominal --gpu --bead-count 3072 \
   --rolling-frictions 0.001 --wheel-frictions 1.0 \
