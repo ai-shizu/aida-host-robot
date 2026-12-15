@@ -115,18 +115,65 @@ def generate_mjcf(params: Drive3DParameters) -> str:
     if params.drive_layout not in {"cross4", "differential2"}:
         raise ValueError(f"unsupported drive layout: {params.drive_layout}")
     radius = params.sphere_radius_m
-    bead_radius = params.inner_bead_radius_m
-    bead_center_radius = params.inner_radius_m + bead_radius
+    if params.inner_surface_model not in {"beads", "smooth"}:
+        raise ValueError(f"unsupported inner surface model: {params.inner_surface_model}")
+    if params.inner_surface_model == "smooth" and params.drive_layout != "differential2":
+        raise ValueError("smooth inner surface comparison is implemented for differential2 only")
     bead_xml: list[str] = []
-    for bead_index, direction in enumerate(fibonacci_directions(params.inner_bead_count)):
-        position = direction * bead_center_radius
-        bead_xml.append(
-            f'<geom name="inner_bead_{bead_index}" type="sphere" size="{bead_radius:.8f}" '
-            f'pos="{position[0]:.8f} {position[1]:.8f} {position[2]:.8f}" '
+    if params.inner_surface_model == "beads":
+        bead_radius = params.inner_bead_radius_m
+        bead_center_radius = params.inner_radius_m + bead_radius
+        for bead_index, direction in enumerate(fibonacci_directions(params.inner_bead_count)):
+            position = direction * bead_center_radius
+            bead_xml.append(
+                f'<geom name="inner_bead_{bead_index}" type="sphere" size="{bead_radius:.8f}" '
+                f'pos="{position[0]:.8f} {position[1]:.8f} {position[2]:.8f}" '
+                'contype="4" conaffinity="24" '
+                f'solref="{params.internal_contact_time_constant_s:.8f} 1.0" '
+                f'friction="{params.inner_surface_friction:.4f} 0.002 0.0002" rgba="0.1 0.65 1 0.16"/>'
+            )
+        smooth_xml = ""
+        extension_xml = ""
+        custom_xml = ""
+        sdf_option = ""
+    else:
+        # The CPU SDF plugin represents a thin spherical shell.  Its inner
+        # zero-distance face is exactly params.inner_radius_m; MJX uses the
+        # exact analytic radius in custom_xml instead of the mesh tessellation.
+        smooth_shell_half_thickness_m = 0.00001
+        sdf_sphere_radius = params.inner_radius_m + smooth_shell_half_thickness_m
+        smooth_xml = (
+            '<geom name="inner_shell_smooth" type="sdf" mesh="smooth_inner_shell" '
             'contype="4" conaffinity="24" '
             f'solref="{params.internal_contact_time_constant_s:.8f} 1.0" '
-            f'friction="{params.inner_surface_friction:.4f} 0.002 0.0002" rgba="0.1 0.65 1 0.16"/>'
+            f'friction="{params.inner_surface_friction:.4f} 0.002 0.0002" rgba="0.1 0.65 1 0.16">'
+            '<plugin instance="smooth_inner_shell"/></geom>'
         )
+        extension_xml = f'''  <extension>
+    <plugin plugin="mujoco.sdf.bowl">
+      <instance name="smooth_inner_shell">
+        <config key="height" value="{sdf_sphere_radius:.8f}"/>
+        <config key="radius" value="{sdf_sphere_radius:.8f}"/>
+        <config key="thickness" value="{smooth_shell_half_thickness_m:.8f}"/>
+      </instance>
+    </plugin>
+  </extension>
+  <asset>
+    <mesh name="smooth_inner_shell">
+      <plugin instance="smooth_inner_shell"/>
+    </mesh>
+  </asset>
+'''
+        custom_xml = (
+            '  <custom>\n'
+            f'    <numeric name="smooth_inner_surface" data="{params.inner_radius_m:.8f} {smooth_shell_half_thickness_m:.8f}"/>\n'
+            '  </custom>\n'
+        )
+        # CPU SDF collision needs enough initial samples to find the concave
+        # interior.  GPU stepping resets these to one before put_model because
+        # the custom analytic collider returns one contact per collider pair.
+        sdf_option = ' sdf_iterations="5" sdf_initpoints="20"'
+        bead_xml.append(smooth_xml)
 
     shell_inertia = (2.0 / 3.0) * params.shell_mass_kg * radius * radius
     head_inertia_xy = (params.head_mass_kg / 12.0) * (3.0 * params.head_radius_m**2 + params.head_height_m**2)
@@ -262,10 +309,10 @@ def generate_mjcf(params: Drive3DParameters) -> str:
     pads = "\n      ".join(pad_xml)
     head_contact_pairs = "\n    ".join(pad_pairs)
     return f'''<mujoco model="aida_drive3d">
-  <compiler angle="radian"/>
-  <option timestep="{params.physics_dt_s:.8f}" solver="Newton" iterations="100" ls_iterations="20" gravity="0 0 {-params.gravity_m_s2:.8f}" integrator="implicitfast"/>
+{extension_xml}  <compiler angle="radian"/>
+  <option timestep="{params.physics_dt_s:.8f}" solver="Newton" iterations="100" ls_iterations="20" gravity="0 0 {-params.gravity_m_s2:.8f}" integrator="implicitfast"{sdf_option}/>
   <size memory="64M"/>
-  <visual>
+{custom_xml}  <visual>
     <quality shadowsize="2048"/>
   </visual>
   <worldbody>

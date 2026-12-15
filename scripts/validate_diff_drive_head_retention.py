@@ -56,6 +56,11 @@ def operational_metrics(
         "operation_max_speed_m_s": float(np.max(speed[op])),
         "final_mean_speed_m_s": float(np.mean(speed[final_window])),
     }
+    if detach_time is not None and detach_time >= operation_start_s:
+        detach = first_index_at_or_after(time_s, detach_time)
+        result["time_after_operation_at_first_detach_s"] = detach_time - operation_start_s
+        result["operation_dx_at_first_detach_mm"] = float((shell[detach, 0] - shell[start, 0]) * 1000.0)
+        result["operation_dy_at_first_detach_mm"] = float((shell[detach, 1] - shell[start, 1]) * 1000.0)
     if command_change_time_s is not None:
         stop = first_index_at_or_after(time_s, command_change_time_s)
         segment_lengths = np.linalg.norm(np.diff(shell[stop:, :2], axis=0), axis=1)
@@ -120,6 +125,8 @@ def main() -> int:
     parser.add_argument("--gpu", action="store_true")
     parser.add_argument("--rolling-frictions", type=float, nargs="+", default=[0.0001, 0.001, 0.01])
     parser.add_argument("--bead-count", type=int, default=3072)
+    parser.add_argument("--inner-surface-model", choices=["beads", "smooth"], default="beads")
+    parser.add_argument("--physics-dt-s", type=float, default=None)
     parser.add_argument("--startup-time-s", type=float, default=None)
     parser.add_argument("--torque-ramp-s", type=float, default=None)
     parser.add_argument("--encoder-traction-fraction", type=float, default=None)
@@ -143,7 +150,14 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    overrides = {"drive_layout": "differential2", "traction_effectiveness": 0.0, "inner_bead_count": args.bead_count}
+    overrides = {
+        "drive_layout": "differential2",
+        "traction_effectiveness": 0.0,
+        "inner_bead_count": args.bead_count,
+        "inner_surface_model": args.inner_surface_model,
+    }
+    if args.physics_dt_s is not None:
+        overrides["physics_dt_s"] = args.physics_dt_s
     if args.startup_time_s is not None:
         overrides["controller_head_retention_startup_time_s"] = args.startup_time_s
     if args.torque_ramp_s is not None:
@@ -233,6 +247,8 @@ def main() -> int:
                 "tire_compression_m": tire_compression,
                 "magnet_force_scale": magnet_force_scale,
                 "case": case_name,
+                "inner_surface_model": args.inner_surface_model,
+                "physics_dt_s": params.physics_dt_s,
                 "backend": metrics["backend"],
                 "duration_s": duration_s,
                 "operation_start_s": startup_s,

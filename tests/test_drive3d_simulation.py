@@ -551,3 +551,110 @@ def test_mjx_cuda_backend_steps_on_gpu() -> None:
     _log, metrics = simulator.run(0.05)
     assert metrics["backend"] == "mjx-cuda"
     assert metrics["finite"]
+
+
+def test_smooth_inner_shell_mjcf_replaces_beads_with_one_continuous_sdf() -> None:
+    params = DEFAULT_PARAMETERS.with_overrides(drive_layout="differential2", inner_surface_model="smooth")
+    model = mujoco.MjModel.from_xml_string(generate_mjcf(params))
+
+    assert mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, "inner_shell_smooth") >= 0
+    assert mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, "inner_bead_0") < 0
+    assert np.count_nonzero(model.geom_type == int(mujoco.mjtGeom.mjGEOM_SDF)) == 1
+    assert model.opt.sdf_initpoints == 20
+    assert model.numeric_data[0] == pytest.approx(params.inner_radius_m)
+
+
+def test_smooth_inner_shell_rejects_cross4_until_its_colliders_are_audited() -> None:
+    params = DEFAULT_PARAMETERS.with_overrides(drive_layout="cross4", inner_surface_model="smooth")
+    with pytest.raises(ValueError, match="differential2 only"):
+        generate_mjcf(params)
+
+
+def test_cylinder_inner_clearance_uses_exact_cylindrical_support() -> None:
+    from simulation.drive3d.smooth_inner import cylinder_inner_clearance
+
+    shell_center = np.zeros(3)
+    assert cylinder_inner_clearance(
+        np.zeros(3), np.array([0.0, 0.0, 1.0]), 0.016, 0.0035, shell_center, 0.0725
+    ) == pytest.approx(0.0725 - np.hypot(0.016, 0.0035))
+    assert cylinder_inner_clearance(
+        np.array([0.02, 0.0, 0.0]), np.array([0.0, 0.0, 1.0]), 0.016, 0.0035, shell_center, 0.0725
+    ) == pytest.approx(0.0725 - np.hypot(0.036, 0.0035))
+    assert cylinder_inner_clearance(
+        np.array([0.02, 0.0, 0.0]), np.array([1.0, 0.0, 0.0]), 0.016, 0.0035, shell_center, 0.0725
+    ) == pytest.approx(0.0725 - np.hypot(0.0235, 0.016))
+
+
+def test_smooth_inner_shell_cpu_runtime_is_rejected() -> None:
+    params = DEFAULT_PARAMETERS.with_overrides(drive_layout="differential2", inner_surface_model="smooth")
+    with pytest.raises(RuntimeError, match="requires --gpu"):
+        Drive3DSimulator(params, use_gpu=False)
+
+
+def test_smooth_shell_nominal_wheel_geometry_has_a_rigid_envelope_overlap() -> None:
+    from simulation.drive3d.smooth_inner import internal_collider_clearances
+
+    params = DEFAULT_PARAMETERS.with_overrides(drive_layout="differential2", inner_surface_model="smooth")
+    shell_center = np.array([0.0, 0.0, params.sphere_radius_m])
+    chassis_center = np.array([0.0, 0.0, params.sphere_radius_m - params.active_chassis_com_below_center_m])
+    clearances = internal_collider_clearances(shell_center, chassis_center, np.array([1.0, 0.0, 0.0, 0.0]), params)
+
+    assert clearances["wheel_0"] == pytest.approx(-0.001368218, abs=1e-8)
+    assert clearances["wheel_1"] == pytest.approx(-0.001368218, abs=1e-8)
+
+
+def test_mjx_inner_sphere_collision_functions_match_exact_numpy_support() -> None:
+    jp = pytest.importorskip("jax.numpy")
+    collision_types = pytest.importorskip("mujoco.mjx._src.collision_types")
+    GeomInfo = collision_types.GeomInfo
+
+    from simulation.drive3d.smooth_inner import _box_inner_sphere, _cylinder_inner_sphere
+
+    shell = GeomInfo(pos=jp.zeros(3), mat=jp.eye(3), size=jp.zeros(3))
+    cylinder_axis_y = jp.array(
+        [
+            [1.0, 0.0, 0.0],
+            [0.0, 0.0, -1.0],
+            [0.0, 1.0, 0.0],
+        ]
+    )
+    cylinder = GeomInfo(
+        pos=jp.array([0.0065, 0.025, -0.05174215821775978]),
+        mat=cylinder_axis_y,
+        size=jp.array([0.016, 0.0035, 0.0]),
+    )
+    distance, _position, frame = _cylinder_inner_sphere(cylinder, shell, jp.array(0.0725))
+    assert float(distance) == pytest.approx(-0.001368218065758403, abs=1e-8)
+    expected_witness = jp.array([0.00849429, 0.0285, -0.06761738])
+    assert np.allclose(np.asarray(frame[0]), np.asarray(expected_witness / jp.linalg.norm(expected_witness)), atol=2e-5)
+
+    box_center = jp.array([0.01, 0.02, 0.03])
+    box_size = jp.array([0.028, 0.018, 0.008])
+    box = GeomInfo(pos=box_center, mat=jp.eye(3), size=box_size)
+    distance, _position, frame = _box_inner_sphere(box, shell, jp.array(0.0725))
+    expected_box_witness = box_center + box_size
+    assert float(distance) == pytest.approx(0.0725 - float(jp.linalg.norm(expected_box_witness)), abs=1e-8)
+    assert np.allclose(
+        np.asarray(frame[0]),
+        np.asarray(expected_box_witness / jp.linalg.norm(expected_box_witness)),
+        atol=1e-6,
+    )
+
+
+def test_box_inner_clearance_uses_exact_vertex_support() -> None:
+    from simulation.drive3d.smooth_inner import box_inner_clearance
+
+    half_sizes = np.array([0.028, 0.018, 0.008])
+    assert box_inner_clearance(np.zeros(3), np.eye(3), half_sizes, np.zeros(3), 0.0725) == pytest.approx(
+        0.0725 - np.linalg.norm(half_sizes)
+    )
+    rotated = np.array(
+        [
+            [0.0, -1.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [0.0, 0.0, 1.0],
+        ]
+    )
+    assert box_inner_clearance(np.zeros(3), rotated, half_sizes, np.zeros(3), 0.0725) == pytest.approx(
+        0.0725 - np.linalg.norm(half_sizes)
+    )
