@@ -180,7 +180,13 @@ class Drive3DSimulator:
                 "smooth inner surface comparison requires --gpu: MuJoCo CPU SDF collision is not reliable for interior containment"
             )
         self.rng = np.random.default_rng(seed)
-        self.control_steps_per_update = max(1, round(params.control_dt_s / params.physics_dt_s))
+        if params.physics_dt_s <= 0.0:
+            raise ValueError("physics_dt_s must be positive")
+        control_physics_ratio = params.control_dt_s / params.physics_dt_s
+        control_steps = round(control_physics_ratio)
+        if control_steps < 1 or not math.isclose(control_physics_ratio, control_steps, rel_tol=1e-9, abs_tol=1e-12):
+            raise ValueError("physics_dt_s must evenly divide control_dt_s")
+        self.control_steps_per_update = control_steps
         self.nq = self.model.nq
         self.nv = self.model.nv
 

@@ -591,6 +591,12 @@ def test_smooth_inner_shell_cpu_runtime_is_rejected() -> None:
         Drive3DSimulator(params, use_gpu=False)
 
 
+def test_physics_dt_must_evenly_divide_control_dt() -> None:
+    params = DEFAULT_PARAMETERS.with_overrides(physics_dt_s=0.002)
+    with pytest.raises(ValueError, match="evenly divide"):
+        Drive3DSimulator(params, use_gpu=False)
+
+
 def test_smooth_shell_nominal_wheel_geometry_has_a_rigid_envelope_overlap() -> None:
     from simulation.drive3d.smooth_inner import internal_collider_clearances
 
