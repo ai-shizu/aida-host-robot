@@ -1157,6 +1157,37 @@ void test_neck_servo_motion_start_is_rejected_during_safety_override() {
     expect(!output.neck_servo.motion_active, "rejected neck motion does not start");
 }
 
+void test_hold_motion_is_accepted_during_edge_latch_and_releases_it() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand approach;
+    approach.action = RobotAction::Approach;
+    approach.duration_ms = 1000;
+    approach.intensity = 1.0f;
+    expect(controller.startMotion(approach, 0), "approach starts before edge detection");
+
+    ControlOutput output;
+    for (int step = 1; step <= 20; ++step) {
+        output = controller.update(makeFrame(step * 10000), 0.01f);
+    }
+    expect(output.command.active, "approach is active before edge detection");
+
+    output = controller.update(makeFrame(210000, {}, {{0.0f, 0.0f, 9.81f}, {0.0f, 0.0f, 0.0f}, true}, 300), 0.01f);
+    expect(output.tof.override_active, "edge override is active");
+
+    MotionCommand hold;
+    hold.action = RobotAction::Hold;
+    hold.duration_ms = 500;
+    hold.intensity = 0.2f;
+    expect(controller.startMotion(hold, 220000), "hold is accepted during edge override");
+
+    for (int step = 23; step <= 130; ++step) {
+        output = controller.update(makeFrame(step * 10000), 0.01f);
+    }
+    expect(output.drive_state == DriveState::Ready, "accepted hold releases the edge latch after the surface clears");
+}
+
 void test_neck_servo_emergency_stop_holds_current_angle() {
     BodyControllerConfig config = withoutHeadRetentionStartup();
     config.neck_servo.enabled = true;
@@ -1365,6 +1396,7 @@ int main() {
         run("neck servo deny at compensated limit still shakes inward", test_neck_servo_deny_at_compensated_limit_still_shakes_inward);
         run("neck servo safety override holds current angle", test_neck_servo_safety_override_holds_current_angle);
         run("neck servo motion start is rejected during safety override", test_neck_servo_motion_start_is_rejected_during_safety_override);
+        run("hold motion is accepted during edge latch and releases it", test_hold_motion_is_accepted_during_edge_latch_and_releases_it);
         run("neck servo emergency stop holds current angle", test_neck_servo_emergency_stop_holds_current_angle);
         run("non-neck primitive does not mark servo motion active", test_non_neck_primitive_does_not_mark_servo_motion_active);
         run("neck servo time survives micros wrap", test_neck_servo_time_survives_micros_wrap);

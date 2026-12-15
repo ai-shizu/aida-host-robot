@@ -73,7 +73,7 @@ bool BodyController::motionCommandsSuppressed() const {
 }
 
 bool BodyController::startMotion(const MotionCommand& command, std::uint32_t now_us) {
-    if (motionCommandsSuppressed()) {
+    if (motionCommandsSuppressed() && command.action != RobotAction::Hold) {
         return false;
     }
     wheel_bench_mode_ = WheelBenchMode::Inactive;
