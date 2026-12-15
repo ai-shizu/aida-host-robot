@@ -64,7 +64,7 @@ def wheel_geometry(params: Drive3DParameters) -> list[dict[str, object]]:
             shell_z = -math.sqrt(max(params.inner_radius_m**2 - x * x - y * y, 0.0))
             sphere_relative = np.array([x, y, shell_z + params.active_wheel_radius_m])
             chassis_relative = sphere_relative + np.array([0.0, 0.0, params.active_chassis_com_below_center_m])
-            axle = np.array([0.0, 1.0 if index == 0 else -1.0, 0.0])
+            axle = np.array([0.0, 1.0, 0.0])
             wheels.append(
                 {
                     "index": index,
@@ -267,7 +267,7 @@ def generate_mjcf(params: Drive3DParameters) -> str:
     </body>
   </worldbody>
   <contact>
-    <pair geom1="floor" geom2="shell_outer" friction="{params.shell_friction:.4f} 0.01 0.001"/>
+    <pair geom1="floor" geom2="shell_outer" condim="6" friction="{params.shell_friction:.4f} {params.shell_friction:.4f} {params.shell_floor_torsional_friction:.4f} {params.shell_floor_rolling_friction:.4f} {params.shell_floor_rolling_friction:.4f}"/>
     {head_contact_pairs}
   </contact>
   <actuator>
