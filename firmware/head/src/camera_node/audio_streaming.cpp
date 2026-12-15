@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <HTTPClient.h>
 #include <WiFi.h>
+#include <esp_wifi.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
 #include <freertos/task.h>
@@ -12,6 +13,7 @@
 #include <cstring>
 
 #include "aida/audio_chunker.h"
+#include "aida_embedded/espnow_link.h"
 #include "aida_audio_config.h"
 #include "pdm_input.h"
 
@@ -31,12 +33,13 @@ enum class AudioStreamPhase : std::uint8_t {
 };
 
 struct AudioRuntime {
-    AudioStreamPhase phase = AudioStreamPhase::kStopped;
+    std::atomic<AudioStreamPhase> phase{AudioStreamPhase::kStopped};
     aida::audio::PcmChunker chunker;
     QueueHandle_t queue = nullptr;
     TaskHandle_t network_task = nullptr;
     char stream_id[kStreamIdCapacity] = {};
     bool wifi_start_attempted = false;
+    bool wifi_release_pending = false;
     std::uint32_t last_wifi_attempt_ms = 0;
 };
 
@@ -149,9 +152,36 @@ void maintain_wifi() {
     runtime.last_wifi_attempt_ms = now_ms;
 }
 
+bool queued_audio_waiting() {
+    return runtime.queue != nullptr && uxQueueMessagesWaiting(runtime.queue) != 0;
+}
+
+bool audio_network_needed() {
+    return runtime.phase.load() == AudioStreamPhase::kActive || queued_audio_waiting();
+}
+
+void release_audio_wifi() {
+    if (!runtime.wifi_release_pending && (runtime.wifi_start_attempted || WiFi.status() == WL_CONNECTED)) {
+        WiFi.disconnect();
+        runtime.wifi_start_attempted = false;
+        runtime.wifi_release_pending = true;
+    }
+    if (runtime.wifi_release_pending && WiFi.status() != WL_CONNECTED) {
+        esp_wifi_set_channel(AIDA_ESP_NOW_CHANNEL, WIFI_SECOND_CHAN_NONE);
+        runtime.wifi_release_pending = false;
+    }
+}
+
 void audio_network_task(void* unused) {
     (void)unused;
     for (;;) {
+        if (!audio_network_needed()) {
+            release_audio_wifi();
+            vTaskDelay(pdMS_TO_TICKS(50));
+            continue;
+        }
+        runtime.wifi_release_pending = false;
+
         maintain_wifi();
         if (WiFi.status() != WL_CONNECTED) {
             vTaskDelay(pdMS_TO_TICKS(50));
@@ -218,7 +248,7 @@ void enqueue_output_chunk() {
 }
 
 bool start_audio_stream() {
-    if (runtime.phase == AudioStreamPhase::kActive) {
+    if (runtime.phase.load() == AudioStreamPhase::kActive) {
         Serial.println(F("audio_already_active"));
         return true;
     }
@@ -246,14 +276,14 @@ bool start_audio_stream() {
     post_errors.store(0);
     post_error_bytes.store(0);
     read_errors.store(0);
-    runtime.phase = AudioStreamPhase::kActive;
+    runtime.phase.store(AudioStreamPhase::kActive);
     Serial.print(F("audio_started stream="));
     Serial.println(runtime.stream_id);
     return true;
 }
 
 void stop_audio_stream() {
-    if (runtime.phase != AudioStreamPhase::kActive) {
+    if (runtime.phase.load() != AudioStreamPhase::kActive) {
         Serial.println(F("audio_not_running"));
         return;
     }
@@ -262,14 +292,14 @@ void stop_audio_stream() {
         enqueue_output_chunk();
     }
     uninstall_pdm_input();
-    runtime.phase = AudioStreamPhase::kStopped;
+    runtime.phase.store(AudioStreamPhase::kStopped);
     Serial.println(F("audio_stopped"));
 }
 
 void print_audio_status() {
     const aida::audio::AudioChunkingStats stats = runtime.chunker.stats();
     Serial.print(F("audio_status state="));
-    Serial.print(runtime.phase == AudioStreamPhase::kActive ? F("active") : F("stopped"));
+    Serial.print(runtime.phase.load() == AudioStreamPhase::kActive ? F("active") : F("stopped"));
     Serial.print(F(" stream="));
     if (runtime.stream_id[0] == '\0') {
         Serial.print(F("-"));
@@ -314,7 +344,7 @@ void audio_setup() {
 }
 
 void audio_loop() {
-    if (runtime.phase != AudioStreamPhase::kActive) {
+    if (runtime.phase.load() != AudioStreamPhase::kActive) {
         return;
     }
 
@@ -359,7 +389,7 @@ bool audio_serial_command(const char* command) {
 }
 
 bool audio_capture_active() {
-    return runtime.phase == AudioStreamPhase::kActive;
+    return runtime.phase.load() == AudioStreamPhase::kActive;
 }
 
 }  // namespace aida::camera_node
