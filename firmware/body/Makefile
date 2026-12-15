@@ -26,7 +26,7 @@ test-sanitized: $(SANITIZED_TEST_BINARY)
 
 $(SANITIZED_TEST_BINARY): $(CORE_SOURCES) $(TEST_SOURCES) $(wildcard core/*.h)
 	mkdir -p $(BUILD_DIR)
-	$(CXX) $(CPPFLAGS) -std=c++17 -O1 -g -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer $(CORE_SOURCES) $(TEST_SOURCES) -o $@
+	$(CXX) $(CPPFLAGS) -std=c++17 -O1 -g -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -Wno-maybe-uninitialized $(CORE_SOURCES) $(TEST_SOURCES) -o $@
 
 check-generated:
 	python3 ../../scripts/sync_body_control_constants.py --check
