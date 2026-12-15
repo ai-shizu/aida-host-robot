@@ -136,10 +136,11 @@ cross4 prototypeではM3/M4にGPIO15〜18とencoder GPIO12〜14/21を使うた�
 - 有効な新規`audio.start`は再生中のstreamを直ちに置き換える。後続chunkやCRCが不正なら新規streamはerrorになり、旧streamは再開しない
 - 単音は配線確認用でspeechより低優先。stream受信・queue・再生中は新規toneを拒否し、検証済みspeechがqueueされた時点で再生中のtoneを止める
 
-network受信は本番2輪buildで動きます。bodyは`ws://<AIDA_SERVER_HOST>:<AIDA_SERVER_PORT>/v1/body/<AIDA_BODY_SESSION_ID>`へBearer token付きで接続します。`pcm_s16le`の`audio.start`、順序どおりのbinary PCM chunk、`audio.end`を受け付け、検証完了時は`audio.accepted`、再生完了時は`audio.completed`、validation/CRC/storage失敗時は`audio.error`を返します。`audio.error`は有効な`audio_id`を特定できる場合だけ返します。WebSocket接続・再接続は専用taskへ隔離し、motor control loop側は1回のserviceで最大1件の受信eventだけを処理します。
+network受信は本番2輪buildで動きます。bodyは`wss://<AIDA_SERVER_HOST>:<AIDA_SERVER_PORT>/v1/body/<AIDA_BODY_SESSION_ID>`へ`AIDA_SERVER_CA_CERT`でserver certificate chainとhostnameを検証しながらBearer token付きで接続します。`pcm_s16le`の`audio.start`、順序どおりのbinary PCM chunk、`audio.end`を受け付け、検証完了時は`audio.accepted`、再生完了時は`audio.completed`、validation/CRC/storage失敗時は`audio.error`を返します。`audio.error`は有効な`audio_id`を特定できる場合だけ返します。WebSocket接続・再接続は専用taskへ隔離し、motor control loop側は1回のserviceで最大1件の受信eventだけを処理します。
 
-- 設定は`esp32/local_config.example.h`を`esp32/local_config.h`へコピーして編集する。`local_config.h`はgit無視対象で、認証情報なしのCI buildではnetworkは無効のままコンパイルできる。tokenはfirmware imageに残る
-- Wi-FiとWebSocketは指数backoffで再接続する。平文wsなので信頼できるlocal networkだけで使う
+- 設定は`esp32/local_config.example.h`を`esp32/local_config.h`へコピーして編集する。`local_config.h`はgit無視対象。Wi-Fi SSID、server host、session id、token、CA certificateのどれかが空ならnetworkだけ無効のまま残りのfirmwareは動く。tokenはfirmware imageに残るが、送信はTLS内だけ
+- `AIDA_SERVER_HOST`はserver certificateのSAN/CNと完全一致させる。DNS名ならDNS SAN/CN、IPで接続するならIP SANが必要。serverはuvicorn TLSで直接公開するか、TLS終端reverse proxy経由で公開できる
+- Wi-FiとWebSocketは指数backoffで再接続する。平文wsや証明書検証なしのfallbackはない
 - body/head ESP-NOWは既定channel 1なので、robot APもchannel 1を使う。別channelにする場合はESP-NOW channelを全体で一致させる
 - 切断時は未完streamを破棄する。fragmented WebSocket messageと2048 bytesを超えるbinary chunkはmalformedとして扱う
 
