@@ -240,18 +240,35 @@ def validate_esp32_carrier_geometry() -> None:
     length_margin = (carrier_length - pin_span) / 2
     width_margin = (carrier_width - row_spacing) / 2
     screw_clearance = header_housing - screw_head_height
-    pin_tail = header_pin_end - carrier_thickness
+    untrimmed_pin_tail = header_pin_end - carrier_thickness
+    installed_pin_tail_max = 0.5
+    wall_outer_y = 25.0
+    wheel_contact_half_track = 25.0
+    wheel_width = 7.0
+    carrier_back_y = wall_outer_y + boss_gap
+    wheel_side_face_y = wheel_contact_half_track + wheel_width / 2
+    carrier_back_wheel_gap = carrier_back_y - wheel_side_face_y
+    shell_inner_radius = 72.5
+    wheel_radius = 16.0
+    wheel_center_x = 6.5
+    wheel_center_z = -math.sqrt(shell_inner_radius**2 - wheel_center_x**2 - wheel_contact_half_track**2) + wheel_radius
+    controller_center_z = -36.5
+    lower_pin_row_z = controller_center_z - row_spacing / 2
+    nearest_pin_wheel_radius = min(
+        math.hypot((-pin_span / 2 + index * pitch) - wheel_center_x, lower_pin_row_z - wheel_center_z)
+        for index in range(pin_rows)
+    )
+    untrimmed_wheel_overlap = untrimmed_pin_tail - carrier_back_wheel_gap
+    installed_wheel_clearance = carrier_back_wheel_gap - installed_pin_tail_max
     hole_spacing_x = 63.3 - 2 * 1.8
     hole_spacing_z = 21.8
     hole_x = hole_spacing_x / 2
     hole_z = hole_spacing_z / 2
     boss_distance = math.hypot(30.0 - hole_x, 8.0 - hole_z)
     boss_hole_overlap = 2.5 + 1.0 - boss_distance
-    wall_outer_y = 25.0
     carrier_model_thickness = 1.6
     controller_size = [63.4, 8.0, 25.4]
     controller_center_y = wall_outer_y + boss_gap + carrier_model_thickness + header_housing + controller_size[1] / 2
-    controller_center_z = -36.5
     controller_max_radius = max(
         math.sqrt(
             (controller_size[0] / 2) ** 2
@@ -261,7 +278,7 @@ def validate_esp32_carrier_geometry() -> None:
         for y_sign in (-1.0, 1.0)
         for z_sign in (-1.0, 1.0)
     )
-    shell_clearance = 72.5 - controller_max_radius
+    shell_clearance = shell_inner_radius - controller_max_radius
     if abs(controller_center_y - 37.64) > 0.001:
         fail(f"mounted ESP32 envelope center mismatch: {controller_center_y}")
     if shell_clearance < 0.5:
@@ -272,14 +289,23 @@ def validate_esp32_carrier_geometry() -> None:
         fail(f"ESP32 carrier hole margins too small: x={length_margin:.2f} z={width_margin:.2f}")
     if screw_clearance < 1.0:
         fail(f"ESP32 carrier screw-head clearance too small: {screw_clearance:.2f}")
-    if pin_tail <= 0.5 or pin_tail >= boss_gap:
-        fail(f"ESP32 carrier pin tail outside boss gap: {pin_tail:.2f}")
+    if untrimmed_pin_tail <= 0.5 or untrimmed_pin_tail >= boss_gap:
+        fail(f"ESP32 carrier untrimmed pin tail outside soldering range: {untrimmed_pin_tail:.2f}")
+    if nearest_pin_wheel_radius >= wheel_radius:
+        fail(f"ESP32 carrier pins unexpectedly miss the wheel rotation cylinder: radius={nearest_pin_wheel_radius:.2f}")
+    if untrimmed_wheel_overlap <= 0:
+        fail("untrimmed ESP32 carrier pins unexpectedly clear the wheel envelope; trimming requirement is stale")
+    if installed_wheel_clearance < 0.5:
+        fail(f"ESP32 carrier installed pin wheel clearance too small: {installed_wheel_clearance:.2f}")
     if boss_hole_overlap <= 0:
         fail("Waveshare corner holes unexpectedly clear the M2 bosses; direct mounting should be reconsidered")
     passed(
         "ESP32 carrier geometry "
         f"margins={length_margin:.2f}/{width_margin:.2f}mm screw_clearance={screw_clearance:.2f}mm "
-        f"pin_tail={pin_tail:.2f}mm boss_overlap={boss_hole_overlap:.2f}mm shell_clearance={shell_clearance:.2f}mm"
+        f"untrimmed_pin_tail={untrimmed_pin_tail:.2f}mm wheel_overlap={untrimmed_wheel_overlap:.2f}mm "
+        f"pin_wheel_radius={nearest_pin_wheel_radius:.2f}mm "
+        f"installed_wheel_clearance={installed_wheel_clearance:.2f}mm boss_overlap={boss_hole_overlap:.2f}mm "
+        f"shell_clearance={shell_clearance:.2f}mm"
     )
 
 
@@ -345,7 +371,12 @@ def validate_layout() -> None:
     if esp32_carrier["size"] != [68.0, 1.6, 26.0] or esp32_carrier["center"] != [0.0, 30.3, -36.5]:
         fail("ESP32 carrier layout mismatch")
     controller_mounting = esp32_carrier.get("controller_mounting", "")
-    if "2211S-40G-85" not in controller_mounting or "44 pins" not in controller_mounting or "4.5 mm ESP32-side boss gap" not in controller_mounting:
+    if (
+        "2211S-40G-85" not in controller_mounting
+        or "44 pins" not in controller_mounting
+        or "0.85 mm" not in controller_mounting
+        or "within 0.5 mm" not in controller_mounting
+    ):
         fail("ESP32 carrier mounting metadata mismatch")
     controller_note = layout["body_controller_reference"].get("mounting_note", "")
     if "R1.0" not in controller_note or "59.7 x 21.8" not in controller_note:
