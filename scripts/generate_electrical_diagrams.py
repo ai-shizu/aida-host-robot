@@ -153,7 +153,7 @@ def body_signals():
     fig, ax = new_figure(18, 10)
     ax.text(9, 9.65, "AIDA本体信号配線図", ha="center", va="center", fontsize=16, weight="bold")
 
-    box(ax, 7.1, 2.4, 3.8, 5.7, "ESP32-S3\nDevKitC-1-N8R8", ["USB/UART", "5V input", "GPIOは3.3V"], COLORS["signalbox"], fontsize=11)
+    box(ax, 7.1, 2.4, 3.8, 5.7, "Waveshare\nESP32-S3 N16R8", ["USB/UART", "5V input", "GPIOは3.3V"], COLORS["signalbox"], fontsize=11)
 
     box(ax, 0.5, 7.45, 3.0, 1.0, "左MG12エンコーダ", ["VCC=DevKit3V3"], "#ffffff")
     box(ax, 0.5, 5.9, 3.0, 1.0, "右MG12エンコーダ", ["VCC=DevKit3V3"], "#ffffff")
@@ -262,7 +262,7 @@ def body_schematic():
     box(ax, 13.7, 5.55, 5.2, 1.05, "エンコーダ", ["Hall VCC←DevKit3V3、GND共通", "左A/B→GPIO8/9、右A/B→GPIO10/11", "内蔵pull-up整形出力"], "#ffffff", fontsize=8)
 
     ax.text(0.6, 4.65, "4. ESP32、サーボ、音声", fontsize=10, weight="bold", ha="left")
-    box(ax, 0.8, 3.35, 4.1, 1.2, "ESP32-S3-DevKitC-1-N8R8", ["5V pin←5V、GND共通", "3V3 pin→IMU/ToF/Hall VCC", "GPIOは3.3V"], COLORS["signalbox"], fontsize=8)
+    box(ax, 0.8, 3.35, 4.1, 1.2, "Waveshare ESP32-S3-DEV-KIT-N16R8", ["5V pin←5V、GND共通", "3V3 pin→IMU/ToF/Hall VCC", "GPIOは3.3V"], COLORS["signalbox"], fontsize=8)
     box(ax, 5.8, 3.35, 3.2, 1.2, "HS-5065MG", ["赤←6V、黒←GND", "信号←220Ω←GPIO12"], "#ffffff", fontsize=8)
     wire(ax, [(4.9, 4.05), (5.8, 4.05)], COLORS["control"], "GPIO12→220Ω")
     box(ax, 10.0, 3.35, 3.4, 1.2, "MAX98357A", ["VDD←5V、GND共通", "SD未接続 mono既定", "OUT+/OUT-→8Ω speaker"], "#ffffff", fontsize=8)

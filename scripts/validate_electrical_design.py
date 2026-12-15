@@ -47,7 +47,7 @@ def validate_purchase_totals(text: str) -> None:
     mechanical_rows = []
     for row in rows:
         cells = [cell.strip() for cell in row.strip("|").split("|")]
-        if len(cells) < 6:
+        if len(cells) != 9:
             fail(f"malformed purchase row: {row}")
         if cells[0] == "球殻" or mechanical_rows:
             mechanical_rows.append(cells)
@@ -80,12 +80,20 @@ def validate_purchase_totals(text: str) -> None:
         fail(f"mechanical subtotal {mechanical} != documented {expected_mechanical}")
     if total != expected_total:
         fail(f"total {total} != documented {expected_total}")
-    passed(f"purchase totals electrical={electrical} mechanical={mechanical} total={total}")
+
+    hold = sum(yen(cells[5]) for cells in electrical_rows + mechanical_rows if cells[8] == "保留")
+    expected_hold = yen(re.search(r"うち磁石・回転マスト保留候補: \*\*約(¥[\d,]+)\*\*", text).group(1))
+    expected_orderable = yen(re.search(r"磁石・回転マスト保留候補を除く発注可能分: \*\*約(¥[\d,]+)\*\*", text).group(1))
+    if hold != expected_hold:
+        fail(f"hold subtotal {hold} != documented {expected_hold}")
+    if total - hold != expected_orderable:
+        fail(f"orderable subtotal {total - hold} != documented {expected_orderable}")
+    passed(f"purchase totals electrical={electrical} mechanical={mechanical} total={total} hold={hold}")
 
 
 def validate_required_parts(text: str) -> None:
     required = [
-        "ESP32-S3-DevKitC-1-N8R8",
+        "ESP32-S3-DEV-KIT-N16R8",
         "MG12A06E-060310-50",
         "DRV8833",
         "ICM-42688-P",
@@ -181,6 +189,7 @@ def validate_mechanical_evidence(text: str) -> None:
         "267.4mm³",
         "スピーカー/アンプブラケットとマイク音道の幾何確認は済んでいます",
         "モーター後端〜リアストップ隙間は0.50mm",
+        "63.4mm保守包絡",
     ]
     for phrase in required_phrases:
         if phrase not in text:

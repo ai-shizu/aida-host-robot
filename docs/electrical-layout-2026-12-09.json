@@ -205,5 +205,21 @@
       "duct_outer_diameter": 5.2,
       "shell_holes": "center Ø1.8 plus six Ø1.4 holes at radius 2 mm"
     }
+  },
+  "body_controller_reference": {
+    "part": "Waveshare ESP32-S3-DEV-KIT-N16R8 SKU 28409",
+    "size": [
+      63.3,
+      8.0,
+      25.4
+    ],
+    "conservative_validation_envelope": [
+      63.4,
+      8.0,
+      25.4
+    ],
+    "pin_compatibility": "ESP32-S3-DevKitC-1 compatible; GPIO47/48 high-level 3.3V for WROOM-1-N16R8",
+    "mounting_note": "mounting holes are documented for M1.4 screws on Waveshare schematic; do not assume M2 board-hole compatibility",
+    "cad_validation": "63.4 mm conservative envelope in PR34/47/48 integrated CAD: printed-reference 150/150 pass, reference-reference 433/433 pass, printed-printed 10/10 pass"
   }
 }
