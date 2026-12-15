@@ -276,6 +276,8 @@ def main() -> int:
         "traction_proxy_effectiveness": 0.0,
         "tire_parameters_fixed_at_pr64_nominal": True,
         "no_bead_count_sweep": True,
+        "matched_stop_case_seeds": {"forward/forward_stop": 1, "reverse/reverse_stop": 2},
+        "pre_stop_consistency_scope": "samples strictly before the stop command; one sensor-noise realization per direction",
         "wall_time_s": time.perf_counter() - started,
         "summaries": summaries,
         "rows": rows,
