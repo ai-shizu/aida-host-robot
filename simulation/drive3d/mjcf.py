@@ -203,8 +203,30 @@ def generate_mjcf(params: Drive3DParameters) -> str:
     spec = params.magnet_spec
     cap_center_z = spec.cap_top_above_sphere_center_m + params.active_chassis_com_below_center_m - spec.cap_height_m / 2.0
     cap_center_half_x = max(0.0, (spec.cap_length_m - spec.cap_width_m) / 2.0)
+    cap_end_half_x = spec.cap_width_m / 4.0
+    cap_end_offset_x = cap_center_half_x + cap_end_half_x
     cap_half_y = spec.cap_width_m / 2.0
     cap_half_z = spec.cap_height_m / 2.0
+    cap_common = (
+        f'contype="8" conaffinity="4" solref="{params.internal_contact_time_constant_s:.8f} 1.0" '
+        'friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"'
+    )
+    if params.drive_layout == "differential2":
+        cap_xml = "\n      ".join(
+            [
+                f'<geom name="mast_cap_center" type="box" size="{cap_center_half_x:.8f} {cap_half_y:.8f} {cap_half_z:.8f}" pos="0 0 {cap_center_z:.8f}" {cap_common}/>',
+                f'<geom name="mast_cap_xpos" type="cylinder" size="{cap_half_y:.8f} {cap_half_z:.8f}" pos="{cap_center_half_x:.8f} 0 {cap_center_z:.8f}" {cap_common}/>',
+                f'<geom name="mast_cap_xneg" type="cylinder" size="{cap_half_y:.8f} {cap_half_z:.8f}" pos="{-cap_center_half_x:.8f} 0 {cap_center_z:.8f}" {cap_common}/>',
+            ]
+        )
+    else:
+        cap_xml = "\n      ".join(
+            [
+                f'<geom name="mast_cap_center" type="box" size="{cap_center_half_x:.8f} {cap_half_y:.8f} {cap_half_z:.8f}" pos="0 0 {cap_center_z:.8f}" {cap_common}/>',
+                f'<geom name="mast_cap_xpos" type="box" size="{cap_end_half_x:.8f} {cap_half_y:.8f} {cap_half_z:.8f}" pos="{cap_end_offset_x:.8f} 0 {cap_center_z:.8f}" {cap_common}/>',
+                f'<geom name="mast_cap_xneg" type="box" size="{cap_end_half_x:.8f} {cap_half_y:.8f} {cap_half_z:.8f}" pos="{-cap_end_offset_x:.8f} 0 {cap_center_z:.8f}" {cap_common}/>',
+            ]
+        )
 
     pad_xml: list[str] = []
     pad_pairs: list[str] = []
@@ -263,9 +285,7 @@ def generate_mjcf(params: Drive3DParameters) -> str:
       <inertial mass="{total_chassis_mass:.8f}" pos="0 0 {chassis_com_z:.8f}" diaginertia="{chassis_inertia_x:.10f} {chassis_inertia_y:.10f} {chassis_inertia_z:.10f}"/>
       <geom name="keel" type="box" size="{keel_half_x:.8f} {keel_half_y:.8f} {keel_half_z:.8f}" pos="0 0 {keel_pos_z:.8f}" contype="8" conaffinity="4" solref="{params.internal_contact_time_constant_s:.8f} 1.0" friction="0.5 0.01 0.001" rgba="0.95 0.45 0.08 0.88"/>
       <geom name="mast_column" type="cylinder" size="0.0044 0.0324" pos="0 0 0.0574" contype="8" conaffinity="4" solref="{params.internal_contact_time_constant_s:.8f} 1.0" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
-      <geom name="mast_cap_center" type="box" size="{cap_center_half_x:.8f} {cap_half_y:.8f} {cap_half_z:.8f}" pos="0 0 {cap_center_z:.8f}" contype="8" conaffinity="4" solref="{params.internal_contact_time_constant_s:.8f} 1.0" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
-      <geom name="mast_cap_xpos" type="cylinder" size="{cap_half_y:.8f} {cap_half_z:.8f}" pos="{cap_center_half_x:.8f} 0 {cap_center_z:.8f}" contype="8" conaffinity="4" solref="{params.internal_contact_time_constant_s:.8f} 1.0" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
-      <geom name="mast_cap_xneg" type="cylinder" size="{cap_half_y:.8f} {cap_half_z:.8f}" pos="{-cap_center_half_x:.8f} 0 {cap_center_z:.8f}" contype="8" conaffinity="4" solref="{params.internal_contact_time_constant_s:.8f} 1.0" friction="0.5 0.01 0.001" rgba="0.45 0.45 0.48 0.9"/>
+      {cap_xml}
       {wheel_xml}
     </body>
 
