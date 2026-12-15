@@ -220,17 +220,22 @@ def validate_diagram_assets(text: str) -> None:
     passed("diagram references and assets")
 
 
-def validate_pr61_purchase_gate(purchase_text: str, design_text: str) -> None:
+def validate_pr61_pr63_purchase_gate(purchase_text: str, design_text: str) -> None:
     required = [
         "零指令を1回だけ送るT4/MJX",
         "forward74.8mm/reverse34.7mm",
         "0.029/0.015m/s",
+        "forward40.0mm/reverse13.8mm",
+        "0.006/0.002m/s",
+        "既定は不変",
+        "wheel friction 1.5",
+        "電池バックアップ付き時計（RTC）",
     ]
     for text_name, text in (("purchase list", purchase_text), ("electrical design", design_text)):
         for phrase in required:
             if phrase not in text:
-                fail(f"PR61 single-stop measurement missing from {text_name}: {phrase}")
-    passed("PR61 single-stop purchase gate")
+                fail(f"PR61/PR63 purchase gate missing from {text_name}: {phrase}")
+    passed("PR61/PR63 purchase gate")
 
 
 def validate_included_header_alternative(purchase_text: str, design_text: str) -> None:
@@ -444,7 +449,7 @@ def main() -> None:
     validate_power_math(design_text)
     validate_mechanical_evidence(design_text)
     validate_diagram_assets(design_text)
-    validate_pr61_purchase_gate(purchase_text, design_text)
+    validate_pr61_pr63_purchase_gate(purchase_text, design_text)
     validate_included_header_alternative(purchase_text, design_text)
     validate_esp32_carrier_geometry()
     validate_layout()
