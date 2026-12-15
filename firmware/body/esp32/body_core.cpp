@@ -8,6 +8,7 @@
 #include "../core/lqr_stabilizer.cpp"
 #include "../core/motion_primitives.cpp"
 #include "../core/slip_monitor.cpp"
+#include "../core/tls_validity.cpp"
 #include "../core/tof_safety.cpp"
 #include "../core/types.cpp"
 #include "../core/wheel_velocity_controller.cpp"

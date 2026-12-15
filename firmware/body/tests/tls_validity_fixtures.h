@@ -1,0 +1,85 @@
+#pragma once
+
+namespace aida::body::audio::test {
+
+constexpr const char* kValidServerCertPem =
+    "-----BEGIN CERTIFICATE-----\n"
+    "MIIC4zCCAcugAwIBAgICA+kwDQYJKoZIhvcNAQELBQAwHTEbMBkGA1UEAwwSQUlE\n"
+    "QSBEdW1teSBUZXN0IENBMB4XDTIwMDEwMTAwMDAwMFoXDTQwMDEwMTAwMDAwMFow\n"
+    "HDEaMBgGA1UEAwwRYWlkYS1zZXJ2ZXIubG9jYWwwggEiMA0GCSqGSIb3DQEBAQUA\n"
+    "A4IBDwAwggEKAoIBAQC7557CtG3YKJtG5UA2NVVmGOX2/D7SZiyx+/FEKPrhVOv+\n"
+    "KLZ77E+xREY52MpuH0AOSVUslU72kLkWtcYxrFosvvBYfBqXTQ/Pa08ZJssjr+yZ\n"
+    "LYHOPQxgUk3OkebXn1jiCwkdvJI8oC5p+Zbk6zTDp1dJ1dbEB2WVILHueKxKA0Qn\n"
+    "g3TqF9kzxd7Vr2lTmMaD1jfBVb4O0dR21u5EEGQpQ5o7E5WQC0TwzgdodINJ4jz2\n"
+    "c5n3R9t8bHWXHugHTI1lrv0E+N6FQWAUaJE+hhdrb4amk8Y/V5sWtJ6sBNH3dea8\n"
+    "nMWmSyr2OECrv4/dLNuuhCXhGvM+Pk8raWAlD8xFAgMBAAGjLjAsMAwGA1UdEwEB\n"
+    "/wQCMAAwHAYDVR0RBBUwE4IRYWlkYS1zZXJ2ZXIubG9jYWwwDQYJKoZIhvcNAQEL\n"
+    "BQADggEBAJHgeKI+77S1zTSbCxREZaOgiUALv1VGobTlncyp5mb5V6OX0I3qu6w/\n"
+    "OoXg6Em11VAT3TMvDy8BpafnfDfgrBnzNR0+WKkjj2Pco/4PvPFSDhqKrrrKVxvz\n"
+    "FpAXFP8CVm/yhIrjxlLsJ9MkGnV/CVsb0OxjONE+cprbJ6VFY3oLvSXpSmAfG6U5\n"
+    "3A2UR2RaBG9wBcKZSFLpkPRuAm9vHg5ICK5u0DW2sIrJz7FFTMAKNBFa4D0ejS7k\n"
+    "AcYgel2C2yjK0Bzxbae9jX1t5du1G4l+8cSfbRT7WyouufP+llRkWXtH8iivPPnJ\n"
+    "zz5wloAVum2mWayZwbN8ZBgj8WnCV3I=\n"
+    "-----END CERTIFICATE-----\n";
+
+constexpr const char* kExpiredServerCertPem =
+    "-----BEGIN CERTIFICATE-----\n"
+    "MIIC4zCCAcugAwIBAgICA+owDQYJKoZIhvcNAQELBQAwHTEbMBkGA1UEAwwSQUlE\n"
+    "QSBEdW1teSBUZXN0IENBMB4XDTIwMDEwMTAwMDAwMFoXDTIxMDEwMTAwMDAwMFow\n"
+    "HDEaMBgGA1UEAwwRYWlkYS1zZXJ2ZXIubG9jYWwwggEiMA0GCSqGSIb3DQEBAQUA\n"
+    "A4IBDwAwggEKAoIBAQCm9I+MqaoAttKUXTOabn8Ncxuiq0MCVH1Gj5ZI9IHcBXnm\n"
+    "3KyOhe4IWSzMBpbZZ+Za9DM0cHTbiga3SctSnwd+4zJmktAJkbeolo+MbvCFxZz9\n"
+    "r8DdhI010bZ8IUnVw8c/gJkdC4bsB7C6yE7s7UPFos7lVktMV1kpqdXFddf7+MxW\n"
+    "nC4QPYZ4LRQ3A0vGCHqV4EeVJf3VPlv05L1w4hwMifsiiPdKHFeyu17pcmhupFyJ\n"
+    "RmqUV3s+rCqYJAFebHu38WeXcIdmk4WjoGMqSKj5b9dXZfP4px5o8Xhxc43k1fzl\n"
+    "5mftKinQjNVSelSe+XYWISISZcXbE6CYxJ+/fylRAgMBAAGjLjAsMAwGA1UdEwEB\n"
+    "/wQCMAAwHAYDVR0RBBUwE4IRYWlkYS1zZXJ2ZXIubG9jYWwwDQYJKoZIhvcNAQEL\n"
+    "BQADggEBAENaHTq+HhwmCS5cf3jOUWYH4pBPRVeJpZhSBYodNq1K9rWqJxQtv+8n\n"
+    "WqGVPKt6/dS8zYaJftMsMZOu35WnA/jswr/eH71/1PPLCWQJlUSgZG1eQVpeDsKv\n"
+    "IEWKpCYA0wounqdHHpHsB3GckNb7iL3dbXcNTlcFwezgPsOODhul2lsY39L1vYrE\n"
+    "njiul0jZdLkLgNXPqwLS8NjEm8daYf07AUEv1xCXi7XLsK+yPgxviQFj6xONwa6y\n"
+    "jsV+yVq/GxLNvRWRq1m4W++ZX1QFWYhMAPa5tZjaGJK4Xm6bsaJWf0fr8V+t7anY\n"
+    "vuDzdhwNJ7lY0UyI1qm77tBozAfaqM4=\n"
+    "-----END CERTIFICATE-----\n";
+
+constexpr const char* kNotYetValidServerCertPem =
+    "-----BEGIN CERTIFICATE-----\n"
+    "MIIC4zCCAcugAwIBAgICA+swDQYJKoZIhvcNAQELBQAwHTEbMBkGA1UEAwwSQUlE\n"
+    "QSBEdW1teSBUZXN0IENBMB4XDTMwMDEwMTAwMDAwMFoXDTQwMDEwMTAwMDAwMFow\n"
+    "HDEaMBgGA1UEAwwRYWlkYS1zZXJ2ZXIubG9jYWwwggEiMA0GCSqGSIb3DQEBAQUA\n"
+    "A4IBDwAwggEKAoIBAQDx9lkRMypFg2LR8JGnM5cAnxjkKJ4IVJosBgmux4BnsTcl\n"
+    "4G7FwIoQo4AcFDXI/6kzZLu2unNbe4251ecib7A7OGS9Bo+dPyUQLpHh/lWNQI79\n"
+    "xzuQdBBA8zQkAZkkcSCuA3LQqw8NEh0dnazxV2TbXiLYW6N2txxKI53dDy/vIoQV\n"
+    "FfPv499wfSe9tBVnqVkM4DlkbeetxtwxzlJ0om1JQMN2TCTv5XECnqgCResBES8C\n"
+    "P3K7DweREzthFWeo3YRMyq7DmWlOkbO+XnlA9mpyrh/7d8qlARBwE/6ThjrTQoBc\n"
+    "XoRZMkqrLzzDws7V95SJZ+4PmdqpA08RBgEdwERTAgMBAAGjLjAsMAwGA1UdEwEB\n"
+    "/wQCMAAwHAYDVR0RBBUwE4IRYWlkYS1zZXJ2ZXIubG9jYWwwDQYJKoZIhvcNAQEL\n"
+    "BQADggEBABQrSX/XgG7R5K2vW2bf8+SnyVHVDUfIB6XGYiBVPQ7ztBoqYG5rnK9Z\n"
+    "8d9Oc2aX4kgHWf7HXQVhkDP4XjTdwwKpSMZOsH5OmZxJc4W7jsdVZBqeMZI79KWb\n"
+    "nwiHsQyodBXXV8qNn0kZaoNmg4TyUfkBc2O7u4tf4IaFVz9aGGWR3y3j/ZM9DC0e\n"
+    "mBIcstu0PwOjk+pGk9uTHyykKzsd40OBhPEZz+JXQYEu2JOkG0Woz3lc6uu5I8cK\n"
+    "b+x/gu6gmpZ0SM5aZx8D66onYihhuLGPz/zLfgLmMbHf9tOW4QUuk0t4GXLmTcg7\n"
+    "vAB8KpWrCXRmlMP0Z2xo+Uh8vhWRzYE=\n"
+    "-----END CERTIFICATE-----\n";
+
+constexpr const char* kGeneralizedTimeServerCertPem =
+    "-----BEGIN CERTIFICATE-----\n"
+    "MIIC5TCCAc2gAwIBAgICA+wwDQYJKoZIhvcNAQELBQAwHTEbMBkGA1UEAwwSQUlE\n"
+    "QSBEdW1teSBUZXN0IENBMCAXDTIwMDEwMTAwMDAwMFoYDzIwNjAwMTAxMDAwMDAw\n"
+    "WjAcMRowGAYDVQQDDBFhaWRhLXNlcnZlci5sb2NhbDCCASIwDQYJKoZIhvcNAQEB\n"
+    "BQADggEPADCCAQoCggEBAKgFLooEseYT5cWHnrWTxzwGdVEVMhK0zbXqsV/4X3Gn\n"
+    "d1IL3wCC+s/nLlZWgaX4xiDXez8yMp3RqQ9kfZVgar9WuH8v1TKLML3Gv3mTzDWB\n"
+    "ibF+a49XJEi5yLG2PqlXi7WfJJfNNkmXKpieI1PrZIDY8UlLIYJ4eJpXDID9iIrP\n"
+    "HeWDVD3zThnlvCHKAlSRwiAv6dDDkfeEAHCpuTgDNlZO3yRg6mZ1YQNUrvsPmik0\n"
+    "MpgawMNtd6+pihpKUm7y7ZvnrCUD/smaZuy6u2FOPckKqI1hdmYNCFOMrsX1YS6j\n"
+    "XJPrka2V5d4Tx67/SPOJXibmcExLraax1o0ADZK/wXUCAwEAAaMuMCwwDAYDVR0T\n"
+    "AQH/BAIwADAcBgNVHREEFTATghFhaWRhLXNlcnZlci5sb2NhbDANBgkqhkiG9w0B\n"
+    "AQsFAAOCAQEAF5VMwQj1jyRchPW8f9113/w4ahbXGvIvd6ujzoRTnNbHV6P7IjL8\n"
+    "CPSsfwQ693fQBrjMz2UZCe2sgIyulrOYlYHz717F9jVIV0eyOVskwe9Bs1pEiuP1\n"
+    "2tXwrRnWBSkNJ0VMEwfiCIGdB4IbiGFmtHr1QgvjKL+xiFYjuUDqHFxYIBTCHsUE\n"
+    "gfS2q3DL6+Xf2Bq2l/LqKCtd8crVY82dXO/GhIYQhrOT62oCYCB8sM13PPlrEROi\n"
+    "iFDci+kdB5bDy5QZN+swzs2WdrKZHU3PzHftFZk5hdShyuJIvRpGxZQdlJese3BV\n"
+    "EhWSofUA50XZrRdeH9WjGSeWdDt+W/SsOA==\n"
+    "-----END CERTIFICATE-----\n";
+
+}  // namespace aida::body::audio::test

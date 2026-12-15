@@ -1043,6 +1043,7 @@ void run(const std::string& name, TestFn fn) {
 
 void run_audio_stream_tests();
 void run_audio_control_tests();
+void run_tls_validity_tests();
 
 int main() {
     try {
@@ -1089,6 +1090,7 @@ int main() {
         run("bringup servo pulse uses direction zero offset and limits", test_bringup_servo_pulse_uses_direction_zero_offset_and_limits);
         run_audio_stream_tests();
         run_audio_control_tests();
+        run_tls_validity_tests();
     } catch (const std::exception& error) {
         std::cerr << "FAIL: " << error.what() << '\n';
         return 1;
