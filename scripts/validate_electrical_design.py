@@ -292,8 +292,14 @@ def validate_xiao_year_end_constraints(purchase_text: str, year_end_text: str) -
         if phrase not in year_end_text:
             fail(f"XIAO year-end constraint missing: {phrase}")
     for text_name, text in (("purchase list", purchase_text), ("year-end", year_end_text)):
-        if "%E3%81%AF%E3%82%93%E3%81%A0" in text:
-            fail(f"percent-encoded Amazon title remains in {text_name}")
+        for phrase in (
+            "%E3%81%AF%E3%82%93%E3%81%A0",
+            "bian-huanmojuru",
+            "yusounohouhoutokosuto",
+            "robotto-gong-xuetorc",
+        ):
+            if phrase in text:
+                fail(f"encoded or romanized URL fragment remains in {text_name}: {phrase}")
     passed("XIAO year-end procurement constraints")
 
 

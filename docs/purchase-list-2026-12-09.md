@@ -107,7 +107,7 @@ Hard Botの機械部品は2輪差動の本番実装分だけを入れる。予�
 | NTN 6800ZZ | あきばお～同一NTN品 ¥509/個 [あきばお～](https://www.akibaoo.co.jp/c/10/4547359006063/) | -¥278 | 同一NTN品なら品質差なし。ただし2〜6日取寄で差額は小さい。保留部品なので確定後に納期を見て選ぶ | 条件付き代替 |
 | D24V22F6 6V | HOBBYWING UBEC 3A 5V/6V ¥1,650 [タイガー模型](https://www.tiger-m.org/products/detail.php?product_id=5771) | -¥2,274 | 連続3Aでサーボ用途向き。ただし43×17×7mm・11gと大きく、現在の17.8mm角D24V22F6キャリア検証へ収まらない。逆電圧保護と実ノイズも未確認。CAD再検証と配線変更が必要 | 不採用。コスト重視の第二案 |
 | D24V22F5 5V | Pololu S9V11E2F5 ¥924 [スイッチサイエンス](https://www.switch-science.com/products/11379) | -¥4,881 | 1.7A級で小型だが逆電圧保護なし。起動時は約700mA制限があり、ESP32通信ピークとMAX98357A再生ピークを同時に通せるか未検証。電源実測とキャリア再検証が必要 | 不採用。低負荷確認後のみ |
-| D24V22F5 5V | TME POLOLU-2858 約US$20.61 [TME](https://www.tme.com/jp/ja/details/pololu-2858/bian-huanmojuru/pololu/5v-2-5a-step-down-d24v22f5/) | 商品価格では約-¥2,600 | 同一Pololu品で在庫表示がある。ただしTMEはUSD建て・国際配送で、送料と為替を含めるとRobotShopとの差が縮む。他のTME品と同梱できる場合だけ有利 | 条件付き代替 |
+| D24V22F5 5V | TME POLOLU-2858 約US$20.61 [TME](https://www.tme.com/jp/ja/details/pololu-2858/) | 商品価格では約-¥2,600 | 同一Pololu品で在庫表示がある。ただしTMEはUSD建て・国際配送で、送料と為替を含めるとRobotShopとの差が縮む。他のTME品と同梱できる場合だけ有利 | 条件付き代替 |
 | VL53L4CD ×3 | VL53L0X互換モジュール | 合計約-¥4,700〜6,800 | 旧世代で短距離再現性、アクリル越しクロストーク、100Hz級の応答性がVL53L4CDより不利。ファーム側もVL53L4CD前提で、再検証範囲が大きい。テーブル縁検知は安全機能なので品質を落とさない | 不採用 |
 | MAX98357A SFE-DEV-14809 | 汎用MAX98357Aモジュール | 約-¥1,100 | 同じICでも出力フィルタ、配線ランド、基板品質、実寸が未確認。音声は診断と演出の両方に使い、節約額も小さい | 不採用 |
 | Keystone 1047 | 汎用18650×2電池ボックス | 約-¥1,470 | 保護回路付き69mmセルの長さ、ばね接触、スイッチ/線径の電流容量が未確認。主電源なので接触不良と発熱を避ける | 不採用 |
@@ -129,7 +129,7 @@ MG12駆動モーター、Pololu 32mm駆動輪、磁石φ15×3、6800ZZ軸受、M
 
 | 追加部品 | 追加数 | 単価 | 購入先 |
 |---|---:|---:|---|
-| Pololu Wheel 32×7mm Pair Black（item 1087） | 1組 | $4.67 + 送料 | [TME](https://www.tme.com/jp/ja/details/pololu-1087/robotto-gong-xuetorc-yongakusesari/pololu/pololu-wheel-32x7mm-pair-black/) |
+| Pololu Wheel 32×7mm Pair Black（item 1087） | 1組 | $4.67 + 送料 | [TME](https://www.tme.com/jp/ja/details/pololu-1087/) |
 | 秋月 MG12A06E-060310-50 エンコーダ付きギアモーター | 2個 | ¥2,300 | [秋月電子](https://akizukidenshi.com/catalog/g/g130984/) |
 | Pololu DRV8833 Dual Motor Driver Carrier | 1枚 | ¥1,999 | [スイッチサイエンス](https://www.switch-science.com/products/1636) |
 
