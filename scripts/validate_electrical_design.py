@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PURCHASE = ROOT / "docs" / "purchase-list-2026-12-09.md"
 DESIGN = ROOT / "docs" / "electrical-design-2026-12-09.md"
 LAYOUT = ROOT / "docs" / "electrical-layout-2026-12-09.json"
+YEAR_END = ROOT / "docs" / "year-end-purchase-risk-2026-12-17.md"
 
 
 def fail(message: str) -> None:
@@ -262,6 +263,40 @@ def validate_pr65_purchase_gate(purchase_text: str, design_text: str) -> None:
     passed("PR65 purchase gate")
 
 
+def validate_xiao_year_end_constraints(purchase_text: str, year_end_text: str) -> None:
+    purchase_required = [
+        "Amazon代替（ヘッダ未実装）](https://www.amazon.co.jp/dp/B0C69FFVHH)",
+        "ヘッダ未実装の8.8mm stack前提",
+        "差額+¥1,956は年末資料だけで扱う",
+        "ヘッダ付きB0DRNW6KMGはピンが0.7mmのXIAO-LiPo隙間へ入る",
+        "個体の技適表示は受入時確認",
+        "センサーPIDと最初のJPEG、カメラ外形、マイク位置を確認",
+    ]
+    year_end_required = [
+        "B0C69FFVHH](https://www.amazon.co.jp/dp/B0C69FFVHH)（¥4,980、在庫表示）",
+        "B0DRNW6KMG](https://www.amazon.co.jp/dp/B0DRNW6KMG)（¥5,980）はピン突出",
+        "表価格¥3,024とAmazon代替価格¥4,980は混ぜない",
+        "差額+¥1,956はXIAO節だけに記し",
+        "公称隙間は0.7mmしかない",
+        "ヘッダなしstackの最大高さは約8.75mm",
+        "現行頭部にそのまま使う候補から除外",
+        "技適217-230892",
+        "正規品と個体の技適表示を確認する",
+        "OV2640/OV3660/OV5640",
+        "sensor PIDと最初のJPEG",
+    ]
+    for phrase in purchase_required:
+        if phrase not in purchase_text:
+            fail(f"XIAO purchase constraint missing: {phrase}")
+    for phrase in year_end_required:
+        if phrase not in year_end_text:
+            fail(f"XIAO year-end constraint missing: {phrase}")
+    for text_name, text in (("purchase list", purchase_text), ("year-end", year_end_text)):
+        if "%E3%81%AF%E3%82%93%E3%81%A0" in text:
+            fail(f"percent-encoded Amazon title remains in {text_name}")
+    passed("XIAO year-end procurement constraints")
+
+
 def validate_included_header_alternative(purchase_text: str, design_text: str) -> None:
     for text_name, text in (("purchase list", purchase_text), ("electrical design", design_text)):
         if "4本" not in text or "20+2ピン" not in text or "22連続ピン" not in text:
@@ -467,6 +502,7 @@ def validate_layout() -> None:
 def main() -> None:
     purchase_text = PURCHASE.read_text(encoding="utf-8")
     design_text = DESIGN.read_text(encoding="utf-8")
+    year_end_text = YEAR_END.read_text(encoding="utf-8")
     validate_purchase_totals(purchase_text)
     validate_required_parts(purchase_text)
     validate_pin_table(design_text)
@@ -474,6 +510,7 @@ def main() -> None:
     validate_mechanical_evidence(design_text)
     validate_diagram_assets(design_text)
     validate_pr65_purchase_gate(purchase_text, design_text)
+    validate_xiao_year_end_constraints(purchase_text, year_end_text)
     validate_included_header_alternative(purchase_text, design_text)
     validate_esp32_carrier_geometry()
     validate_layout()

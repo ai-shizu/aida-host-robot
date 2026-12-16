@@ -1,6 +1,6 @@
 # 年末年始の購入リスク確認（2026-12-17）
 
-日本時間2026年12月17日00:19-00:29に確認した購入判断資料である。発注・予約・店への連絡・印刷・マージの承認ではなく、保留6品の解除でもない。前年の年末年始案内は発注根拠に使わず、2026/2027年の案内が見つからない店は「未確認」とする。商品ページの在庫・配送表示は確認時点のもので、確約ではない。
+日本時間2026年12月17日00:19-00:56に確認した購入判断資料である。発注・予約・店への連絡・印刷・マージの承認ではなく、保留6品の解除でもない。前年の年末年始案内は発注根拠に使わず、2026/2027年の案内が見つからない店は「未確認」とする。商品ページの在庫・配送表示は確認時点のもので、確約ではない。
 
 ## 先に結論
 
@@ -8,8 +8,10 @@
 2. サーボ、モーターハーネス、PTFEドット、サーボ固定ねじ/ナットは、マスト/カップラー設計へ依存する条件付き候補で **¥9,248**。
 3. 保留6品 **¥7,913** は本番用確定と別に扱う。実測用候補として検討する場合も、本番承認・印刷承認・機構確定を意味しない。
 4. 年末年始より前に問題なのは休業日だけではなく、XIAO ESP32S3 Sense、丸型表示基板、Pololu降圧レギュレータ、頭部LiPo、ヒューズホルダーの在庫/納期である。
-5. 欠品品をAmazon、TME、直販へ振り替えると、現在表価格の合計は変わる。この資料の金額は調達経路の決定ではない。
-6. SK本舗PETGは12/24 9:00入金確認が年内発送の境界、colorFabb LW-PLAの販売店は12/25が年内最終出荷、アクリル球は12/21-12/22発送予定表示である。遅らせるほど年始化する。
+5. XIAOはAmazonのヘッダ未実装 [B0C69FFVHH](https://www.amazon.co.jp/dp/B0C69FFVHH)（¥4,980、在庫表示）が現行設計に合う年内候補。ヘッダ付き [B0DRNW6KMG](https://www.amazon.co.jp/dp/B0DRNW6KMG)（¥5,980）はピン突出で現行頭部にそのまま使えず除外する。
+6. XIAOの表価格¥3,024とAmazon代替価格¥4,980は混ぜない。代替時の差額+¥1,956はXIAO節だけに記し、先行候補¥69,648や合計¥86,809へは反映しない。
+7. 代替経路を実際に選ぶ場合は合計を再計算する。この資料の分類金額は現行表価格のままで、調達経路の決定ではない。
+8. SK本舗PETGは12/24 9:00入金確認が年内発送の境界、colorFabb LW-PLAの販売店は12/25が年内最終出荷、アクリル球は12/21-12/22発送予定表示である。遅らせるほど年始化する。
 
 ## 設計変更耐性による切り分け
 
@@ -23,7 +25,7 @@
 
 | 部品 | 12/17確認 | 購入判断への影響 |
 |---|---|---|
-| XIAO ESP32S3 Sense | [Seeed日本公式](https://jp.seeedstudio.com/XIAO-ESP32S3-Sense-p-5639.html)は中国/米国/ドイツ倉庫ともOUT_OF_STOCK、[スイッチサイエンス](https://www.switch-science.com/products/8969)は在庫0、[千石](https://www.sengoku.co.jp/mod/sgk_cart/detail.php?code=EEHD-65UX)は欠品中、[マルツ](https://www.marutsu.co.jp/pc/i/43694169/)はDigiKey在庫0・4週間、[RobotShop](https://jp.robotshop.com/products/seeedstudio-xiao-esp32s3-sense-w-wifi-ble-ov2640-mic-8mb-iot-embedded-ml)は在庫なし。[Amazon](https://www.amazon.co.jp/Seeed-Studio-ESP32S3-Sense-%E3%81%AF%E3%82%93%E3%81%A0%E4%BB%98%E3%81%8D%E6%B8%88%E3%81%BF/dp/B0DRNW6KMG)は残り6、¥5,980、12/18-12/19配送表示。 | 最優先の欠品リスク。Amazonは現在表¥3,024より高い。技適・ロット差・出品者差を確認せずに確定へはしない。 |
+| XIAO ESP32S3 Sense | [Seeed日本公式](https://jp.seeedstudio.com/XIAO-ESP32S3-Sense-p-5639.html)は中国/米国/ドイツ倉庫ともOUT_OF_STOCK、[スイッチサイエンス](https://www.switch-science.com/products/8969)は在庫0、[千石](https://www.sengoku.co.jp/mod/sgk_cart/detail.php?code=EEHD-65UX)は欠品中、[マルツ](https://www.marutsu.co.jp/pc/i/43694169/)はDigiKey在庫0・4週間、[RobotShop](https://jp.robotshop.com/products/seeedstudio-xiao-esp32s3-sense-w-wifi-ble-ov2640-mic-8mb-iot-embedded-ml)は在庫なし。[Amazonヘッダ未実装 B0C69FFVHH](https://www.amazon.co.jp/dp/B0C69FFVHH)は在庫あり、¥4,980、Amazon発送/Leverage-販売、通常12/19・最速当日表示。[Amazonヘッダ付き B0DRNW6KMG](https://www.amazon.co.jp/dp/B0DRNW6KMG)は残り6、¥5,980だったが、下記の適合判断で除外する。 | 現行頭部に合うことが確認できた年内候補はB0C69FFVHH。表価格¥3,024とAmazon代替¥4,980を混ぜず、差額+¥1,956は代替経路を選ぶ場合だけ使う。技適・カメラ・出品者差の確認条件は下記のとおり。 |
 | 丸型表示基板 | [RobotShop](https://jp.robotshop.com/products/waveshare-esp32-s3-development-board-w-128-round-touch-lcd-compact-size-accelerometer-gyroscope)は近日再入荷予定。[Amazon](https://www.amazon.co.jp/waveshare/dp/B0CM68M8LR)は残り20、¥8,255、12/26-12/29配送表示。[Waveshare直販](https://www.waveshare.com/esp32-s3-touch-lcd-1.28.htm)は$20.99表示だが国際配送の年内到着は未確認。 | RobotShop前提¥3,995では年内調達できない可能性が高い。代替経路は価格差と到着不确定性が大きい。 |
 | D24V22F5/F6 | RobotShopの[D24V22F5](https://jp.robotshop.com/products/pololu-5v-25a-step-down-voltage-regulator-d24v22f5)は近日再入荷予定、[D24V22F6](https://jp.robotshop.com/products/pololu-6v-25a-step-down-voltage-regulator-d24v22f6)はオンデマンド。TMEは[D24V22F5 83個](https://www.tme.com/jp/ja/details/pololu-2858/bian-huanmojuru/pololu/d24v22f5/)、[D24V22F6 2個](https://www.tme.com/jp/ja/details/pololu-2859/bian-huanmojuru/pololu/d24v22f6/)。TME配送は2-4営業日目安、3kgまで$19.90+関税。 | F6はTMEでも2個だけ。国際配送・関税・年末遅延を含むため、国内在庫が戻るのを待つかTMEを使うかの判断が必要。 |
 | HS-5065MG | [マルツ](https://www.marutsu.co.jp/pc/i/2330054/)は即納4個、12/17出荷表示。[RC Japan](https://www.rcjapan.net/index.php?cPath=251_364_700&main_page=product_info&products_id=19853)は5-7 business days。 | 緊急時はマルツ経路が有力。ただし条件付き候補なので確定発注ではない。 |
@@ -40,6 +42,20 @@
 | ZHモーターハーネス | [Amazon](https://www.amazon.co.jp/CB-ZH1-5-P300/dp/B0H2RVB5Y3)は残り3、12/20-12/21配送表示。 | 2本必要なので残り3は薄い。MG12が変われば不要になる条件付き部品。 |
 | XTAR充電器 | [Amazon](https://www.amazon.co.jp/dp/B08TQVMXZH)は残り17、12/19配送表示（最速同日表示あり）。 | 現時点では比較的入手しやすい。 |
 
+## XIAO ESP32S3 Senseの適合判断
+
+[現行頭部CAD](../cad/generate_head_parts.py)は、XIAO本体+拡張基板を22.5×19.0×8.8mm、中心z=16.0のenvelopeで扱い、カメラだけをFPCで前面へ出す。XIAO下端はz=11.6、DTP502035 LiPo envelopeの上面はz=10.9で、公称隙間は0.7mmしかない。Seeed公式3Dモデルを計測すると、カメラを外したヘッダなしstackの最大高さは約8.75mmで、この8.8mm envelopeと一致する。一方、[標準的な2.54mmピンヘッダ](https://xemstudio.com/objects/pin-headers-2.54mm/)は短いはんだ側でも約3mm基板下面へ出る。AmazonのB0DRNW6KMG商品写真でも2列のピンが基板下面へ数mm出ている。商品固有のピン突出量は公開されていないが、0.7mm未満である根拠はない。したがって、ピン付き個体はLiPo envelopeへ侵入すると判断し、露出ピンによる短絡リスクもある。
+
+| 候補 | 判定 | 公開情報の根拠 | 受入確認 |
+|---|---|---|---|
+| [Amazon B0C69FFVHH](https://www.amazon.co.jp/dp/B0C69FFVHH)（113991115-FA、ヘッダ未実装） | 現行頭部に合う年内候補 | AmazonはMfr P/N 113991115-FAで、商品写真はカスタネーション穴のみでピンなし。12/17確認では在庫あり、¥4,980、Amazon発送/Leverage-販売、通常12/19・最速当日表示。[DigiKeyの113991115](https://www.digikey.jp/ja/products/detail/seeed-technology-co-ltd/113991115/18724504)もヘッダ未実装の同系統型番で、ヘッダなしが標準形であることを裏付ける。[技適217-230892](http://giteki.lang-ship.com/detail.php?typeName=Seeed+Studio+XIAO+ESP32S3%2C+Seeed+Studio+XIAO+ESP32S3+Sense%3BXIAO-ESP32-S3%2C+XIAO-ESP32-S3-Sense)は型式へ`XIAO-ESP32-S3-Sense`を含む。 | 出品者はSeeed公式ではないため、正規品と個体の技適表示を確認する。OV2640/OV3660/OV5640のどれが届いても、初回起動でsensor PIDと最初のJPEGを確認し、カメラ外形とマイク位置をCAD前提へ照合する。 |
+| [Amazon B0DRNW6KMG](https://www.amazon.co.jp/dp/B0DRNW6KMG)（102010635-FA、pre-soldered） | 現行頭部にそのまま使う候補から除外 | pre-solderedで、写真のピン突出と標準ヘッダ寸法から0.7mm隙間へ入らない。¥5,980・残り6の表示があっても適合しない。 | 使わない。ピン除去や絶縁は加工/設計変更であり、この資料の候補にしない。 |
+| [Seeed日本公式](https://jp.seeedstudio.com/XIAO-ESP32S3-Sense-p-5639.html) / 国内販売店 | 型番としては適合だが年内入手経路を確認できない | 公式は全倉庫OUT_OF_STOCK。DigiKeyは0で2027/2/12入荷予定表示、スイッチサイエンス/千石/RobotShopは在庫なし、マルツ即納0。 | 年内の確実な在庫は確認できなかった。 |
+
+価格の扱い: 表価格¥3,024は購入表の分類合計用で変えない。B0C69FFVHHを使う場合の代替価格は¥4,980、差額は+¥1,956である。この差額は代替経路の判断だけに使い、先行購入候補¥69,648や合計¥86,809へは反映しない。B0DRNW6KMGの¥5,980は適合しないため差額計算に使わない。
+
+カメラ仕様はAmazonのOV2640文言だけでは確定しない。[Seeed公式pre-solderedページ](https://jp.seeedstudio.com/Seeed-Studio-XIAO-ESP32S3-Sense-Pre-Soldered-p-6335.html)はOV2640/OV3660移行、[Seeed Wiki](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/)はOV5640/OV3660移行を示す。現行ファームと設計は3種を除外せず、sensor PIDと最初のJPEGを初回起動で確認する方針なので、カメラロット差は受入確認項目であり、ピン付き除外の主理由ではない。
+
 ## 店別の年末年始情報
 
 | 店 | 2026/2027年の確認結果 | 対象部品の状態 |
@@ -54,7 +70,7 @@
 | スイッチサイエンス | 2026/2027年末年始案内は見つからなかった。[通常配送](https://www.switch-science.com/policies/shipping-policy)は営業日14時まで当日発送を努める。 | DRV8833在庫24、VL53L4CD在庫48、Pololu白ホイール在庫12、PicoBladeハーネス100+。ホイールは保留品。 |
 | マルツ | 2026/2027年末年始案内は見つからなかった。2025/2026案内は使わない。商品ページの現在表示だけを使う。 | HS-5065MG即納4。PCB32-73即納30。XT30U-M 920、XT30U-F 1743。1047とJST breakoutは5営業日。頭部LiPo即納0。 |
 | 千石電商 | [通販案内](https://www.sengoku.co.jp/mod/sgk_cart/cart.php)は年末年始を除く、当日注文13時まで。2026/2027の正確な休業日程は未確認。 | 本体Waveshareは在庫拠点秋葉原。MAX98357Aと頭部LiPoも在庫拠点表示。XIAOは欠品中。 |
-| Amazon | 店舗全体の年末保証はない。商品ページの配送日表示だけを使う。 | XIAO残6、表示基板残20、XTAR残17、ZHハーネス残3。 |
+| Amazon | 店舗全体の年末保証はない。商品ページの配送日表示だけを使う。 | XIAOピンなしB0C69FFVHHは在庫表示、ピン付きB0DRNW6KMGは残6だが候補外。表示基板残20、XTAR残17、ZHハーネス残3。 |
 | ヨドバシ | [配達案内](https://www.yodobashi.com/ec/support/beginner/delivery/)は商品ページ表示優先、混雑で遅れる場合あり。 | 結束テープは在庫あり、12/18配達表示。 |
 | 楽天/ユタカパワーバッテリー | 商品ページは1-2日以内発送予定（店舗休業日を除く）、平日15時まで即日発送。年末年始の個別日程は未確認。 | KEEPPOWER 18650は在庫表示。 |
 | ふもっふのおみせ | [ガイド](https://www.fumoshop.com/pages/shopping-guide)は土日祝・年末年始は発送停止、正確な2026/2027日程は未確認。 | PTFEドット在庫あり。条件付き候補。 |
