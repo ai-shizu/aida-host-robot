@@ -1,0 +1,254 @@
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+import simulation.drive3d.runtime as drive3d_runtime
+from simulation.drive3d.braking import DistanceSpeedBrakingConfig, DistanceSpeedBrakingController
+from simulation.drive3d.config import DEFAULT_PARAMETERS
+from simulation.drive3d.control import ControlObservation
+from simulation.drive3d.runtime import Drive3DSimulator
+
+
+def config(direction: float = 1.0) -> DistanceSpeedBrakingConfig:
+    return DistanceSpeedBrakingConfig(
+        operation_start_time_s=10.0,
+        target_displacement_m=0.030,
+        direction=direction,
+        cruise_speed_m_s=0.026,
+        braking_acceleration_m_s2=0.0267,
+        arrival_tolerance_m=0.0005,
+    )
+
+
+def observation(x_m: float, vx_m_s: float, shell_x_m: float | None = None) -> ControlObservation:
+    return ControlObservation(
+        estimated_x_m=x_m,
+        estimated_vx_m_s=vx_m_s,
+        shell_x_m=x_m if shell_x_m is None else shell_x_m,
+        shell_vx_m_s=vx_m_s,
+    )
+
+
+def test_distance_speed_profile_uses_estimated_remaining_distance_and_speed() -> None:
+    controller = DistanceSpeedBrakingController(config())
+    assert controller.command(9.995, observation(0.2, 0.0))[0] == pytest.approx(0.13)
+    assert controller.command(10.0, observation(0.2, 0.0))[0] == pytest.approx(0.13)
+
+    mid_cruise = controller.command(10.1, observation(0.222, 0.010))[0]
+    assert mid_cruise == pytest.approx(0.10334, abs=1e-4)
+
+    braking = controller.command(10.2, observation(0.220, 0.050))[0]
+    assert braking == pytest.approx(0.0)
+    assert controller.metrics()["braking_uses_shell_ground_truth"] is False
+
+
+def test_distance_speed_zeroes_arrival_in_both_directions() -> None:
+    forward = DistanceSpeedBrakingController(config(1.0))
+    assert forward.command(10.0, observation(0.2, 0.0))[0] == pytest.approx(0.13)
+    assert forward.command(10.5, observation(0.2296, 0.001)) == (0.0, 0.0)
+    assert forward.command(10.6, observation(0.230, 0.001)) == (0.0, 0.0)
+    assert forward.metrics()["arrival_stop_command_time_s"] == pytest.approx(10.5)
+
+    reverse = DistanceSpeedBrakingController(config(-1.0))
+    assert reverse.command(10.0, observation(-0.2, 0.0))[0] == pytest.approx(-0.13)
+    assert reverse.command(10.5, observation(-0.2296, -0.001)) == (0.0, 0.0)
+    assert reverse.metrics()["arrival_estimated_remaining_mm"] == pytest.approx(0.4, abs=1e-5)
+
+
+def test_distance_speed_config_rejects_invalid_values() -> None:
+    with pytest.raises(ValueError, match="target_displacement"):
+        DistanceSpeedBrakingConfig(
+            operation_start_time_s=10.0,
+            target_displacement_m=0.0,
+            direction=1.0,
+            cruise_speed_m_s=0.026,
+            braking_acceleration_m_s2=0.0267,
+        )
+
+
+def test_runtime_policy_commands_are_sent_only_when_changed(monkeypatch: pytest.MonkeyPatch) -> None:
+    velocity_calls = []
+
+    class FakeBridge:
+        def __init__(self, **_kwargs: object) -> None:
+            pass
+
+        def __enter__(self) -> FakeBridge:
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            pass
+
+        def reset(self) -> None:
+            pass
+
+        def set_velocity(self, x: float, y: float) -> None:
+            velocity_calls.append((x, y))
+
+        def update(self, *_args: object) -> np.ndarray:
+            return np.zeros(27, dtype=np.float32)
+
+    class Policy:
+        def command(self, time_s: float, _observation: ControlObservation | None) -> tuple[float, float]:
+            return (0.5, 0.0) if time_s < 0.1 else (0.0, 0.0)
+
+        def metrics(self) -> dict[str, object]:
+            return {"braking_mode": "test"}
+
+    monkeypatch.setattr(drive3d_runtime, "BodyControllerBridge", FakeBridge)
+    params = DEFAULT_PARAMETERS.with_overrides(
+        drive_layout="differential2",
+        traction_effectiveness=0.0,
+        inner_bead_count=64,
+        settle_time_s=0.0,
+    )
+    simulator = Drive3DSimulator(params, seed=0)
+    log, metrics = simulator.run(0.2, velocity_command_policy=Policy())
+
+    assert set(log.arrays()) >= {"estimated_xy_m", "estimated_velocity_xy_m_s"}
+    assert velocity_calls == [(0.5, 0.0), (0.0, 0.0)]
+    assert metrics["braking_mode"] == "test"
+
+
+def test_target_errors_separate_shell_truth_from_encoder_odometry() -> None:
+    from scripts.compare_closed_loop_braking import target_errors
+
+    arrays = {
+        "time_s": np.array([9.9, 10.0, 11.0]),
+        "shell_xyz_m": np.array([
+            [0.100, 0.010, 0.0],
+            [0.101, 0.010, 0.0],
+            [0.131, 0.012, 0.0],
+        ]),
+        "estimated_xy_m": np.array([
+            [0.050, 0.000],
+            [0.051, 0.000],
+            [0.071, 0.001],
+        ]),
+        "head_detached": np.array([False, False, False]),
+    }
+    result = target_errors(arrays, 10.0, 1.0, 30.0)
+    assert result["ground_truth_final_target_error_mm"] == pytest.approx(2.0)
+    assert result["encoder_final_target_error_mm"] == pytest.approx(10.0499, abs=1e-3)
+
+
+def test_markdown_report_preserves_zero_error() -> None:
+    from scripts.compare_closed_loop_braking import markdown_report
+
+    report = markdown_report(
+        [
+            {
+                "environment": {"key": "unit"},
+                "braking_mode": "distance_speed",
+                "direction": "forward",
+                "stop_time_used_for_metrics_s": 11.0,
+                "metrics": {
+                    "head_retained": True,
+                    "ground_truth_final_target_error_mm": 0.0,
+                    "encoder_final_target_error_mm": 0.0,
+                    "path_after_stop_while_attached_mm": 0.0,
+                    "final_speed_while_attached_m_s": 0.0,
+                    "final_net_speed_mm_s": 0.0,
+                },
+            }
+        ]
+    )
+    assert "| 0.0 | 0.0 | n/a | 0.0 | 0.00 |" in report
+    assert "nan" not in report
+
+
+def test_distance_speed_recovers_when_odometry_drifts_back_outside_tolerance() -> None:
+    controller = DistanceSpeedBrakingController(config())
+    assert controller.command(10.0, observation(0.2, 0.0))[0] == pytest.approx(0.13)
+    assert controller.command(10.5, observation(0.2296, 0.0)) == (0.0, 0.0)
+    recovery = controller.command(10.6, observation(0.220, -0.001))[0]
+    assert 0.0 < recovery < 0.5
+
+    overshoot = DistanceSpeedBrakingController(config())
+    assert overshoot.command(10.0, observation(0.2, 0.0))[0] == pytest.approx(0.13)
+    correction = overshoot.command(10.6, observation(0.232, 0.0))[0]
+    assert correction < 0.0
+
+
+def test_shell_ground_truth_source_is_explicitly_diagnostic() -> None:
+    diagnostic = DistanceSpeedBrakingController(
+        DistanceSpeedBrakingConfig(
+            operation_start_time_s=10.0,
+            target_displacement_m=0.030,
+            direction=1.0,
+            cruise_speed_m_s=0.026,
+            braking_acceleration_m_s2=0.0267,
+            signal_source="shell_ground_truth",
+        )
+    )
+    assert diagnostic.command(10.0, observation(0.0, 0.0, shell_x_m=0.0))[0] == pytest.approx(0.13)
+    assert diagnostic.command(10.1, observation(0.0, 0.0, shell_x_m=0.0296)) == (0.0, 0.0)
+    assert diagnostic.metrics()["braking_uses_shell_ground_truth"] is True
+    assert diagnostic.metrics()["braking_signal_source"] == "shell_ground_truth"
+
+
+def test_target_errors_include_position_at_head_loss() -> None:
+    from scripts.compare_closed_loop_braking import target_errors
+
+    arrays = {
+        "time_s": np.array([9.9, 10.0, 11.0, 12.0]),
+        "shell_xyz_m": np.array([
+            [0.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0],
+            [0.020, 0.002, 0.0],
+            [0.050, 0.000, 0.0],
+        ]),
+        "estimated_xy_m": np.array([
+            [0.0, 0.0],
+            [0.0, 0.0],
+            [0.018, 0.0],
+            [0.040, 0.0],
+        ]),
+        "head_detached": np.array([False, False, False, True]),
+    }
+    result = target_errors(arrays, 10.0, 1.0, 30.0)
+    assert result["ground_truth_target_error_at_head_loss_mm"] == pytest.approx(10.198, abs=1e-3)
+    assert result["encoder_target_error_at_head_loss_mm"] == pytest.approx(12.0)
+
+
+def test_target_errors_use_actual_position_when_head_detaches_before_operation_start() -> None:
+    from scripts.compare_closed_loop_braking import target_errors
+
+    arrays = {
+        "time_s": np.array([9.9, 10.0, 11.0]),
+        "shell_xyz_m": np.array([
+            [0.012, 0.000, 0.0],
+            [0.014, 0.000, 0.0],
+            [0.020, 0.000, 0.0],
+        ]),
+        "estimated_xy_m": np.array([
+            [0.010, 0.000],
+            [0.012, 0.000],
+            [0.018, 0.000],
+        ]),
+        "head_detached": np.array([False, True, True]),
+    }
+    result = target_errors(arrays, 10.0, 1.0, 30.0)
+    assert result["ground_truth_target_error_at_head_loss_mm"] == pytest.approx(32.0)
+    assert result["encoder_target_error_at_head_loss_mm"] == pytest.approx(32.0)
+
+
+def test_summary_labels_optimizer_success_as_legacy_stop_command() -> None:
+    from scripts.compare_closed_loop_braking import summarize
+
+    row = {
+        "environment": {"key": "unit"},
+        "braking_mode": "fixed_time",
+        "legacy_stop_command_success": True,
+        "arrival_commanded": True,
+        "metrics": {
+            "head_retained": True,
+            "path_after_stop_while_attached_mm": 10.0,
+            "ground_truth_final_target_error_mm": 20.0,
+            "encoder_final_target_error_mm": 20.0,
+        },
+    }
+    result = summarize([row])["unit/fixed_time"]
+    assert result["legacy_stop_command_success_count"] == 1
+    assert "strict_success_count" not in result
