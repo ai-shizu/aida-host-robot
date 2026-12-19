@@ -357,8 +357,10 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
             rows = []
             for row_line in lines[index + 2 :]:
                 cells = split_row(row_line)
-                if cells is None or len(cells) != len(header):
+                if cells is None:
                     break
+                if len(cells) != len(header):
+                    fail(f"malformed markdown table row: expected {len(header)} columns, got {len(cells)}")
                 rows.append(cells)
             return rows
         return []
