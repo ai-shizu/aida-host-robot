@@ -30,6 +30,7 @@ Amazonを選ぶXIAOと丸型表示についてSeeed公式/RobotShopを追加し�
 |---|---:|---:|---|---|
 | Pololu D24V22F5 5V 2.5A降圧レギュレータ | 1 | ¥5,805 | 現行CAD適合・国内発送未確認 | [RobotShop](https://jp.robotshop.com/products/pololu-5v-25a-step-down-voltage-regulator-d24v22f5)は近日再入荷予定で注文できない。TMEは海外発送なので購入行に入れない。 |
 | Pololu D24V22F6 6V 2.5A降圧レギュレータ | 1 | ¥3,924 | 現行CAD適合・国内事業者取寄候補 | [RobotShop](https://jp.robotshop.com/products/pololu-6v-25a-step-down-voltage-regulator-d24v22f6)はオンデマンドで注文できる。RobotShop Japanは[配送ポリシー](https://jp.robotshop.com/policies/shipping-policy)で日本倉庫発送・国内配送関税なしと明示するが、確約在庫ではない。TMEは海外発送なので購入行に入れない。 |
+| Pololu D30V30F5 5V 3.4A降圧レギュレータ（代替検証候補） | 1 | ¥6,727 | 代替保留・機械検証待ち | [マルツ](https://www.marutsu.co.jp/pc/i/3589428/)は取り寄せ先在庫25・4営業日程度（12/18 9:00表示）。品質と電気仕様は要件を満たすが、17.8×20.3×9mmで現行品より長く高く、ピン配置・実装穴・端子/配線の曲げ余裕が未検証。同じ中心で17.8mmをx、20.3mmをzへ置いた単純な角部包絡では球殻余裕が現行2.56mmから約1.09mmへ減る。確認できるまで購入行に入れない。 |
 
 RobotShopではD24V25F5/F6も再入荷待ちまたはオンデマンド、S18V20F6とD36V50F6も再入荷待ち表示だった。D24V25FxはD24V22Fxとピン配置が異なるため、電気・機械適合を確認できない限り代替にしない。大型のD24V90F5（40.6×20.3mm、¥6,723）とD24V150F6（43.2×31.8mm、¥19,001）は現行枠へ取り付けられず、再設計が必要である。PR #48のCADでは現行品の球殻余裕2.56mmに対し、同位置置換では5Vが3.40mm、6Vが8.78mm球殻を超え、両方がDRV8833、6VはVL53L4CDにも干渉する。90度回転しDRV8833を移した配置例では基板同士は収まるが、58×24mm支持板を53.6×71.4mm部品配置に合わせた切り欠き付きまたは分割式へ変える必要があり、電源2枚とDRVの合成重心は18.8mm上がる。付属端子なしの[5V公式寸法](https://www.pololu.com/product/2866?print=1)と[6V公式寸法](https://www.pololu.com/product/2882?print=1)では再配置例の6V基板と球殻のすき間が3.32mmだが、端子と配線の曲げ余裕は未確認である。したがって大型2枚は推奨せず、17.8mm角級の国内調達を優先する。
 
