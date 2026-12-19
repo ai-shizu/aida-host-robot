@@ -319,21 +319,21 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
     purchase_required = [
         "手持ち品による購入表の削減額は現時点で¥0",
         "黒い帯電防止袋の中身は写真だけでは特定できない",
-        "小物一式¥3,000は残す",
+        "小物一式¥1,751は残す",
         "先行9品+実測追加8品¥21,911",
         "研究室の3Dプリンタと材料を使う前提",
         "プリンタ本体もPETG/LW-PLAも購入表へ入れない",
-        "追加本番用24行¥54,348",
+        "追加本番用24行¥53,099",
         "プリンタ本体もPETG/LW-PLAも購入表へ入れない",
         "二重加算しない",
     ]
     year_end_required = [
         "先行9品+実測追加8品 | **¥21,911**",
-        "追加本番用24行 | **¥54,348**",
-        "参考: 本番用計 | **¥66,586**",
+        "追加本番用24行 | **¥53,099**",
+        "参考: 本番用計 | **¥65,337**",
         "参考: 実測関連計 | **¥9,673**",
-        "21,911+54,348",
-        "別集計では66,586+9,673",
+        "21,911+53,099",
+        "別集計では65,337+9,673",
         "実測用は本番で使える同じ実物を1回だけ数え、二重加算しない",
         "T4最終結果",
         "実測用1台分",
@@ -396,7 +396,7 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         return -amount if match.group(1) == "-" else amount
 
     detail_expectations = {
-        "### 追加本番用24行の現時点の購入先": (24, 54348),
+        "### 追加本番用24行の現時点の購入先": (24, 53099),
         "### 静的実測3品の現時点の購入先": (3, 2232),
         "### 実寸走行・停止実測用5品の現時点の購入先": (5, 7441),
     }
@@ -429,11 +429,11 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
     measurement_total = detail_totals[1] + detail_totals[2]
     if 12238 + measurement_total != 21911:
         fail("year-end advance/measurement arithmetic mismatch")
-    if 12238 + production_additional != 66586:
+    if 12238 + production_additional != 65337:
         fail("year-end production arithmetic mismatch")
-    if 12238 + measurement_total + production_additional != 76259 or 66586 + measurement_total != 76259:
+    if 12238 + measurement_total + production_additional != 75010 or 65337 + measurement_total != 75010:
         fail("year-end classification arithmetic mismatch")
-    if detail_totals != [54348, 2232, 7441]:
+    if detail_totals != [53099, 2232, 7441]:
         fail(f"year-end detail totals mismatch: {detail_totals}")
     if route_delta != 9068:
         fail(f"year-end yen-denominated route delta mismatch: {route_delta} != 9068")
@@ -448,15 +448,22 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
 
 def validate_order_checklist(text: str) -> None:
     required = [
-        "材料除外後の購入表基準合計: **¥76,259 + 送料**",
-        "円建て確定分（TMEの2行を除く）: **¥75,598 + 各店送料**",
-        "参考値は **¥85,327 + TME実額差・国際配送・関税・各店送料**",
+        "材料除外後の購入表基準合計: **¥75,010 + 送料**",
+        "円建て確定分（TMEの2行を除く）: **¥74,349 + 各店送料**",
+        "参考値は **¥84,078 + TME実額差・国際配送・関税・各店送料**",
         "実測用（本番保留）は7行¥8,693",
         "手持ち品による削減額は¥0",
         "写真や個人情報は含めない",
         "材料とプリンタ本体は購入しない",
-        "100kΩ抵抗×1、33kΩ抵抗×1、10kΩ抵抗×1、220Ω抵抗×1",
-        "AWG18赤/黒、AWG20赤/黒、AWG22赤/黒、AWG24信号用複数色",
+        "カーボン抵抗 1/4W100kΩ CF25J100KB",
+        "カーボン抵抗 1/4W33kΩ CF25J33KB",
+        "カーボン抵抗 1/4W10kΩ CF25J10KB",
+        "カーボン抵抗 1/4W220Ω CF25J220RB",
+        "UL1007 AWG18 切売り 赤・黒",
+        "UL1007 AWG20 切売り 赤・黒",
+        "UL1007 AWG22 切売り 赤・黒",
+        "UL1007 AWG24 切売り 赤・黒・黄・緑・白・青",
+        "実測追加8品¥9,673に入るPTFEドットは静的実測にも使う本番品",
         "ピン付きB0DRNW6KMGは買わない",
         "RobotShopと二重購入しない",
         "モノタロウと二重購入しない",
@@ -473,8 +480,8 @@ def validate_order_checklist(text: str) -> None:
         if len(cells) != 6:
             fail(f"malformed order checklist row: expected 6 columns, got {len(cells)}")
         rows.append(cells)
-    if len(rows) != 41:
-        fail(f"order checklist row count {len(rows)} != 41")
+    if len(rows) != 51:
+        fail(f"order checklist row count {len(rows)} != 51")
     measurement_rows = [cells for cells in rows if cells[4] == "実測用（本番保留）"]
     if len(measurement_rows) != 7:
         fail(f"order checklist measurement row count {len(measurement_rows)} != 7")
@@ -484,8 +491,8 @@ def validate_order_checklist(text: str) -> None:
         return int(match.group(1).replace(",", "")) if match else None
 
     yen_rows = [amount for cells in rows if (amount := row_yen(cells)) is not None]
-    if sum(yen_rows) != 75598:
-        fail(f"order checklist yen subtotal {sum(yen_rows)} != 75598")
+    if sum(yen_rows) != 74349:
+        fail(f"order checklist yen subtotal {sum(yen_rows)} != 74349")
     measurement_total = sum(amount for cells in measurement_rows if (amount := row_yen(cells)) is not None)
     if measurement_total != 8693:
         fail(f"order checklist measurement subtotal {measurement_total} != 8693")
