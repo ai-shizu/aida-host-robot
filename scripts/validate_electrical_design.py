@@ -778,8 +778,24 @@ def validate_layout() -> None:
         fail("audio amp reference mismatch")
     if layout["mounting"]["module_gap_mm"] != 2.54:
         fail("module mounting gap mismatch")
-    if "press-fit the wheels" not in layout["mounting"]["assembly_order"] or "fix the module-free carrier" not in layout["mounting"]["assembly_order"]:
-        fail("carrier assembly order missing")
+    assembly_steps = (
+        "complete carrier-backside wiring",
+        "press-fit the wheels",
+        "fix the module-free carrier",
+        "solder only the 27 outer-surface joints",
+    )
+
+    def assembly_positions(text: str) -> list[int]:
+        positions = []
+        for step in assembly_steps:
+            position = text.find(step)
+            if position < 0:
+                fail(f"carrier assembly step missing: {step}")
+            positions.append(position)
+        return positions
+
+    if assembly_positions(layout["mounting"]["assembly_order"]) != sorted(assembly_positions(layout["mounting"]["assembly_order"])):
+        fail("carrier assembly order mismatch")
 
     implementation_status = layout["mounting"].get("implementation_status", "")
     for phrase in (
@@ -926,7 +942,9 @@ def validate_layout() -> None:
         fail("conductive radius pre-tolerance basis missing")
     if "under review" not in candidate["through_hole_status"] or "not a purchase or printing release" not in candidate["through_hole_status"]:
         fail("through-hole review status missing")
-    if "press-fit the wheels" not in candidate["assembly"] or "27 outer-surface joints" not in candidate["assembly"] or "phi3 x 15 mm" not in candidate["soldering_access"] or "no lower-chassis intersection" not in candidate["soldering_access"]:
+    if assembly_positions(candidate["assembly"]) != sorted(assembly_positions(candidate["assembly"])):
+        fail("carrier-fastening assembly order mismatch")
+    if "phi3 x 15 mm" not in candidate["soldering_access"] or "no lower-chassis intersection" not in candidate["soldering_access"]:
         fail("soldering access metadata missing")
     if "wheel outer surface to carrier inner surface is 3.0 mm" not in candidate["cad_interference_check"] or "axle end to carrier inner surface is 0.8 mm" not in candidate["cad_interference_check"]:
         fail("wheel/axle carrier clearance metadata missing")
