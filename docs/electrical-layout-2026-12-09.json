@@ -43,7 +43,7 @@
         -39.7,
         -38.5
       ],
-      "mounting_face": "analysis-only grid candidate; component side outward and wiring exit toward +z with 10 mm wire margin; not implementable with current four-point mounting because the upper-left M2 hole removes the VOUT grid hole"
+      "mounting_face": "analysis-only grid candidate; component side outward and wiring exit upward toward +z with 10 mm wire margin; left-right reversal prohibited; not implementable with current four-point mounting because the upper-left M2 hole removes the VOUT grid hole"
     },
     {
       "name": "d24v22f6_servo",
@@ -58,7 +58,7 @@
         -39.2,
         -37.23
       ],
-      "mounting_face": "analysis-only grid candidate; wiring exit toward -z; center raised 1.27 mm relative to carrier; wiring fits only as a flat bundle at most 3 mm thick with x 9.5 to 21 mm soldered area, but the shared carrier mounting is not final"
+      "mounting_face": "analysis-only grid candidate; wiring exit downward toward -z; center raised 1.27 mm relative to carrier; left-right reversal prohibited; the 10 mm wiring is limited to x 9.5 to 21 mm and must stay within 2 mm outward from the solder surface or use a flat bundle biased toward the carrier side; the former thickness-only 3 mm condition is insufficient; PR #68 mounting remains under review"
     },
     {
       "name": "drv8833",
@@ -106,23 +106,23 @@
     "head_total_mass_estimate_g": 59.13,
     "microphone_bore_blocked_volume_mm3": 0.0,
     "motor_tolerance_envelope": "MG12 maximum-length envelope 32 mm; wheel axial gap 0.80 mm, rear stop gap 0.50 mm in production CAD validation",
-    "power_grid_candidate_note": "the grid coordinates are analysis-only; the original fixed-hole mounting is incompatible, and the revised carrier-only fastening candidate is geometrically conditional but remains pre-production-drawing verification"
+    "power_grid_candidate_note": "the grid coordinates are analysis-only; the original fixed-hole mounting is incompatible, and the PR #68 carrier-only fastening candidate is geometrically conditional but remains under manufacturing-drawing review"
   },
   "mounting": {
     "carrier_holes": "x +/-25 mm and z +/-8 mm relative to carrier center, matching Hard Bot bosses",
     "module_gap_mm": 2.54,
-    "assembly_order": "mount empty carrier with low-head M2 screws first, then solder modules",
-    "implementation_status": "current four-point mounting is incompatible: each phi2.4 mm M2 hole overlaps a phi1 mm grid hole by 0.724 mm, and the upper-left hole removes the in-use D30V30F5 VOUT hole; center spacing 0.976 mm is below required 1.32 mm. The withdrawn shared-fastening design is not used. A revised carrier-only fastening candidate using existing grid holes is geometrically conditional, but copper insulation, 6V backside production variation, soldering workspace, machining precision, torque, and vibration durability remain unverified, so both regulators and the four power-carrier screws remain purchase-held",
+    "assembly_order": "complete carrier-backside soldering, wiring, and pin trimming before fixing the module-free carrier; solder the three modules afterward so only 27 outer-surface joints remain",
+    "implementation_status": "current four-point mounting is incompatible: each phi2.4 mm M2 hole overlaps a phi1 mm grid hole by 0.724 mm, and the upper-left hole removes the in-use D30V30F5 VOUT hole; center spacing 0.976 mm is below required 1.32 mm. The withdrawn shared-fastening design is not used. The PR #68 carrier-only fastening candidate is geometrically conditional and under review, but 6V backside solder/production variation, second-GND land insulation, header dimensions, screw-head height, printed boss position, torque, vibration/drop durability, and real soldering work remain unverified, so both regulators and the four power-carrier screws remain purchase-held",
     "carrier_fastening_candidate": {
       "hole_centers_mm": {
         "outer": [
           [
             -25.4,
-            -3.81
+            -6.35
           ],
           [
             25.4,
-            -3.81
+            -6.35
           ]
         ],
         "inner": [
@@ -136,32 +136,38 @@
           ]
         ]
       },
-      "drill_diameter_mm": 2.2,
       "nearest_terminal_hole_center_distance_mm": 5.08,
       "header_resin_clearance_mm": 1.81,
-      "tire_clearance_min_mm": 2.62,
+      "tire_clearance_min_mm": 1.62,
       "edge_center_distance_min_with_cut_error_mm": 2.61,
-      "hole_edge_to_board_edge_min_mm": 1.51,
+      "hole_edge_to_board_edge_min_mm": 1.31,
       "screw_candidate": "four existing ultra-low-head M2x8 screws; design reference total is eight including ESP32, but power-side order quantity remains zero before production-drawing verification",
       "screw_head_height_mm": 1.1,
       "screw_head_diameter_mm": 4.0,
       "insulation_edge_clearance_min_mm": 0.5,
       "insulation_check_radius_mm": 2.5,
       "max_conductive_feature_radius_mm": 2.58,
-      "nearest_terminal_hole_basis": "inner screws are two 2.54 mm grid pitches in x from the nearest implemented terminal holes on the same z row",
+      "nearest_terminal_hole_basis": "nearest implemented terminal holes are two 2.54 mm grid pitches in x from the nearest screws on the same z row",
       "second_gnd_terminal_row_distance_mm": 10.668,
       "second_gnd_grid_deviation_mm": 0.508,
       "second_gnd_nearest_screw_center_distance_mm": 4.57,
       "d24v22f6_orientation": "left-right reversal prohibited; documented terminal and second-GND coordinates apply only to this orientation",
-      "second_gnd_instruction": "the second GND hole is 4.2 pitches from the terminal row, misses the carrier grid by 0.508 mm, and must be left without a pin or solder; do not use it as an electrical node and check its GND land-to-screw insulation separately from implemented-terminal insulation",
-      "conductive_radius_limit_basis": "2.58 mm is only the nominal pre-tolerance limit for implemented terminal conductive features after subtracting the 2.0 mm screw-head radius and 0.5 mm insulation gap; hole position, land diameter, solder, screw-head, and boss tolerances must still be subtracted",
+      "second_gnd_instruction": "the second GND hole is 4.2 pitches from the terminal row, misses the carrier grid by 0.508 mm, and must be left empty with both pin insertion and solder forbidden; do not use it as an electrical node and check its GND land-to-screw insulation separately from implemented-terminal insulation",
+      "conductive_radius_limit_basis": "2.58 mm is only the nominal pre-tolerance theoretical limit for implemented terminal conductive features after subtracting the 2.0 mm screw-head radius and 0.5 mm insulation gap; the manufacturing drawing instead assumes a 0.9 mm conductive-feature radius, giving 2.18 mm nominal screw-head clearance before tolerances",
       "module_underside_clearance_nominal_mm": 1.44,
-      "d24v22f6_backside_precheck": "official reg19a STEP bottom geometry has no underside protrusion inside a 2.5 mm radius around the screw-head centers at the two right-hand screw positions for the documented non-reversed orientation; maximum modeled underside protrusion is 1.1 mm, leaving 0.34 mm nominal clearance against the 1.44 mm module underside gap; physical inspection is a post-purchase pre-assembly receiving check, not a pre-order gate",
-      "wiring": "5V upward and 6V downward with 10 mm margin; 6V flat bundle at most 3 mm thick and fixed; rear pin protrusion within 2 mm",
-      "assembly": "mount the empty carrier first, then solder the three modules on pin headers",
+      "wiring": "5V upward and 6V downward with 10 mm margin; left-right reversal is prohibited for both regulators; the 6V 10 mm wiring is limited to x 9.5 to 21 mm and must stay within 2 mm outward from the solder surface or use a flat bundle biased toward the carrier side; the former thickness-only 3 mm condition is insufficient",
+      "assembly": "complete carrier-backside soldering, wiring, and pin trimming to 2 mm or less before fixing the module-free carrier; after fixation only 27 outer-surface joints are soldered",
+      "soldering_access": "a phi3 x 15 mm soldering-tip model reaches all 27 remaining outer-surface joints with no lower-chassis intersection; physical confirmation of the real soldering work remains required",
       "withdrawn": "the shared-fastening design using regulator board mounting holes bends the boards across the 2.54 mm gap and is withdrawn; M2x10 screws are not needed",
-      "electrical_requirements": "do not use the four enlarged isolated holes as electrical nodes; drill before soldering, remove copper residue and burrs, keep energized copper/solder/terminals outside the 2.0 mm screw-head projection, keep the outer edge of energized features at least 0.5 mm from the screw-head projection, show a 2.5 mm insulation-check radius in the manufacturing drawing, verify no continuity between every screw and power/signal nodes including the unpopulated second-GND land and no 5V/6V output-to-ground short after final tightening before power-up, and keep the fixed wire bundle clear of screw heads, bosses, tires, and cut edges",
-      "unverified": "6V backside production variation requires post-purchase pre-assembly receiving inspection; screw-to-carrier-copper insulation, backside soldering workspace, hole/boss machining tolerance, tightening torque, and vibration durability are unverified"
+      "electrical_requirements": "do not use the four enlarged isolated holes as electrical nodes; drill before soldering after the diameter is fixed, remove copper residue and burrs, keep energized copper/solder/terminals outside the 2.0 mm screw-head projection, keep the outer edge of energized features at least 0.5 mm from the screw-head projection, show a 2.5 mm insulation-check radius in the manufacturing drawing, use the 0.9 mm assumed conductive-feature radius and 2.18 mm nominal screw-head clearance before tolerances, verify no continuity between every screw and power/signal nodes including the unpopulated second-GND land and no 5V/6V output-to-ground short after final tightening before power-up, and keep the fixed wire bundle clear of screw heads, bosses, tires, and cut edges",
+      "unverified": "6V backside solder buildup and production variation, second-GND land outer diameter and actual insulation, header dimensions, screw-head height, printed boss position, tightening torque, vibration/drop durability, and real soldering work are unverified",
+      "through_hole_diameter_min_mm": 2.5,
+      "through_hole_diameter_max_mm": 2.6,
+      "through_hole_status": "PR #68 manufacturing-drawing candidate under review; not a purchase or printing release",
+      "tire_design_margin_mm": 0.12,
+      "assumed_conductive_feature_radius_mm": 0.9,
+      "nominal_screw_head_conductive_clearance_mm": 2.18,
+      "cad_interference_check": "818 component-pair interference checks have 0 failures in the PR #68 manufacturing CAD review candidate"
     }
   },
   "speaker_reference": {

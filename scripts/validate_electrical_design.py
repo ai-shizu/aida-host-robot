@@ -376,9 +376,9 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         "0.976mmで必要な1.32mm未満",
         "0.724mm重なり",
         "球殻まで1.44mm残る",
-        "はんだ込みx=9.5〜21mm・厚さ3mm以下",
+        "10mm配線はx=9.5〜21mmで、はんだ面から外側2mm以内またはキャリア側へ寄せた扁平束に限定",
         "共締め案は2.54mm隙間を支えられず基板を曲げるため撤回し、M2×10は不要",
-        "外側2点(±25.40,-3.81)mm、内側2点(±10.16,+8.89)mm",
+        "外側2点(±25.40,-6.35)mm、内側2点(±10.16,+8.89)mm",
         "最寄りの実装端子穴まで中心間5.08mm（2ピッチ）",
         "既存の極薄低頭M2×8を電源用4本使う設計参考だが、製作図確認前なので発注数0",
         "実測用1台分",
@@ -544,9 +544,9 @@ def validate_order_checklist(text: str) -> None:
         "0.976mmで必要な1.32mm未満",
         "0.724mm重なり",
         "球殻まで1.44mm残る",
-        "はんだ込みx=9.5〜21mm・厚さ3mm以下",
+        "10mm配線はx=9.5〜21mmで、はんだ面から外側2mm以内またはキャリア側へ寄せた扁平束に限定",
         "共締め案は撤回しM2×10は不要",
-        "銅箔絶縁・6V裏面突起の量産個体差・はんだスペース・加工精度・締付/振動が未確認",
+        "6V裏面のはんだ盛りと個体差、第2GNDランド外径と実際の絶縁、ヘッダ寸法、ねじ頭高さ、印刷ボス位置、締付トルク、振動・落下耐性、実はんだ作業は未確認",
         "5VはD30V30F5、6VはD24V22F6を電気候補として記録するが、製作図確認前のため購入行から外し",
         "47,793+17,125+9,035=73,953",
         "電源関連の購入保留参考: 電源2行¥10,651 + 電源用M2×8 4本¥396 = **¥11,047**",
@@ -778,7 +778,7 @@ def validate_layout() -> None:
         fail("audio amp reference mismatch")
     if layout["mounting"]["module_gap_mm"] != 2.54:
         fail("module mounting gap mismatch")
-    if "mount empty carrier" not in layout["mounting"]["assembly_order"]:
+    if "before fixing the module-free carrier" not in layout["mounting"]["assembly_order"]:
         fail("carrier assembly order missing")
 
     implementation_status = layout["mounting"].get("implementation_status", "")
@@ -788,7 +788,7 @@ def validate_layout() -> None:
         "0.976 mm",
         "1.32 mm",
         "withdrawn shared-fastening design is not used",
-        "revised carrier-only fastening candidate",
+        "PR #68 carrier-only fastening candidate",
         "both regulators and the four power-carrier screws remain purchase-held",
     ):
         if phrase not in implementation_status:
@@ -797,23 +797,27 @@ def validate_layout() -> None:
     if candidate is None:
         fail("carrier-fastening candidate metadata missing")
     expected_holes = {
-        "outer": [[-25.4, -3.81], [25.4, -3.81]],
+        "outer": [[-25.4, -6.35], [25.4, -6.35]],
         "inner": [[-10.16, 8.89], [10.16, 8.89]],
     }
     if candidate.get("hole_centers_mm") != expected_holes:
         fail("carrier-fastening hole centers mismatch")
     numeric_expectations = {
-        "drill_diameter_mm": 2.2,
+        "through_hole_diameter_min_mm": 2.5,
+        "through_hole_diameter_max_mm": 2.6,
         "nearest_terminal_hole_center_distance_mm": 5.08,
         "header_resin_clearance_mm": 1.81,
-        "tire_clearance_min_mm": 2.62,
+        "tire_clearance_min_mm": 1.62,
+        "tire_design_margin_mm": 0.12,
         "edge_center_distance_min_with_cut_error_mm": 2.61,
-        "hole_edge_to_board_edge_min_mm": 1.51,
+        "hole_edge_to_board_edge_min_mm": 1.31,
         "screw_head_height_mm": 1.1,
         "screw_head_diameter_mm": 4.0,
         "insulation_edge_clearance_min_mm": 0.5,
         "insulation_check_radius_mm": 2.5,
         "max_conductive_feature_radius_mm": 2.58,
+        "assumed_conductive_feature_radius_mm": 0.9,
+        "nominal_screw_head_conductive_clearance_mm": 2.18,
         "second_gnd_terminal_row_distance_mm": 10.668,
         "second_gnd_grid_deviation_mm": 0.508,
         "second_gnd_nearest_screw_center_distance_mm": 4.57,
@@ -828,15 +832,23 @@ def validate_layout() -> None:
     if "M2x10 screws are not needed" not in candidate.get("withdrawn", "") or "2.54 mm gap" not in candidate.get("withdrawn", ""):
         fail("withdrawn shared-fastening metadata mismatch")
     electrical_requirements = candidate.get("electrical_requirements", "")
-    for phrase in ("2.0 mm screw-head projection", "0.5 mm", "2.5 mm insulation-check radius", "no continuity", "no 5V/6V output-to-ground short", "clear of screw heads"):
+    for phrase in ("2.0 mm screw-head projection", "0.5 mm", "2.5 mm insulation-check radius", "0.9 mm assumed conductive-feature radius", "2.18 mm nominal screw-head clearance", "no continuity", "no 5V/6V output-to-ground short", "clear of screw heads"):
         if phrase not in electrical_requirements:
             fail(f"carrier-fastening electrical requirement missing: {phrase}")
-    if "6V backside production variation" not in candidate.get("unverified", "") or "vibration durability" not in candidate.get("unverified", ""):
-        fail("carrier-fastening unverified metadata mismatch")
+    for phrase in ("6V backside solder buildup", "second-GND land outer diameter", "header dimensions", "screw-head height", "printed boss position", "vibration/drop durability", "real soldering work"):
+        if phrase not in candidate.get("unverified", ""):
+            fail(f"carrier-fastening unverified metadata missing: {phrase}")
 
     d30 = next(module for module in layout["modules"] if module["name"] == "d30v30f5_logic")
     f6 = next(module for module in layout["modules"] if module["name"] == "d24v22f6_servo")
     drv = next(module for module in layout["modules"] if module["name"] == "drv8833")
+    if "at most 3 mm thick" in f6["mounting_face"]:
+        fail("stale 6V thickness-only wiring constraint remains")
+    for phrase in ("within 2 mm outward", "flat bundle biased toward the carrier side", "left-right reversal prohibited"):
+        if phrase not in f6["mounting_face"]:
+            fail(f"6V wiring constraint metadata missing: {phrase}")
+    if "left-right reversal prohibited" not in d30["mounting_face"]:
+        fail("5V reversal prohibition metadata missing")
     pitch = 2.54
     carrier_center_x, _, carrier_center_z = layout["power_carrier"]["center"]
 
@@ -882,6 +894,9 @@ def validate_layout() -> None:
     conductive_radius_limit = nearest_terminal_distance - candidate["screw_head_diameter_mm"] / 2 - candidate["insulation_edge_clearance_min_mm"]
     if abs(conductive_radius_limit - candidate["max_conductive_feature_radius_mm"]) > 1e-6:
         fail(f"conductive feature radius limit mismatch: {conductive_radius_limit:.3f}")
+    nominal_conductive_clearance = nearest_terminal_distance - candidate["screw_head_diameter_mm"] / 2 - candidate["assumed_conductive_feature_radius_mm"]
+    if abs(nominal_conductive_clearance - candidate["nominal_screw_head_conductive_clearance_mm"]) > 1e-6:
+        fail(f"nominal conductive clearance mismatch: {nominal_conductive_clearance:.3f}")
     resin_clearance = nearest_terminal_distance - candidate["screw_head_diameter_mm"] / 2 - 1.27
     if abs(resin_clearance - candidate["header_resin_clearance_mm"]) > 1e-6:
         fail(f"header resin clearance mismatch: {resin_clearance:.3f}")
@@ -900,10 +915,16 @@ def validate_layout() -> None:
     second_gnd_screw_distance = math.hypot(inner_right_screw[0] - second_gnd_x, inner_right_screw[1] - second_gnd_z)
     if abs(round(second_gnd_screw_distance, 2) - candidate["second_gnd_nearest_screw_center_distance_mm"]) > 1e-6:
         fail(f"second GND screw distance mismatch: {second_gnd_screw_distance:.3f}")
-    if "without a pin or solder" not in candidate["second_gnd_instruction"] or "separately" not in candidate["second_gnd_instruction"]:
+    if "pin insertion and solder forbidden" not in candidate["second_gnd_instruction"] or "separately" not in candidate["second_gnd_instruction"]:
         fail("second GND unpopulated/insulation instruction missing")
     if "pre-tolerance" not in candidate["conductive_radius_limit_basis"]:
         fail("conductive radius pre-tolerance basis missing")
+    if "under review" not in candidate["through_hole_status"] or "not a purchase or printing release" not in candidate["through_hole_status"]:
+        fail("through-hole review status missing")
+    if "27 outer-surface joints" not in candidate["assembly"] or "phi3 x 15 mm" not in candidate["soldering_access"] or "no lower-chassis intersection" not in candidate["soldering_access"]:
+        fail("soldering access metadata missing")
+    if "818 component-pair" not in candidate["cad_interference_check"] or "0 failures" not in candidate["cad_interference_check"]:
+        fail("818-pair interference metadata missing")
 
     drv_gap = (drv["center"][0] - drv["size"][0] / 2) - (d30["center"][0] + d30["size"][0] / 2)
     worst_x = d30["center"][0] + math.copysign(d30["size"][0] / 2, d30["center"][0])
@@ -1004,7 +1025,7 @@ def validate_layout() -> None:
         fail("printed/reference interference result mismatch")
     if result["reference_reference_interference_pairs"] != 433 or result["reference_reference_interference_failures"] != 0:
         fail("reference/reference interference result mismatch")
-    if "analysis-only" not in result.get("power_grid_candidate_note", "") or "original fixed-hole mounting is incompatible" not in result.get("power_grid_candidate_note", ""):
+    if "analysis-only" not in result.get("power_grid_candidate_note", "") or "original fixed-hole mounting is incompatible" not in result.get("power_grid_candidate_note", "") or "PR #68" not in result.get("power_grid_candidate_note", ""):
         fail("grid-candidate validation scope note missing")
     design_text = DESIGN.read_text(encoding="utf-8")
     for phrase in (
@@ -1015,10 +1036,15 @@ def validate_layout() -> None:
         "0.976mmで、必要な1.32mm未満",
         "0.724mm重なり",
         "球殻まで1.44mm残ります",
-        "はんだ込みでx=9.5〜21mm、厚さ3mm以下",
-        "外側2点(±25.40,-3.81)mm",
+        "10mm配線はx=9.5〜21mmで、はんだ面から外側2mm以内またはキャリア側へ寄せた扁平束に限定",
+        "外側2点(±25.40,-6.35)mm",
         "内側2点(±10.16,+8.89)mm",
-        "φ2.2mmへ拡張",
+        "通し穴はφ2.50〜2.60mm",
+        "タイヤ最小隙間は1.62mm",
+        "0.12mmだけ",
+        "φ3×15mmのこて先モデル",
+        "外面27か所",
+        "部品間818組",
         "最寄りの実装端子穴まで中心間5.08mm（2ピッチ）",
         "撤回し、M2×10は不要です",
         "半径2.5mmを導電部外縁禁止の絶縁確認円",
@@ -1026,13 +1052,16 @@ def validate_layout() -> None:
         "5V-GNDと6V-GNDの非短絡",
         "5V/6V/GND/信号の非導通",
         "電源用M2×8 4本は発注数0",
-        "公式3Dモデル",
-        "現物確認は発注前条件ではなく、購入後・組立前の受入検査です",
+        "導電部半径0.9mm",
+        "公称隙間は2.18mm",
+        "空けたままピンもはんだも禁止",
+        "5V・6Vとも左右反転を禁止",
+        "前の厚さ3mm以下条件だけでは不足",
         "x=10.16,12.70,15.24,17.78,20.32mm、z=-6.35mm",
         "第2GND穴はキャリア相対x=10.16mm,z=+4.318mm",
-        "キャリア格子から0.508mmずれるためピンを挿さず未はんだ",
+        "キャリア格子から0.508mmずれるため空けたままピンもはんだも禁止",
         "公差適用前の公称上限",
-        "端子穴座標、裏面はんだ作業スペース",
+        "端子穴座標、はんだ付け順序、φ3×15mmこて先による外面27か所の実作業確認条件",
     ):
         if phrase not in design_text:
             fail(f"D30V30F5 screw-avoidance geometry missing: {phrase}")
