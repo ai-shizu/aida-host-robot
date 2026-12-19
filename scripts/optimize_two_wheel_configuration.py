@@ -610,7 +610,7 @@ def main() -> int:
     elif screen_path.exists():
         payload["screen"] = json.loads(screen_path.read_text())
 
-    if args.validate:
+    if args.validate or args.smooth_validation:
         candidates_json = args.candidates_json or screen_path
         args.candidates_json = candidates_json
         payload["holdout_validation"] = validate(args)
