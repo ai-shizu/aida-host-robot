@@ -1,6 +1,21 @@
 {
   "units": "mm",
   "coordinate_system": "sphere_center_x_forward_y_left_z_up",
+  "esp32_carrier": {
+    "size": [
+      68.0,
+      1.6,
+      26.0
+    ],
+    "center": [
+      0.0,
+      30.3,
+      -36.5
+    ],
+    "source": "second Takachi PCB32-73 cut to 68 x 26 mm; actual board thickness 1.2 mm, modeled as 1.6 mm conservative envelope",
+    "carrier_holes": "x +/-30 mm and z +/-8 mm relative to carrier center, matching Hard Bot bosses",
+    "controller_mounting": "SKU 28409 ships with four unsoldered 20-pin header strips. Although 80 pins exceed the required 44 pins, each board edge needs 22 contiguous pins, so the included strips would require a 20+2 pin splice per edge; their pin length and housing height are also unpublished. For a fixed low-profile design, solder two low-profile 2211S-40G-85 male header strips to both 22-pin board edge rows (44 pins total), with the 2.54 mm housing under the board as the spacer. Solder the opposite 3.05 mm pin ends directly to the carrier so the pins are the structural mount. The nominal pin tail below the carrier back is 1.85 mm before trimming. Leaving it untrimmed would intrude 0.85 mm into the wheel rotation envelope because the nominal gap between the carrier back and wheel side face is only 1.0 mm. After soldering, trim the pins nearly flush with the carrier back and keep the total projection, including solder, within 0.5 mm so the wheel side face retains a nominal 0.5 mm clearance. Do not use tall female sockets or foam-only mounting."
+  },
   "power_carrier": {
     "size": [
       58.0,
@@ -16,34 +31,34 @@
   },
   "modules": [
     {
-      "name": "d24v22f5_logic",
-      "part": "Pololu D24V22F5",
+      "name": "d30v30f5_logic",
+      "part": "Pololu D30V30F5",
       "size": [
-        17.8,
-        8.0,
-        17.8
+        17.78,
+        9.0,
+        20.32
       ],
       "center": [
-        -19.0,
-        -39.2,
+        -17.78,
+        -39.7,
         -38.5
       ],
-      "mounting_face": "power carrier outer face with standard 2.54 mm pin-header spacing"
+      "mounting_face": "power carrier outer face with standard 2.54 mm pin-header spacing; component side outward and wiring exit toward +z with 10 mm wire margin; grid-compatible candidate pending Hard Bot verification"
     },
     {
       "name": "d24v22f6_servo",
       "part": "Pololu D24V22F6",
       "size": [
-        17.8,
+        17.78,
         8.0,
-        17.8
+        17.78
       ],
       "center": [
-        19.0,
+        17.78,
         -39.2,
-        -38.5
+        -37.23
       ],
-      "mounting_face": "power carrier outer face with standard 2.54 mm pin-header spacing"
+      "mounting_face": "power carrier outer face with standard 2.54 mm pin-header spacing; wiring exit toward -z; center raised 1.27 mm relative to carrier for grid alignment; pending Hard Bot verification"
     },
     {
       "name": "drv8833",
@@ -51,7 +66,7 @@
       "size": [
         12.7,
         5.0,
-        20.3
+        20.32
       ],
       "center": [
         0.0,
@@ -90,12 +105,14 @@
     "head_printed_interference_pairs": 6,
     "head_total_mass_estimate_g": 59.13,
     "microphone_bore_blocked_volume_mm3": 0.0,
-    "motor_tolerance_envelope": "MG12 maximum-length envelope 32 mm; wheel axial gap 0.80 mm, rear stop gap 0.50 mm in production CAD validation"
+    "motor_tolerance_envelope": "MG12 maximum-length envelope 32 mm; wheel axial gap 0.80 mm, rear stop gap 0.50 mm in production CAD validation",
+    "power_grid_candidate_note": "printed/reference and reference/reference interference counts are for the pre-grid reference placement; they do not validate the shifted D30/F6/DRV 2.54 mm grid candidate"
   },
   "mounting": {
     "carrier_holes": "x +/-25 mm and z +/-8 mm relative to carrier center, matching Hard Bot bosses",
     "module_gap_mm": 2.54,
-    "assembly_order": "mount empty carrier with low-head M2 screws first, then solder modules"
+    "assembly_order": "mount empty carrier with low-head M2 screws first, then solder modules",
+    "implementation_status": "2.54 mm grid-compatible candidate calculated from official dimensions, but final implementation is pending Hard Bot verification of the shifted F6 position and -z wiring margin"
   },
   "speaker_reference": {
     "part": "Kyoritsu LF-K2828B112A",
@@ -205,5 +222,27 @@
       "duct_outer_diameter": 5.2,
       "shell_holes": "center Ø1.8 plus six Ø1.4 holes at radius 2 mm"
     }
+  },
+  "body_controller_reference": {
+    "part": "Waveshare ESP32-S3-DEV-KIT-N16R8 SKU 28409",
+    "size": [
+      63.3,
+      8.0,
+      25.4
+    ],
+    "conservative_validation_envelope": [
+      63.4,
+      8.0,
+      25.4
+    ],
+    "mounted_envelope_center": [
+      0.0,
+      37.64,
+      -36.5
+    ],
+    "mounted_shell_clearance_mm": 0.67,
+    "pin_compatibility": "ESP32-S3-DevKitC-1 compatible; GPIO47/48 high-level 3.3V for WROOM-1-N16R8",
+    "mounting_note": "Waveshare dimensions show four corner holes R1.0 (about 2.0 mm diameter), center spacing 59.7 x 21.8 mm; they overlap the current M2 boss footprint and are not used in the first carrier design. Do not assume M2 board-hole compatibility or add M1.4/M1.6 screws.",
+    "cad_validation": "63.4 mm conservative envelope shifted outward by the 2.54 mm header spacer to center y=37.64 mm in PR34/47/48 integrated CAD: printed-reference 150/150 pass, reference-reference 433/433 pass, printed-printed 10/10 pass; conservative shell clearance 0.67 mm"
   }
 }

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -10,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PURCHASE = ROOT / "docs" / "purchase-list-2026-12-09.md"
 DESIGN = ROOT / "docs" / "electrical-design-2026-12-09.md"
 LAYOUT = ROOT / "docs" / "electrical-layout-2026-12-09.json"
+YEAR_END = ROOT / "docs" / "year-end-purchase-risk-2026-12-17.md"
+ORDER_CHECKLIST = ROOT / "docs" / "order-checklist-2026-12-19.md"
 
 
 def fail(message: str) -> None:
@@ -25,7 +28,7 @@ def yen(value: str) -> int:
     return int(value.replace("¥", "").replace(",", ""))
 
 
-def validate_purchase_totals(text: str) -> None:
+def purchase_order_rows(text: str) -> list[str]:
     rows = []
     in_table = False
     for line in text.splitlines():
@@ -39,15 +42,19 @@ def validate_purchase_totals(text: str) -> None:
             continue
         if in_table and rows:
             break
-
     if len(rows) < 30:
         fail(f"purchase table row count is too small: {len(rows)}")
+    return rows
+
+
+def validate_purchase_totals(text: str) -> None:
+    rows = purchase_order_rows(text)
 
     electrical_rows = []
     mechanical_rows = []
     for row in rows:
         cells = [cell.strip() for cell in row.strip("|").split("|")]
-        if len(cells) < 6:
+        if len(cells) != 9:
             fail(f"malformed purchase row: {row}")
         if cells[0] == "球殻" or mechanical_rows:
             mechanical_rows.append(cells)
@@ -80,12 +87,25 @@ def validate_purchase_totals(text: str) -> None:
         fail(f"mechanical subtotal {mechanical} != documented {expected_mechanical}")
     if total != expected_total:
         fail(f"total {total} != documented {expected_total}")
-    passed(f"purchase totals electrical={electrical} mechanical={mechanical} total={total}")
+
+    all_rows = electrical_rows + mechanical_rows
+    hold = sum(yen(cells[5]) for cells in all_rows if cells[8] == "実測用（本番保留）")
+    expected_hold = yen(re.search(r"うち実測用（本番保留）7行: \*\*約(¥[\d,]+)\*\*", text).group(1))
+    expected_orderable = yen(re.search(r"実測用（本番保留）を除く参考残額: \*\*約(¥[\d,]+)\*\*（発注許可ではない）", text).group(1))
+    if hold != expected_hold:
+        fail(f"hold subtotal {hold} != documented {expected_hold}")
+    if total - hold != expected_orderable:
+        fail(f"orderable subtotal {total - hold} != documented {expected_orderable}")
+
+    material_rows = [cells for cells in all_rows if cells[0].startswith("3Dプリント材料")]
+    if material_rows:
+        fail("3D printer filament rows must stay out of the purchase table")
+    passed(f"purchase totals electrical={electrical} mechanical={mechanical} total={total} hold={hold}")
 
 
 def validate_required_parts(text: str) -> None:
     required = [
-        "ESP32-S3-DevKitC-1-N8R8",
+        "ESP32-S3-DEV-KIT-N16R8",
         "MG12A06E-060310-50",
         "DRV8833",
         "ICM-42688-P",
@@ -97,7 +117,8 @@ def validate_required_parts(text: str) -> None:
         "KEEPPOWER P1832J",
         "Keystone 1047",
         "PCB32-73",
-        "D24V22F5",
+        "2211S-40G-85",
+        "D30V30F5",
         "D24V22F6",
         "XT30U",
         "ILF-18-5A",
@@ -106,10 +127,12 @@ def validate_required_parts(text: str) -> None:
         "Molex PicoBlade",
         "Adafruit JST-PH 2-Pin",
     ]
+    order_rows = purchase_order_rows(text)
+    ordered_part_names = "\n".join(row.strip("|").split("|")[1].strip() for row in order_rows)
+    order_table = "\n".join(order_rows)
     for part in required:
-        if part not in text:
+        if part not in ordered_part_names:
             fail(f"missing required part {part}")
-    order_table = text.split("## 概算", 1)[0]
     forbidden = ["INMP441", "SN74AHCT125N", "18650用2直列バッテリーボックス", "502030 LiPo 3.7V 200mAh", "Keystone 1049P", "D36V6F3", "S9V11E2F5", "HOBBYWING UBEC"]
     for part in forbidden:
         if part in order_table:
@@ -181,6 +204,7 @@ def validate_mechanical_evidence(text: str) -> None:
         "267.4mm³",
         "スピーカー/アンプブラケットとマイク音道の幾何確認は済んでいます",
         "モーター後端〜リアストップ隙間は0.50mm",
+        "63.4mm保守包絡",
     ]
     for phrase in required_phrases:
         if phrase not in text:
@@ -203,6 +227,410 @@ def validate_diagram_assets(text: str) -> None:
     passed("diagram references and assets")
 
 
+def validate_pr65_purchase_gate(purchase_text: str, design_text: str) -> None:
+    required = [
+        "起動を含む14秒",
+        "forwardは12.005秒",
+        "reverseは11.820秒",
+        "停止指令0.005秒後",
+        "0.285秒",
+        "両方向とも停止評価不能",
+        "離脱後の距離は停止距離とし",
+        "実機不適合とは断定し",
+        "実機測定が必要な項目",
+        "シリコンタイヤの荷重-変位",
+        "タイヤ/アクリル摩擦とクリープ",
+        "マストキャップ実接触荷重配分",
+        "計6品",
+        "床転がり抵抗0.01",
+        "停止後6秒",
+        "0.00004〜0.00033m/s",
+        "net約27mm・path約58mm",
+        "硬接触や磁石2〜4倍だけでは制御された停止",
+        "決定的な未測定量は床転がり抵抗とタイヤ接触",
+        "本番採用を保留",
+        "実測用1台分として購入する判断を支持",
+        "電池バックアップ付き時計（RTC）",
+    ]
+    forbidden = [
+        "停止指令0.195秒後",
+        "停止指令0.170秒前",
+        "12.175秒",
+        "12.500秒",
+        "11.985秒",
+        "+44.0mm",
+        "-13.9mm",
+        "forward74.8mm/reverse34.7mm",
+        "forward40.0mm/reverse13.8mm",
+        "0.029/0.015m/s",
+        "0.006/0.002m/s",
+    ]
+    for text_name, text in (("purchase list", purchase_text), ("electrical design", design_text)):
+        for phrase in required:
+            if phrase not in text:
+                fail(f"PR65 purchase gate missing from {text_name}: {phrase}")
+        for phrase in forbidden:
+            if phrase in text:
+                fail(f"superseded purchase evidence remains in {text_name}: {phrase}")
+    passed("PR65 purchase gate")
+
+
+def validate_xiao_year_end_constraints(purchase_text: str, year_end_text: str) -> None:
+    purchase_required = [
+        "Amazon代替（ヘッダ未実装）](https://www.amazon.co.jp/dp/B0C69FFVHH)",
+        "ヘッダ未実装の8.8mm stack前提",
+        "差額+¥1,956は年末資料だけで扱う",
+        "ヘッダ付きB0DRNW6KMGはピンが0.7mmのXIAO-LiPo隙間へ入る",
+        "個体の技適表示は受入時確認",
+        "センサーPIDと最初のJPEG、カメラ外形、マイク位置を確認",
+    ]
+    year_end_required = [
+        "B0C69FFVHH](https://www.amazon.co.jp/dp/B0C69FFVHH)（¥4,980、在庫表示）",
+        "B0DRNW6KMG](https://www.amazon.co.jp/dp/B0DRNW6KMG)（¥5,980）はピン突出",
+        "表価格¥3,024とAmazon代替価格¥4,980は混ぜない",
+        "差額+¥1,956はXIAO節だけに記し",
+        "公称隙間は0.7mmしかない",
+        "ヘッダなしstackの最大高さは約8.75mm",
+        "現行頭部にそのまま使う候補から除外",
+        "技適217-230892",
+        "正規品と個体の技適表示を確認する",
+        "OV2640/OV3660/OV5640",
+        "sensor PIDと最初のJPEG",
+    ]
+    for phrase in purchase_required:
+        if phrase not in purchase_text:
+            fail(f"XIAO purchase constraint missing: {phrase}")
+    for phrase in year_end_required:
+        if phrase not in year_end_text:
+            fail(f"XIAO year-end constraint missing: {phrase}")
+    for text_name, text in (("purchase list", purchase_text), ("year-end", year_end_text)):
+        for phrase in (
+            "%E3%81%AF%E3%82%93%E3%81%A0",
+            "bian-huanmojuru",
+            "yusounohouhoutokosuto",
+            "robotto-gong-xuetorc",
+        ):
+            if phrase in text:
+                fail(f"encoded or romanized URL fragment remains in {text_name}: {phrase}")
+    passed("XIAO year-end procurement constraints")
+
+
+def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -> None:
+    purchase_required = [
+        "手持ち品による購入表の削減額は現時点で¥0",
+        "黒い帯電防止袋の中身は写真だけでは特定できない",
+        "小物一式¥1,751は残す",
+        "先行9品+実測追加8品¥21,911",
+        "研究室の3Dプリンタと材料を使う前提",
+        "プリンタ本体もPETG/LW-PLAも購入表へ入れない",
+        "追加本番用24行¥54,021",
+        "プリンタ本体もPETG/LW-PLAも購入表へ入れない",
+        "二重加算しない",
+        "PR #66",
+        "本番発注と印刷は保留",
+    ]
+    year_end_required = [
+        "先行9品+実測追加8品 | **¥21,911**",
+        "追加本番用24行 | **¥54,021**",
+        "参考: 本番用計 | **¥66,259**",
+        "参考: 実測関連計 | **¥9,673**",
+        "21,911+54,021",
+        "別集計では66,259+9,673",
+        "実測用は本番で使える同じ実物を1回だけ数え、二重加算しない",
+        "T4最終結果",
+        "PR #66",
+        "本番発注と印刷は保留",
+        "格子実装は未確認",
+        "実測用1台分",
+        "本番採用と最終機構承認",
+        "駆動輪+磁石¥1,252は静的実測3品へ計上済み",
+        "T4が列挙する6品は駆動輪+磁石¥1,252とMG12・軸受・両ピン¥6,661で¥7,913",
+        "MG12適合ハーネス¥780を含む実寸動作に必要な現行候補の合計は¥8,693",
+        "PETG/LW-PLAは印刷設計条件として変更しないが、購入対象外",
+        "43品目から材料2巻を外した",
+        "プリンタ本体もPETG/LW-PLAも購入表へ入れない",
+        "適合モーターハーネス",
+        "これらだけでは完走しない",
+        "円建てで計算できる差額の合計は **+¥9,068**",
+        "D24V22F6は国内事業者取寄候補だが、格子実装を含む最終機械適合は未確認である",
+        "F6¥3,924はオンデマンドで注文できる国内事業者取り寄せ候補だが確約在庫ではない",
+        "旧5V品D24V22F5¥5,805は近日再入荷予定で注文できず購入しない",
+        "在庫と国内発送元を確認できた分は¥48,189だけである",
+        "取り寄せ・発送可否未確認分は¥27,776",
+        "Amazonで出品者発送かつ発送元不明な分は¥9,035",
+        "マルツ取り寄せのD30V30F5（17.8×20.3×9mm、5V 3.4A、逆電圧保護、6,727円）は品質・電気仕様を満たす5V最有力候補だが、格子実装は未確認である",
+        "大型のD24V90F5（40.6×20.3mm）とD24V150F6（43.2×31.8mm）は現行枠へ取り付けられず、再設計が必要である",
+        "同位置置換では5Vが3.40mm、6Vが8.78mm球殻を超え、両方がDRV8833、6VはVL53L4CDにも干渉する",
+        "58×24mm支持板を53.6×71.4mm部品配置に合わせた切り欠き付きまたは分割式へ変える必要があり、電源2枚とDRVの合成重心は18.8mm上がる",
+        "再配置例の6V基板と球殻のすき間が3.32mmだが、端子と配線の曲げ余裕は未確認である",
+        "大型2枚は推奨せず、5Vは格子実装検証待ちのD30V30F5、6Vは17.8mm角級のD24V22F6を国内事業者取寄候補とする",
+        "発注許可ではない",
+    ]
+    def section(markdown: str, heading: str) -> str:
+        if heading not in markdown:
+            fail(f"year-end section missing: {heading}")
+        remainder = markdown.split(heading, 1)[1]
+        return re.split(r"\n### |\n## ", remainder, maxsplit=1)[0]
+
+    def table_rows(markdown: str, first_header: str) -> list[list[str]]:
+        def split_row(line: str) -> list[str] | None:
+            if line.startswith("    ") or line.startswith("\t"):
+                return None
+            stripped = line.strip()
+            if "|" not in stripped:
+                return None
+            cells = [cell.strip() for cell in stripped.strip("|").split("|")]
+            if len(cells) < 2:
+                return None
+            return cells
+
+        lines = markdown.splitlines()
+        for index, line in enumerate(lines[:-1]):
+            header = split_row(line)
+            if header is None or header[0] != first_header:
+                continue
+            delimiter = split_row(lines[index + 1])
+            if delimiter is None or len(delimiter) != len(header):
+                continue
+            if not all(re.fullmatch(r":?-{3,}:?", cell.replace(" ", "")) for cell in delimiter):
+                continue
+            rows = []
+            for row_line in lines[index + 2 :]:
+                cells = split_row(row_line)
+                if cells is None:
+                    break
+                if len(cells) != len(header):
+                    fail(f"malformed markdown table row: expected {len(header)} columns, got {len(cells)}")
+                rows.append(cells)
+            return rows
+        return []
+
+    def signed_yen(value: str) -> int | None:
+        match = re.search(r"([+-]?)¥([\d,]+)", value)
+        if not match:
+            return None
+        amount = int(match.group(2).replace(",", ""))
+        return -amount if match.group(1) == "-" else amount
+
+    detail_expectations = {
+        "### 追加本番用24行の現時点の購入先": (24, 54021),
+        "### 静的実測3品の現時点の購入先": (3, 2232),
+        "### 実寸走行・停止実測用5品の現時点の購入先": (5, 7441),
+    }
+    detail_totals = []
+    for heading, (expected_count, expected_sum) in detail_expectations.items():
+        rows = table_rows(section(year_end_text, heading), "品目")
+        amounts = []
+        for cells in rows:
+            if len(cells) != 4:
+                fail(f"malformed year-end detail row in {heading}: {cells}")
+            amounts.append(yen(cells[2]))
+        if len(rows) != expected_count:
+            fail(f"year-end detail row count mismatch in {heading}: {len(rows)} != {expected_count}")
+        if sum(amounts) != expected_sum:
+            fail(f"year-end detail subtotal mismatch in {heading}: {sum(amounts)} != {expected_sum}")
+        detail_totals.append(sum(amounts))
+
+    route_rows = table_rows(section(year_end_text, "### 年内優先の経路判断"), "部品")
+    if len(route_rows) != 6:
+        fail(f"year-end route row count mismatch: {len(route_rows)} != 6")
+    route_delta = 0
+    for cells in route_rows:
+        if len(cells) != 4:
+            fail(f"malformed year-end route row: {cells}")
+        amount = signed_yen(cells[2])
+        if amount is not None:
+            route_delta += amount
+
+    production_additional = detail_totals[0]
+    measurement_total = detail_totals[1] + detail_totals[2]
+    if 12238 + measurement_total != 21911:
+        fail("year-end advance/measurement arithmetic mismatch")
+    if 12238 + production_additional != 66259:
+        fail("year-end production arithmetic mismatch")
+    if 12238 + measurement_total + production_additional != 75932 or 66259 + measurement_total != 75932:
+        fail("year-end classification arithmetic mismatch")
+    if detail_totals != [54021, 2232, 7441]:
+        fail(f"year-end detail totals mismatch: {detail_totals}")
+    if route_delta != 9068:
+        fail(f"year-end yen-denominated route delta mismatch: {route_delta} != 9068")
+    for phrase in purchase_required:
+        if phrase not in purchase_text:
+            fail(f"year-end classification missing from purchase list: {phrase}")
+    for phrase in year_end_required:
+        if phrase not in year_end_text:
+            fail(f"year-end classification missing: {phrase}")
+    passed("year-end purchase reclassification")
+
+
+def validate_order_checklist(text: str) -> None:
+    required = [
+        "材料除外後の購入表基準合計: **¥75,932 + 送料**",
+        "国内発送候補の円建て分（海外発送TMEを除く）: **¥85,000 + 各店送料**",
+        "在庫と国内発送元を確認できた分: **¥48,189 + 各店送料**",
+        "取り寄せ・発送可否未確認分は **¥27,776**",
+        "Amazonで出品者発送かつ発送元不明な分は **¥9,035**",
+        "D30V30F5¥6,727とD24V22F6¥3,924は国内事業者取寄候補として¥85,000へ入れるが、確約在庫ではない",
+        "PR #66により本番発注と印刷は保留",
+        "格子実装は未確認",
+        "5VはD30V30F5、6VはD24V22F6を国内事業者取寄候補として購入行へ入れ、確約在庫とは分ける",
+        "国内確定在庫だけでは5V/6V電源を揃えられない",
+        "格子実装検証待ち・国内事業者取寄候補",
+        "D24V25FxはD24V22Fxとピン配置が異なるため、電気・機械適合を確認できない限り代替にしない",
+        "Pololu D30V30F5 5V 3.4A降圧レギュレータ POLOLU-4892",
+        "旧D24V22F5と二重購入しない",
+        "大型2枚は推奨せず、5Vは格子実装検証待ちのD30V30F5、6Vは17.8mm角級のD24V22F6を国内事業者取寄候補とする",
+        "実測用（本番保留）は7行¥8,693",
+        "手持ち品による削減額は¥0",
+        "写真や個人情報は含めない",
+        "材料とプリンタ本体は購入しない",
+        "カーボン抵抗 1/4W100kΩ CF25J100KB",
+        "カーボン抵抗 1/4W33kΩ CF25J33KB",
+        "カーボン抵抗 1/4W10kΩ CF25J10KB",
+        "カーボン抵抗 1/4W220Ω CF25J220RB",
+        "UL1007 AWG18 切売り 赤・黒",
+        "UL1007 AWG20 切売り 赤・黒",
+        "UL1007 AWG22 切売り 赤・黒",
+        "UL1007 AWG24 切売り 赤・黒・黄・緑・白・青",
+        "実測追加8品¥9,673に入るPTFEドットは静的実測にも使う本番品",
+        "ピン付きB0DRNW6KMGは買わない",
+        "RobotShopと二重購入しない",
+        "モノタロウと二重購入しない",
+    ]
+    for phrase in required:
+        if phrase not in text:
+            fail(f"order checklist missing: {phrase}")
+
+    rows = []
+    for line in text.splitlines():
+        if not re.match(r"^\| \[[ xX]\] \|", line):
+            continue
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        if len(cells) != 7:
+            fail(f"malformed order checklist row: expected 7 columns, got {len(cells)}")
+        rows.append(cells)
+    if len(rows) != 51:
+        fail(f"order checklist row count {len(rows)} != 51")
+    measurement_rows = [cells for cells in rows if cells[4] == "実測用（本番保留）"]
+    if len(measurement_rows) != 7:
+        fail(f"order checklist measurement row count {len(measurement_rows)} != 7")
+
+    def row_yen(cells: list[str]) -> int | None:
+        match = re.search(r"¥([\d,]+)", cells[3])
+        return int(match.group(1).replace(",", "")) if match else None
+
+    yen_rows = [amount for cells in rows if (amount := row_yen(cells)) is not None]
+    if sum(yen_rows) != 85000:
+        fail(f"order checklist yen subtotal {sum(yen_rows)} != 85000")
+    shipping_expectations = {
+        "在庫/国内発送確認": (36, 48189),
+        "取寄/発送未確認": (13, 27776),
+        "発送元不明": (2, 9035),
+    }
+    for status, (expected_count, expected_yen) in shipping_expectations.items():
+        matching = [cells for cells in rows if cells[5] == status]
+        amounts = [row_yen(cells) or 0 for cells in matching]
+        if len(matching) != expected_count or sum(amounts) != expected_yen:
+            fail(
+                f"order checklist {status} rows {len(matching)}/{sum(amounts)} != "
+                f"{expected_count}/{expected_yen}"
+            )
+    measurement_total = sum(amount for cells in measurement_rows if (amount := row_yen(cells)) is not None)
+    if measurement_total != 8693:
+        fail(f"order checklist measurement subtotal {measurement_total} != 8693")
+    passed(f"order checklist rows={len(rows)} yen={sum(yen_rows)} measurement={measurement_total}")
+
+def validate_included_header_alternative(purchase_text: str, design_text: str) -> None:
+    for text_name, text in (("purchase list", purchase_text), ("electrical design", design_text)):
+        if "4本" not in text or "20+2ピン" not in text or "22連続ピン" not in text:
+            fail(f"included-header pin count rationale missing from {text_name}")
+    passed("included-header pin count rationale")
+
+
+def validate_esp32_carrier_geometry() -> None:
+    pitch = 2.54
+    pin_rows = 22
+    carrier_length = 68.0
+    carrier_width = 26.0
+    carrier_thickness = 1.2
+    header_housing = 2.54
+    header_pin_end = 3.05
+    screw_head_height = 1.1
+    boss_gap = 4.5
+    row_spacing = 9 * pitch
+    pin_span = (pin_rows - 1) * pitch
+    length_margin = (carrier_length - pin_span) / 2
+    width_margin = (carrier_width - row_spacing) / 2
+    screw_clearance = header_housing - screw_head_height
+    untrimmed_pin_tail = header_pin_end - carrier_thickness
+    installed_pin_tail_max = 0.5
+    wall_outer_y = 25.0
+    wheel_contact_half_track = 25.0
+    wheel_width = 7.0
+    carrier_back_y = wall_outer_y + boss_gap
+    wheel_side_face_y = wheel_contact_half_track + wheel_width / 2
+    carrier_back_wheel_gap = carrier_back_y - wheel_side_face_y
+    shell_inner_radius = 72.5
+    wheel_radius = 16.0
+    wheel_center_x = 6.5
+    wheel_center_z = -math.sqrt(shell_inner_radius**2 - wheel_center_x**2 - wheel_contact_half_track**2) + wheel_radius
+    controller_center_z = -36.5
+    lower_pin_row_z = controller_center_z - row_spacing / 2
+    nearest_pin_wheel_radius = min(
+        math.hypot((-pin_span / 2 + index * pitch) - wheel_center_x, lower_pin_row_z - wheel_center_z)
+        for index in range(pin_rows)
+    )
+    untrimmed_wheel_overlap = untrimmed_pin_tail - carrier_back_wheel_gap
+    installed_wheel_clearance = carrier_back_wheel_gap - installed_pin_tail_max
+    hole_spacing_x = 63.3 - 2 * 1.8
+    hole_spacing_z = 21.8
+    hole_x = hole_spacing_x / 2
+    hole_z = hole_spacing_z / 2
+    boss_distance = math.hypot(30.0 - hole_x, 8.0 - hole_z)
+    boss_hole_overlap = 2.5 + 1.0 - boss_distance
+    carrier_model_thickness = 1.6
+    controller_size = [63.4, 8.0, 25.4]
+    controller_center_y = wall_outer_y + boss_gap + carrier_model_thickness + header_housing + controller_size[1] / 2
+    controller_max_radius = max(
+        math.sqrt(
+            (controller_size[0] / 2) ** 2
+            + (controller_center_y + y_sign * controller_size[1] / 2) ** 2
+            + (controller_center_z + z_sign * controller_size[2] / 2) ** 2
+        )
+        for y_sign in (-1.0, 1.0)
+        for z_sign in (-1.0, 1.0)
+    )
+    shell_clearance = shell_inner_radius - controller_max_radius
+    if abs(controller_center_y - 37.64) > 0.001:
+        fail(f"mounted ESP32 envelope center mismatch: {controller_center_y}")
+    if shell_clearance < 0.5:
+        fail(f"mounted ESP32 conservative shell clearance too small: {shell_clearance:.2f}")
+    if abs(row_spacing - 22.86) > 0.001:
+        fail(f"ESP32 header row spacing mismatch: {row_spacing}")
+    if length_margin < 5.0 or width_margin < 1.0:
+        fail(f"ESP32 carrier hole margins too small: x={length_margin:.2f} z={width_margin:.2f}")
+    if screw_clearance < 1.0:
+        fail(f"ESP32 carrier screw-head clearance too small: {screw_clearance:.2f}")
+    if untrimmed_pin_tail <= 0.5 or untrimmed_pin_tail >= boss_gap:
+        fail(f"ESP32 carrier untrimmed pin tail outside soldering range: {untrimmed_pin_tail:.2f}")
+    if nearest_pin_wheel_radius >= wheel_radius:
+        fail(f"ESP32 carrier pins unexpectedly miss the wheel rotation cylinder: radius={nearest_pin_wheel_radius:.2f}")
+    if untrimmed_wheel_overlap <= 0:
+        fail("untrimmed ESP32 carrier pins unexpectedly clear the wheel envelope; trimming requirement is stale")
+    if installed_wheel_clearance < 0.5:
+        fail(f"ESP32 carrier installed pin wheel clearance too small: {installed_wheel_clearance:.2f}")
+    if boss_hole_overlap <= 0:
+        fail("Waveshare corner holes unexpectedly clear the M2 bosses; direct mounting should be reconsidered")
+    passed(
+        "ESP32 carrier geometry "
+        f"margins={length_margin:.2f}/{width_margin:.2f}mm screw_clearance={screw_clearance:.2f}mm "
+        f"untrimmed_pin_tail={untrimmed_pin_tail:.2f}mm wheel_overlap={untrimmed_wheel_overlap:.2f}mm "
+        f"pin_wheel_radius={nearest_pin_wheel_radius:.2f}mm "
+        f"installed_wheel_clearance={installed_wheel_clearance:.2f}mm boss_overlap={boss_hole_overlap:.2f}mm "
+        f"shell_clearance={shell_clearance:.2f}mm"
+    )
+
+
 def validate_layout() -> None:
     layout = json.loads(LAYOUT.read_text(encoding="utf-8"))
     if layout["units"] != "mm":
@@ -212,12 +640,12 @@ def validate_layout() -> None:
     if layout["power_carrier"]["center"] != [0.0, -32.1, -38.5]:
         fail("power carrier center mismatch")
     expected_centers = {
-        "d24v22f5_logic": [-19.0, -39.2, -38.5],
-        "d24v22f6_servo": [19.0, -39.2, -38.5],
+        "d30v30f5_logic": [-17.78, -39.7, -38.5],
+        "d24v22f6_servo": [17.78, -39.2, -37.23],
         "drv8833": [0.0, -37.7, -38.5],
     }
     names = [module["name"] for module in layout["modules"]]
-    if names != ["d24v22f5_logic", "d24v22f6_servo", "drv8833"]:
+    if names != ["d30v30f5_logic", "d24v22f6_servo", "drv8833"]:
         fail(f"layout module set mismatch: {names}")
 
     for module in layout["modules"]:
@@ -236,6 +664,76 @@ def validate_layout() -> None:
         fail("module mounting gap mismatch")
     if "mount empty carrier" not in layout["mounting"]["assembly_order"]:
         fail("carrier assembly order missing")
+
+    if "pending Hard Bot verification" not in layout["mounting"].get("implementation_status", ""):
+        fail("power-carrier implementation must remain marked as pending Hard Bot verification")
+
+    d30 = next(module for module in layout["modules"] if module["name"] == "d30v30f5_logic")
+    f6 = next(module for module in layout["modules"] if module["name"] == "d24v22f6_servo")
+    drv = next(module for module in layout["modules"] if module["name"] == "drv8833")
+    pitch = 2.54
+    carrier_center_x, _, carrier_center_z = layout["power_carrier"]["center"]
+
+    def grid_residual(value: float, half_grid: bool = False) -> float:
+        scaled = value / pitch
+        if half_grid:
+            scaled -= 0.5
+        return abs(scaled - round(scaled))
+
+    for module in (d30, f6, drv):
+        x_rel = module["center"][0] - carrier_center_x
+        if grid_residual(x_rel) > 1e-6:
+            fail(f"module center is off the carrier x grid: {module['name']}")
+
+    d30_pin_row_z = d30["center"][2] - carrier_center_z + 3.5 * pitch
+    f6_pin_row_z = f6["center"][2] - carrier_center_z - 3.0 * pitch
+    if grid_residual(d30_pin_row_z, half_grid=True) > 1e-6:
+        fail("D30V30F5 pin row is off the carrier z grid")
+    if grid_residual(f6_pin_row_z, half_grid=True) > 1e-6:
+        fail("D24V22F6 pin row is off the carrier z grid")
+    for index in range(8):
+        drv_hole_z = drv["center"][2] - carrier_center_z + (index - 3.5) * pitch
+        if grid_residual(drv_hole_z, half_grid=True) > 1e-6:
+            fail("DRV8833 pin holes are off the carrier z grid")
+
+    def screw_rect_clearance(screw_x: float, screw_z: float, x0: float, x1: float, z0: float, z1: float) -> float:
+        dx = max(x0 - screw_x, 0.0, screw_x - x1)
+        dz = max(z0 - screw_z, 0.0, screw_z - z1)
+        return math.hypot(dx, dz) - 2.0
+
+    d30_center_rel_x = d30["center"][0] - carrier_center_x
+    d30_center_rel_z = d30["center"][2] - carrier_center_z
+    d30_screw_clearance = screw_rect_clearance(
+        -25.0 - d30_center_rel_x,
+        8.0 - d30_center_rel_z,
+        -1.5 * pitch,
+        3.5 * pitch,
+        3.0 * pitch,
+        4.0 * pitch,
+    )
+    f6_center_rel_x = f6["center"][0] - carrier_center_x
+    f6_center_rel_z = f6["center"][2] - carrier_center_z
+    f6_screw_clearance = screw_rect_clearance(
+        25.0 - f6_center_rel_x,
+        -8.0 - f6_center_rel_z,
+        -3.5 * pitch,
+        1.5 * pitch,
+        -3.5 * pitch,
+        -2.5 * pitch,
+    )
+    drv_gap = (drv["center"][0] - drv["size"][0] / 2) - (d30["center"][0] + d30["size"][0] / 2)
+    worst_x = d30["center"][0] + math.copysign(d30["size"][0] / 2, d30["center"][0])
+    worst_y = d30["center"][1] + math.copysign(d30["size"][1] / 2, d30["center"][1])
+    worst_z = d30["center"][2] + math.copysign(d30["size"][2] / 2, d30["center"][2])
+    shell_clearance = 72.5 - math.sqrt(worst_x**2 + worst_y**2 + worst_z**2)
+    if d30_screw_clearance < 1.0:
+        fail(f"D30V30F5 header/screw clearance too small: {d30_screw_clearance:.2f}")
+    if f6_screw_clearance < 1.0:
+        fail(f"D24V22F6 header/screw clearance too small: {f6_screw_clearance:.2f}")
+    if drv_gap < 2.5:
+        fail(f"D30V30F5/DRV8833 gap too small: {drv_gap:.2f}")
+    if shell_clearance < 1.0:
+        fail(f"D30V30F5 rectangular shell clearance too small: {shell_clearance:.2f}")
 
     motor = layout.get("motor_reference")
     if motor is None or "32.0 mm" not in motor["validation_envelope"] or "12.2 mm" not in motor["validation_envelope"]:
@@ -259,7 +757,28 @@ def validate_layout() -> None:
     if validation_result.get("head_total_mass_estimate_g") != 59.13 or validation_result.get("microphone_bore_blocked_volume_mm3") != 0.0:
         fail("head validation metadata mismatch")
 
-    carrier_center_x, _, carrier_center_z = layout["power_carrier"]["center"]
+    esp32_carrier = layout.get("esp32_carrier")
+    if esp32_carrier is None:
+        fail("ESP32 carrier layout missing")
+    if esp32_carrier["size"] != [68.0, 1.6, 26.0] or esp32_carrier["center"] != [0.0, 30.3, -36.5]:
+        fail("ESP32 carrier layout mismatch")
+    controller_mounting = esp32_carrier.get("controller_mounting", "")
+    if (
+        "2211S-40G-85" not in controller_mounting
+        or "44 pins" not in controller_mounting
+        or "0.85 mm" not in controller_mounting
+        or "within 0.5 mm" not in controller_mounting
+    ):
+        fail("ESP32 carrier mounting metadata mismatch")
+    controller_note = layout["body_controller_reference"].get("mounting_note", "")
+    if "R1.0" not in controller_note or "59.7 x 21.8" not in controller_note:
+        fail("Waveshare mounting-hole metadata mismatch")
+    if layout["body_controller_reference"].get("mounted_envelope_center") != [0.0, 37.64, -36.5]:
+        fail("mounted ESP32 envelope center metadata mismatch")
+    if layout["body_controller_reference"].get("mounted_shell_clearance_mm") != 0.67:
+        fail("mounted ESP32 shell-clearance metadata mismatch")
+    if "center y=37.64" not in layout["body_controller_reference"].get("cad_validation", ""):
+        fail("mounted ESP32 CAD validation metadata mismatch")
 
     def span_xz(module: dict) -> tuple[tuple[float, float], tuple[float, float]]:
         x, _, z = module["center"]
@@ -288,18 +807,37 @@ def validate_layout() -> None:
         fail("printed/reference interference result mismatch")
     if result["reference_reference_interference_pairs"] != 433 or result["reference_reference_interference_failures"] != 0:
         fail("reference/reference interference result mismatch")
+    if "pre-grid reference placement" not in result.get("power_grid_candidate_note", ""):
+        fail("grid-candidate validation scope note missing")
+    design_text = DESIGN.read_text(encoding="utf-8")
+    for phrase in (
+        "x=-17.78mm",
+        "F6だけ中心をキャリア相対+1.27mm",
+        "基板端すき間は公称2.54mm",
+        "格子実装は未確認",
+    ):
+        if phrase not in design_text:
+            fail(f"D30V30F5 screw-avoidance geometry missing: {phrase}")
     passed("electrical layout metadata")
 
 
 def main() -> None:
     purchase_text = PURCHASE.read_text(encoding="utf-8")
     design_text = DESIGN.read_text(encoding="utf-8")
+    year_end_text = YEAR_END.read_text(encoding="utf-8")
+    order_checklist_text = ORDER_CHECKLIST.read_text(encoding="utf-8")
     validate_purchase_totals(purchase_text)
     validate_required_parts(purchase_text)
     validate_pin_table(design_text)
     validate_power_math(design_text)
     validate_mechanical_evidence(design_text)
     validate_diagram_assets(design_text)
+    validate_pr65_purchase_gate(purchase_text, design_text)
+    validate_xiao_year_end_constraints(purchase_text, year_end_text)
+    validate_year_end_reclassification(purchase_text, year_end_text)
+    validate_order_checklist(order_checklist_text)
+    validate_included_header_alternative(purchase_text, design_text)
+    validate_esp32_carrier_geometry()
     validate_layout()
     print("PASS electrical design validation")
 
