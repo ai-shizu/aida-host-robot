@@ -123,7 +123,7 @@ def body_power():
 
     rows = [
         (8.55, "DRV8833", "VIN / GND", "MG12×2", "AOUT/BOUT drive, hall GND", "VM AWG20"),
-        (6.8, "D24V22F5", "5V logic rail", "ESP32 + MAX98357A", "5V input", "2S input"),
+        (6.8, "D30V30F5", "5V logic rail", "ESP32 + MAX98357A", "5V input", "2S input"),
         (5.05, "D24V22F6", "6V servo rail", "HS-5065MG", "servo power", "2S input"),
     ]
     for y, reg_title, reg_sub, load_title, load_sub, label in rows:
@@ -238,10 +238,10 @@ def body_schematic():
     wire(ax, [(7.8, 10.05), (8.5, 10.05)], COLORS["power"], "+")
     wire(ax, [(3.3, 9.72), (3.55, 9.72), (3.55, 9.35), (6.45, 9.35), (6.45, 9.72)], COLORS["ground"], "PACK−", label_pos=0.35, fontsize=7)
     wire(ax, [(7.8, 9.72), (8.5, 9.72)], COLORS["ground"], "−")
-    box(ax, 11.0, 9.45, 4.8, 1.15, "入力コンデンサ", ["D24V22F5/F6とDRV8833は基板実装済み", "外部の大容量電解コンデンサは追加しない"], "#ffffff", fontsize=8)
+    box(ax, 11.0, 9.45, 4.8, 1.15, "入力コンデンサ", ["D30V30F5/D24V22F6とDRV8833は基板実装済み", "外部の大容量電解コンデンサは追加しない"], "#ffffff", fontsize=8)
 
     ax.text(0.6, 8.75, "2. レギュレータ", fontsize=10, weight="bold", ha="left")
-    box(ax, 0.8, 7.65, 3.3, 0.9, "D24V22F5", ["VIN←VBAT2S+ / GND", "EN/PG未接続"], "#ffffff", fontsize=8)
+    box(ax, 0.8, 7.65, 3.3, 0.9, "D30V30F5", ["VIN←VBAT2S+ / GND", "EN/PG未接続"], "#ffffff", fontsize=8)
     net(4.7, 7.9, "5V", COLORS["powerbox"], width=1.0)
     net(5.9, 7.9, "GND", COLORS["box"], width=1.0)
     wire(ax, [(4.1, 8.1), (4.7, 8.1)], COLORS["power"], "VOUT")
@@ -249,7 +249,7 @@ def body_schematic():
     net(11.5, 7.9, "6V", COLORS["powerbox"], width=1.0)
     net(12.7, 7.9, "GND", COLORS["box"], width=1.0)
     wire(ax, [(10.9, 8.1), (11.5, 8.1)], COLORS["power"], "VOUT")
-    box(ax, 14.4, 7.65, 4.7, 0.9, "出力コンデンサ", ["D24V22F5/F6へ基板実装済み", "F5/F6は出力電圧を測って識別"], "#ffffff", fontsize=8)
+    box(ax, 14.4, 7.65, 4.7, 0.9, "出力コンデンサ", ["D30V30F5/D24V22F6へ基板実装済み", "5V/6Vは出力電圧を測って識別"], "#ffffff", fontsize=8)
 
     ax.text(0.6, 6.75, "3. モーター駆動", fontsize=10, weight="bold", ha="left")
     box(ax, 0.8, 5.55, 3.5, 1.05, "DRV8833", ["VIN←VBAT2S+ GND共通", "nSLEEP/VMM未接続", "nFAULT=open-drain"], "#ffffff", fontsize=8)

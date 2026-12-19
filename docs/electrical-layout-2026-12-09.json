@@ -31,19 +31,19 @@
   },
   "modules": [
     {
-      "name": "d24v22f5_logic",
-      "part": "Pololu D24V22F5",
+      "name": "d30v30f5_logic",
+      "part": "Pololu D30V30F5",
       "size": [
         17.8,
-        8.0,
-        17.8
+        9.0,
+        20.3
       ],
       "center": [
         -19.0,
-        -39.2,
+        -39.7,
         -38.5
       ],
-      "mounting_face": "power carrier outer face with standard 2.54 mm pin-header spacing"
+      "mounting_face": "power carrier outer face with standard 2.54 mm pin-header spacing; component side outward and wiring exit toward +z with 10 mm wire margin"
     },
     {
       "name": "d24v22f6_servo",

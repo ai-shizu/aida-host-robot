@@ -118,7 +118,7 @@ def validate_required_parts(text: str) -> None:
         "Keystone 1047",
         "PCB32-73",
         "2211S-40G-85",
-        "D24V22F5",
+        "D30V30F5",
         "D24V22F6",
         "XT30U",
         "ILF-18-5A",
@@ -323,17 +323,17 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         "先行9品+実測追加8品¥21,911",
         "研究室の3Dプリンタと材料を使う前提",
         "プリンタ本体もPETG/LW-PLAも購入表へ入れない",
-        "追加本番用24行¥53,099",
+        "追加本番用24行¥54,021",
         "プリンタ本体もPETG/LW-PLAも購入表へ入れない",
         "二重加算しない",
     ]
     year_end_required = [
         "先行9品+実測追加8品 | **¥21,911**",
-        "追加本番用24行 | **¥53,099**",
-        "参考: 本番用計 | **¥65,337**",
+        "追加本番用24行 | **¥54,021**",
+        "参考: 本番用計 | **¥66,259**",
         "参考: 実測関連計 | **¥9,673**",
-        "21,911+53,099",
-        "別集計では65,337+9,673",
+        "21,911+54,021",
+        "別集計では66,259+9,673",
         "実測用は本番で使える同じ実物を1回だけ数え、二重加算しない",
         "T4最終結果",
         "実測用1台分",
@@ -347,18 +347,18 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         "適合モーターハーネス",
         "これらだけでは完走しない",
         "円建てで計算できる差額の合計は **+¥9,068**",
-        "D24V22F5/F6は現行CAD適合品で、問題は機械適合ではなく国内発送の調達である",
+        "D24V22F6は現行CAD適合品で、問題は機械適合ではなく国内発送の調達である",
         "F6¥3,924はオンデマンドで注文できる国内事業者取り寄せ候補だが確約在庫ではない",
-        "F5¥5,805は近日再入荷予定で注文できず、国内発送未確認である",
+        "旧5V品D24V22F5¥5,805は近日再入荷予定で注文できず購入しない",
         "在庫と国内発送元を確認できた分は¥48,189だけである",
-        "取り寄せ・発送可否未確認分は¥17,125",
+        "取り寄せ・発送可否未確認分は¥27,776",
         "Amazonで出品者発送かつ発送元不明な分は¥9,035",
-        "マルツ取り寄せのD30V30F5（17.8×20.3×9mm、5V 3.4A、逆電圧保護、6,727円）は品質と電気仕様を満たす国内事業者取り寄せ候補だが、ピン配置・実装穴・端子/配線の曲げ余裕を含む機械適合が未検証なので代替保留である",
+        "マルツ取り寄せのD30V30F5（17.8×20.3×9mm、5V 3.4A、逆電圧保護、6,727円）は品質・電気仕様・条件付き機械適合を満たす5V採用品である",
         "大型のD24V90F5（40.6×20.3mm）とD24V150F6（43.2×31.8mm）は現行枠へ取り付けられず、再設計が必要である",
         "同位置置換では5Vが3.40mm、6Vが8.78mm球殻を超え、両方がDRV8833、6VはVL53L4CDにも干渉する",
         "58×24mm支持板を53.6×71.4mm部品配置に合わせた切り欠き付きまたは分割式へ変える必要があり、電源2枚とDRVの合成重心は18.8mm上がる",
         "再配置例の6V基板と球殻のすき間が3.32mmだが、端子と配線の曲げ余裕は未確認である",
-        "大型2枚は推奨せず、17.8mm角級の国内調達を優先する",
+        "大型2枚は推奨せず、5Vは条件付き適合を確認したD30V30F5、6Vは17.8mm角級のD24V22F6を国内調達する",
         "発注許可ではない",
     ]
     def section(markdown: str, heading: str) -> str:
@@ -408,7 +408,7 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         return -amount if match.group(1) == "-" else amount
 
     detail_expectations = {
-        "### 追加本番用24行の現時点の購入先": (24, 53099),
+        "### 追加本番用24行の現時点の購入先": (24, 54021),
         "### 静的実測3品の現時点の購入先": (3, 2232),
         "### 実寸走行・停止実測用5品の現時点の購入先": (5, 7441),
     }
@@ -441,11 +441,11 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
     measurement_total = detail_totals[1] + detail_totals[2]
     if 12238 + measurement_total != 21911:
         fail("year-end advance/measurement arithmetic mismatch")
-    if 12238 + production_additional != 65337:
+    if 12238 + production_additional != 66259:
         fail("year-end production arithmetic mismatch")
-    if 12238 + measurement_total + production_additional != 75010 or 65337 + measurement_total != 75010:
+    if 12238 + measurement_total + production_additional != 75932 or 66259 + measurement_total != 75932:
         fail("year-end classification arithmetic mismatch")
-    if detail_totals != [53099, 2232, 7441]:
+    if detail_totals != [54021, 2232, 7441]:
         fail(f"year-end detail totals mismatch: {detail_totals}")
     if route_delta != 9068:
         fail(f"year-end yen-denominated route delta mismatch: {route_delta} != 9068")
@@ -460,19 +460,19 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
 
 def validate_order_checklist(text: str) -> None:
     required = [
-        "材料除外後の購入表基準合計: **¥75,010 + 送料**",
-        "国内発送候補の円建て分（海外発送TMEの2行を除く）: **¥74,349 + 各店送料**",
+        "材料除外後の購入表基準合計: **¥75,932 + 送料**",
+        "国内発送候補の円建て分（海外発送TMEを除く）: **¥85,000 + 各店送料**",
         "在庫と国内発送元を確認できた分: **¥48,189 + 各店送料**",
-        "取り寄せ・発送可否未確認分は **¥17,125**",
+        "取り寄せ・発送可否未確認分は **¥27,776**",
         "Amazonで出品者発送かつ発送元不明な分は **¥9,035**",
-        "この金額には5V/6Vレギュレータが入らないため、これだけではロボットを完成できない",
-        "D24V22F5/F6 2行は確定在庫の購入行へ入れず、5V/6V電源の国内調達状況へ分離する",
+        "D30V30F5¥6,727とD24V22F6¥3,924は国内事業者取寄候補として¥85,000へ入れるが、確約在庫ではない",
+        "5VはD30V30F5、6VはD24V22F6を国内事業者取寄候補として購入行へ入れ、確約在庫とは分ける",
         "国内確定在庫だけでは5V/6V電源を揃えられない",
         "現行CAD適合・国内事業者取寄候補",
         "D24V25FxはD24V22Fxとピン配置が異なるため、電気・機械適合を確認できない限り代替にしない",
-        "D30V30F5 5V 3.4A降圧レギュレータ（代替検証候補）",
-        "確認できるまで購入行に入れない",
-        "大型2枚は推奨せず、17.8mm角級の国内調達を優先する",
+        "Pololu D30V30F5 5V 3.4A降圧レギュレータ POLOLU-4892",
+        "旧D24V22F5と二重購入しない",
+        "大型2枚は推奨せず、5Vは条件付き適合を確認したD30V30F5、6Vは17.8mm角級のD24V22F6を国内調達する",
         "実測用（本番保留）は7行¥8,693",
         "手持ち品による削減額は¥0",
         "写真や個人情報は含めない",
@@ -502,8 +502,8 @@ def validate_order_checklist(text: str) -> None:
         if len(cells) != 7:
             fail(f"malformed order checklist row: expected 7 columns, got {len(cells)}")
         rows.append(cells)
-    if len(rows) != 49:
-        fail(f"order checklist row count {len(rows)} != 49")
+    if len(rows) != 51:
+        fail(f"order checklist row count {len(rows)} != 51")
     measurement_rows = [cells for cells in rows if cells[4] == "実測用（本番保留）"]
     if len(measurement_rows) != 7:
         fail(f"order checklist measurement row count {len(measurement_rows)} != 7")
@@ -513,11 +513,11 @@ def validate_order_checklist(text: str) -> None:
         return int(match.group(1).replace(",", "")) if match else None
 
     yen_rows = [amount for cells in rows if (amount := row_yen(cells)) is not None]
-    if sum(yen_rows) != 74349:
-        fail(f"order checklist yen subtotal {sum(yen_rows)} != 74349")
+    if sum(yen_rows) != 85000:
+        fail(f"order checklist yen subtotal {sum(yen_rows)} != 85000")
     shipping_expectations = {
         "在庫/国内発送確認": (36, 48189),
-        "取寄/発送未確認": (11, 17125),
+        "取寄/発送未確認": (13, 27776),
         "発送元不明": (2, 9035),
     }
     for status, (expected_count, expected_yen) in shipping_expectations.items():
@@ -633,12 +633,12 @@ def validate_layout() -> None:
     if layout["power_carrier"]["center"] != [0.0, -32.1, -38.5]:
         fail("power carrier center mismatch")
     expected_centers = {
-        "d24v22f5_logic": [-19.0, -39.2, -38.5],
+        "d30v30f5_logic": [-19.0, -39.7, -38.5],
         "d24v22f6_servo": [19.0, -39.2, -38.5],
         "drv8833": [0.0, -37.7, -38.5],
     }
     names = [module["name"] for module in layout["modules"]]
-    if names != ["d24v22f5_logic", "d24v22f6_servo", "drv8833"]:
+    if names != ["d30v30f5_logic", "d24v22f6_servo", "drv8833"]:
         fail(f"layout module set mismatch: {names}")
 
     for module in layout["modules"]:
