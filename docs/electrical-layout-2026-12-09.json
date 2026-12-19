@@ -43,7 +43,7 @@
         -39.7,
         -38.5
       ],
-      "mounting_face": "power carrier outer face with standard 2.54 mm pin-header spacing; component side outward and wiring exit toward +z with 10 mm wire margin; grid-compatible candidate pending Hard Bot verification"
+      "mounting_face": "analysis-only grid candidate; component side outward and wiring exit toward +z with 10 mm wire margin; not implementable with current four-point mounting because the upper-left M2 hole removes the VOUT grid hole"
     },
     {
       "name": "d24v22f6_servo",
@@ -58,7 +58,7 @@
         -39.2,
         -37.23
       ],
-      "mounting_face": "power carrier outer face with standard 2.54 mm pin-header spacing; wiring exit toward -z; center raised 1.27 mm relative to carrier for grid alignment; pending Hard Bot verification"
+      "mounting_face": "analysis-only grid candidate; wiring exit toward -z; center raised 1.27 mm relative to carrier; wiring fits only as a flat bundle at most 3 mm thick with x 9.5 to 21 mm soldered area, but the shared carrier mounting is not final"
     },
     {
       "name": "drv8833",
@@ -106,13 +106,49 @@
     "head_total_mass_estimate_g": 59.13,
     "microphone_bore_blocked_volume_mm3": 0.0,
     "motor_tolerance_envelope": "MG12 maximum-length envelope 32 mm; wheel axial gap 0.80 mm, rear stop gap 0.50 mm in production CAD validation",
-    "power_grid_candidate_note": "printed/reference and reference/reference interference counts are for the pre-grid reference placement; they do not validate the shifted D30/F6/DRV 2.54 mm grid candidate"
+    "power_grid_candidate_note": "the grid coordinates are analysis-only; the original fixed-hole incompatibility remains the baseline, while the shared-fastening candidate may remove the VOUT collision but remains unverified for screw support, spacer necessity, and wheel clearance"
   },
   "mounting": {
     "carrier_holes": "x +/-25 mm and z +/-8 mm relative to carrier center, matching Hard Bot bosses",
     "module_gap_mm": 2.54,
     "assembly_order": "mount empty carrier with low-head M2 screws first, then solder modules",
-    "implementation_status": "2.54 mm grid-compatible candidate calculated from official dimensions, but final implementation is pending Hard Bot verification of the shifted F6 position and -z wiring margin"
+    "implementation_status": "current four-point mounting is incompatible: each phi2.4 mm M2 hole overlaps a phi1 mm grid hole by 0.724 mm, and the upper-left hole removes the in-use D30V30F5 VOUT hole; center spacing 0.976 mm is below required 1.32 mm. A shared-fastening redesign candidate using the regulator board mounting holes may remove that VOUT collision, but screw support, spacer necessity, and wheel clearance are unverified, so both regulators remain purchase-held",
+    "shared_fastening_candidate": {
+      "hole_centers_mm": {
+        "d30v30f5_logic": [
+          [
+            -24.51,
+            -8.0
+          ],
+          [
+            -11.05,
+            8.0
+          ]
+        ],
+        "d24v22f6_servo": [
+          [
+            11.18,
+            7.87
+          ],
+          [
+            24.38,
+            -5.33
+          ]
+        ]
+      },
+      "grid_hole_overlap_max_mm": 0.443,
+      "edge_margin_with_cut_error_mm": 2.0,
+      "screw_candidate": "four low-head M2x10 power-carrier screws instead of M2x8",
+      "screw_head_shell_clearance_min_mm": 1.58,
+      "outer_boss_tire_clearance_mm": {
+        "left": 1.26,
+        "right": 2.05,
+        "design_minimum": 1.5
+      },
+      "wiring": "5V upward and 6V downward with 10 mm margin; 6V flat bundle at most 3 mm thick; rear pin protrusion within 2 mm",
+      "assembly": "align with headers, then clamp together",
+      "unverified": "how the 2.54 mm header gap is supported at screw positions, including whether spacers or other added parts are required"
+    }
   },
   "speaker_reference": {
     "part": "Kyoritsu LF-K2828B112A",

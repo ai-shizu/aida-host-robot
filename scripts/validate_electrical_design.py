@@ -97,6 +97,26 @@ def validate_purchase_totals(text: str) -> None:
     if total - hold != expected_orderable:
         fail(f"orderable subtotal {total - hold} != documented {expected_orderable}")
 
+    power_hold = sum(
+        yen(cells[4]) * int(re.match(r"(\d+)", cells[2]).group(1))
+        for cells in all_rows
+        if cells[8] in {"購入保留（固定部不適合）", "購入保留（共通キャリア固定未確定）"}
+    )
+    if power_hold != 10651:
+        fail(f"power purchase hold {power_hold} != 10651")
+    for phrase in (
+        "電源2行の購入保留（参考）: **約¥10,651**",
+        "電源購入保留を除く本番用見積額: **約¥55,608**",
+        "電源込み設計参考合計: **約¥75,932 + 送料**",
+        "55,608+9,673=65,281",
+        "65,281+10,651=75,932",
+        "価格基準の区別",
+        "国内調達先差額 **+¥9,068**",
+        "85,000-10,651=74,349",
+    ):
+        if phrase not in text:
+            fail(f"power purchase-hold split missing: {phrase}")
+
     material_rows = [cells for cells in all_rows if cells[0].startswith("3Dプリント材料")]
     if material_rows:
         fail("3D printer filament rows must stay out of the purchase table")
@@ -323,7 +343,8 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         "先行9品+実測追加8品¥21,911",
         "研究室の3Dプリンタと材料を使う前提",
         "プリンタ本体もPETG/LW-PLAも購入表へ入れない",
-        "追加本番用24行¥54,021",
+        "追加本番用22行¥43,370",
+        "電源購入保留2行¥10,651",
         "プリンタ本体もPETG/LW-PLAも購入表へ入れない",
         "二重加算しない",
         "PR #66",
@@ -331,16 +352,28 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
     ]
     year_end_required = [
         "先行9品+実測追加8品 | **¥21,911**",
-        "追加本番用24行 | **¥54,021**",
-        "参考: 本番用計 | **¥66,259**",
+        "追加本番用22行 | **¥43,370**",
+        "参考: 本番用見積額 | **¥55,608**",
+        "参考: 電源購入保留 | **¥10,651**",
         "参考: 実測関連計 | **¥9,673**",
-        "21,911+54,021",
-        "別集計では66,259+9,673",
+        "発注見積（設計表価格・電源保留除外） | **¥65,281**",
+        "国内調達候補（電源保留除外） | **¥74,349**",
+        "国内調達先差額+¥9,068は含まない",
+        "85,000-10,651=74,349",
+        "電源込み設計参考合計 | **¥75,932**",
+        "21,911+43,370+10,651",
+        "65,281+10,651",
         "実測用は本番で使える同じ実物を1回だけ数え、二重加算しない",
         "T4最終結果",
         "PR #66",
         "本番発注と印刷は保留",
-        "格子実装は未確認",
+        "現行4点固定では実装不可",
+        "0.976mmで必要な1.32mm未満",
+        "0.724mm重なり",
+        "球殻まで1.44mm残る",
+        "はんだ込みx=9.5〜21mm・厚さ3mm以下",
+        "M2×10低頭ねじ4本、スペーサ要否、締付支持、左タイヤ余裕1.26mm",
+        "追加部材不要とは扱わない",
         "実測用1台分",
         "本番採用と最終機構承認",
         "駆動輪+磁石¥1,252は静的実測3品へ計上済み",
@@ -352,18 +385,18 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         "適合モーターハーネス",
         "これらだけでは完走しない",
         "円建てで計算できる差額の合計は **+¥9,068**",
-        "D24V22F6は国内事業者取寄候補だが、格子実装を含む最終機械適合は未確認である",
+        "D24V22F6は国内事業者取寄候補だが、共通キャリア固定が未確定で購入保留である",
         "F6¥3,924はオンデマンドで注文できる国内事業者取り寄せ候補だが確約在庫ではない",
         "旧5V品D24V22F5¥5,805は近日再入荷予定で注文できず購入しない",
         "在庫と国内発送元を確認できた分は¥48,189だけである",
-        "取り寄せ・発送可否未確認分は¥27,776",
+        "取り寄せ・発送可否未確認分は¥17,125",
         "Amazonで出品者発送かつ発送元不明な分は¥9,035",
-        "マルツ取り寄せのD30V30F5（17.8×20.3×9mm、5V 3.4A、逆電圧保護、6,727円）は品質・電気仕様を満たす5V最有力候補だが、格子実装は未確認である",
+        "マルツ取り寄せのD30V30F5（17.8×20.3×9mm、5V 3.4A、逆電圧保護、6,727円）は品質・電気仕様を満たす5V最有力候補だが、現行4点固定では実装不可である",
         "大型のD24V90F5（40.6×20.3mm）とD24V150F6（43.2×31.8mm）は現行枠へ取り付けられず、再設計が必要である",
         "同位置置換では5Vが3.40mm、6Vが8.78mm球殻を超え、両方がDRV8833、6VはVL53L4CDにも干渉する",
         "58×24mm支持板を53.6×71.4mm部品配置に合わせた切り欠き付きまたは分割式へ変える必要があり、電源2枚とDRVの合成重心は18.8mm上がる",
         "再配置例の6V基板と球殻のすき間が3.32mmだが、端子と配線の曲げ余裕は未確認である",
-        "大型2枚は推奨せず、5Vは格子実装検証待ちのD30V30F5、6Vは17.8mm角級のD24V22F6を国内事業者取寄候補とする",
+        "大型2枚は推奨せず、5VはD30V30F5、6Vは17.8mm角級のD24V22F6を電気候補とするが、現行固定部不適合/共通キャリア未確定のため購入保留とする",
         "発注許可ではない",
     ]
     def section(markdown: str, heading: str) -> str:
@@ -413,7 +446,7 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         return -amount if match.group(1) == "-" else amount
 
     detail_expectations = {
-        "### 追加本番用24行の現時点の購入先": (24, 54021),
+        "### 追加本番用22行の現時点の購入先": (22, 43370),
         "### 静的実測3品の現時点の購入先": (3, 2232),
         "### 実寸走行・停止実測用5品の現時点の購入先": (5, 7441),
     }
@@ -446,11 +479,13 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
     measurement_total = detail_totals[1] + detail_totals[2]
     if 12238 + measurement_total != 21911:
         fail("year-end advance/measurement arithmetic mismatch")
-    if 12238 + production_additional != 66259:
+    if 12238 + production_additional != 55608:
         fail("year-end production arithmetic mismatch")
-    if 12238 + measurement_total + production_additional != 75932 or 66259 + measurement_total != 75932:
-        fail("year-end classification arithmetic mismatch")
-    if detail_totals != [54021, 2232, 7441]:
+    if 12238 + measurement_total + production_additional != 65281 or 55608 + measurement_total != 65281:
+        fail("year-end order-estimate arithmetic mismatch")
+    if 12238 + measurement_total + production_additional + 10651 != 75932 or 55608 + measurement_total + 10651 != 75932:
+        fail("year-end power-inclusive reference arithmetic mismatch")
+    if detail_totals != [43370, 2232, 7441]:
         fail(f"year-end detail totals mismatch: {detail_totals}")
     if route_delta != 9068:
         fail(f"year-end yen-denominated route delta mismatch: {route_delta} != 9068")
@@ -465,21 +500,30 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
 
 def validate_order_checklist(text: str) -> None:
     required = [
-        "材料除外後の購入表基準合計: **¥75,932 + 送料**",
-        "国内発送候補の円建て分（海外発送TMEを除く）: **¥85,000 + 各店送料**",
+        "設計表価格の発注見積: **¥65,281 + 送料**",
+        "国内調達先差額 **+¥9,068** を含まない設計参考",
+        "電源込み設計参考合計は **¥75,932 + 送料**",
+        "85,000-10,651=74,349",
+        "国内発送候補の円建て分（海外発送TMEと電源保留を除く）: **¥74,349 + 各店送料**",
         "在庫と国内発送元を確認できた分: **¥48,189 + 各店送料**",
-        "取り寄せ・発送可否未確認分は **¥27,776**",
+        "取り寄せ・発送可否未確認分は **¥17,125**",
         "Amazonで出品者発送かつ発送元不明な分は **¥9,035**",
-        "D30V30F5¥6,727とD24V22F6¥3,924は国内事業者取寄候補として¥85,000へ入れるが、確約在庫ではない",
+        "D30V30F5¥6,727とD24V22F6¥3,924は品質・電気仕様の候補だが、現行固定部不適合/共通キャリア未確定で購入保留2行¥10,651とし、¥74,349へ入れない",
         "PR #66により本番発注と印刷は保留",
-        "格子実装は未確認",
-        "5VはD30V30F5、6VはD24V22F6を国内事業者取寄候補として購入行へ入れ、確約在庫とは分ける",
+        "現行4点固定では実装不可",
+        "0.976mmで必要な1.32mm未満",
+        "0.724mm重なり",
+        "球殻まで1.44mm残る",
+        "はんだ込みx=9.5〜21mm・厚さ3mm以下",
+        "M2×10低頭ねじ・スペーサ・基板支持・左タイヤ余裕1.26mm",
+        "5VはD30V30F5、6VはD24V22F6を電気候補として記録するが、現行4点固定では実装不可で共通キャリアも未確定なため購入行から外し",
+        "48,189+17,125+9,035=74,349",
         "国内確定在庫だけでは5V/6V電源を揃えられない",
-        "格子実装検証待ち・国内事業者取寄候補",
+        "購入保留・国内事業者取寄候補",
         "D24V25FxはD24V22Fxとピン配置が異なるため、電気・機械適合を確認できない限り代替にしない",
         "Pololu D30V30F5 5V 3.4A降圧レギュレータ POLOLU-4892",
         "旧D24V22F5と二重購入しない",
-        "大型2枚は推奨せず、5Vは格子実装検証待ちのD30V30F5、6Vは17.8mm角級のD24V22F6を国内事業者取寄候補とする",
+        "大型2枚は推奨せず、5VはD30V30F5、6Vは17.8mm角級のD24V22F6を電気候補とするが、現行固定部不適合/共通キャリア未確定のため購入保留とする",
         "実測用（本番保留）は7行¥8,693",
         "手持ち品による削減額は¥0",
         "写真や個人情報は含めない",
@@ -509,8 +553,8 @@ def validate_order_checklist(text: str) -> None:
         if len(cells) != 7:
             fail(f"malformed order checklist row: expected 7 columns, got {len(cells)}")
         rows.append(cells)
-    if len(rows) != 51:
-        fail(f"order checklist row count {len(rows)} != 51")
+    if len(rows) != 49:
+        fail(f"order checklist row count {len(rows)} != 49")
     measurement_rows = [cells for cells in rows if cells[4] == "実測用（本番保留）"]
     if len(measurement_rows) != 7:
         fail(f"order checklist measurement row count {len(measurement_rows)} != 7")
@@ -520,11 +564,11 @@ def validate_order_checklist(text: str) -> None:
         return int(match.group(1).replace(",", "")) if match else None
 
     yen_rows = [amount for cells in rows if (amount := row_yen(cells)) is not None]
-    if sum(yen_rows) != 85000:
-        fail(f"order checklist yen subtotal {sum(yen_rows)} != 85000")
+    if sum(yen_rows) != 74349:
+        fail(f"order checklist yen subtotal {sum(yen_rows)} != 74349")
     shipping_expectations = {
         "在庫/国内発送確認": (36, 48189),
-        "取寄/発送未確認": (13, 27776),
+        "取寄/発送未確認": (11, 17125),
         "発送元不明": (2, 9035),
     }
     for status, (expected_count, expected_yen) in shipping_expectations.items():
@@ -538,6 +582,46 @@ def validate_order_checklist(text: str) -> None:
     measurement_total = sum(amount for cells in measurement_rows if (amount := row_yen(cells)) is not None)
     if measurement_total != 8693:
         fail(f"order checklist measurement subtotal {measurement_total} != 8693")
+
+    vendor = ""
+    vendor_totals: dict[str, int] = {}
+    for line in text.splitlines():
+        if line.startswith("## ") and "—" in line:
+            vendor = line[3:].split("—")[0].strip()
+        if not re.match(r"^\| \[[ xX]\] \|", line):
+            continue
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        vendor_totals[vendor] = vendor_totals.get(vendor, 0) + (row_yen(cells) or 0)
+    expected_vendor_totals = {
+        "Amazon": 17543,
+        "マルツ": 13556,
+        "千石電商": 3710,
+        "秋月電子": 5485,
+        "オヤイデ": 946,
+        "スイッチサイエンス": 12260,
+        "Strawberry Linux": 1320,
+        "共立エレショップ": 2167,
+        "楽天/ユタカパワーバッテリー": 2780,
+        "ミスミ": 792,
+        "アクリ屋": 5170,
+        "マグテック": 440,
+        "ねじナビ": 988,
+        "ふもっふのおみせ": 980,
+        "モノタロウ": 5133,
+        "マリンテック直販": 770,
+        "ヨドバシ": 309,
+    }
+    if vendor_totals != expected_vendor_totals:
+        fail(f"order checklist vendor totals mismatch: {vendor_totals}")
+    if sum(vendor_totals.values()) != 74349:
+        fail("order checklist vendor totals do not sum to domestic candidate total")
+    for line in text.splitlines():
+        if not line.startswith("| — |"):
+            continue
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        if len(cells) == 7 and any(part in cells[1] for part in ("D30V30F5", "D24V22F6", "D24V22F5")):
+            if cells[2] != "0" or yen(cells[3]) != 0 or "参考単価" not in cells[6]:
+                fail(f"held/reference regulator row is not zero-order with reference unit price: {cells[1]}")
     passed(f"order checklist rows={len(rows)} yen={sum(yen_rows)} measurement={measurement_total}")
 
 def validate_included_header_alternative(purchase_text: str, design_text: str) -> None:
@@ -665,8 +749,35 @@ def validate_layout() -> None:
     if "mount empty carrier" not in layout["mounting"]["assembly_order"]:
         fail("carrier assembly order missing")
 
-    if "pending Hard Bot verification" not in layout["mounting"].get("implementation_status", ""):
-        fail("power-carrier implementation must remain marked as pending Hard Bot verification")
+    implementation_status = layout["mounting"].get("implementation_status", "")
+    for phrase in (
+        "current four-point mounting is incompatible",
+        "0.724 mm",
+        "0.976 mm",
+        "1.32 mm",
+        "shared-fastening redesign candidate",
+        "screw support, spacer necessity, and wheel clearance are unverified",
+    ):
+        if phrase not in implementation_status:
+            fail(f"power-carrier fixed-hole incompatibility metadata missing: {phrase}")
+    shared = layout["mounting"].get("shared_fastening_candidate")
+    if shared is None:
+        fail("shared-fastening candidate metadata missing")
+    expected_holes = {
+        "d30v30f5_logic": [[-24.51, -8.0], [-11.05, 8.0]],
+        "d24v22f6_servo": [[11.18, 7.87], [24.38, -5.33]],
+    }
+    if shared.get("hole_centers_mm") != expected_holes:
+        fail("shared-fastening hole centers mismatch")
+    if shared.get("grid_hole_overlap_max_mm") != 0.443 or shared.get("edge_margin_with_cut_error_mm") != 2.0:
+        fail("shared-fastening machining metadata mismatch")
+    if "M2x10" not in shared.get("screw_candidate", "") or shared.get("screw_head_shell_clearance_min_mm") != 1.58:
+        fail("shared-fastening screw metadata mismatch")
+    clearances = shared.get("outer_boss_tire_clearance_mm", {})
+    if clearances.get("left") != 1.26 or clearances.get("right") != 2.05 or clearances.get("design_minimum") != 1.5:
+        fail("shared-fastening tire clearance metadata mismatch")
+    if "spacers" not in shared.get("unverified", "") or "2.54 mm header gap" not in shared.get("unverified", ""):
+        fail("shared-fastening support uncertainty metadata mismatch")
 
     d30 = next(module for module in layout["modules"] if module["name"] == "d30v30f5_logic")
     f6 = next(module for module in layout["modules"] if module["name"] == "d24v22f6_servo")
@@ -696,44 +807,22 @@ def validate_layout() -> None:
         if grid_residual(drv_hole_z, half_grid=True) > 1e-6:
             fail("DRV8833 pin holes are off the carrier z grid")
 
-    def screw_rect_clearance(screw_x: float, screw_z: float, x0: float, x1: float, z0: float, z1: float) -> float:
-        dx = max(x0 - screw_x, 0.0, screw_x - x1)
-        dz = max(z0 - screw_z, 0.0, screw_z - z1)
-        return math.hypot(dx, dz) - 2.0
-
-    d30_center_rel_x = d30["center"][0] - carrier_center_x
-    d30_center_rel_z = d30["center"][2] - carrier_center_z
-    d30_screw_clearance = screw_rect_clearance(
-        -25.0 - d30_center_rel_x,
-        8.0 - d30_center_rel_z,
-        -1.5 * pitch,
-        3.5 * pitch,
-        3.0 * pitch,
-        4.0 * pitch,
-    )
-    f6_center_rel_x = f6["center"][0] - carrier_center_x
-    f6_center_rel_z = f6["center"][2] - carrier_center_z
-    f6_screw_clearance = screw_rect_clearance(
-        25.0 - f6_center_rel_x,
-        -8.0 - f6_center_rel_z,
-        -3.5 * pitch,
-        1.5 * pitch,
-        -3.5 * pitch,
-        -2.5 * pitch,
-    )
     drv_gap = (drv["center"][0] - drv["size"][0] / 2) - (d30["center"][0] + d30["size"][0] / 2)
     worst_x = d30["center"][0] + math.copysign(d30["size"][0] / 2, d30["center"][0])
     worst_y = d30["center"][1] + math.copysign(d30["size"][1] / 2, d30["center"][1])
     worst_z = d30["center"][2] + math.copysign(d30["size"][2] / 2, d30["center"][2])
     shell_clearance = 72.5 - math.sqrt(worst_x**2 + worst_y**2 + worst_z**2)
-    if d30_screw_clearance < 1.0:
-        fail(f"D30V30F5 header/screw clearance too small: {d30_screw_clearance:.2f}")
-    if f6_screw_clearance < 1.0:
-        fail(f"D24V22F6 header/screw clearance too small: {f6_screw_clearance:.2f}")
     if drv_gap < 2.5:
         fail(f"D30V30F5/DRV8833 gap too small: {drv_gap:.2f}")
     if shell_clearance < 1.0:
         fail(f"D30V30F5 rectangular shell clearance too small: {shell_clearance:.2f}")
+    fixed_vout_center_distance = 0.976
+    fixed_vout_required_distance = 1.32
+    fixed_hole_grid_overlap = 0.724
+    if fixed_vout_center_distance >= fixed_vout_required_distance:
+        fail("fixed-hole incompatibility constants are stale")
+    if fixed_hole_grid_overlap <= 0:
+        fail("fixed-hole/grid-hole overlap is missing")
 
     motor = layout.get("motor_reference")
     if motor is None or "32.0 mm" not in motor["validation_envelope"] or "12.2 mm" not in motor["validation_envelope"]:
@@ -807,14 +896,18 @@ def validate_layout() -> None:
         fail("printed/reference interference result mismatch")
     if result["reference_reference_interference_pairs"] != 433 or result["reference_reference_interference_failures"] != 0:
         fail("reference/reference interference result mismatch")
-    if "pre-grid reference placement" not in result.get("power_grid_candidate_note", ""):
+    if "analysis-only" not in result.get("power_grid_candidate_note", "") or "fixed-hole incompatibility" not in result.get("power_grid_candidate_note", ""):
         fail("grid-candidate validation scope note missing")
     design_text = DESIGN.read_text(encoding="utf-8")
     for phrase in (
         "x=-17.78mm",
         "F6だけ中心をキャリア相対+1.27mm",
         "基板端すき間は公称2.54mm",
-        "格子実装は未確認",
+        "現行4点固定では実装不可",
+        "0.976mmで、必要な1.32mm未満",
+        "0.724mm重なり",
+        "球殻まで1.44mm残ります",
+        "はんだ込みでx=9.5〜21mm、厚さ3mm以下",
     ):
         if phrase not in design_text:
             fail(f"D30V30F5 screw-avoidance geometry missing: {phrase}")
