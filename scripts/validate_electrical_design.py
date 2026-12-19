@@ -333,18 +333,35 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         return re.split(r"\n### |\n## ", remainder, maxsplit=1)[0]
 
     def table_rows(markdown: str, first_header: str) -> list[list[str]]:
-        rows = []
-        for line in markdown.splitlines():
+        def split_row(line: str) -> list[str] | None:
             if line.startswith("    ") or line.startswith("\t"):
-                continue
+                return None
             stripped = line.strip()
-            if stripped.count("|") < 3:
-                continue
+            if "|" not in stripped:
+                return None
             cells = [cell.strip() for cell in stripped.strip("|").split("|")]
-            if cells[0] == first_header or cells[0].startswith("---"):
+            if len(cells) < 2:
+                return None
+            return cells
+
+        lines = markdown.splitlines()
+        for index, line in enumerate(lines[:-1]):
+            header = split_row(line)
+            if header is None or header[0] != first_header:
                 continue
-            rows.append(cells)
-        return rows
+            delimiter = split_row(lines[index + 1])
+            if delimiter is None or len(delimiter) != len(header):
+                continue
+            if not all(re.fullmatch(r":?-{3,}:?", cell.replace(" ", "")) for cell in delimiter):
+                continue
+            rows = []
+            for row_line in lines[index + 2 :]:
+                cells = split_row(row_line)
+                if cells is None or len(cells) != len(header):
+                    break
+                rows.append(cells)
+            return rows
+        return []
 
     def signed_yen(value: str) -> int | None:
         match = re.search(r"([+-]?)¥([\d,]+)", value)
