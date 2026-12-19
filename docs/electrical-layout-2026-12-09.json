@@ -106,48 +106,53 @@
     "head_total_mass_estimate_g": 59.13,
     "microphone_bore_blocked_volume_mm3": 0.0,
     "motor_tolerance_envelope": "MG12 maximum-length envelope 32 mm; wheel axial gap 0.80 mm, rear stop gap 0.50 mm in production CAD validation",
-    "power_grid_candidate_note": "the grid coordinates are analysis-only; the original fixed-hole incompatibility remains the baseline, while the shared-fastening candidate may remove the VOUT collision but remains unverified for screw support, spacer necessity, and wheel clearance"
+    "power_grid_candidate_note": "the grid coordinates are analysis-only; the original fixed-hole mounting is incompatible, and the revised carrier-only fastening candidate is geometrically conditional but remains pre-production-drawing verification"
   },
   "mounting": {
     "carrier_holes": "x +/-25 mm and z +/-8 mm relative to carrier center, matching Hard Bot bosses",
     "module_gap_mm": 2.54,
     "assembly_order": "mount empty carrier with low-head M2 screws first, then solder modules",
-    "implementation_status": "current four-point mounting is incompatible: each phi2.4 mm M2 hole overlaps a phi1 mm grid hole by 0.724 mm, and the upper-left hole removes the in-use D30V30F5 VOUT hole; center spacing 0.976 mm is below required 1.32 mm. A shared-fastening redesign candidate using the regulator board mounting holes may remove that VOUT collision, but screw support, spacer necessity, and wheel clearance are unverified, so both regulators remain purchase-held",
-    "shared_fastening_candidate": {
+    "implementation_status": "current four-point mounting is incompatible: each phi2.4 mm M2 hole overlaps a phi1 mm grid hole by 0.724 mm, and the upper-left hole removes the in-use D30V30F5 VOUT hole; center spacing 0.976 mm is below required 1.32 mm. The withdrawn shared-fastening design is not used. A revised carrier-only fastening candidate using existing grid holes is geometrically conditional, but copper insulation, 6V backside protrusions, soldering workspace, machining precision, torque, and vibration durability remain unverified, so both regulators and the four power-carrier screws remain purchase-held",
+    "carrier_fastening_candidate": {
       "hole_centers_mm": {
-        "d30v30f5_logic": [
+        "outer": [
           [
-            -24.51,
-            -8.0
+            -25.4,
+            -3.81
           ],
           [
-            -11.05,
-            8.0
+            25.4,
+            -3.81
           ]
         ],
-        "d24v22f6_servo": [
+        "inner": [
           [
-            11.18,
-            7.87
+            -10.16,
+            8.89
           ],
           [
-            24.38,
-            -5.33
+            10.16,
+            8.89
           ]
         ]
       },
-      "grid_hole_overlap_max_mm": 0.443,
-      "edge_margin_with_cut_error_mm": 2.0,
-      "screw_candidate": "four low-head M2x10 power-carrier screws instead of M2x8",
-      "screw_head_shell_clearance_min_mm": 1.58,
-      "outer_boss_tire_clearance_mm": {
-        "left": 1.26,
-        "right": 2.05,
-        "design_minimum": 1.5
-      },
-      "wiring": "5V upward and 6V downward with 10 mm margin; 6V flat bundle at most 3 mm thick; rear pin protrusion within 2 mm",
-      "assembly": "align with headers, then clamp together",
-      "unverified": "how the 2.54 mm header gap is supported at screw positions, including whether spacers or other added parts are required"
+      "drill_diameter_mm": 2.2,
+      "nearest_terminal_hole_center_distance_mm": 4.57,
+      "header_resin_clearance_mm": 1.81,
+      "tire_clearance_min_mm": 2.62,
+      "edge_center_distance_min_with_cut_error_mm": 2.61,
+      "hole_edge_to_board_edge_min_mm": 1.51,
+      "screw_candidate": "four existing ultra-low-head M2x8 screws; design reference total is eight including ESP32, but power-side order quantity remains zero before production-drawing verification",
+      "screw_head_height_mm": 1.1,
+      "screw_head_diameter_mm": 4.0,
+      "insulation_edge_clearance_min_mm": 0.5,
+      "insulation_check_radius_mm": 2.5,
+      "module_underside_clearance_nominal_mm": 1.44,
+      "wiring": "5V upward and 6V downward with 10 mm margin; 6V flat bundle at most 3 mm thick and fixed; rear pin protrusion within 2 mm",
+      "assembly": "mount the empty carrier first, then solder the three modules on pin headers",
+      "withdrawn": "the shared-fastening design using regulator board mounting holes bends the boards across the 2.54 mm gap and is withdrawn; M2x10 screws are not needed",
+      "electrical_requirements": "do not use the four enlarged isolated holes as electrical nodes; drill before soldering, remove copper residue and burrs, keep energized copper/solder/terminals outside the 2.0 mm screw-head projection, keep the outer edge of energized features at least 0.5 mm from the screw-head projection, show a 2.5 mm insulation-check radius in the manufacturing drawing, verify no continuity between every screw and power/signal nodes and no 5V/6V output-to-ground short after final tightening before power-up, and keep the fixed wire bundle clear of screw heads, bosses, tires, and cut edges",
+      "unverified": "6V backside protrusions above the right-hand screws require physical inspection; screw-to-carrier-copper insulation, backside soldering workspace, hole/boss machining tolerance, tightening torque, and vibration durability are unverified"
     }
   },
   "speaker_reference": {

@@ -100,16 +100,18 @@ def validate_purchase_totals(text: str) -> None:
     power_hold = sum(
         yen(cells[4]) * int(re.match(r"(\d+)", cells[2]).group(1))
         for cells in all_rows
-        if cells[8] in {"購入保留（固定部不適合）", "購入保留（共通キャリア固定未確定）"}
+        if cells[8] == "購入保留（製作図確認前）"
     )
     if power_hold != 10651:
         fail(f"power purchase hold {power_hold} != 10651")
     for phrase in (
         "電源2行の購入保留（参考）: **約¥10,651**",
+        "電源用M2×8 4本の購入保留（参考）: **約¥396**",
+        "電源関連保留計（参考）: **約¥11,047**",
         "電源購入保留を除く本番用見積額: **約¥55,212**",
-        "電源込み設計参考合計: **約¥75,536 + 送料**",
+        "電源込み設計参考合計: **約¥75,932 + 送料**",
         "55,212+9,673=64,885",
-        "64,885+10,651=75,536",
+        "64,885+10,651+396=75,932",
         "価格基準の区別",
         "国内調達先差額 **+¥9,068**",
         "85,000-10,651-396=73,953",
@@ -354,28 +356,31 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         "先行9品+実測追加8品 | **¥21,911**",
         "追加本番用22行 | **¥42,974**",
         "販売単位はバラ・最小1個で、ESP32側4本だけ購入する",
-        "電源側4本は長さ未確定なので発注数0",
+        "電源側4本は製作図確認前なので発注数0",
         "参考: 本番用見積額 | **¥55,212**",
         "参考: 電源購入保留 | **¥10,651**",
+        "設計参考の電源関連保留計は¥11,047",
         "参考: 実測関連計 | **¥9,673**",
         "発注見積（設計表価格・電源保留除外） | **¥64,885**",
         "国内調達候補（電源保留除外） | **¥73,953**",
         "国内調達先差額+¥9,068は含まない",
         "85,000-10,651-396=73,953",
-        "電源込み設計参考合計 | **¥75,536**",
-        "21,911+42,974+10,651",
-        "64,885+10,651",
+        "電源込み設計参考合計 | **¥75,932**",
+        "21,911+42,974+10,651+396",
+        "64,885+10,651+396",
         "実測用は本番で使える同じ実物を1回だけ数え、二重加算しない",
         "T4最終結果",
         "PR #66",
         "本番発注と印刷は保留",
-        "現行4点固定では実装不可",
+        "φ2.4mmのM2穴が4か所すべてφ1mm格子穴と0.724mm重なり",
         "0.976mmで必要な1.32mm未満",
         "0.724mm重なり",
         "球殻まで1.44mm残る",
         "はんだ込みx=9.5〜21mm・厚さ3mm以下",
-        "M2×10低頭ねじ4本、スペーサ要否、締付支持、左タイヤ余裕1.26mm",
-        "追加部材不要とは扱わない",
+        "共締め案は2.54mm隙間を支えられず基板を曲げるため撤回し、M2×10は不要",
+        "外側2点(±25.40,-3.81)mm、内側2点(±10.16,+8.89)mm",
+        "最寄り端子穴まで中心間4.57mm",
+        "既存の極薄低頭M2×8を電源用4本使う設計参考だが、製作図確認前なので発注数0",
         "実測用1台分",
         "本番採用と最終機構承認",
         "駆動輪+磁石¥1,252は静的実測3品へ計上済み",
@@ -387,7 +392,7 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         "適合モーターハーネス",
         "これらだけでは完走しない",
         "円建てで計算できる差額の合計は **+¥9,068**",
-        "D24V22F6は国内事業者取寄候補だが、共通キャリア固定が未確定で購入保留である",
+        "D24V22F6は国内事業者取寄候補だが、製作図確認前なので購入保留である",
         "F6¥3,924はオンデマンドで注文できる国内事業者取り寄せ候補だが確約在庫ではない",
         "旧5V品D24V22F5¥5,805は近日再入荷予定で注文できず購入しない",
         "在庫と国内発送元を確認できた分は¥47,793だけである",
@@ -398,7 +403,7 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         "同位置置換では5Vが3.40mm、6Vが8.78mm球殻を超え、両方がDRV8833、6VはVL53L4CDにも干渉する",
         "58×24mm支持板を53.6×71.4mm部品配置に合わせた切り欠き付きまたは分割式へ変える必要があり、電源2枚とDRVの合成重心は18.8mm上がる",
         "再配置例の6V基板と球殻のすき間が3.32mmだが、端子と配線の曲げ余裕は未確認である",
-        "大型2枚は推奨せず、5VはD30V30F5、6Vは17.8mm角級のD24V22F6を電気候補とするが、現行固定部不適合/共通キャリア未確定のため購入保留とする",
+        "大型2枚は推奨せず、5VはD30V30F5、6Vは17.8mm角級のD24V22F6を電気候補とするが、製作図確認前のため購入保留とする",
         "発注許可ではない",
     ]
     def section(markdown: str, heading: str) -> str:
@@ -503,7 +508,7 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         fail("year-end production arithmetic mismatch")
     if 12238 + measurement_total + production_additional != 64885 or 55212 + measurement_total != 64885:
         fail("year-end order-estimate arithmetic mismatch")
-    if 12238 + measurement_total + production_additional + 10651 != 75536 or 55212 + measurement_total + 10651 != 75536:
+    if 12238 + measurement_total + production_additional + 11047 != 75932 or 55212 + measurement_total + 11047 != 75932:
         fail("year-end power-inclusive reference arithmetic mismatch")
     if detail_totals != [42974, 2232, 7441]:
         fail(f"year-end detail totals mismatch: {detail_totals}")
@@ -522,33 +527,35 @@ def validate_order_checklist(text: str) -> None:
     required = [
         "設計表価格の発注見積: **¥64,885 + 送料**",
         "国内調達先差額 **+¥9,068** を含まない設計参考",
-        "電源込み設計参考合計は **¥75,536 + 送料**",
+        "電源込み設計参考合計は **¥75,932 + 送料**",
         "85,000-10,651-396=73,953",
         "国内発送候補の円建て分（海外発送TMEと電源保留を除く）: **¥73,953 + 各店送料**",
         "SUNCO 極薄NSローヘッド ステンレス M2×8 | 4個 | ¥396",
         "販売単位はバラ・最小1個",
         "発注数0とし、この行へ残さない",
-        "SUNCO 極薄NSローヘッド ステンレス M2×10 | 0 | ¥0",
-        "参考単価¥251・4本参考¥1,004",
+        "設計参考はESP32用4本+電源用4本の計8本",
+        "M2×10は不要",
         "在庫と国内発送元を確認できた分: **¥47,793 + 各店送料**",
         "取り寄せ・発送可否未確認分は **¥17,125**",
         "Amazonで出品者発送かつ発送元不明な分は **¥9,035**",
-        "D30V30F5¥6,727とD24V22F6¥3,924は品質・電気仕様の候補だが、現行固定部不適合/共通キャリア未確定で購入保留2行¥10,651とし、¥73,953へ入れない",
+        "D30V30F5¥6,727とD24V22F6¥3,924は品質・電気仕様の候補だが、製作図確認前で購入保留2行¥10,651とし、¥73,953へ入れない",
         "PR #66により本番発注と印刷は保留",
-        "現行4点固定では実装不可",
+        "φ2.4mmのM2穴が4か所すべてφ1mm格子穴と0.724mm重なり",
         "0.976mmで必要な1.32mm未満",
         "0.724mm重なり",
         "球殻まで1.44mm残る",
         "はんだ込みx=9.5〜21mm・厚さ3mm以下",
-        "M2×10低頭ねじ・スペーサ・基板支持・左タイヤ余裕1.26mm",
-        "5VはD30V30F5、6VはD24V22F6を電気候補として記録するが、現行4点固定では実装不可で共通キャリアも未確定なため購入行から外し",
+        "共締め案は撤回しM2×10は不要",
+        "銅箔絶縁・6V裏面突起・はんだスペース・加工精度・締付/振動が未確認",
+        "5VはD30V30F5、6VはD24V22F6を電気候補として記録するが、製作図確認前のため購入行から外し",
         "47,793+17,125+9,035=73,953",
+        "電源関連の購入保留参考: 電源2行¥10,651 + 電源用M2×8 4本¥396 = **¥11,047**",
         "国内確定在庫だけでは5V/6V電源を揃えられない",
         "購入保留・国内事業者取寄候補",
         "D24V25FxはD24V22Fxとピン配置が異なるため、電気・機械適合を確認できない限り代替にしない",
         "Pololu D30V30F5 5V 3.4A降圧レギュレータ POLOLU-4892",
         "旧D24V22F5と二重購入しない",
-        "大型2枚は推奨せず、5VはD30V30F5、6Vは17.8mm角級のD24V22F6を電気候補とするが、現行固定部不適合/共通キャリア未確定のため購入保留とする",
+        "大型2枚は推奨せず、5VはD30V30F5、6Vは17.8mm角級のD24V22F6を電気候補とするが、製作図確認前のため購入保留とする",
         "実測用（本番保留）は7行¥8,693",
         "手持ち品による削減額は¥0",
         "写真や個人情報は含めない",
@@ -780,29 +787,48 @@ def validate_layout() -> None:
         "0.724 mm",
         "0.976 mm",
         "1.32 mm",
-        "shared-fastening redesign candidate",
-        "screw support, spacer necessity, and wheel clearance are unverified",
+        "withdrawn shared-fastening design is not used",
+        "revised carrier-only fastening candidate",
+        "both regulators and the four power-carrier screws remain purchase-held",
     ):
         if phrase not in implementation_status:
             fail(f"power-carrier fixed-hole incompatibility metadata missing: {phrase}")
-    shared = layout["mounting"].get("shared_fastening_candidate")
-    if shared is None:
-        fail("shared-fastening candidate metadata missing")
+    candidate = layout["mounting"].get("carrier_fastening_candidate")
+    if candidate is None:
+        fail("carrier-fastening candidate metadata missing")
     expected_holes = {
-        "d30v30f5_logic": [[-24.51, -8.0], [-11.05, 8.0]],
-        "d24v22f6_servo": [[11.18, 7.87], [24.38, -5.33]],
+        "outer": [[-25.4, -3.81], [25.4, -3.81]],
+        "inner": [[-10.16, 8.89], [10.16, 8.89]],
     }
-    if shared.get("hole_centers_mm") != expected_holes:
-        fail("shared-fastening hole centers mismatch")
-    if shared.get("grid_hole_overlap_max_mm") != 0.443 or shared.get("edge_margin_with_cut_error_mm") != 2.0:
-        fail("shared-fastening machining metadata mismatch")
-    if "M2x10" not in shared.get("screw_candidate", "") or shared.get("screw_head_shell_clearance_min_mm") != 1.58:
-        fail("shared-fastening screw metadata mismatch")
-    clearances = shared.get("outer_boss_tire_clearance_mm", {})
-    if clearances.get("left") != 1.26 or clearances.get("right") != 2.05 or clearances.get("design_minimum") != 1.5:
-        fail("shared-fastening tire clearance metadata mismatch")
-    if "spacers" not in shared.get("unverified", "") or "2.54 mm header gap" not in shared.get("unverified", ""):
-        fail("shared-fastening support uncertainty metadata mismatch")
+    if candidate.get("hole_centers_mm") != expected_holes:
+        fail("carrier-fastening hole centers mismatch")
+    numeric_expectations = {
+        "drill_diameter_mm": 2.2,
+        "nearest_terminal_hole_center_distance_mm": 4.57,
+        "header_resin_clearance_mm": 1.81,
+        "tire_clearance_min_mm": 2.62,
+        "edge_center_distance_min_with_cut_error_mm": 2.61,
+        "hole_edge_to_board_edge_min_mm": 1.51,
+        "screw_head_height_mm": 1.1,
+        "screw_head_diameter_mm": 4.0,
+        "insulation_edge_clearance_min_mm": 0.5,
+        "insulation_check_radius_mm": 2.5,
+        "module_underside_clearance_nominal_mm": 1.44,
+    }
+    for key, expected in numeric_expectations.items():
+        if candidate.get(key) != expected:
+            fail(f"carrier-fastening numeric metadata mismatch: {key}")
+    screw_candidate = candidate.get("screw_candidate", "")
+    if "M2x8" not in screw_candidate or "power-side order quantity remains zero" not in screw_candidate:
+        fail("carrier-fastening screw metadata mismatch")
+    if "M2x10 screws are not needed" not in candidate.get("withdrawn", "") or "2.54 mm gap" not in candidate.get("withdrawn", ""):
+        fail("withdrawn shared-fastening metadata mismatch")
+    electrical_requirements = candidate.get("electrical_requirements", "")
+    for phrase in ("2.0 mm screw-head projection", "0.5 mm", "2.5 mm insulation-check radius", "no continuity", "no 5V/6V output-to-ground short", "clear of screw heads"):
+        if phrase not in electrical_requirements:
+            fail(f"carrier-fastening electrical requirement missing: {phrase}")
+    if "6V backside protrusions" not in candidate.get("unverified", "") or "vibration durability" not in candidate.get("unverified", ""):
+        fail("carrier-fastening unverified metadata mismatch")
 
     d30 = next(module for module in layout["modules"] if module["name"] == "d30v30f5_logic")
     f6 = next(module for module in layout["modules"] if module["name"] == "d24v22f6_servo")
@@ -931,18 +957,28 @@ def validate_layout() -> None:
         fail("printed/reference interference result mismatch")
     if result["reference_reference_interference_pairs"] != 433 or result["reference_reference_interference_failures"] != 0:
         fail("reference/reference interference result mismatch")
-    if "analysis-only" not in result.get("power_grid_candidate_note", "") or "fixed-hole incompatibility" not in result.get("power_grid_candidate_note", ""):
+    if "analysis-only" not in result.get("power_grid_candidate_note", "") or "original fixed-hole mounting is incompatible" not in result.get("power_grid_candidate_note", ""):
         fail("grid-candidate validation scope note missing")
     design_text = DESIGN.read_text(encoding="utf-8")
     for phrase in (
         "x=-17.78mm",
         "F6だけ中心をキャリア相対+1.27mm",
         "基板端すき間は公称2.54mm",
-        "現行4点固定では実装不可",
+        "φ2.4mmのM2穴が4か所すべてφ1mm格子穴と0.724mm重なり",
         "0.976mmで、必要な1.32mm未満",
         "0.724mm重なり",
         "球殻まで1.44mm残ります",
         "はんだ込みでx=9.5〜21mm、厚さ3mm以下",
+        "外側2点(±25.40,-3.81)mm",
+        "内側2点(±10.16,+8.89)mm",
+        "φ2.2mmへ拡張",
+        "最寄り端子穴まで中心間4.57mm",
+        "撤回し、M2×10は不要です",
+        "半径2.5mmを導電部外縁禁止の絶縁確認円",
+        "外縁まで0.5mm以上",
+        "5V-GNDと6V-GNDの非短絡",
+        "5V/6V/GND/信号の非導通",
+        "電源用M2×8 4本は発注数0",
     ):
         if phrase not in design_text:
             fail(f"D30V30F5 screw-avoidance geometry missing: {phrase}")
