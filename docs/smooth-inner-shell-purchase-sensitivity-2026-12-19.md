@@ -96,7 +96,7 @@ F/R は forward_stop/reverse_stop。`detach` は初回剥離、`x@stop` は停�
   --seed-offset 0
 ```
 
-1 因子 matrix では上記の `--rolling-frictions`、`--wheel-frictions`、`--tire-contact-half-widths`、`--contact-time-constants`、`--tire-compressions`、`--magnet-force-scales` を JSON に記録した値へ一つだけ変更した。延長確認は `--operation-duration-s 8` に変更し、seed replication は `--seed-offset 10` または `20` を使った。T4 上では `XLA_PYTHON_CLIENT_MEM_FRACTION=0.08` を設定して複数条件を並列実行した。
+1 因子 matrix では上記の `--rolling-frictions`、`--wheel-frictions`、`--tire-contact-half-widths`、`--contact-time-constants`、`--tire-compressions`、`--magnet-force-scales` を JSON に記録した値へ一つだけ変更した。延長確認は `--operation-duration-s 8` に変更し、seed replication は `--seed-offset 10` または `20` を使った。T4 上では `XLA_PYTHON_CLIENT_MEM_FRACTION=0.08` を設定して複数条件を並列実行した。軌跡名には実 seed を含め、集計は `head_retention_validation_seed_offset_<offset>.json/md` にも保存されるため、同じ output dir への再実行で別 seed の結果を上書きしない。
 
 ## 限界
 

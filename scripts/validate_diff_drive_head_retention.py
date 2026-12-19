@@ -270,7 +270,8 @@ def main() -> int:
                 f"_width_{coefficient_label(tire_half_width)}_tc_{coefficient_label(contact_time_constant)}"
                 f"_compression_{coefficient_label(tire_compression)}"
                 f"_magnet_{coefficient_label(magnet_force_scale)}"
-                f"_surface_{args.inner_surface_model}_dt_{coefficient_label(params.physics_dt_s)}_{case_name}"
+                f"_surface_{args.inner_surface_model}_dt_{coefficient_label(params.physics_dt_s)}"
+                f"_seed_{seed}_{case_name}"
             )
             paths = save_run(args.output_dir, log, combined, params, xml=simulator.xml, name=name)
             row = {
@@ -305,11 +306,14 @@ def main() -> int:
         "wall_time_s": time.perf_counter() - started,
         "rows": rows,
     }
-    (args.output_dir / "head_retention_validation.json").write_text(
-        json.dumps(summary, indent=2, ensure_ascii=False) + "\n"
-    )
-    (args.output_dir / "head_retention_validation.md").write_text(markdown_table(rows))
-    print(f"summary: {args.output_dir / 'head_retention_validation.md'}")
+    summary_json = json.dumps(summary, indent=2, ensure_ascii=False) + "\n"
+    summary_md = markdown_table(rows)
+    (args.output_dir / "head_retention_validation.json").write_text(summary_json)
+    (args.output_dir / "head_retention_validation.md").write_text(summary_md)
+    seed_suffix = f"head_retention_validation_seed_offset_{args.seed_offset}"
+    (args.output_dir / f"{seed_suffix}.json").write_text(summary_json)
+    (args.output_dir / f"{seed_suffix}.md").write_text(summary_md)
+    print(f"summary: {args.output_dir / f'{seed_suffix}.md'}")
     return 0 if all(bool(row["metrics"]["finite"]) for row in rows) else 1
 
 
