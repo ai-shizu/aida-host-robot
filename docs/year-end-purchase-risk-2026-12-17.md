@@ -15,8 +15,8 @@
 9. XIAOの表価格¥3,024とAmazon代替価格¥4,980は混ぜない。代替時の差額+¥1,956はXIAO節だけに記し、本番用計¥65,337や合計¥75,010へは反映しない。
 10. 代替経路を実際に選ぶ場合は合計を再計算する。この資料の分類金額は現行表価格のままで、調達経路の決定ではない。
 11. アクリル球は12/24-12/25発送予定表示（12/19再確認）である。材料2巻は購入対象外なので、材料店の発送期限は購入判断に使わない。
-12. 海外発送を避ける条件では、D24V22F5/F6は国内即納を確認できず購入保留である。RobotShopはF5が再入荷待ち、F6がオンデマンド。D24V25F5/F6、S18V20F6、D36V50F6も再入荷待ちまたはオンデマンドで、国内発送の一括購入へ入れない。
-13. スイッチサイエンスで在庫表示のあるD24V90F5（40.6×20.3mm）とD24V150F6（43.2×31.8mm）は、現行電源キャリアの17.8mm角スロットへ寸法適合しない。電気容量は足りても設計変更なしの確定代替にはしない。
+12. D24V22F5/F6は現行CAD適合品で、問題は機械適合ではなく国内発送の調達である。RobotShop Japanは日本倉庫発送・国内配送関税なしと明示する。F6¥3,924はオンデマンドで注文できる国内事業者取り寄せ候補だが確約在庫ではない。F5¥5,805は近日再入荷予定で注文できず、国内発送未確認である。TMEは海外発送なので国内発注条件では使わない。
+13. 大型のD24V90F5（40.6×20.3mm）とD24V150F6（43.2×31.8mm）は現行枠へ取り付けられず、再設計が必要である。PR #48のCADでは現行品の球殻余裕2.56mmに対し、同位置置換では5Vが3.40mm、6Vが8.78mm球殻を超え、両方がDRV8833、6VはVL53L4CDにも干渉する。90度回転しDRV8833を移した配置例では基板同士は収まるが、58×24mm支持板を53.6×71.4mm部品配置に合わせた切り欠き付きまたは分割式へ変える必要があり、電源2枚とDRVの合成重心は18.8mm上がる。付属端子なしの[5V公式寸法](https://www.pololu.com/product/2866?print=1)と[6V公式寸法](https://www.pololu.com/product/2882?print=1)では再配置例の6V基板と球殻のすき間が3.32mmだが、端子と配線の曲げ余裕は未確認である。したがって大型2枚は推奨せず、17.8mm角級の国内調達を優先する。
 14. 国内発送候補の円建て分はTMEを除き¥74,349だが、そのうち在庫と国内発送元を確認できた分は¥48,189だけである。取り寄せ・発送可否未確認分は¥17,125、Amazonで出品者発送かつ発送元不明な分は¥9,035で、未確認分は国内確定小計へ含めない。
 
 ## 案内済み・本番用・実寸実測用の重複なし分類（12/19 T4最終反映）
@@ -49,8 +49,8 @@ T4最終結果が実測用に購入可とする6品のうち、駆動輪+磁石�
 | AMASS XT30U-M + XT30U-F | 1組 | ¥260 | [XT30U-M/マルツ](https://www.marutsu.co.jp/pc/i/1359456/) / [XT30U-F/マルツ](https://www.marutsu.co.jp/pc/i/1359455/)。マルツ在庫表示。 |
 | マリンテック ILF-18-5A 平型ヒューズホルダー 5A付き | 1 | ¥824 | [モノタロウ](https://www.monotaro.com/p/6239/1808/) / [マリンテック直販](https://marintec.jp/products/fuses-and-fuse-holders-003)。モノタロウは1/12までを目安に順次出荷へ悪化（12/19確認）。年内に必要なら直販¥770を使うが、checkoutで在庫/発送日は未確認。 |
 | XTAR PB2SL V2 18650対応USB-C充電器 | 1 | ¥3,528 | [Amazon](https://www.amazon.co.jp/dp/B08TQVMXZH)。Amazon残17、通常12/21配送表示（12/19確認）。 |
-| Pololu D24V22F5 5V 2.5A降圧レギュレータ | 1 | ¥5,805 | [RobotShop Japan](https://jp.robotshop.com/products/pololu-5v-25a-step-down-voltage-regulator-d24v22f5) / [TME](https://www.tme.com/jp/ja/details/pololu-2858/)。RobotShopは近日再入荷予定で国内即納ではない。TMEは82個だが海外発送。海外発送を避ける条件では購入保留。 |
-| Pololu D24V22F6 6V 2.5A降圧レギュレータ | 1 | ¥3,924 | [RobotShop Japan](https://jp.robotshop.com/products/pololu-6v-25a-step-down-voltage-regulator-d24v22f6) / [TME](https://www.tme.com/jp/ja/details/pololu-2859/)。RobotShopはオンデマンドで国内即納ではない。TMEは2個だが海外発送。海外発送を避ける条件では購入保留。 |
+| Pololu D24V22F5 5V 2.5A降圧レギュレータ | 1 | ¥5,805 | [RobotShop Japan](https://jp.robotshop.com/products/pololu-5v-25a-step-down-voltage-regulator-d24v22f5) / [TME](https://www.tme.com/jp/ja/details/pololu-2858/)。現行CAD適合。RobotShopは近日再入荷予定で注文できず、国内発送未確認。TMEは82個だが海外発送なので国内発注条件では使わない。 |
+| Pololu D24V22F6 6V 2.5A降圧レギュレータ | 1 | ¥3,924 | [RobotShop Japan](https://jp.robotshop.com/products/pololu-6v-25a-step-down-voltage-regulator-d24v22f6) / [TME](https://www.tme.com/jp/ja/details/pololu-2859/)。現行CAD適合。RobotShopはオンデマンドで注文できる国内事業者取り寄せ候補（日本倉庫発送・国内配送関税なし）だが確約在庫ではない。TMEは2個だが海外発送なので国内発注条件では使わない。 |
 | DATA POWER DTP502035(PHR) 3.7V 300mAh LiPo | 1 | ¥1,087 | [マルツ](https://www.marutsu.co.jp/pc/i/1559500/) / [千石](https://www.sengoku.co.jp/mod/sgk_cart/detail.php?code=EEHD-5GHG) / [仕様PDF](https://www.marutsu.co.jp/contents/shop/marutsu/datasheet/spe-01-DTP502035%28PHR%29-300mah-3.7v-en-1.0ver-1.pdf)。マルツ即納0・営業所4箇所（12/19確認）。年内なら千石¥1,210の在庫拠点秋葉原/大阪を優先確認。表価格との差額は+¥123。 |
 | Adafruit Micro Lipo - USB LiIon/LiPoly charger v1 ID:1304 | 1 | ¥1,683 | [共立エレショップ](https://eleshop.jp/shop/g/gE38111/)。共立は在庫5（12/17確認）。 |
 | Adafruit JST-PH 2-Pin SMT Right Angle Breakout Board 1862 | 1 | ¥393 | [マルツ](https://www.marutsu.co.jp/pc/i/25641686/) / [Adafruit](https://www.adafruit.com/product/1862)。マルツはDigiKey在庫58、5営業日程度（12/17確認）。 |
@@ -80,7 +80,7 @@ T4最終結果が実測用に購入可とする6品のうち、駆動輪+磁石�
 |---|---|---:|---|
 | XIAO ESP32S3 Sense | [Amazon B0C69FFVHH](https://www.amazon.co.jp/dp/B0C69FFVHH) ¥4,980 | +¥1,956 | 現行頭部に合うヘッダ未実装品で、在庫と12/20-12/21配送表示がある唯一の確認済み経路。 |
 | 丸型表示基板 | [Amazon](https://www.amazon.co.jp/waveshare/dp/B0CM68M8LR) ¥8,255 | +¥4,260 | RobotShopは再入荷待ち。Amazonは残20で12/30-1/2配送表示。 |
-| D24V22F5/F6 | 国内即納なし | 円建て差額未確定 | 国内RobotShopは再入荷待ち/オンデマンド。TMEは海外発送のため国内発送条件では購入保留。寸法適合する国内代替も未検証。 |
+| D24V22F5/F6 | F6はRobotShopオンデマンド、F5は再入荷待ち | F6は3,924円、F5参考5,805円 | 両方とも現行CAD適合。RobotShop Japanは日本倉庫発送・国内配送関税なしなので、F6は確約在庫と分けた国内事業者取り寄せ候補。F5は注文できず国内発送未確認。TMEは海外発送なので使わない。大型代替は再設計必要で推奨しない。 |
 | 頭部LiPo | [千石](https://www.sengoku.co.jp/mod/sgk_cart/detail.php?code=EEHD-5GHG) ¥1,210 | +¥123 | マルツ即納0。千石は秋葉原/大阪の在庫拠点表示。checkoutで発送可否を確認する。 |
 | 首振りサーボ | [マルツ](https://www.marutsu.co.jp/pc/i/2330054/) ¥8,745 | +¥2,783 | RC Japanは¥5,962だが5-7営業日で年始化しやすい。マルツは12/21出荷予定、即納4。同じHS-5065MGなので品質差はない。 |
 | ヒューズホルダー | [マリンテック直販](https://marintec.jp/products/fuses-and-fuse-holders-003) ¥770 | -¥54 | モノタロウは1/12までを目安に順次出荷。直販はcheckoutで在庫/発送日を確認できた場合だけ使う。 |
@@ -105,7 +105,7 @@ T4最終結果が実測用に購入可とする6品のうち、駆動輪+磁石�
 |---|---|---|
 | XIAO ESP32S3 Sense | [Seeed日本公式](https://jp.seeedstudio.com/XIAO-ESP32S3-Sense-p-5639.html)は中国/米国/ドイツ倉庫ともOUT_OF_STOCK、[スイッチサイエンス](https://www.switch-science.com/products/8969)は在庫0、[千石](https://www.sengoku.co.jp/mod/sgk_cart/detail.php?code=EEHD-65UX)は欠品中、[マルツ](https://www.marutsu.co.jp/pc/i/43694169/)はDigiKey在庫0・4週間、[RobotShop](https://jp.robotshop.com/products/seeedstudio-xiao-esp32s3-sense-w-wifi-ble-ov2640-mic-8mb-iot-embedded-ml)は在庫なし。[Amazonヘッダ未実装 B0C69FFVHH](https://www.amazon.co.jp/dp/B0C69FFVHH)は在庫あり、¥4,980、Amazon発送/Leverage-販売、通常12/21・最速12/20表示（12/19再確認）。[Amazonヘッダ付き B0DRNW6KMG](https://www.amazon.co.jp/dp/B0DRNW6KMG)は¥5,980だったが、下記の適合判断で除外する。 | 現行頭部に合うことが確認できた年内候補はB0C69FFVHH。表価格¥3,024とAmazon代替¥4,980を混ぜず、差額+¥1,956は代替経路を選ぶ場合だけ使う。技適・カメラ・出品者差の確認条件は下記のとおり。 |
 | 丸型表示基板 | [RobotShop](https://jp.robotshop.com/products/waveshare-esp32-s3-development-board-w-128-round-touch-lcd-compact-size-accelerometer-gyroscope)は近日再入荷予定。[Amazon](https://www.amazon.co.jp/waveshare/dp/B0CM68M8LR)は残り20、¥8,255、12/30-1/2配送表示（12/19再確認）。[Waveshare直販](https://www.waveshare.com/esp32-s3-touch-lcd-1.28.htm)は$20.99表示だが国際配送の年内到着は未確認。 | RobotShop前提¥3,995では年内調達できない可能性が高い。代替経路は価格差と到着不确定性が大きい。 |
-| D24V22F5/F6 | RobotShopの[D24V22F5](https://jp.robotshop.com/products/pololu-5v-25a-step-down-voltage-regulator-d24v22f5)は近日再入荷予定、[D24V22F6](https://jp.robotshop.com/products/pololu-6v-25a-step-down-voltage-regulator-d24v22f6)はオンデマンド。TMEは[D24V22F5 82個](https://www.tme.com/jp/ja/details/pololu-2858/)、[D24V22F6 2個](https://www.tme.com/jp/ja/details/pololu-2859/)。TME配送は2-4営業日目安、3kgまで$19.90+関税。 | 海外発送を避けるなら国内在庫が戻るのを待つか、寸法適合する国内代替の設計検証が必要。 |
+| D24V22F5/F6 | RobotShopの[D24V22F5](https://jp.robotshop.com/products/pololu-5v-25a-step-down-voltage-regulator-d24v22f5)は近日再入荷予定、[D24V22F6](https://jp.robotshop.com/products/pololu-6v-25a-step-down-voltage-regulator-d24v22f6)はオンデマンド。TMEは[D24V22F5 82個](https://www.tme.com/jp/ja/details/pololu-2858/)、[D24V22F6 2個](https://www.tme.com/jp/ja/details/pololu-2859/)。TME配送は2-4営業日目安、3kgまで$19.90+関税。 | F6は国内事業者取り寄せ候補、F5は国内発送未確認。大型代替は現行枠不適合で再設計が必要。 |
 | HS-5065MG | [マルツ](https://www.marutsu.co.jp/pc/i/2330054/)は12/19時点で即納4個。[RC Japan](https://www.rcjapan.net/index.php?cPath=251_364_700&main_page=product_info&products_id=19853)は5-7 business days。 | 年内優先ならマルツ¥8,745・+¥2,783、価格優先ならRC Japan¥5,962だが5-7営業日で年始化しやすい。 |
 | 頭部LiPo DTP502035 | [マルツ](https://www.marutsu.co.jp/pc/i/1559500/)は即納0、営業所4箇所（12/19再確認）、納期問合せ。[千石](https://www.sengoku.co.jp/mod/sgk_cart/detail.php?code=EEHD-5GHG)は在庫拠点 秋葉原/大阪表示、¥1,210。 | マルツ即納ではない。千石は checkout で実在庫と発送可否を確認する必要がある。 |
 | MAX98357A | [マルツ](https://www.marutsu.co.jp/pc/i/3622062/)は取寄先在庫6（2026/11/05 9:00表示）、4営業日程度。[千石](https://www.sengoku.co.jp/mod/sgk_cart/detail.php?code=EEHD-5BNZ)は在庫拠点 秋葉原、¥1,400。 | 千石が実在庫ならマルツより安く早い可能性がある。checkout確認が必要。 |
@@ -158,7 +158,7 @@ T4最終結果が実測用に購入可とする6品のうち、駆動輪+磁石�
 
 ## 使い方
 
-1. 年内に進めるなら、先行9品+実測追加8品¥21,911と、追加本番用のうちXIAO、丸型表示、頭部LiPo、首振りサーボ、ヒューズの調達経路を先に決める。D24V22F5/F6は海外発送を避ける条件では待つものへ分ける。研究室プリンタの材料とプリンタ本体は購入対象外。
+1. 年内に進めるなら、先行9品+実測追加8品¥21,911と、追加本番用のうちXIAO、丸型表示、頭部LiPo、首振りサーボ、ヒューズの調達経路を先に決める。D24V22F6は国内事業者取り寄せ候補、D24V22F5は国内発送未確認の待つものへ分ける。研究室プリンタの材料とプリンタ本体は購入対象外。
 2. 実寸走行・停止実測を年内へ準備するなら、動的追加5品¥7,441を静的実測3品とは別枠で数える。駆動輪と磁石は静的実測3品へ計上済みなので二重加算しない。
 3. 実測用（本番保留）は本番採用の確定ではない。実測品を本番用へ転用しても追加購入として二重加算しない。印刷承認と実機操作承認は別である。
-4. 表価格と代替経路の差額は混ぜない。XIAO+¥1,956、丸型表示+¥4,260、頭部LiPo+¥123、D24V22F5/F6は海外発送を許容する場合だけTME価格・国際配送・関税を再計算する。店別の一括購入チェックリストは [order-checklist-2026-12-19.md](order-checklist-2026-12-19.md) を使い、在庫と国内発送元を確認できた¥48,189と未確認分を分けて判断する。
+4. 表価格と代替経路の差額は混ぜない。XIAO+¥1,956、丸型表示+¥4,260、頭部LiPo+¥123、D24V22F5/F6はTMEが海外発送なので再計算しない。店別の一括購入チェックリストは [order-checklist-2026-12-19.md](order-checklist-2026-12-19.md) を使い、在庫と国内発送元を確認できた¥48,189と未確認分を分けて判断する。
