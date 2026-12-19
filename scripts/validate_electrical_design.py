@@ -467,7 +467,7 @@ def validate_order_checklist(text: str) -> None:
 
     rows = []
     for line in text.splitlines():
-        if not line.startswith("| [ ] |"):
+        if not re.match(r"^\| \[[ xX]\] \|", line):
             continue
         cells = [cell.strip() for cell in line.strip("|").split("|")]
         if len(cells) != 6:
