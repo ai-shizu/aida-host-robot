@@ -348,6 +348,9 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         "これらだけでは完走しない",
         "円建てで計算できる差額の合計は **+¥9,068**",
         "海外発送を避ける条件では、D24V22F5/F6は国内即納を確認できず購入保留",
+        "在庫と国内発送元を確認できた分は¥48,189だけである",
+        "取り寄せ・発送可否未確認分は¥17,125",
+        "Amazonで出品者発送かつ発送元不明な分は¥9,035",
         "D24V90F5（40.6×20.3mm）とD24V150F6（43.2×31.8mm）は、現行電源キャリアの17.8mm角スロットへ寸法適合しない",
         "発注許可ではない",
     ]
@@ -451,7 +454,10 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
 def validate_order_checklist(text: str) -> None:
     required = [
         "材料除外後の購入表基準合計: **¥75,010 + 送料**",
-        "国内発送経路の円建て確定分（海外発送TMEの2行を除く）: **¥74,349 + 各店送料**",
+        "国内発送候補の円建て分（海外発送TMEの2行を除く）: **¥74,349 + 各店送料**",
+        "在庫と国内発送元を確認できた分: **¥48,189 + 各店送料**",
+        "取り寄せ・発送可否未確認分は **¥17,125**",
+        "Amazonで出品者発送かつ発送元不明な分は **¥9,035**",
         "この金額には5V/6Vレギュレータが入らないため、これだけではロボットを完成できない",
         "海外発送のD24V22F5/F6 2行は購入行へ入れない",
         "5V/6V電源だけは国内発送の一括購入が成立しない",
@@ -481,8 +487,8 @@ def validate_order_checklist(text: str) -> None:
         if not re.match(r"^\| \[[ xX]\] \|", line):
             continue
         cells = [cell.strip() for cell in line.strip("|").split("|")]
-        if len(cells) != 6:
-            fail(f"malformed order checklist row: expected 6 columns, got {len(cells)}")
+        if len(cells) != 7:
+            fail(f"malformed order checklist row: expected 7 columns, got {len(cells)}")
         rows.append(cells)
     if len(rows) != 49:
         fail(f"order checklist row count {len(rows)} != 49")
@@ -497,6 +503,19 @@ def validate_order_checklist(text: str) -> None:
     yen_rows = [amount for cells in rows if (amount := row_yen(cells)) is not None]
     if sum(yen_rows) != 74349:
         fail(f"order checklist yen subtotal {sum(yen_rows)} != 74349")
+    shipping_expectations = {
+        "在庫/国内発送確認": (36, 48189),
+        "取寄/発送未確認": (11, 17125),
+        "発送元不明": (2, 9035),
+    }
+    for status, (expected_count, expected_yen) in shipping_expectations.items():
+        matching = [cells for cells in rows if cells[5] == status]
+        amounts = [row_yen(cells) or 0 for cells in matching]
+        if len(matching) != expected_count or sum(amounts) != expected_yen:
+            fail(
+                f"order checklist {status} rows {len(matching)}/{sum(amounts)} != "
+                f"{expected_count}/{expected_yen}"
+            )
     measurement_total = sum(amount for cells in measurement_rows if (amount := row_yen(cells)) is not None)
     if measurement_total != 8693:
         fail(f"order checklist measurement subtotal {measurement_total} != 8693")
