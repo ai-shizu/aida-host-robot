@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+import sys
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
+import scripts.optimize_two_wheel_configuration as optimizer
 from scripts.optimize_two_wheel_configuration import (
     BASELINE_DESIGN,
     DESIGN_BOUNDS,
@@ -113,3 +115,49 @@ def test_smooth_only_validation_does_not_rerun_bead_trials(tmp_path, monkeypatch
     assert {spec.surface for spec in calls[0][0]} == {"smooth"}
     assert "holdout_environments" not in payload
     assert payload["smooth_crosscheck"]["comparison"]["baseline"]["trial_count"] == 2
+
+
+def test_combined_validation_writes_bead_and_smooth_artifacts_without_duplication(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    baseline = design_payload(BASELINE_DESIGN)
+    candidates = tmp_path / "candidates.json"
+    candidates.write_text(json.dumps({"design_summaries": [{"design_id": 0, "design": baseline}]}))
+    output_dir = tmp_path / "out"
+
+    def fake_run_trials(specs, jobs):
+        return [
+            {
+                "design_id": spec.design_id,
+                "success": True,
+                "score": 1.0,
+                "success_terms": {
+                    "target_error_mm": 1.0,
+                    "post_stop_path_mm": 10.0,
+                    "final_speed_m_s": 0.001,
+                },
+            }
+            for spec in specs
+        ]
+
+    monkeypatch.setattr(optimizer, "run_trials_parallel", fake_run_trials)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "optimize_two_wheel_configuration.py",
+            "--output-dir",
+            str(output_dir),
+            "--skip-screen",
+            "--validate",
+            "--smooth-validation",
+            "--candidates-json",
+            str(candidates),
+        ],
+    )
+    assert optimizer.main() == 0
+    bead_payload = json.loads((output_dir / "two_wheel_holdout_validation.json").read_text())
+    smooth_payload = json.loads((output_dir / "two_wheel_smooth_validation.json").read_text())
+    assert "smooth_crosscheck" not in bead_payload
+    assert "holdout_environments" in bead_payload
+    assert "smooth_crosscheck" in smooth_payload

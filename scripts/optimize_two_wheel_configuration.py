@@ -620,8 +620,9 @@ def main() -> int:
         validation = validate(args)
         payload["validation"] = validation
         if args.validate:
+            bead_validation = {key: value for key, value in validation.items() if key != "smooth_crosscheck"}
             (args.output_dir / "two_wheel_holdout_validation.json").write_text(
-                json.dumps(validation, indent=2, ensure_ascii=False) + "\n"
+                json.dumps(bead_validation, indent=2, ensure_ascii=False) + "\n"
             )
         if args.smooth_validation:
             smooth_payload = {"smooth_crosscheck": validation["smooth_crosscheck"]}
