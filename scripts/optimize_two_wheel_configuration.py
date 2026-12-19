@@ -209,6 +209,12 @@ def run_trial(spec: TrialSpec) -> dict[str, Any]:
         arrays = log.arrays()
         combined: dict[str, Any] = dict(metrics)
         combined.update(operational_metrics(arrays, spec.startup_time_s, stop_time_s))
+        start = min(int(np.searchsorted(arrays["time_s"], spec.startup_time_s)), len(arrays["time_s"]) - 1)
+        direction_sign = 1.0 if spec.direction == "forward_stop" else -1.0
+        final_relative_xy_m = arrays["shell_xyz_m"][-1, :2] - arrays["shell_xyz_m"][start, :2]
+        target_xy_m = np.array([direction_sign * spec.target_displacement_mm / 1000.0, 0.0])
+        combined["final_directed_displacement_mm"] = float(direction_sign * final_relative_xy_m[0] * 1000.0)
+        combined["final_position_error_from_target_mm"] = float(np.linalg.norm(final_relative_xy_m - target_xy_m) * 1000.0)
         scored = score_case(combined, spec.direction, spec.target_displacement_mm)
         error = None
     except Exception as exc:  # multiprocessing must return optimizer-usable failures
@@ -239,6 +245,8 @@ def run_trial(spec: TrialSpec) -> dict[str, Any]:
         "speed_at_stop_command_m_s",
         "final_speed_while_attached_m_s",
         "final_mean_speed_m_s",
+        "final_directed_displacement_mm",
+        "final_position_error_from_target_mm",
     ]
     return {
         "design_id": spec.design_id,
@@ -465,9 +473,9 @@ def validation_environments(args: argparse.Namespace) -> tuple[EnvironmentSpec, 
 
 
 def comparison_summary(label_rows: list[dict[str, Any]]) -> dict[str, dict[str, float | int]]:
-    grouped: dict[str, list[dict[str, Any]]] = {"baseline": [], "best_train": []}
+    grouped: dict[str, list[dict[str, Any]]] = {}
     for row in label_rows:
-        grouped[row["configuration"]].append(row)
+        grouped.setdefault(row["configuration"], []).append(row)
     comparison: dict[str, dict[str, float | int]] = {}
     for label, group in grouped.items():
         comparison[label] = {
@@ -483,8 +491,20 @@ def comparison_summary(label_rows: list[dict[str, Any]]) -> dict[str, dict[str, 
     return comparison
 
 
+def control_only_design(candidate_design: dict[str, float]) -> dict[str, float]:
+    baseline = design_payload(BASELINE_DESIGN)
+    return {
+        **candidate_design,
+        "contact_half_track_m": baseline["contact_half_track_m"],
+        "tire_radial_compression_m": baseline["tire_radial_compression_m"],
+        "cap_interface_friction": baseline["cap_interface_friction"],
+    }
+
+
 def selected_configurations(
-    candidates_json: Path, candidate_design_id: int | None = None
+    candidates_json: Path,
+    candidate_design_id: int | None = None,
+    include_control_only: bool = False,
 ) -> list[tuple[str, dict[str, float]]]:
     input_payload = json.loads(candidates_json.read_text())
     summaries = input_payload.get("design_summaries", [])
@@ -499,7 +519,10 @@ def selected_configurations(
     else:
         nonbaseline_summaries = [row for row in summaries if row["design"] != baseline_key]
         best_summary = nonbaseline_summaries[0] if nonbaseline_summaries else summaries[0]
-    return [("baseline", baseline_summary["design"]), ("best_train", best_summary["design"])]
+    selected = [("baseline", baseline_summary["design"]), ("best_train", best_summary["design"])]
+    if include_control_only:
+        selected.append(("control_only", control_only_design(best_summary["design"])))
+    return selected
 
 
 def validation_specs(
@@ -533,16 +556,21 @@ def validation_specs(
 
 
 def labeled_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    labels = {0: "baseline", 1: "best_train", 2: "control_only"}
     labeled = []
     for row in rows:
         copied = dict(row)
-        copied["configuration"] = "baseline" if row["design_id"] == 0 else "best_train"
+        copied["configuration"] = labels.get(row["design_id"], "best_train")
         labeled.append(copied)
     return labeled
 
 
 def validate(args: argparse.Namespace) -> dict[str, Any]:
-    selected = selected_configurations(args.candidates_json, args.candidate_design_id)
+    selected = selected_configurations(
+        args.candidates_json,
+        args.candidate_design_id,
+        include_control_only=args.control_only_validation,
+    )
     payload: dict[str, Any] = {}
     if args.validate:
         specs = validation_specs(
@@ -564,7 +592,10 @@ def validate(args: argparse.Namespace) -> dict[str, Any]:
             }
         )
     if args.smooth_validation:
-        smooth_environment = (HOLDOUT_ENVIRONMENTS[1],)
+        smooth_environment_spec = next(
+            environment for environment in HOLDOUT_ENVIRONMENTS if environment.key == args.smooth_environment
+        )
+        smooth_environment = (smooth_environment_spec,)
         smooth_specs = validation_specs(
             selected,
             smooth_environment,
@@ -575,8 +606,8 @@ def validate(args: argparse.Namespace) -> dict[str, Any]:
         )
         smooth_rows = labeled_rows(run_trials_parallel(smooth_specs, min(2, args.jobs)))
         payload["smooth_crosscheck"] = {
-            "purpose": "T4/MJX smooth continuous inner-surface check; limited to high rolling-resistance holdout because GPU stepping is costly",
-            "environment": asdict(HOLDOUT_ENVIRONMENTS[1]),
+            "purpose": "T4/MJX smooth continuous inner-surface check; limited to one holdout because GPU stepping is costly",
+            "environment": asdict(smooth_environment_spec),
             "seed_offset": args.seed_offset + 200,
             "comparison": comparison_summary(smooth_rows),
             "trials": smooth_rows,
@@ -601,8 +632,10 @@ def main() -> int:
     parser.add_argument("--skip-screen", action="store_true")
     parser.add_argument("--validate", action="store_true")
     parser.add_argument("--smooth-validation", action="store_true")
+    parser.add_argument("--smooth-environment", choices=[row.key for row in HOLDOUT_ENVIRONMENTS], default=HOLDOUT_ENVIRONMENTS[1].key)
     parser.add_argument("--candidates-json", type=Path, default=None)
     parser.add_argument("--candidate-design-id", type=int, default=None)
+    parser.add_argument("--control-only-validation", action="store_true")
     args = parser.parse_args()
 
     args.output_dir.mkdir(parents=True, exist_ok=True)

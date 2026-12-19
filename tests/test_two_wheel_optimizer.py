@@ -61,7 +61,13 @@ def test_score_case_success_requires_retention_direction_and_stop() -> None:
 
 def test_selected_configurations_honors_candidate_design_id(tmp_path) -> None:
     baseline = design_payload(BASELINE_DESIGN)
-    alternative = dict(baseline, contact_half_track_m=0.029)
+    alternative = dict(
+        baseline,
+        contact_half_track_m=0.029,
+        tire_radial_compression_m=0.0004,
+        cap_interface_friction=0.1,
+        operation_speed_m_s=0.03,
+    )
     payload = {
         "design_summaries": [
             {"design_id": 0, "design": baseline},
@@ -74,6 +80,13 @@ def test_selected_configurations_honors_candidate_design_id(tmp_path) -> None:
     assert selected[0][1] == baseline
     assert selected[1][1] == alternative
 
+    with_control = selected_configurations(path, candidate_design_id=7, include_control_only=True)
+    assert with_control[2][0] == "control_only"
+    assert with_control[2][1]["operation_speed_m_s"] == pytest.approx(0.03)
+    assert with_control[2][1]["contact_half_track_m"] == pytest.approx(baseline["contact_half_track_m"])
+    assert with_control[2][1]["tire_radial_compression_m"] == pytest.approx(baseline["tire_radial_compression_m"])
+    assert with_control[2][1]["cap_interface_friction"] == pytest.approx(baseline["cap_interface_friction"])
+
 
 def test_smooth_only_validation_does_not_rerun_bead_trials(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
     baseline = design_payload(BASELINE_DESIGN)
@@ -82,8 +95,10 @@ def test_smooth_only_validation_does_not_rerun_bead_trials(tmp_path, monkeypatch
     args = SimpleNamespace(
         candidates_json=candidates,
         candidate_design_id=None,
+        control_only_validation=False,
         validate=False,
         smooth_validation=True,
+        smooth_environment="holdout_high_rolling_resistance",
         seed_offset=0,
         jobs=2,
         startup_time_s=10.0,

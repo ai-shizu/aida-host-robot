@@ -6,9 +6,11 @@
 
 The best validated candidate is the round-1 surrogate design 19.  It is a configuration proposal only.  It is not a final design, purchase decision, or print release.
 
-In the T4/MJX smooth continuous-inner-surface holdout, design 19 kept the head attached in both drive directions, traveled 31.3 mm before the stop command, and stopped with mean final speed 0.000823 m/s.  The current configuration detached before the stop command in both matching cases.  This is the strongest simulation evidence in this report because the smooth inner surface is the higher-fidelity contact model.
+In the T4/MJX smooth continuous-inner-surface high-rolling-resistance holdout, design 19 kept the head attached in both drive directions, traveled 31.3 mm before the stop command, and stopped with mean final speed 0.000823 m/s.  The current configuration detached before the stop command in both matching cases.  Final planar error from the 30 mm target was 15.9–16.3 mm because the shell settled backward after the stop command, so this is evidence for head-retained arrival in the target neighborhood, not exact target placement.
 
-In the CPU-bead held-out cases, design 19 kept the head attached in all four trials.  It passed both high-rolling-resistance trials under the strict stop criteria.  It remained attached in both hard narrow-contact trials but did not fully meet the strict post-stop path and final-speed thresholds there.
+In the CPU-bead held-out cases, design 19 kept the head attached in all four trials.  It passed both high-rolling-resistance trials under the strict stop criteria.  It remained attached in both hard narrow-contact trials but did not meet the strict post-stop path and final-speed thresholds there.
+
+The control-only ablation changes the interpretation: candidate-19 control on the current 50 mm track/contact setup also passed both smooth high-rolling trials.  The mechanism change is therefore not proven necessary for that easier smooth case.  It is supported as robustness margin because the same control-only configuration detached almost immediately in the hard narrow-contact CPU-bead case, while full design 19 stayed attached.
 
 This report supersedes the first candidate-17 screening result.  That result was produced before the mast-cap contact-priority fix, so its low cap-friction values did not affect the actual cap/shell contact friction as intended.
 
@@ -48,6 +50,8 @@ The screen ran 80 CPU-bead trials in 124.7 s.  Training used the nominal contact
 
 The scalar score rewards correct-direction displacement close to 30 mm, head retention, low post-stop path, low final speed, low tilt, and low head lateral displacement.  Strict success also requires head retention, evaluable stopping data, correct direction, target error at most 15 mm, final speed at most 0.010 m/s, and post-stop path at most 60 mm.
 
+The ablation report uses three separate measurements.  Drive-phase head retention means the head did not detach before the stop command.  Post-stop path is shell path length after the stop command while the head remains attached.  Final position error is the planar distance from the final shell position to the 30 mm target point; path curvature itself is not penalized.  Final directed displacement is also listed so undershoot or reversal along the command axis is visible.
+
 The screening protocol used a deliberately short 1.5 s drive before the stop command.  It was a comparative stress screen, not the final mission test.  Validation used a 3.5 s drive before the stop command and 5 s of post-stop observation.  The 3.5 s time is an idealized target-arrival proxy in the smooth high-resistance case.  It is not a closed-loop position controller.
 
 ## Screening result
@@ -63,45 +67,52 @@ No candidate satisfied every strict success term during the short screening prot
 
 A random forest fitted to the initial screening round assigns the largest importance to contact half-track (0.440), then tire radial compression (0.245) and operation acceleration limit (0.193).  This is an inferred sensitivity ranking from 16 initial design points, not a causal measurement.
 
-## Held-out comparison
+## Held-out comparison and control-only ablation
 
-T4/MJX smooth continuous-inner-surface holdout, high rolling resistance, rolling friction 0.01, wheel friction 0.8, tire half-width 3.5 mm, contact time constant 0.02 s.  The stop command was issued at 13.5 s from simulation start, after 3.5 s of post-startup driving:
+The control-only configuration keeps the current 50 mm total track (`contact_half_track_m` 25 mm), zero tire radial compression, and cap friction 0.5, while copying the candidate-19 operation acceleration, speed, torque, and tilt-rate damping settings.  It isolates the effect of candidate-19 control from the wider track, tire preload, and cap-interface change.
 
-| configuration | direction | head at stop | displacement at stop | post-stop path | final speed | strict success |
-|---|---|---|---:|---:|---:|---|
-| current | forward | detached at 12.625 s | 46.4 mm | n/a | n/a | no |
-| current | reverse | detached at 12.605 s | 46.7 mm | n/a | n/a | no |
-| proposed | forward | retained | 31.3 mm | 23.3 mm | 0.0008 m/s | yes |
-| proposed | reverse | retained | 31.3 mm | 23.1 mm | 0.0008 m/s | yes |
+Values below are forward/reverse pairs.  `drive head` means the head stayed attached until the stop command.  Final planar error is distance from the final point to the target point, independent of how curved the path was.  Values marked `*` are reference values only because the head detached before the stop command; they are not controlled stopping performance.
+
+T4/MJX smooth continuous-inner-surface holdout.  The stop command was issued at 13.5 s from simulation start, after 3.5 s of post-startup driving:
+
+| environment | configuration | drive head, fwd/rev | displacement at stop, fwd/rev | post-stop path, fwd/rev | final directed displacement, fwd/rev | final planar error, fwd/rev |
+|---|---|---|---:|---:|---:|---:|
+| high rolling resistance | current | no / no | 46.4 / 46.7 mm | n/a | 43.3* / 43.4* mm | 13.4* / 13.7* mm |
+| high rolling resistance | proposed | yes / yes | 31.3 / 31.3 mm | 23.3 / 23.1 mm | 13.7 / 14.1 mm | 16.3 / 15.9 mm |
+| high rolling resistance | control-only | yes / yes | 27.9 / 27.8 mm | 22.1 / 22.3 mm | 10.4 / 10.3 mm | 19.6 / 19.7 mm |
+| hard narrow contact | current | no / no | 47.5 / 63.6 mm | n/a | -27.5* / 8.5* mm | 61.4* / 21.8* mm |
+| hard narrow contact | proposed | yes / yes | 25.8 / 25.7 mm | 46.9 / 45.1 mm | 10.9 / 11.1 mm | 19.2 / 18.9 mm |
+| hard narrow contact | control-only | yes / yes | 26.4 / 15.3 mm | 47.4 / 48.7 mm | -8.0 / -20.8 mm | 39.1 / 50.8 mm |
 
 CPU-bead held-out comparison under the same stop timing:
 
-| environment | configuration | direction | head retained | displacement at stop | post-stop path | final speed | strict success |
-|---|---|---|---|---:|---:|---:|---|
-| hard narrow contact | current | forward | no, detached at 0.545 s | 123.6 mm | n/a | n/a | no |
-| hard narrow contact | current | reverse | no, detached at 0.540 s | 6.5 mm | n/a | n/a | no |
-| hard narrow contact | proposed | forward | yes | 20.7 mm | 76.1 mm | 0.0181 m/s | no |
-| hard narrow contact | proposed | reverse | yes | 19.3 mm | 61.9 mm | 0.0133 m/s | no |
-| high rolling resistance | current | forward | no, detached at 12.875 s | 22.8 mm | n/a | n/a | no |
-| high rolling resistance | current | reverse | no, detached at 12.325 s | 15.7 mm | n/a | n/a | no |
-| high rolling resistance | proposed | forward | yes | 16.0 mm | 14.8 mm | 0.0011 m/s | yes |
-| high rolling resistance | proposed | reverse | yes | 22.5 mm | 17.5 mm | 0.0002 m/s | yes |
+| environment | configuration | drive head, fwd/rev | displacement at stop, fwd/rev | post-stop path, fwd/rev | final directed displacement, fwd/rev | final planar error, fwd/rev |
+|---|---|---|---:|---:|---:|---:|
+| high rolling resistance | current | no / no | 22.8 / 15.7 mm | n/a | 16.8* / 2.5* mm | 14.8* / 27.9* mm |
+| high rolling resistance | proposed | yes / yes | 16.0 / 22.5 mm | 14.8 / 17.5 mm | 3.2 / 8.7 mm | 26.8 / 21.3 mm |
+| high rolling resistance | control-only | yes / yes | 25.9 / 18.4 mm | 43.7 / 32.1 mm | -3.7 / -8.2 mm | 33.8 / 39.2 mm |
+| hard narrow contact | current | no / no | 123.6 / 6.5 mm | n/a | 118.1* / -2.1* mm | 91.3* / 32.7* mm |
+| hard narrow contact | proposed | yes / yes | 20.7 / 19.3 mm | 76.1 / 61.9 mm | -10.4 / -10.1 mm | 40.9 / 40.1 mm |
+| hard narrow contact | control-only | no / no | 4.1 / 47.2 mm | n/a | -23.7* / 32.6* mm | 53.7* / 6.4* mm |
 
-The hard narrow-contact trials are not strict successes because the shell still wanders after the stop command.  They are still much better than the current configuration because the head remains attached and displacement is in the correct direction.
+The detached baseline sometimes has a small final planar error, especially in the smooth high-rolling case.  That is not evidence of usable target arrival because the shell continued moving after the head detached.  It only shows why final position error must be interpreted together with drive-phase head retention.
 
 ## Interpretation
 
-The evidence supports three hypotheses:
+The ablation gives a narrower answer than the original screen:
 
-1. A wider wheel track is the strongest stabilizing lever in the surrogate screen.
-2. Tire preload is the second large lever, but 0.418 mm is high enough that CAD interference and wheel deformation need review.
-3. Lower acceleration with active tilt-rate damping is more useful than raw speed for keeping the head attached long enough to complete a short mission.
+1. Candidate-19 control is the main reason basic head-retained stopping works in the smooth high-rolling case.  Control-only passed both directions without any mechanism change and had nearly the same post-stop path as full design 19.
+2. The mechanism change is not proven necessary for that easier smooth case.  Its benefit there is only about 3.4–3.8 mm of final planar error reduction.
+3. The mechanism change is justified as robustness margin.  In smooth hard narrow contact, full design 19 finished 19 mm from the target while control-only finished 39–51 mm away because it reversed after the stop command.  In CPU-bead hard narrow contact, control-only detached before driving while full design 19 stayed attached.
+4. Even full design 19 does not achieve exact target placement.  Its final planar error is about 16–19 mm against a 30 mm target in the smooth cases because the shell settles backward after the fixed-time stop command.
+
+The practical implication is that a control-first real-machine trial is the cheapest next step.  The wider track, preload, and cap-interface change are supported when hard narrow contact is credible or when the real machine shows unstable post-stop settling; they are not yet proven necessary merely to keep the head in the easier smooth high-rolling regime.
 
 The corrected cap-friction model does not show cap friction as a dominant screening factor.  The 0.192 value should therefore be treated as part of the selected combination, not as an independently proven friction target.
 
 ## Remaining validation gates
 
-- Replace the fixed 3.5 s arrival-stop proxy with a closed-loop stop command driven by estimated target arrival.
+- Replace the fixed 3.5 s arrival-stop proxy with a closed-loop stop command driven by estimated target arrival.  Existing encoders plus IMU provide dead-reckoning rather than strict arrival detection because wheel slip and shell/contact compliance decorrelate wheel rotation from shell displacement; calibrate them on the real machine or use external position measurement when exact arrival matters.
 - Repeat the smooth and CPU-bead comparison with several noise seeds per direction before treating the result as statistically meaningful.
 - Measure shell-floor rolling resistance, cap sliding friction, tire compression, and actual wheel contact geometry on the materials.
 - CAD-check the 29.75 mm half-track and 0.418 mm compression for wheel, shell, cap, and lower-chassis clearance.
@@ -115,6 +126,7 @@ Detailed machine-readable artifacts:
 - `docs/two-wheel-ml-screen-2026-12-19.json`
 - `docs/two-wheel-ml-holdout-2026-12-19.json`
 - `docs/two-wheel-ml-smooth-2026-12-19.json`
+- `docs/two-wheel-ml-smooth-hard-narrow-2026-12-19.json`
 
 Screening command:
 
@@ -126,14 +138,31 @@ Screening command:
   --drive-before-stop-s 1.5 --target-displacement-mm 30
 ```
 
-Validation command:
+Control-only validation commands:
 
 ```bash
 .venv/bin/python scripts/optimize_two_wheel_configuration.py \
-  --output-dir /tmp/aida-validation-fixed-3p5s \
-  --skip-screen --validate --smooth-validation \
+  --output-dir /tmp/aida-control-cpu \
+  --skip-screen --validate --control-only-validation \
   --candidates-json /tmp/aida-two-wheel-opt-fixed/two_wheel_ml_screen.json \
-  --candidate-design-id 19 --jobs 4 \
+  --candidate-design-id 19 --jobs 2 \
+  --startup-time-s 10 --operation-duration-s 8.5 \
+  --drive-before-stop-s 3.5 --target-displacement-mm 30
+
+.venv/bin/python scripts/optimize_two_wheel_configuration.py \
+  --output-dir /tmp/aida-control-smooth \
+  --skip-screen --smooth-validation --control-only-validation \
+  --candidates-json /tmp/aida-two-wheel-opt-fixed/two_wheel_ml_screen.json \
+  --candidate-design-id 19 --jobs 2 \
+  --startup-time-s 10 --operation-duration-s 8.5 \
+  --drive-before-stop-s 3.5 --target-displacement-mm 30
+
+.venv/bin/python scripts/optimize_two_wheel_configuration.py \
+  --output-dir /tmp/aida-control-smooth-hard \
+  --skip-screen --smooth-validation --smooth-environment holdout_hard_narrow_contact \
+  --control-only-validation \
+  --candidates-json /tmp/aida-two-wheel-opt-fixed/two_wheel_ml_screen.json \
+  --candidate-design-id 19 --jobs 2 \
   --startup-time-s 10 --operation-duration-s 8.5 \
   --drive-before-stop-s 3.5 --target-displacement-mm 30
 ```
