@@ -934,7 +934,8 @@ def validate_layout() -> None:
         fail("tire tolerance budget basis missing")
     if "rotate each wheel one full turn" not in candidate["tire_full_rotation_check"] or "1.5 mm" not in candidate["tire_full_rotation_check"]:
         fail("tire full-rotation inspection missing")
-    if "818 component-pair" not in candidate["cad_interference_check"] or "0 failures" not in candidate["cad_interference_check"]:
+    interference_failures = re.search(r"\b(\d+) failures\b", candidate["cad_interference_check"])
+    if "818 component-pair" not in candidate["cad_interference_check"] or interference_failures is None or int(interference_failures.group(1)) != 0:
         fail("818-pair interference metadata missing")
 
     drv_gap = (drv["center"][0] - drv["size"][0] / 2) - (d30["center"][0] + d30["size"][0] / 2)
