@@ -379,7 +379,7 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         "はんだ込みx=9.5〜21mm・厚さ3mm以下",
         "共締め案は2.54mm隙間を支えられず基板を曲げるため撤回し、M2×10は不要",
         "外側2点(±25.40,-3.81)mm、内側2点(±10.16,+8.89)mm",
-        "最寄り端子穴まで中心間4.57mm",
+        "最寄り端子穴まで中心間5.08mm（2ピッチ）",
         "既存の極薄低頭M2×8を電源用4本使う設計参考だが、製作図確認前なので発注数0",
         "実測用1台分",
         "本番採用と最終機構承認",
@@ -804,7 +804,7 @@ def validate_layout() -> None:
         fail("carrier-fastening hole centers mismatch")
     numeric_expectations = {
         "drill_diameter_mm": 2.2,
-        "nearest_terminal_hole_center_distance_mm": 4.57,
+        "nearest_terminal_hole_center_distance_mm": 5.08,
         "header_resin_clearance_mm": 1.81,
         "tire_clearance_min_mm": 2.62,
         "edge_center_distance_min_with_cut_error_mm": 2.61,
@@ -813,6 +813,7 @@ def validate_layout() -> None:
         "screw_head_diameter_mm": 4.0,
         "insulation_edge_clearance_min_mm": 0.5,
         "insulation_check_radius_mm": 2.5,
+        "max_conductive_feature_radius_mm": 2.58,
         "module_underside_clearance_nominal_mm": 1.44,
     }
     for key, expected in numeric_expectations.items():
@@ -857,6 +858,30 @@ def validate_layout() -> None:
         drv_hole_z = drv["center"][2] - carrier_center_z + (index - 3.5) * pitch
         if grid_residual(drv_hole_z, half_grid=True) > 1e-6:
             fail("DRV8833 pin holes are off the carrier z grid")
+
+    terminal_holes = []
+    d30_x = d30["center"][0] - carrier_center_x
+    f6_x = f6["center"][0] - carrier_center_x
+    for dx_index in range(-3, 2):
+        terminal_holes.append((d30_x + dx_index * pitch, 3.5 * pitch))
+        terminal_holes.append((f6_x + dx_index * pitch, -2.5 * pitch))
+    for x_index in (-2, 2):
+        for z_index in range(-3, 5):
+            terminal_holes.append((x_index * pitch, (z_index - 0.5) * pitch))
+    screw_points = [point for points in candidate["hole_centers_mm"].values() for point in points]
+    nearest_terminal_distance = min(
+        math.hypot(screw_x - terminal_x, screw_z - terminal_z)
+        for screw_x, screw_z in screw_points
+        for terminal_x, terminal_z in terminal_holes
+    )
+    if abs(nearest_terminal_distance - 2 * pitch) > 1e-6:
+        fail(f"carrier screw nearest terminal distance is not two grid pitches: {nearest_terminal_distance:.3f}")
+    conductive_radius_limit = nearest_terminal_distance - candidate["screw_head_diameter_mm"] / 2 - candidate["insulation_edge_clearance_min_mm"]
+    if abs(conductive_radius_limit - candidate["max_conductive_feature_radius_mm"]) > 1e-6:
+        fail(f"conductive feature radius limit mismatch: {conductive_radius_limit:.3f}")
+    resin_clearance = nearest_terminal_distance - candidate["screw_head_diameter_mm"] / 2 - 1.27
+    if abs(resin_clearance - candidate["header_resin_clearance_mm"]) > 1e-6:
+        fail(f"header resin clearance mismatch: {resin_clearance:.3f}")
 
     drv_gap = (drv["center"][0] - drv["size"][0] / 2) - (d30["center"][0] + d30["size"][0] / 2)
     worst_x = d30["center"][0] + math.copysign(d30["size"][0] / 2, d30["center"][0])
@@ -972,7 +997,7 @@ def validate_layout() -> None:
         "外側2点(±25.40,-3.81)mm",
         "内側2点(±10.16,+8.89)mm",
         "φ2.2mmへ拡張",
-        "最寄り端子穴まで中心間4.57mm",
+        "最寄り端子穴まで中心間5.08mm（2ピッチ）",
         "撤回し、M2×10は不要です",
         "半径2.5mmを導電部外縁禁止の絶縁確認円",
         "外縁まで0.5mm以上",

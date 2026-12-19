@@ -137,7 +137,7 @@
         ]
       },
       "drill_diameter_mm": 2.2,
-      "nearest_terminal_hole_center_distance_mm": 4.57,
+      "nearest_terminal_hole_center_distance_mm": 5.08,
       "header_resin_clearance_mm": 1.81,
       "tire_clearance_min_mm": 2.62,
       "edge_center_distance_min_with_cut_error_mm": 2.61,
@@ -147,6 +147,8 @@
       "screw_head_diameter_mm": 4.0,
       "insulation_edge_clearance_min_mm": 0.5,
       "insulation_check_radius_mm": 2.5,
+      "max_conductive_feature_radius_mm": 2.58,
+      "nearest_terminal_hole_basis": "inner screws are two 2.54 mm grid pitches in x from the nearest terminal holes on the same z row",
       "module_underside_clearance_nominal_mm": 1.44,
       "wiring": "5V upward and 6V downward with 10 mm margin; 6V flat bundle at most 3 mm thick and fixed; rear pin protrusion within 2 mm",
       "assembly": "mount the empty carrier first, then solder the three modules on pin headers",
