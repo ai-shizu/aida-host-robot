@@ -98,10 +98,12 @@ def test_selected_configurations_honors_candidate_design_id(tmp_path) -> None:
         cap_interface_friction=0.1,
         operation_speed_m_s=0.03,
     )
+    same_file_reference = dict(alternative, operation_speed_m_s=0.027)
     payload = {
         "design_summaries": [
             {"design_id": 0, "design": baseline},
             {"design_id": 7, "design": alternative},
+            {"design_id": 19, "design": same_file_reference},
         ]
     }
     path = tmp_path / "candidates.json"
@@ -128,6 +130,14 @@ def test_selected_configurations_honors_candidate_design_id(tmp_path) -> None:
         control_only_design_id=19,
     )
     assert independent_control[2][1]["operation_speed_m_s"] == pytest.approx(0.026)
+
+    same_file_control = selected_configurations(
+        path,
+        candidate_design_id=7,
+        include_control_only=True,
+        control_only_design_id=19,
+    )
+    assert same_file_control[2][1]["operation_speed_m_s"] == pytest.approx(0.027)
 
     without_baseline = selected_configurations(path, candidate_design_id=7, include_baseline=False)
     assert [label for label, _design in without_baseline] == ["best_train"]

@@ -585,19 +585,23 @@ def selected_configurations(
     if include_baseline:
         selected.insert(0, ("baseline", baseline_summary["design"]))
     if include_control_only:
-        reference_summary = best_summary
+        reference_summaries = summaries
+        reference_name = "candidates JSON"
         if control_only_candidates_json is not None:
             reference_payload = json.loads(control_only_candidates_json.read_text())
             reference_summaries = reference_payload.get("design_summaries", [])
-            if control_only_design_id is None:
-                nonbaseline_references = [row for row in reference_summaries if row["design"] != baseline_key]
-                reference_summary = nonbaseline_references[0] if nonbaseline_references else reference_summaries[0]
-            else:
-                reference_summary = next(
-                    (row for row in reference_summaries if row["design_id"] == control_only_design_id), None
-                )
-                if reference_summary is None:
-                    raise ValueError(f"control-only candidates JSON has no design_id {control_only_design_id}")
+            reference_name = "control-only candidates JSON"
+        if control_only_design_id is not None:
+            reference_summary = next(
+                (row for row in reference_summaries if row["design_id"] == control_only_design_id), None
+            )
+            if reference_summary is None:
+                raise ValueError(f"{reference_name} has no design_id {control_only_design_id}")
+        elif control_only_candidates_json is not None:
+            nonbaseline_references = [row for row in reference_summaries if row["design"] != baseline_key]
+            reference_summary = nonbaseline_references[0] if nonbaseline_references else reference_summaries[0]
+        else:
+            reference_summary = best_summary
         selected.append(("control_only", control_only_design(reference_summary["design"])))
     return selected
 
