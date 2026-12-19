@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520">
-<rect width="900" height="520" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="540" viewBox="0 0 900 540">
+<rect width="900" height="540" fill="white"/>
 <text x="35" y="24" font-size="17" font-weight="bold">AIDA 電源キャリア PCB32-73 58×24 製作図（非共締め4点固定）</text>
 <rect x="35.0" y="42.0" width="464.0" height="192.0" fill="#fafafa" stroke="#111" stroke-width="2"/>
 <line x1="35.0" x2="499.0" y1="138.0" y2="138.0" stroke="#999" stroke-dasharray="3 3"/>
@@ -293,7 +293,7 @@
 <text x="535" y="90" font-size="12">左上: x=-10.16, z=+8.89</text>
 <text x="535" y="110" font-size="12">右上: x=+10.16, z=+8.89</text>
 <text x="535" y="130" font-size="12">右下: x=+25.40, z=-6.35</text>
-<text x="535" y="160" font-size="12">最小値: タイヤ隙間 1.62mm</text>
+<text x="535" y="160" font-size="12">最小値: タイヤ隙間 2.12mm</text>
 <text x="535" y="180" font-size="12">ヘッダ樹脂隙間 1.81mm</text>
 <text x="535" y="200" font-size="12">実装端子中心距離 5.08mm</text>
 <text x="535" y="220" font-size="12">穴端リガメント 1.86mm</text>
@@ -316,6 +316,8 @@
 <text x="410" y="377.48" font-size="11">キャリア 1.20mm</text>
 <text x="410" y="406.88" font-size="11">印刷ボス: ねじ込み6.8mm、ねじ先余裕2.7mm</text>
 <text x="45" y="472" font-size="10" fill="#555">半田範囲: 固定前=キャリア裏面の全半田・配線・切り詰め / 固定後=モジュール外面27パッドのみ。</text>
-<text x="45" y="488" font-size="10" fill="#555">組立条件: モーター・車輪・電池・上部フレームなし、作業側半球なし。コテ先Ø3×15mmで全27パッド到達。</text>
+<text x="45" y="488" font-size="10" fill="#555">組立: 車輪圧入後に空キャリア固定。外面半田は上部フレーム・電池・作業側半球なし、コテ先Ø3×15mmで到達。</text>
 <text x="45" y="504" font-size="10" fill="#555">配線: D30は+z、F6は-z。F6の10mm余裕はx=9.5〜21mm、外側2mm以内またはキャリア側へ寄せた扁平束。</text>
+<text x="45" y="520" font-size="10" fill="#555">公差: タイヤ公称2.12mm、1.5mmへの誤差余裕0.62mm。位置ずれ+径誤差+車輪振れの合計で管理。</text>
+<text x="45" y="536" font-size="10" fill="#555">保証: 組立後に車輪1回転で実測最小隙間≧1.5mm。下側2ボスφ4.0mm、不足時は再印刷/修正。</text>
 </svg>

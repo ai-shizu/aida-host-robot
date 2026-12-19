@@ -73,6 +73,7 @@ class DiffDriveParams(DriveParams):
     battery_bottom_z: float = -45.0
     electronics_boss_height: float = 4.5
     power_carrier_boss_height: float = 6.5
+    power_carrier_lower_boss_diameter: float = 4.0
     power_carrier_mounting_holes: tuple[tuple[float, float], ...] = (
         (-25.40, -6.35),
         (-10.16, 8.89),
@@ -524,6 +525,17 @@ def power_carrier_hole_positions(p: DiffDriveParams):
     return [(x, p.power_carrier_center_z + z_rel) for x, z_rel in p.power_carrier_mounting_holes]
 
 
+def power_carrier_hole_rows(p: DiffDriveParams):
+    labels = ("left_lower", "left_upper", "right_upper", "right_lower")
+    return list(zip(labels, power_carrier_hole_positions(p), strict=True))
+
+
+def power_carrier_boss_radius(p: DiffDriveParams, position_label: str):
+    if position_label in ("left_lower", "right_lower"):
+        return p.power_carrier_lower_boss_diameter / 2.0
+    return p.electronics_boss_diameter / 2.0
+
+
 def power_carrier_terminal_holes():
     holes = []
     for x in (-25.40, -22.86, -20.32, -17.78, -15.24):
@@ -592,7 +604,6 @@ def circle_rect_gap(x, z, radius, rect):
 
 def power_carrier_mounting_checks(p: DiffDriveParams):
     labels = ("left_lower", "left_upper", "right_upper", "right_lower")
-    boss_r = p.electronics_boss_diameter / 2.0
     screw_head_r = p.power_carrier_screw_head_diameter / 2.0
     screw_hole_r = p.power_carrier_screw_clearance / 2.0
     terminal_pad_r = 0.9
@@ -602,6 +613,7 @@ def power_carrier_mounting_checks(p: DiffDriveParams):
     rows = []
     for label, (x, z_rel) in zip(labels, p.power_carrier_mounting_holes, strict=True):
         z = p.power_carrier_center_z + z_rel
+        boss_r = power_carrier_boss_radius(p, label)
         tire_rows = []
         for side in (-1, 1):
             wheel = p.wheel_center(side)
@@ -621,6 +633,7 @@ def power_carrier_mounting_checks(p: DiffDriveParams):
                 "position": label,
                 "carrier_relative_xz_mm": [x, z_rel],
                 "global_xz_mm": [x, round(z, 2)],
+                "boss_diameter_mm": round(boss_r * 2.0, 2),
                 "nearest_terminal_center_distance_mm": round(nearest_terminal, 2),
                 "terminal_pad_edge_clearance_mm": round(nearest_terminal - screw_head_r - terminal_pad_r, 2),
                 "header_plastic_clearance_mm": round(header_clearance, 2),
@@ -673,6 +686,8 @@ def power_carrier_mounting_checks(p: DiffDriveParams):
         "screw_radial_clearance_mm": round((p.power_carrier_screw_clearance - 2.0) / 2.0, 2),
         "screw_engagement_mm": round(screw_engagement, 2),
         "screw_end_clearance_mm": round(pilot_depth_from_carrier_inner - screw_engagement, 2),
+        "lower_boss_diameter_mm": p.power_carrier_lower_boss_diameter,
+        "lower_boss_pilot_wall_mm": round((p.power_carrier_lower_boss_diameter - p.electronics_screw_pilot) / 2.0, 2),
         "insulation_radius_mm": insulation_r,
         "assumed_terminal_copper_pad_radius_mm": terminal_pad_r,
         "max_conductive_radius_for_0p5mm_gap_mm": round(min(row["nearest_terminal_center_distance_mm"] for row in rows) - insulation_r, 2),
@@ -682,8 +697,9 @@ def power_carrier_mounting_checks(p: DiffDriveParams):
         "assembly_sequence": [
             "Cut the PCB32-73 carrier and open the four lattice holes before soldering.",
             "Loose-fit the pin headers and modules as an alignment jig, solder only the carrier underside, and trim pins to 2 mm or less.",
-            "Remove the modules, mount the empty carrier with four M2x8 low-head screws while the screw heads are fully accessible.",
-            "Reinsert the modules onto the fixed pins and solder the exposed module outer faces before installing the motors, wheels, battery, upper frame, or shell hemisphere; no carrier-backside soldering is needed after mounting.",
+            "Install the motors and press both wheels before carrier mounting; a wheel cannot pass the fixed carrier during press fitting.",
+            "Remove the modules, mount the empty carrier outside the installed wheels with four M2x8 low-head screws while the screw heads are fully accessible.",
+            "Reinsert the modules onto the fixed pins and solder the exposed module outer faces before installing the upper frame, battery, or closing shell; no carrier-backside soldering is needed after mounting.",
             "Leave the D24V22F6 second GND empty: remove that pin from a continuous header; no pin, solder, jumper, or added carrier hole.",
             "Complete this soldering before closing the acrylic shell; hot tool access relies on the open hemisphere, not on in-shell service access.",
         ],
@@ -718,12 +734,13 @@ def power_carrier_mounting_checks(p: DiffDriveParams):
                 "drv8833": 0.58,
                 "d24v22f6": 0.48,
             },
-            "assembly_condition": "perform on the bare lower chassis with motors, wheels, battery, upper frame, and the working-side shell hemisphere absent",
+            "assembly_condition": "perform with the working-side shell hemisphere absent; motors and wheels may remain installed because they stay inboard of the outward tip cylinders",
         },
         "unverified_physical_conditions": [
             "D24V22F6裏面は公式STEP上で右2ねじ直下の突起なしだが、実物のはんだ盛り・実装個体差・部品高さを組立前に目視実測する。",
             "D24V22F6第2GNDの空きランド外径は公式寸法図に無く、外縁間の厳密な3D距離は組立前に実測する。",
             "ピンヘッダのピン長・樹脂厚公差・ねじ頭高さ・印刷ボス位置は初号機で実測する。",
+            "車輪を1回転させた下側ボスとの実測最小隙間が1.5mm以上であることを組立後に確認する。",
             "実部品での締結トルク・振動・落下・半田付け試験は未実施である。",
         ],
     }
@@ -734,6 +751,39 @@ def power_carrier_mounting_checks(p: DiffDriveParams):
     checks["min_header_plastic_clearance_mm"] = min(row["header_plastic_clearance_mm"] for row in rows)
     checks["min_carrier_center_to_edge_mm"] = min(row["carrier_center_to_edge_mm"] for row in rows)
     checks["min_carrier_edge_ligament_mm"] = min(row["carrier_edge_ligament_mm"] for row in rows)
+    tire_error_budget = checks["min_tire_surface_clearance_mm"] - 1.5
+    carrier_inner_y = -(24.5 + p.power_carrier_boss_height + 0.5)
+    negative_face_y, _ = p.motor_body_span_y(-1)
+    shaft_end_y = negative_face_y - p.motor_shaft_length
+    wheel_outer_y = p.wheel_center(-1)[1] - p.wheel_width / 2.0
+    least_outward_tip_start_y = carrier_inner_y - 1.2 - p.power_carrier_pin_header_standoff - 1.0
+    checks["wheel_installation_order"] = {
+        "requirement": "press both wheels before mounting the power carrier",
+        "wheel_outer_face_y_mm": round(float(wheel_outer_y), 2),
+        "motor_shaft_end_y_mm": round(shaft_end_y, 2),
+        "carrier_inner_face_y_mm": round(carrier_inner_y, 2),
+        "wheel_to_carrier_inner_gap_mm": round(float(wheel_outer_y) - carrier_inner_y, 2),
+        "shaft_to_carrier_inner_gap_mm": round(shaft_end_y - carrier_inner_y, 2),
+        "soldering_plane_separation_mm": round(shaft_end_y - least_outward_tip_start_y, 2),
+        "pass": carrier_inner_y < wheel_outer_y and carrier_inner_y < shaft_end_y and shaft_end_y > least_outward_tip_start_y,
+    }
+    checks["tire_tolerance"] = {
+        "required_clearance_mm": 1.5,
+        "nominal_minimum_clearance_mm": checks["min_tire_surface_clearance_mm"],
+        "available_error_budget_mm": round(tire_error_budget, 2),
+        "included_effects": [
+            "boss center x/z error toward the wheel",
+            "boss radius print error",
+            "assembled wheel radial runout",
+        ],
+        "example_measurement_budget_mm": {
+            "boss_center_error_toward_wheel": 0.15,
+            "boss_radius_print_error": 0.10,
+            "wheel_radial_runout": 0.25,
+            "total": 0.50,
+        },
+        "acceptance": "after assembly, rotate each wheel once and measure at least 1.5 mm to the lower boss; the dimensional budget is only pre-measurement guidance",
+    }
     checks["pass"] = {
         "tire_surface_at_least_1p5mm": checks["min_tire_surface_clearance_mm"] >= 1.5,
         "bosses_outside_expanded_arch": checks["min_expanded_arch_root_margin_mm"] > 0.0,
@@ -741,6 +791,7 @@ def power_carrier_mounting_checks(p: DiffDriveParams):
         "pin_header_plastic_clear": checks["min_header_plastic_clearance_mm"] >= 1.5,
         "screw_end_not_bottoming": checks["screw_end_clearance_mm"] >= 2.0,
         "insulation_circle_excludes_implemented_terminals": min(row["insulation_circle_clearance_mm"] for row in rows) > 0.0,
+        "wheel_installation_order_geometry": checks["wheel_installation_order"]["pass"],
     }
     return checks
 
@@ -750,7 +801,7 @@ def power_boss_mesh_checks(lower_chassis_mesh, p: DiffDriveParams):
     expected_boss_face_y = -(24.5 + p.power_carrier_boss_height + 0.5)
     expected_pilot_bottom_y = -(27.0 - 10.0 / 2.0)
     rows = []
-    for label, (x, z) in zip(("left_lower", "left_upper", "right_upper", "right_lower"), power_carrier_hole_positions(p), strict=True):
+    for label, (x, z) in power_carrier_hole_rows(p):
         selected = (np.abs(vertices[:, 0] - x) < 1.0) & (np.abs(vertices[:, 2] - z) < 1.0) & (vertices[:, 1] < 0.0)
         ys = vertices[selected, 1]
         row = {
@@ -795,8 +846,8 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams):
         ]
 
     svg = [
-        '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520">',
-        '<rect width="900" height="520" fill="white"/>',
+        '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="540" viewBox="0 0 900 540">',
+        '<rect width="900" height="540" fill="white"/>',
         '<text x="35" y="24" font-size="17" font-weight="bold">AIDA 電源キャリア PCB32-73 58×24 製作図（非共締め4点固定）</text>',
         f'<rect x="{sx(-29):.1f}" y="{sz(12):.1f}" width="{58 * scale:.1f}" height="{24 * scale:.1f}" fill="#fafafa" stroke="#111" stroke-width="2"/>',
         f'<line x1="{sx(-29):.1f}" x2="{sx(29):.1f}" y1="{sz(0):.1f}" y2="{sz(0):.1f}" stroke="#999" stroke-dasharray="3 3"/>',
@@ -884,8 +935,10 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams):
             f'<text x="410" y="{y_header_bottom + 12}" font-size="11">キャリア 1.20mm</text>',
             f'<text x="410" y="{y_carrier_bottom + 27}" font-size="11">印刷ボス: ねじ込み6.8mm、ねじ先余裕2.7mm</text>',
             '<text x="45" y="472" font-size="10" fill="#555">半田範囲: 固定前=キャリア裏面の全半田・配線・切り詰め / 固定後=モジュール外面27パッドのみ。</text>',
-            '<text x="45" y="488" font-size="10" fill="#555">組立条件: モーター・車輪・電池・上部フレームなし、作業側半球なし。コテ先Ø3×15mmで全27パッド到達。</text>',
+            '<text x="45" y="488" font-size="10" fill="#555">組立: 車輪圧入後に空キャリア固定。外面半田は上部フレーム・電池・作業側半球なし、コテ先Ø3×15mmで到達。</text>',
             '<text x="45" y="504" font-size="10" fill="#555">配線: D30は+z、F6は-z。F6の10mm余裕はx=9.5〜21mm、外側2mm以内またはキャリア側へ寄せた扁平束。</text>',
+            f'<text x="45" y="520" font-size="10" fill="#555">公差: タイヤ公称{checks["min_tire_surface_clearance_mm"]:.2f}mm、1.5mmへの誤差余裕{checks["tire_tolerance"]["available_error_budget_mm"]:.2f}mm。位置ずれ+径誤差+車輪振れの合計で管理。</text>',
+            '<text x="45" y="536" font-size="10" fill="#555">保証: 組立後に車輪1回転で実測最小隙間≧1.5mm。下側2ボスφ4.0mm、不足時は再印刷/修正。</text>',
             "</svg>",
         ]
     )
@@ -1023,22 +1076,23 @@ def make_diff_lower_chassis(p: DiffDriveParams):
         for x_pos in (-p.esp32_carrier_hole_x, p.esp32_carrier_hole_x)
         for z_sign in (-1.0, 1.0)
     ]
-    power_holes = power_carrier_hole_positions(p)
-    carrier_specs = [(1.0, esp32_holes), (-1.0, power_holes)]
+    power_holes = power_carrier_hole_rows(p)
+    carrier_specs = [(1.0, [(None, hole) for hole in esp32_holes]), (-1.0, power_holes)]
     boss_parts = []
-    for side, hole_positions in carrier_specs:
+    for side, hole_rows in carrier_specs:
         side_boss_h = p.power_carrier_boss_height if side < 0 else boss_h
         # The boss is anchored 0.5 mm into the wall, so its printed length
         # is longer than the exposed standoff height used by the layout model.
         side_boss_total_h = side_boss_h + 0.5
         side_boss_center_y = 24.5 + side_boss_total_h / 2.0
-        for x_pos, z_pos in hole_positions:
-            boss_parts.append(cyl_y(boss_r, side_boss_total_h, (x_pos, side * side_boss_center_y, z_pos)))
+        for label, (x_pos, z_pos) in hole_rows:
+            radius = power_carrier_boss_radius(p, label) if label is not None else boss_r
+            boss_parts.append(cyl_y(radius, side_boss_total_h, (x_pos, side * side_boss_center_y, z_pos)))
     chassis = union_all([chassis] + boss_parts)
 
     # M2 pilots in the carrier bosses.
-    for side, hole_positions in carrier_specs:
-        for x_pos, z_pos in hole_positions:
+    for side, hole_rows in carrier_specs:
+        for _, (x_pos, z_pos) in hole_rows:
             chassis = chassis.cut(cyl_y(p.electronics_screw_pilot / 2.0, 10.0, (x_pos, side * 27.0, z_pos)))
 
     # Flange M3 clearance holes matching the upper frame hub.  Countersink
@@ -1264,7 +1318,7 @@ def make_diff_reference_meshes(p: DiffDriveParams):
     power_carrier_entry = next(entry for entry in electronics_entries if entry["name"] == "power_carrier")
     carrier_outer_y = power_carrier_entry["center"][1] - power_carrier_entry["size"][1] / 2.0
     head_center_y = carrier_outer_y - p.power_carrier_screw_head_height / 2.0
-    for label, (x, z) in zip(("left_lower", "left_upper", "right_upper", "right_lower"), power_carrier_hole_positions(p), strict=True):
+    for label, (x, z) in power_carrier_hole_rows(p):
         head = trimesh.creation.cylinder(
             radius=p.power_carrier_screw_head_diameter / 2.0,
             height=p.power_carrier_screw_head_height,
@@ -1641,7 +1695,9 @@ MAX98357A用は左右タワーと前後の低いタイレールからなる直�
 
 機械検証値は、タイヤ実包絡との最小隙間{power_mounting['min_tire_surface_clearance_mm']:.2f}mm、1.5mm拡張アーチ外のボス根元余裕{power_mounting['min_expanded_arch_root_margin_mm']:.2f}mm、ピンヘッダ樹脂との最小水平隙間{power_mounting['min_header_plastic_clearance_mm']:.2f}mm、端子中心までの最小距離{power_mounting['min_terminal_center_distance_mm']:.2f}mm、板端中心距離{power_mounting['min_carrier_center_to_edge_mm']:.2f}mm、穴端リガメント{power_mounting['min_carrier_edge_ligament_mm']:.2f}mmである。切断誤差+0.5mm側でも最小リガメントは約1.36mm残る。モジュール板端公差±0.3mmを入れても、公称2.54mmの隣接モジュール隙間は約1.94mm残る。キャリア切断は中心±0.3mmを目標、最大±0.5mmとする。M2穴は手持ちではなくドリルプレスまたは簡易治具で開け、印刷ボスのφ1.6mmパイロットは必要時だけリーマで整える。φ2.5mmの半径隙間0.25mmは位置ずれ吸収代でもあるため、ボス位置が図面から0.1mmを超えてずれる場合は無理にねじ込まず印刷条件を修正する。
 
-下側ねじをz=-6.35mmへ下げたのは、z=-3.81mmではD30V30F5裏面の部品三角形面とねじ頭外縁の公称水平隙間が0.427mmしかなかったためである。z=-6.35mmでは同隙間が0.697mmへ増え、タイヤ実包絡との最小隙間も1.62mmを維持する。裏面判定は頂点距離ではなく、メーカーSTEPのz<0三角形面投影と半径2.0mmねじ頭の水平距離で行い、0.5mm以上の外縁隙間を合格条件にした。F6側の最小外縁隙間は3.474mmである。
+下側ねじをz=-6.35mmへ下げたのは、z=-3.81mmではD30V30F5裏面の部品三角形面とねじ頭外縁の公称水平隙間が0.427mmしかなかったためである。z=-6.35mmでは同隙間が0.697mmへ増える。さらにタイヤ側の下側2ボスだけをφ5mmからφ4mmへ細径化し、タイヤ実包絡との公称最小隙間を{power_mounting['min_tire_surface_clearance_mm']:.2f}mmへ確保した。φ1.6mmパイロット周りのボス半径肉厚は{power_mounting['lower_boss_pilot_wall_mm']:.1f}mmである。裏面判定は頂点距離ではなく、メーカーSTEPのz<0三角形面投影と半径2.0mmねじ頭の水平距離で行い、0.5mm以上の外縁隙間を合格条件にした。F6側の最小外縁隙間は3.474mmである。
+
+タイヤ隙間1.5mmに対する製作誤差・車輪振れの合計許容量は{power_mounting['tire_tolerance']['available_error_budget_mm']:.2f}mmである。例として、ボス中心のタイヤ方向位置ずれ0.15mm、ボス半径の印刷誤差0.10mm、車輪半径振れ0.25mmなら合計0.50mmで0.12mm残る。ただし寸法分担は目安であり、保証は組立後に車輪を1回転させた実測最小隙間が1.5mm以上であることで行う。不足する場合は無理に組まず、ボス位置・径・車輪振れを実測して再印刷または修正する。
 
 絶縁確認円は各ねじ中心から半径{power_mounting['insulation_radius_mm']:.1f}mmである。ねじ頭半径2.0mmへ0.5mmの絶縁余裕を足した円であり、この円内へ通電する銅箔・はんだ・部品端子を入れない。最寄りの**実装端子**中心距離は{power_mounting['min_terminal_center_distance_mm']:.2f}mmなので、パッドとはんだを含む導電部半径が{power_mounting['max_conductive_radius_for_0p5mm_gap_mm']:.2f}mm以下なら幾何上0.5mmを確保できる。φ1.02mm穴周辺の導電部を半径{power_mounting['assumed_terminal_copper_pad_radius_mm']:.1f}mmと見積もると、ねじ頭外縁からの最小水平隙間は{power_mounting['min_terminal_pad_edge_clearance_mm']:.2f}mmである。孤立した未使用銅箔がねじへ触れても電気ノードを作らないよう、その周辺格子穴は配線・ジャンパ・半田へ使わない。絶縁ワッシャや追加スペーサは使わない。
 
@@ -1651,8 +1707,9 @@ D24V22F6の第2GNDは**ピン挿入・はんだ付け禁止、空きのまま**�
 
 1. PCB32-73を規定の格子位相で切断し、4個のM2穴を先に加工する。切断面をやすり、穴全周の銅箔残渣とバリを除去し、中心線を残して格子位相を確認する。
 2. ピンヘッダとD30V30F5/DRV8833/D24V22F6を位置合わせ治具として仮差しし、**キャリア裏面だけ**を半田付けする。D24V22F6の第2GND位置は連続ヘッダならピンを事前に抜き、ピン・はんだ・ジャンパ・キャリア追加穴を作らない。ピン先はキャリア裏面から2mm以内へ切り詰める。
-3. モジュールを外し、空キャリアを4本のM2×8低頭ねじで印刷ボスへ固定する。六角穴対辺1.3mmなので1.3mm六角レンチを使う。この時点ではねじ頭と工具へ完全にアクセスできる。ねじ込み代は約{power_mounting['screw_engagement_mm']:.1f}mm、ねじ先余裕は約{power_mounting['screw_end_clearance_mm']:.1f}mmで底付きしない。
-4. モジュールを固定済みピンへ差し戻し、外向きに露出したモジュール外面のパッドを半田付けする。最終締付・半田後、初回通電前に各ねじと5V/6V/GND/信号の非導通、5V-GNDと6V-GNDの非短絡を測る。キャリア固定後にキャリア裏面へアクセスする必要はない。この半田付けはモーター・車輪・電池・上部フレームをまだ載せない裸の下部シャーシ状態で行い、少なくとも作業側半球を外す。閉殻後の再半田は工具アクセス条件に含めない。
+3. キャリアを載せる前に、裸の下部シャーシへモーターを入れて両車輪を軸へ圧入する。キャリア固定後に車輪を外側から圧入すると挿入経路がキャリアへ重なるため、この順序を変えない。
+4. モジュールを外し、空キャリアを車輪の外側へ通して4本のM2×8低頭ねじで印刷ボスへ固定する。六角穴対辺1.3mmなので1.3mm六角レンチを使う。この時点ではねじ頭と工具へ完全にアクセスできる。ねじ込み代は約{power_mounting['screw_engagement_mm']:.1f}mm、ねじ先余裕は約{power_mounting['screw_end_clearance_mm']:.1f}mmで底付きしない。車輪外面とキャリア内面の公称隙間は{power_mounting['wheel_installation_order']['wheel_to_carrier_inner_gap_mm']:.1f}mm、モーター軸端とキャリア内面の公称隙間は{power_mounting['wheel_installation_order']['shaft_to_carrier_inner_gap_mm']:.1f}mmである。
+5. モジュールを固定済みピンへ差し戻し、外向きに露出したモジュール外面のパッドを半田付けする。最終締付・半田後、初回通電前に各ねじと5V/6V/GND/信号の非導通、5V-GNDと6V-GNDの非短絡を測る。キャリア固定後にキャリア裏面へアクセスする必要はない。車輪・モーターは外向きコテ先円筒より内側へ{power_mounting['wheel_installation_order']['soldering_plane_separation_mm']:.2f}mm以上離れるため装着済みでよいが、少なくとも作業側半球は外す。上部フレームと電池はまだ載せない。閉殻後の再半田は工具アクセス条件に含めない。
 
 固定前にモジュールを完全実装するとねじ頭と六角ドライバの両方がヘッダ/基板で遮られるため採用しない。逆に先に空キャリアだけを固定すると裏面半田はできないが、上記の分割半田順では不要である。固定後はねじ頭がモジュールで遮られるため、キャリア取り外しにはモジュールの半田除去が必要な永久実装条件とする。高さ方向はヘッダ樹脂{power_mounting['pin_header_standoff_mm']:.2f}mmの中にねじ頭{power_mounting['screw_head_height_mm']:.2f}mmが入り、モジュール下面まで公称{power_mounting['screw_head_to_module_bottom_gap_mm']:.2f}mmの空気隙間が残る。
 
@@ -1688,7 +1745,7 @@ D30V30F5の端子出口は+z、D24V22F6は-zである。D30V30F5の5端子列は
 6. カップラーをホーンへ被せ、シャフトを下ろしてカップラーソケット底まで入れる。z=18.5のφ3横穴を合わせ、エポキシを付けたφ3×18mmダウェルピンを両端が面一になるまで挿す。遷移部上面z=20.0とタワー下面z=26.0の隙間が約6mmあることを確認して硬化させる。
 7. `aida_diff_mast_cap_m15x3` を上からシャフトへ挿し、横穴を合わせてM3×16ねじ+M3ナットで締結する。手でキャップを回し、全周で固定部へ接触音がないことを確認する。
 8. φ15×3磁石2個を同じ磁化方向でキャップポケットへエポキシ固定する。頭部コア側磁石と向きを間違えない。
-9. 上部フレームを載せる前の裸の下部シャーシで、前節の分割半田順により電源キャリア固定とD30V30F5/DRV8833/D24V22F6の外面半田まで完了する。その後に上部フレームと下部シャーシをM3×10皿ねじ4本+M3ナットで締結する。皿頭は下部フランジ下面へ沈め、電池側へ張り出さない。最後に電池、モーター、車輪、ESP32キャリア、IMUを載せる。
+9. 上部フレームを載せる前の裸の下部シャーシへモーターを入れ、両車輪を圧入する。次に前節の分割半田順により電源キャリア固定とD30V30F5/DRV8833/D24V22F6の外面半田まで完了する。その後に上部フレームと下部シャーシをM3×10皿ねじ4本+M3ナットで締結する。皿頭は下部フランジ下面へ沈め、電池側へ張り出さない。最後に電池、ESP32キャリア、IMUを載せる。
 10. LF-K2828B112Aを+X正面を開放した保持枠へ入れ、端子配線をリアフレームの開口から逃がす。foam tapeと2本の結束バンドで振動しないよう固定する。MAX98357Aは配線直はんだ後、左右タワー間へ入れてfoam tapeと結束バンドで固定する。I2S線とスピーカー線はモーター配線から離す。
 11. サーボを無通電で左右へ軽く振り、マストが滑らかに追従すること、その後サーボ出力±60°でホーン・カップラー・ケーブルが固定部へ当たらないことを確認する。
 

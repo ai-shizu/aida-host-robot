@@ -444,6 +444,8 @@
       "screw_radial_clearance_mm": 0.25,
       "screw_engagement_mm": 6.8,
       "screw_end_clearance_mm": 2.7,
+      "lower_boss_diameter_mm": 4.0,
+      "lower_boss_pilot_wall_mm": 1.2,
       "insulation_radius_mm": 2.5,
       "assumed_terminal_copper_pad_radius_mm": 0.9,
       "max_conductive_radius_for_0p5mm_gap_mm": 2.58,
@@ -481,6 +483,7 @@
             -25.4,
             -44.85
           ],
+          "boss_diameter_mm": 4.0,
           "nearest_terminal_center_distance_mm": 15.24,
           "terminal_pad_edge_clearance_mm": 12.34,
           "header_plastic_clearance_mm": 11.97,
@@ -490,13 +493,13 @@
           "wheel": [
             {
               "side": -1,
-              "tire_surface_clearance_mm": 1.62,
-              "expanded_arch_root_margin_mm": 0.12
+              "tire_surface_clearance_mm": 2.12,
+              "expanded_arch_root_margin_mm": 0.62
             },
             {
               "side": 1,
-              "tire_surface_clearance_mm": 14.14,
-              "expanded_arch_root_margin_mm": 12.64
+              "tire_surface_clearance_mm": 14.64,
+              "expanded_arch_root_margin_mm": 13.14
             }
           ]
         },
@@ -510,6 +513,7 @@
             -10.16,
             -29.61
           ],
+          "boss_diameter_mm": 5.0,
           "nearest_terminal_center_distance_mm": 5.08,
           "terminal_pad_edge_clearance_mm": 2.18,
           "header_plastic_clearance_mm": 1.81,
@@ -539,6 +543,7 @@
             10.16,
             -29.61
           ],
+          "boss_diameter_mm": 5.0,
           "nearest_terminal_center_distance_mm": 5.08,
           "terminal_pad_edge_clearance_mm": 2.18,
           "header_plastic_clearance_mm": 1.81,
@@ -568,6 +573,7 @@
             25.4,
             -44.85
           ],
+          "boss_diameter_mm": 4.0,
           "nearest_terminal_center_distance_mm": 5.08,
           "terminal_pad_edge_clearance_mm": 2.18,
           "header_plastic_clearance_mm": 1.81,
@@ -577,13 +583,13 @@
           "wheel": [
             {
               "side": -1,
-              "tire_surface_clearance_mm": 14.14,
-              "expanded_arch_root_margin_mm": 12.64
+              "tire_surface_clearance_mm": 14.64,
+              "expanded_arch_root_margin_mm": 13.14
             },
             {
               "side": 1,
-              "tire_surface_clearance_mm": 1.62,
-              "expanded_arch_root_margin_mm": 0.12
+              "tire_surface_clearance_mm": 2.12,
+              "expanded_arch_root_margin_mm": 0.62
             }
           ]
         }
@@ -591,8 +597,9 @@
       "assembly_sequence": [
         "Cut the PCB32-73 carrier and open the four lattice holes before soldering.",
         "Loose-fit the pin headers and modules as an alignment jig, solder only the carrier underside, and trim pins to 2 mm or less.",
-        "Remove the modules, mount the empty carrier with four M2x8 low-head screws while the screw heads are fully accessible.",
-        "Reinsert the modules onto the fixed pins and solder the exposed module outer faces before installing the motors, wheels, battery, upper frame, or shell hemisphere; no carrier-backside soldering is needed after mounting.",
+        "Install the motors and press both wheels before carrier mounting; a wheel cannot pass the fixed carrier during press fitting.",
+        "Remove the modules, mount the empty carrier outside the installed wheels with four M2x8 low-head screws while the screw heads are fully accessible.",
+        "Reinsert the modules onto the fixed pins and solder the exposed module outer faces before installing the upper frame, battery, or closing shell; no carrier-backside soldering is needed after mounting.",
         "Leave the D24V22F6 second GND empty: remove that pin from a continuous header; no pin, solder, jumper, or added carrier hole.",
         "Complete this soldering before closing the acrylic shell; hot tool access relies on the open hemisphere, not on in-shell service access."
       ],
@@ -627,27 +634,57 @@
           "drv8833": 0.58,
           "d24v22f6": 0.48
         },
-        "assembly_condition": "perform on the bare lower chassis with motors, wheels, battery, upper frame, and the working-side shell hemisphere absent"
+        "assembly_condition": "perform with the working-side shell hemisphere absent; motors and wheels may remain installed because they stay inboard of the outward tip cylinders"
       },
       "unverified_physical_conditions": [
+        "D24V22F6裏面は公式STEP上で右2ねじ直下の突起なしだが、実物のはんだ盛り・実装個体差・部品高さを組立前に目視実測する。",
         "D24V22F6第2GNDの空きランド外径は公式寸法図に無く、外縁間の厳密な3D距離は組立前に実測する。",
         "ピンヘッダのピン長・樹脂厚公差・ねじ頭高さ・印刷ボス位置は初号機で実測する。",
+        "車輪を1回転させた下側ボスとの実測最小隙間が1.5mm以上であることを組立後に確認する。",
         "実部品での締結トルク・振動・落下・半田付け試験は未実施である。"
       ],
-      "min_tire_surface_clearance_mm": 1.62,
-      "min_expanded_arch_root_margin_mm": 0.12,
+      "min_tire_surface_clearance_mm": 2.12,
+      "min_expanded_arch_root_margin_mm": 0.62,
       "min_terminal_center_distance_mm": 5.08,
       "min_terminal_pad_edge_clearance_mm": 2.18,
       "min_header_plastic_clearance_mm": 1.81,
       "min_carrier_center_to_edge_mm": 3.11,
       "min_carrier_edge_ligament_mm": 1.86,
+      "wheel_installation_order": {
+        "requirement": "press both wheels before mounting the power carrier",
+        "wheel_outer_face_y_mm": -28.5,
+        "motor_shaft_end_y_mm": -30.7,
+        "carrier_inner_face_y_mm": -31.5,
+        "wheel_to_carrier_inner_gap_mm": 3.0,
+        "shaft_to_carrier_inner_gap_mm": 0.8,
+        "soldering_plane_separation_mm": 5.54,
+        "pass": true
+      },
+      "tire_tolerance": {
+        "required_clearance_mm": 1.5,
+        "nominal_minimum_clearance_mm": 2.12,
+        "available_error_budget_mm": 0.62,
+        "included_effects": [
+          "boss center x/z error toward the wheel",
+          "boss radius print error",
+          "assembled wheel radial runout"
+        ],
+        "example_measurement_budget_mm": {
+          "boss_center_error_toward_wheel": 0.15,
+          "boss_radius_print_error": 0.1,
+          "wheel_radial_runout": 0.25,
+          "total": 0.5
+        },
+        "acceptance": "after assembly, rotate each wheel once and measure at least 1.5 mm to the lower boss; the dimensional budget is only pre-measurement guidance"
+      },
       "pass": {
         "tire_surface_at_least_1p5mm": true,
         "bosses_outside_expanded_arch": true,
         "terminal_pads_clear_screw_heads": true,
         "pin_header_plastic_clear": true,
         "screw_end_not_bottoming": true,
-        "insulation_circle_excludes_implemented_terminals": true
+        "insulation_circle_excludes_implemented_terminals": true,
+        "wheel_installation_order_geometry": true
       }
     },
     "generated_boss_mesh": [

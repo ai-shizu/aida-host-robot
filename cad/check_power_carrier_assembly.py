@@ -259,7 +259,8 @@ def main():
         "method": {
             "axis": "normal to the module solder plane",
             "triangle_test": "exact 2D point-to-projected-triangle distance; every component triangle above the contact zone is within the 15 mm axial span",
-            "lower_chassis_test": "watertight boolean intersection of each 3 x 15 mm tip cylinder with aida_diff_lower_chassis.stl; motors, wheels, battery, upper frame, and other modules are absent",
+            "lower_chassis_test": "watertight boolean intersection of each 3 x 15 mm tip cylinder with aida_diff_lower_chassis.stl; battery, upper frame, and other modules are absent",
+            "motor_wheel_plane_test": "wheels are pressed on before carrier mounting; negative-side motor shafts end at y=-30.7 mm while the closest tip cylinder starts at y=-36.24 mm and extends outward, leaving 5.54 mm of axial separation",
             "contact_zone_height_mm": CONTACT_ZONE_HEIGHT_MM,
             "max_center_offset_mm": MAX_CENTER_OFFSET_MM,
             "target_contact_excluded": "the intended target pin and fillet",
