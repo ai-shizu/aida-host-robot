@@ -543,22 +543,26 @@ def labeled_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def validate(args: argparse.Namespace) -> dict[str, Any]:
     selected = selected_configurations(args.candidates_json, args.candidate_design_id)
-    specs = validation_specs(
-        selected,
-        validation_environments(args),
-        args,
-        seed_offset=args.seed_offset + 100,
-        surface="beads",
-        use_gpu=False,
-    )
-    rows = run_trials_parallel(specs, args.jobs)
-    label_rows = labeled_rows(rows)
-    payload: dict[str, Any] = {
-        "holdout_environments": [asdict(row) for row in validation_environments(args)],
-        "seed_offset": args.seed_offset + 100,
-        "comparison": comparison_summary(label_rows),
-        "trials": label_rows,
-    }
+    payload: dict[str, Any] = {}
+    if args.validate:
+        specs = validation_specs(
+            selected,
+            validation_environments(args),
+            args,
+            seed_offset=args.seed_offset + 100,
+            surface="beads",
+            use_gpu=False,
+        )
+        rows = run_trials_parallel(specs, args.jobs)
+        label_rows = labeled_rows(rows)
+        payload.update(
+            {
+                "holdout_environments": [asdict(row) for row in validation_environments(args)],
+                "seed_offset": args.seed_offset + 100,
+                "comparison": comparison_summary(label_rows),
+                "trials": label_rows,
+            }
+        )
     if args.smooth_validation:
         smooth_environment = (HOLDOUT_ENVIRONMENTS[1],)
         smooth_specs = validation_specs(
@@ -613,10 +617,17 @@ def main() -> int:
     if args.validate or args.smooth_validation:
         candidates_json = args.candidates_json or screen_path
         args.candidates_json = candidates_json
-        payload["holdout_validation"] = validate(args)
-        (args.output_dir / "two_wheel_holdout_validation.json").write_text(
-            json.dumps(payload["holdout_validation"], indent=2, ensure_ascii=False) + "\n"
-        )
+        validation = validate(args)
+        payload["validation"] = validation
+        if args.validate:
+            (args.output_dir / "two_wheel_holdout_validation.json").write_text(
+                json.dumps(validation, indent=2, ensure_ascii=False) + "\n"
+            )
+        if args.smooth_validation:
+            smooth_payload = {"smooth_crosscheck": validation["smooth_crosscheck"]}
+            (args.output_dir / "two_wheel_smooth_validation.json").write_text(
+                json.dumps(smooth_payload, indent=2, ensure_ascii=False) + "\n"
+            )
     print(json.dumps({"output_dir": str(args.output_dir), "keys": sorted(payload)}, indent=2))
     return 0
 

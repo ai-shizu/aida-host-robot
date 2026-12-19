@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -14,6 +15,7 @@ from scripts.optimize_two_wheel_configuration import (
     normalized_design,
     score_case,
     selected_configurations,
+    validate,
 )
 
 
@@ -69,3 +71,45 @@ def test_selected_configurations_honors_candidate_design_id(tmp_path) -> None:
     selected = selected_configurations(path, candidate_design_id=7)
     assert selected[0][1] == baseline
     assert selected[1][1] == alternative
+
+
+def test_smooth_only_validation_does_not_rerun_bead_trials(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    baseline = design_payload(BASELINE_DESIGN)
+    candidates = tmp_path / "candidates.json"
+    candidates.write_text(json.dumps({"design_summaries": [{"design_id": 0, "design": baseline}]}))
+    args = SimpleNamespace(
+        candidates_json=candidates,
+        candidate_design_id=None,
+        validate=False,
+        smooth_validation=True,
+        seed_offset=0,
+        jobs=2,
+        startup_time_s=10.0,
+        operation_duration_s=9.0,
+        drive_before_stop_s=4.0,
+        target_displacement_mm=30.0,
+    )
+    calls = []
+
+    def fake_run_trials(specs, jobs):
+        calls.append((specs, jobs))
+        return [
+            {
+                "design_id": spec.design_id,
+                "success": True,
+                "score": 1.0,
+                "success_terms": {
+                    "target_error_mm": 1.0,
+                    "post_stop_path_mm": 10.0,
+                    "final_speed_m_s": 0.001,
+                },
+            }
+            for spec in specs
+        ]
+
+    monkeypatch.setattr("scripts.optimize_two_wheel_configuration.run_trials_parallel", fake_run_trials)
+    payload = validate(args)
+    assert len(calls) == 1
+    assert {spec.surface for spec in calls[0][0]} == {"smooth"}
+    assert "holdout_environments" not in payload
+    assert payload["smooth_crosscheck"]["comparison"]["baseline"]["trial_count"] == 2
