@@ -29,8 +29,8 @@
 | 主電源コネクタ | AMASS XT30U-M + XT30U-F | 1組 | 1組 | ¥260 | ¥260 | [XT30U-M/マルツ](https://www.marutsu.co.jp/pc/i/1359456/) / [XT30U-F/マルツ](https://www.marutsu.co.jp/pc/i/1359455/) | 本体電源の着脱点。定格20A。パック側とロボット側で正負を同時に切り離す | 確定 |
 | ヒューズ | マリンテック ILF-18-5A 平型ヒューズホルダー 5A付き | 1 | 1 | ¥824 | ¥824 | [モノタロウ](https://www.monotaro.com/p/6239/1808/) | パック正極へ直列。AWG18、簡易防水、DC48V対応、5Aヒューズ付き | 確定 |
 | 充電器 | XTAR PB2SL V2 18650対応USB-C充電器 | 1 | 1 | ¥3,528 | ¥3,528 | [Amazon](https://www.amazon.co.jp/dp/B08TQVMXZH) | セルを取り出して1本ずつ充電。直列パックのまま充電しない | 確定 |
-| 5V電源 | Pololu D24V22F5 5V 2.5A降圧レギュレータ | 1 | 1 | ¥5,805 | ¥5,805 | [RobotShop Japan](https://jp.robotshop.com/products/pololu-5v-25a-step-down-voltage-regulator-d24v22f5) | ESP32ロジック系とMAX98357Aの5V。17.8×17.8×8mm、逆電圧保護付き。連続2.2A級。モーター電源と分ける。2026-12-15時点は再入荷待ち表示 | 確定 |
-| サーボ電源 | Pololu D24V22F6 6V 2.5A降圧レギュレータ | 1 | 1 | ¥3,924 | ¥3,924 | [RobotShop Japan](https://jp.robotshop.com/products/pololu-6v-25a-step-down-voltage-regulator-d24v22f6) | 首振りサーボ専用6V。17.8×17.8×8mm、逆電圧保護付き。連続2.2A級でHS-5065MGの最大1.2Aに対して余裕を持つ | 確定 |
+| 5V電源 | Pololu D24V22F5 5V 2.5A降圧レギュレータ | 1 | 1 | ¥5,805 | ¥5,805 | [RobotShop Japan](https://jp.robotshop.com/products/pololu-5v-25a-step-down-voltage-regulator-d24v22f5) | ESP32ロジック系とMAX98357Aの5V。17.8×17.8×8mm、逆電圧保護付き。連続2.2A級。モーター電源と分ける。2026-12-19時点でRobotShopは再入荷待ち、TMEは海外発送。国内発送の一括購入は成立せず、寸法適合する国内代替も未検証 | 確定（国内即納なし） |
+| サーボ電源 | Pololu D24V22F6 6V 2.5A降圧レギュレータ | 1 | 1 | ¥3,924 | ¥3,924 | [RobotShop Japan](https://jp.robotshop.com/products/pololu-6v-25a-step-down-voltage-regulator-d24v22f6) | 首振りサーボ専用6V。17.8×17.8×8mm、逆電圧保護付き。連続2.2A級でHS-5065MGの最大1.2Aに対して余裕を持つ。2026-12-19時点でRobotShopはオンデマンド、TMEは海外発送。国内発送の一括購入は成立せず、寸法適合する国内代替も未検証 | 確定（国内即納なし） |
 | 頭部電池 | DATA POWER DTP502035(PHR) 3.7V 300mAh LiPo | 1 | 1 | ¥1,087 | ¥1,087 | [マルツ](https://www.marutsu.co.jp/pc/i/1559500/) / [仕様PDF](https://www.marutsu.co.jp/contents/shop/marutsu/datasheet/spe-01-DTP502035%28PHR%29-300mah-3.7v-en-1.0ver-1.pdf) | 公称37×20×5.6mm、設計包絡38×21×6.2mm、7.5g、PHR-2、保護回路内蔵。頭部内中心 `(0,-6,7.8)`。連続放電1C=300mA。カメラ連続配信には使わない | 確定 |
 | 頭部充電器 | Adafruit Micro Lipo - USB LiIon/LiPoly charger v1 ID:1304 | 1 | 1 | ¥1,683 | ¥1,683 | [共立エレショップ](https://eleshop.jp/shop/g/gE38111/) | 100mA既定で300mAhセルを安全に充電。500mAジャンパはショートしない | 確定 |
 | 頭部電池コネクタ | Adafruit JST-PH 2-Pin SMT Right Angle Breakout Board 1862 | 1 | 1 | ¥393 | ¥393 | [マルツ](https://www.marutsu.co.jp/pc/i/25641686/) / [Adafruit](https://www.adafruit.com/product/1862) | DTP502035(PHR)のPHR-2へ正しく嵌合する基板側コネクタ。13×10mm、高さ7.3mm、0.7g。頭部内の分岐点にする | 確定 |
@@ -108,7 +108,7 @@ Hard Botの機械部品は2輪差動の本番実装分だけを入れる。予�
 | NTN 6800ZZ | あきばお～同一NTN品 ¥509/個 [あきばお～](https://www.akibaoo.co.jp/c/10/4547359006063/) | -¥278 | 同一NTN品なら品質差なし。ただし2〜6日取寄で差額は小さい。実測用（本番保留）部品なので本番採用後に納期を見て選ぶ | 条件付き代替 |
 | D24V22F6 6V | HOBBYWING UBEC 3A 5V/6V ¥1,650 [タイガー模型](https://www.tiger-m.org/products/detail.php?product_id=5771) | -¥2,274 | 連続3Aでサーボ用途向き。ただし43×17×7mm・11gと大きく、現在の17.8mm角D24V22F6キャリア検証へ収まらない。逆電圧保護と実ノイズも未確認。CAD再検証と配線変更が必要 | 不採用。コスト重視の第二案 |
 | D24V22F5 5V | Pololu S9V11E2F5 ¥924 [スイッチサイエンス](https://www.switch-science.com/products/11379) | -¥4,881 | 1.7A級で小型だが逆電圧保護なし。起動時は約700mA制限があり、ESP32通信ピークとMAX98357A再生ピークを同時に通せるか未検証。電源実測とキャリア再検証が必要 | 不採用。低負荷確認後のみ |
-| D24V22F5 5V | TME POLOLU-2858 US$36.01+国際配送/関税 [TME](https://www.tme.com/jp/ja/details/pololu-2858/) | 価格差ほぼなし | 同一Pololu品で12/19時点82個の在庫表示がある。ただし商品価格はRobotShopと同水準で、送料と関税を含めると高い。節約ではなく年内入手のためだけに使う | 価格目的では不採用。在庫確保目的のみ |
+| D24V22F5 5V | TME POLOLU-2858 US$36.01+国際配送/関税 [TME](https://www.tme.com/jp/ja/details/pololu-2858/) | 価格差ほぼなし | 同一Pololu品で12/19時点82個の在庫表示がある。ただし商品価格はRobotShopと同水準で、送料と関税を含めると高い。節約ではなく年内入手のためだけに使う | 価格目的では不採用。海外発送を避ける条件では不採用 |
 | VL53L4CD ×3 | VL53L0X互換モジュール | 合計約-¥4,700〜6,800 | 旧世代で短距離再現性、アクリル越しクロストーク、100Hz級の応答性がVL53L4CDより不利。ファーム側もVL53L4CD前提で、再検証範囲が大きい。テーブル縁検知は安全機能なので品質を落とさない | 不採用 |
 | MAX98357A SFE-DEV-14809 | 汎用MAX98357Aモジュール | 約-¥1,100 | 同じICでも出力フィルタ、配線ランド、基板品質、実寸が未確認。音声は診断と演出の両方に使い、節約額も小さい | 不採用 |
 | Keystone 1047 | 汎用18650×2電池ボックス | 約-¥1,470 | 保護回路付き69mmセルの長さ、ばね接触、スイッチ/線径の電流容量が未確認。主電源なので接触不良と発熱を避ける | 不採用 |
@@ -151,7 +151,7 @@ MG12駆動モーター、Pololu 32mm駆動輪、磁石φ15×3、6800ZZ軸受、M
 
 1. 本体ESP32-S3はWaveshare ESP32-S3-DEV-KIT-N16R8を使う。N32R16VはGPIO47/48が1.8V域で不適合。N8R8は流通在庫があれば寸法 fallback にできるが、通常発注先へ戻さない。
 2. Pololu 32mmホイールは白をスイッチサイエンスで買う。白が欠品なら黒の同一寸法品へ変えてよい。
-3. D24V22F5/F6はRobotShopで入荷待ちまたは取り寄せ表示があり得る。入手できなければTME `POLOLU-2858`と`POLOLU-2859`を使うが、送料と為替を含めて再計算する。
+3. D24V22F5/F6はRobotShopで入荷待ちまたは取り寄せ表示で、国内即納は確認できない。TME `POLOLU-2858`と`POLOLU-2859`は海外発送を許容する場合だけ使い、送料と為替を含めて再計算する。国内発送に限定するなら、入荷を待つか寸法適合する代替品の設計検証が必要である。
 4. Waveshare丸液晶は国内だとオンデマンド表示があり得る。到着が遅い場合はAmazonのWaveshare出品かWaveshare直販へ切り替える。
 5. 首振りサーボはHS-5065MGを基準にする。RC Japanは5-7営業日表示なので、即納が必要ならマルツの同一品を使う。実測でトルク不足なら同寸法の上位メタルギアサーボへ換え、サーボ電流とD24V22F6の温度を同時に確認する。
 6. M2ナットの大阪魂/エスコ品へ変える場合は二面幅4mm/厚1.6mmを確認する。鉛板は0.8mmを維持し、1.0mm化はHard Botが積層高さと質量を確認した場合だけ行う。

@@ -347,6 +347,8 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         "適合モーターハーネス",
         "これらだけでは完走しない",
         "円建てで計算できる差額の合計は **+¥9,068**",
+        "海外発送を避ける条件では、D24V22F5/F6は国内即納を確認できず購入保留",
+        "D24V90F5（40.6×20.3mm）とD24V150F6（43.2×31.8mm）は、現行電源キャリアの17.8mm角スロットへ寸法適合しない",
         "発注許可ではない",
     ]
     def section(markdown: str, heading: str) -> str:
@@ -449,8 +451,10 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
 def validate_order_checklist(text: str) -> None:
     required = [
         "材料除外後の購入表基準合計: **¥75,010 + 送料**",
-        "円建て確定分（TMEの2行を除く）: **¥74,349 + 各店送料**",
-        "参考値は **¥84,078 + TME実額差・国際配送・関税・各店送料**",
+        "国内発送経路の円建て確定分（海外発送TMEの2行を除く）: **¥74,349 + 各店送料**",
+        "この金額には5V/6Vレギュレータが入らないため、これだけではロボットを完成できない",
+        "海外発送のD24V22F5/F6 2行は購入行へ入れない",
+        "5V/6V電源だけは国内発送の一括購入が成立しない",
         "実測用（本番保留）は7行¥8,693",
         "手持ち品による削減額は¥0",
         "写真や個人情報は含めない",
@@ -480,8 +484,8 @@ def validate_order_checklist(text: str) -> None:
         if len(cells) != 6:
             fail(f"malformed order checklist row: expected 6 columns, got {len(cells)}")
         rows.append(cells)
-    if len(rows) != 51:
-        fail(f"order checklist row count {len(rows)} != 51")
+    if len(rows) != 49:
+        fail(f"order checklist row count {len(rows)} != 49")
     measurement_rows = [cells for cells in rows if cells[4] == "実測用（本番保留）"]
     if len(measurement_rows) != 7:
         fail(f"order checklist measurement row count {len(measurement_rows)} != 7")
