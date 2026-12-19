@@ -477,6 +477,24 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         if amount is not None:
             route_delta += amount
 
+    power_rows = table_rows(section(year_end_text, "### 電源購入保留2行"), "品目")
+    if len(power_rows) != 2:
+        fail(f"year-end power-hold row count mismatch: {len(power_rows)} != 2")
+    power_reference_total = 0
+    for cells in power_rows:
+        if len(cells) != 4:
+            fail(f"malformed year-end power-hold row: {cells}")
+        try:
+            order_qty = int(cells[1])
+        except ValueError:
+            fail(f"year-end power-hold order quantity is not numeric: {cells[1]}")
+            order_qty = -1
+        if order_qty != 0:
+            fail(f"year-end power-hold row still has nonzero order quantity: {cells[0]}")
+        power_reference_total += yen(cells[2])
+    if power_reference_total != 10651:
+        fail(f"year-end power-hold reference total mismatch: {power_reference_total} != 10651")
+
     production_additional = detail_totals[0]
     measurement_total = detail_totals[1] + detail_totals[2]
     if 12238 + measurement_total != 21911:
@@ -823,13 +841,23 @@ def validate_layout() -> None:
         fail(f"D30V30F5/DRV8833 gap too small: {drv_gap:.2f}")
     if shell_clearance < 1.0:
         fail(f"D30V30F5 rectangular shell clearance too small: {shell_clearance:.2f}")
-    fixed_vout_center_distance = 0.976
-    fixed_vout_required_distance = 1.32
-    fixed_hole_grid_overlap = 0.724
-    if fixed_vout_center_distance >= fixed_vout_required_distance:
-        fail("fixed-hole incompatibility constants are stale")
-    if fixed_hole_grid_overlap <= 0:
-        fail("fixed-hole/grid-hole overlap is missing")
+    hole_spec = layout["mounting"]["carrier_holes"]
+    hole_match = re.fullmatch(r"x \+/-([0-9.]+) mm and z \+/-([0-9.]+) mm relative to carrier center, matching Hard Bot bosses", hole_spec)
+    if hole_match is None:
+        fail(f"power-carrier fixed-hole specification format changed: {hole_spec}")
+    fixed_hole_x = float(hole_match.group(1))
+    fixed_hole_z = float(hole_match.group(2))
+    pin_edge_inset = 1.27
+    vout_x = d30["center"][0] - carrier_center_x - (d30["size"][0] / 2 - pin_edge_inset)
+    vout_z = d30["center"][2] - carrier_center_z + (d30["size"][2] / 2 - pin_edge_inset)
+    fixed_vout_center_distance = math.hypot(-fixed_hole_x - vout_x, fixed_hole_z - vout_z)
+    fixed_hole_grid_overlap = (2.4 + 1.0) / 2 - fixed_vout_center_distance
+    if abs(fixed_vout_center_distance - 0.976) > 0.001:
+        fail(f"fixed-hole/VOUT center distance changed: {fixed_vout_center_distance:.3f}")
+    if abs(fixed_hole_grid_overlap - 0.724) > 0.001:
+        fail(f"fixed-hole/grid-hole overlap changed: {fixed_hole_grid_overlap:.3f}")
+    if fixed_vout_center_distance >= 1.32:
+        fail("fixed-hole incompatibility distance is stale")
 
     motor = layout.get("motor_reference")
     if motor is None or "32.0 mm" not in motor["validation_envelope"] or "12.2 mm" not in motor["validation_envelope"]:
