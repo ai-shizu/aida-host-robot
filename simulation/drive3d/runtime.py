@@ -14,6 +14,7 @@ import mujoco
 import numpy as np
 
 from .config import Drive3DParameters, magnet_gap_force_scale
+from .control import ControlObservation, VelocityCommandPolicy
 from .firmware import BodyControllerBridge
 from .mjcf import generate_mjcf, wheel_geometry
 from .smooth_inner import register_smooth_inner_surface_collisions, smooth_shell_clearance_metrics
@@ -82,6 +83,8 @@ class Drive3DLog:
     controller_torque_nm: list[np.ndarray] = field(default_factory=list)
     reference_xy_m: list[np.ndarray] = field(default_factory=list)
     reference_velocity_xy_m_s: list[np.ndarray] = field(default_factory=list)
+    estimated_xy_m: list[np.ndarray] = field(default_factory=list)
+    estimated_velocity_xy_m_s: list[np.ndarray] = field(default_factory=list)
     slip_severity: list[float] = field(default_factory=list)
     drive_state: list[float] = field(default_factory=list)
     head_lateral_m: list[float] = field(default_factory=list)
@@ -119,6 +122,8 @@ class Drive3DLog:
         self.target_wheel_speed_rad_s.append(control_output[0:4].copy())
         self.reference_xy_m.append(control_output[8:10].copy())
         self.reference_velocity_xy_m_s.append(control_output[10:12].copy())
+        self.estimated_xy_m.append(control_output[12:14].copy())
+        self.estimated_velocity_xy_m_s.append(control_output[14:16].copy())
         self.controller_torque_nm.append(control_output[16:18].copy())
         self.slip_severity.append(float(control_output[20]))
         self.drive_state.append(float(control_output[21]))
@@ -145,6 +150,8 @@ class Drive3DLog:
             "controller_torque_nm": np.asarray(self.controller_torque_nm),
             "reference_xy_m": np.asarray(self.reference_xy_m),
             "reference_velocity_xy_m_s": np.asarray(self.reference_velocity_xy_m_s),
+            "estimated_xy_m": np.asarray(self.estimated_xy_m),
+            "estimated_velocity_xy_m_s": np.asarray(self.estimated_velocity_xy_m_s),
             "slip_severity": np.asarray(self.slip_severity),
             "drive_state": np.asarray(self.drive_state),
             "head_lateral_m": np.asarray(self.head_lateral_m),
@@ -493,7 +500,8 @@ class Drive3DSimulator:
         velocity_command_xy: tuple[float, float] = (0.0, 0.0),
         command_change_time_s: float | None = None,
         command_after_xy: tuple[float, float] = (0.0, 0.0),
-    ) -> tuple[Drive3DLog, dict[str, float | bool | str]]:
+        velocity_command_policy: VelocityCommandPolicy | None = None,
+    ) -> tuple[Drive3DLog, dict[str, float | bool | str | None]]:
         log = Drive3DLog()
         self.reset()
         # Let preload, bead contacts, and the magnetic head find a static contact
@@ -540,8 +548,13 @@ class Drive3DSimulator:
             drive_layout=self.params.drive_layout,
         ) as controller:
             controller.reset()
-            controller.set_velocity(*velocity_command_xy)
+            initial_command_xy = velocity_command_xy
+            if velocity_command_policy is not None:
+                initial_command_xy = velocity_command_policy.command(0.0, None)
+            controller.set_velocity(*initial_command_xy)
+            last_command_xy = initial_command_xy
             command_changed = False
+            control_output = None
             steps = int(round(duration_s / self.params.control_dt_s))
             for step in range(steps + 1):
                 t = step * self.params.control_dt_s
@@ -559,8 +572,22 @@ class Drive3DSimulator:
                     _head_quat,
                 )
                 accel, gyro, imu_valid, wheel_speed = self.sensor_sample(qpos, qvel)
-                if command_change_time_s is not None and not command_changed and t >= command_change_time_s:
+                if velocity_command_policy is not None:
+                    observation = None
+                    if step and control_output is not None:
+                        observation = ControlObservation(
+                            estimated_x_m=float(control_output[12]),
+                            estimated_vx_m_s=float(control_output[14]),
+                            shell_x_m=float(shell_xyz[0]),
+                            shell_vx_m_s=float(shell_velocity_xy[0]),
+                        )
+                    next_command_xy = velocity_command_policy.command(t, observation)
+                    if next_command_xy != last_command_xy:
+                        controller.set_velocity(*next_command_xy)
+                        last_command_xy = next_command_xy
+                elif command_change_time_s is not None and not command_changed and t >= command_change_time_s:
                     controller.set_velocity(*command_after_xy)
+                    last_command_xy = command_after_xy
                     command_changed = True
                 control_output = controller.update(
                     int(round(t * 1_000_000.0)),
@@ -617,6 +644,8 @@ class Drive3DSimulator:
         metrics = evaluate_log(log, self.params)
         metrics["wall_time_s"] = time.perf_counter() - start_wall
         metrics["backend"] = "mjx-cuda" if self.use_gpu else "mujoco-cpu"
+        if velocity_command_policy is not None:
+            metrics.update(velocity_command_policy.metrics())
         return log, metrics
 
 
