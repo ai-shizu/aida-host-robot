@@ -335,9 +335,12 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
     def table_rows(markdown: str, first_header: str) -> list[list[str]]:
         rows = []
         for line in markdown.splitlines():
-            if not line.startswith("|"):
+            if line.startswith("    ") or line.startswith("\t"):
                 continue
-            cells = [cell.strip() for cell in line.strip("|").split("|")]
+            stripped = line.strip()
+            if stripped.count("|") < 3:
+                continue
+            cells = [cell.strip() for cell in stripped.strip("|").split("|")]
             if cells[0] == first_header or cells[0].startswith("---"):
                 continue
             rows.append(cells)
