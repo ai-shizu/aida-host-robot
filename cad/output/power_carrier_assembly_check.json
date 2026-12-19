@@ -1,0 +1,538 @@
+{
+  "tip_cylinder": {
+    "diameter_mm": 3.0,
+    "length_mm": 15.0
+  },
+  "method": {
+    "axis": "normal to the module solder plane",
+    "triangle_test": "exact 2D point-to-projected-triangle distance; every component triangle above the contact zone is within the 15 mm axial span",
+    "lower_chassis_test": "watertight boolean intersection of each 3 x 15 mm tip cylinder with aida_diff_lower_chassis.stl; motors, wheels, battery, upper frame, and other modules are absent",
+    "contact_zone_height_mm": 0.2,
+    "max_center_offset_mm": 0.5,
+    "target_contact_excluded": "the intended target pin and fillet",
+    "bottom_clearance_test": "exact 2D point-to-projected-triangle distance for manufacturer STEP triangles below the module underside; pass requires 0.5 mm horizontal edge clearance beyond the 2 mm screw-head radius"
+  },
+  "adjacent_pin_check": {
+    "pitch_mm": 2.54,
+    "square_pin_width_mm": 0.64,
+    "minimum_clearance_mm": 0.087,
+    "pass": true
+  },
+  "modules": {
+    "d30v30f5": {
+      "pad_count": 6,
+      "pass": true,
+      "min_radial_margin_mm": 0.738,
+      "bottom_screw_clearance": [
+        {
+          "screw_position": "left_lower",
+          "carrier_relative_xz_mm": [
+            -25.4,
+            -6.35
+          ],
+          "module_local_xy_mm": [
+            16.51,
+            16.51
+          ],
+          "nearest_bottom_triangle_center_distance_mm": 2.697,
+          "horizontal_edge_clearance_mm": 0.697,
+          "intruding_triangles_at_screw_head_radius": 0,
+          "pass": true
+        },
+        {
+          "screw_position": "left_upper",
+          "carrier_relative_xz_mm": [
+            -10.16,
+            8.89
+          ],
+          "module_local_xy_mm": [
+            1.27,
+            1.27
+          ],
+          "nearest_bottom_triangle_center_distance_mm": 6.943,
+          "horizontal_edge_clearance_mm": 4.943,
+          "intruding_triangles_at_screw_head_radius": 0,
+          "pass": true
+        }
+      ]
+    },
+    "drv8833": {
+      "pad_count": 16,
+      "pass": true,
+      "min_radial_margin_mm": 0.582,
+      "bottom_screw_clearance": []
+    },
+    "d24v22f6": {
+      "pad_count": 5,
+      "pass": true,
+      "min_radial_margin_mm": 0.483,
+      "bottom_screw_clearance": [
+        {
+          "screw_position": "right_upper",
+          "carrier_relative_xz_mm": [
+            10.16,
+            8.89
+          ],
+          "module_local_xy_mm": [
+            1.27,
+            16.51
+          ],
+          "nearest_bottom_triangle_center_distance_mm": 7.406,
+          "horizontal_edge_clearance_mm": 5.406,
+          "intruding_triangles_at_screw_head_radius": 0,
+          "pass": true
+        },
+        {
+          "screw_position": "right_lower",
+          "carrier_relative_xz_mm": [
+            25.4,
+            -6.35
+          ],
+          "module_local_xy_mm": [
+            16.51,
+            1.27
+          ],
+          "nearest_bottom_triangle_center_distance_mm": 5.474,
+          "horizontal_edge_clearance_mm": 3.474,
+          "intruding_triangles_at_screw_head_radius": 0,
+          "pass": true
+        }
+      ]
+    }
+  },
+  "rows": [
+    {
+      "module": "d30v30f5",
+      "pad_module_local_xy_mm": [
+        6.35,
+        1.27
+      ],
+      "tip_center_offset_xy_mm": [
+        -0.4,
+        -0.3
+      ],
+      "nearest_triangle_center_distance_mm": 3.579,
+      "radial_margin_mm": 2.079,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "d30v30f5",
+      "pad_module_local_xy_mm": [
+        8.89,
+        1.27
+      ],
+      "tip_center_offset_xy_mm": [
+        0.0,
+        -0.5
+      ],
+      "nearest_triangle_center_distance_mm": 2.648,
+      "radial_margin_mm": 1.148,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "d30v30f5",
+      "pad_module_local_xy_mm": [
+        11.43,
+        1.27
+      ],
+      "tip_center_offset_xy_mm": [
+        0.0,
+        -0.5
+      ],
+      "nearest_triangle_center_distance_mm": 2.647,
+      "radial_margin_mm": 1.147,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "d30v30f5",
+      "pad_module_local_xy_mm": [
+        13.97,
+        1.27
+      ],
+      "tip_center_offset_xy_mm": [
+        -0.2,
+        -0.45
+      ],
+      "nearest_triangle_center_distance_mm": 2.301,
+      "radial_margin_mm": 0.801,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "d30v30f5",
+      "pad_module_local_xy_mm": [
+        16.51,
+        1.27
+      ],
+      "tip_center_offset_xy_mm": [
+        0.0,
+        -0.5
+      ],
+      "nearest_triangle_center_distance_mm": 2.238,
+      "radial_margin_mm": 0.738,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "d30v30f5",
+      "pad_module_local_xy_mm": [
+        6.35,
+        3.81
+      ],
+      "tip_center_offset_xy_mm": [
+        -0.05,
+        -0.45
+      ],
+      "nearest_triangle_center_distance_mm": 2.257,
+      "radial_margin_mm": 0.757,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "drv8833",
+      "pad_module_local_xy_mm": [
+        1.27,
+        1.27
+      ],
+      "tip_center_offset_xy_mm": [
+        -0.45,
+        -0.2
+      ],
+      "nearest_triangle_center_distance_mm": 2.63,
+      "radial_margin_mm": 1.13,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "drv8833",
+      "pad_module_local_xy_mm": [
+        1.27,
+        3.81
+      ],
+      "tip_center_offset_xy_mm": [
+        -0.5,
+        0.0
+      ],
+      "nearest_triangle_center_distance_mm": 2.438,
+      "radial_margin_mm": 0.938,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "drv8833",
+      "pad_module_local_xy_mm": [
+        1.27,
+        6.35
+      ],
+      "tip_center_offset_xy_mm": [
+        -0.5,
+        0.0
+      ],
+      "nearest_triangle_center_distance_mm": 2.208,
+      "radial_margin_mm": 0.708,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "drv8833",
+      "pad_module_local_xy_mm": [
+        1.27,
+        8.89
+      ],
+      "tip_center_offset_xy_mm": [
+        -0.4,
+        -0.3
+      ],
+      "nearest_triangle_center_distance_mm": 2.332,
+      "radial_margin_mm": 0.832,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "drv8833",
+      "pad_module_local_xy_mm": [
+        1.27,
+        11.43
+      ],
+      "tip_center_offset_xy_mm": [
+        -0.5,
+        0.0
+      ],
+      "nearest_triangle_center_distance_mm": 2.082,
+      "radial_margin_mm": 0.582,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "drv8833",
+      "pad_module_local_xy_mm": [
+        1.27,
+        13.97
+      ],
+      "tip_center_offset_xy_mm": [
+        -0.5,
+        0.0
+      ],
+      "nearest_triangle_center_distance_mm": 2.881,
+      "radial_margin_mm": 1.381,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "drv8833",
+      "pad_module_local_xy_mm": [
+        1.27,
+        16.51
+      ],
+      "tip_center_offset_xy_mm": [
+        -0.5,
+        0.0
+      ],
+      "nearest_triangle_center_distance_mm": 2.748,
+      "radial_margin_mm": 1.248,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "drv8833",
+      "pad_module_local_xy_mm": [
+        1.27,
+        19.05
+      ],
+      "tip_center_offset_xy_mm": [
+        -0.5,
+        0.0
+      ],
+      "nearest_triangle_center_distance_mm": 2.436,
+      "radial_margin_mm": 0.936,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "drv8833",
+      "pad_module_local_xy_mm": [
+        11.43,
+        1.27
+      ],
+      "tip_center_offset_xy_mm": [
+        0.2,
+        -0.45
+      ],
+      "nearest_triangle_center_distance_mm": 7.255,
+      "radial_margin_mm": 5.755,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "drv8833",
+      "pad_module_local_xy_mm": [
+        11.43,
+        3.81
+      ],
+      "tip_center_offset_xy_mm": [
+        0.35,
+        -0.35
+      ],
+      "nearest_triangle_center_distance_mm": 5.006,
+      "radial_margin_mm": 3.506,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "drv8833",
+      "pad_module_local_xy_mm": [
+        11.43,
+        6.35
+      ],
+      "tip_center_offset_xy_mm": [
+        0.45,
+        -0.2
+      ],
+      "nearest_triangle_center_distance_mm": 3.32,
+      "radial_margin_mm": 1.82,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "drv8833",
+      "pad_module_local_xy_mm": [
+        11.43,
+        8.89
+      ],
+      "tip_center_offset_xy_mm": [
+        0.5,
+        0.0
+      ],
+      "nearest_triangle_center_distance_mm": 3.072,
+      "radial_margin_mm": 1.572,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "drv8833",
+      "pad_module_local_xy_mm": [
+        11.43,
+        11.43
+      ],
+      "tip_center_offset_xy_mm": [
+        0.5,
+        0.0
+      ],
+      "nearest_triangle_center_distance_mm": 3.072,
+      "radial_margin_mm": 1.572,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "drv8833",
+      "pad_module_local_xy_mm": [
+        11.43,
+        13.97
+      ],
+      "tip_center_offset_xy_mm": [
+        0.5,
+        0.0
+      ],
+      "nearest_triangle_center_distance_mm": 2.673,
+      "radial_margin_mm": 1.173,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "drv8833",
+      "pad_module_local_xy_mm": [
+        11.43,
+        16.51
+      ],
+      "tip_center_offset_xy_mm": [
+        0.45,
+        -0.15
+      ],
+      "nearest_triangle_center_distance_mm": 2.629,
+      "radial_margin_mm": 1.129,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "drv8833",
+      "pad_module_local_xy_mm": [
+        11.43,
+        19.05
+      ],
+      "tip_center_offset_xy_mm": [
+        0.5,
+        0.0
+      ],
+      "nearest_triangle_center_distance_mm": 2.282,
+      "radial_margin_mm": 0.782,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "d24v22f6",
+      "pad_module_local_xy_mm": [
+        1.27,
+        1.27
+      ],
+      "tip_center_offset_xy_mm": [
+        0.0,
+        -0.5
+      ],
+      "nearest_triangle_center_distance_mm": 3.068,
+      "radial_margin_mm": 1.568,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "d24v22f6",
+      "pad_module_local_xy_mm": [
+        3.81,
+        1.27
+      ],
+      "tip_center_offset_xy_mm": [
+        0.0,
+        -0.5
+      ],
+      "nearest_triangle_center_distance_mm": 2.569,
+      "radial_margin_mm": 1.069,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "d24v22f6",
+      "pad_module_local_xy_mm": [
+        6.35,
+        1.27
+      ],
+      "tip_center_offset_xy_mm": [
+        -0.3,
+        -0.4
+      ],
+      "nearest_triangle_center_distance_mm": 2.504,
+      "radial_margin_mm": 1.004,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "d24v22f6",
+      "pad_module_local_xy_mm": [
+        8.89,
+        1.27
+      ],
+      "tip_center_offset_xy_mm": [
+        0.0,
+        -0.5
+      ],
+      "nearest_triangle_center_distance_mm": 1.983,
+      "radial_margin_mm": 0.483,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "module": "d24v22f6",
+      "pad_module_local_xy_mm": [
+        11.43,
+        1.27
+      ],
+      "tip_center_offset_xy_mm": [
+        0.0,
+        -0.5
+      ],
+      "nearest_triangle_center_distance_mm": 1.983,
+      "radial_margin_mm": 0.483,
+      "intruding_triangles": 0,
+      "lower_chassis_intersection_volume_mm3": 0.0,
+      "pass": true
+    }
+  ],
+  "pass": true
+}

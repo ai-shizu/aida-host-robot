@@ -132,7 +132,7 @@
       "size": [
         12.7,
         5.0,
-        20.3
+        20.32
       ],
       "center": [
         0.0,
@@ -142,16 +142,16 @@
       "rotation_z_deg": 0.0
     },
     {
-      "name": "d24v22f5_logic",
+      "name": "d30v30f5_logic",
       "kind": "regulator",
       "size": [
-        17.8,
-        8.0,
-        17.8
+        17.78,
+        9.0,
+        20.32
       ],
       "center": [
-        -19.0,
-        -39.2,
+        -17.78,
+        -39.7,
         -38.5
       ],
       "rotation_z_deg": 0.0
@@ -160,18 +160,543 @@
       "name": "d24v22f6_servo",
       "kind": "regulator",
       "size": [
-        17.8,
+        17.78,
         8.0,
-        17.8
+        17.78
       ],
       "center": [
-        19.0,
+        17.78,
         -39.2,
-        -38.5
+        -37.23
       ],
       "rotation_z_deg": 0.0
     }
   ],
+  "power_carrier_mounting": {
+    "drawing": "power_carrier_mounting_drawing.svg",
+    "holes_carrier_relative_xz_mm": [
+      [
+        -25.4,
+        -6.35
+      ],
+      [
+        -10.16,
+        8.89
+      ],
+      [
+        10.16,
+        8.89
+      ],
+      [
+        25.4,
+        -6.35
+      ]
+    ],
+    "terminal_holes_carrier_relative": [
+      {
+        "name": "D30V30F5 edge",
+        "xz_mm": [
+          -25.4,
+          8.89
+        ]
+      },
+      {
+        "name": "D30V30F5 edge",
+        "xz_mm": [
+          -22.86,
+          8.89
+        ]
+      },
+      {
+        "name": "D30V30F5 edge",
+        "xz_mm": [
+          -20.32,
+          8.89
+        ]
+      },
+      {
+        "name": "D30V30F5 edge",
+        "xz_mm": [
+          -17.78,
+          8.89
+        ]
+      },
+      {
+        "name": "D30V30F5 edge",
+        "xz_mm": [
+          -15.24,
+          8.89
+        ]
+      },
+      {
+        "name": "D30V30F5 PG",
+        "xz_mm": [
+          -15.24,
+          6.35
+        ]
+      },
+      {
+        "name": "DRV8833",
+        "xz_mm": [
+          -5.08,
+          -8.89
+        ]
+      },
+      {
+        "name": "DRV8833",
+        "xz_mm": [
+          -5.08,
+          -6.35
+        ]
+      },
+      {
+        "name": "DRV8833",
+        "xz_mm": [
+          -5.08,
+          -3.81
+        ]
+      },
+      {
+        "name": "DRV8833",
+        "xz_mm": [
+          -5.08,
+          -1.27
+        ]
+      },
+      {
+        "name": "DRV8833",
+        "xz_mm": [
+          -5.08,
+          1.27
+        ]
+      },
+      {
+        "name": "DRV8833",
+        "xz_mm": [
+          -5.08,
+          3.81
+        ]
+      },
+      {
+        "name": "DRV8833",
+        "xz_mm": [
+          -5.08,
+          6.35
+        ]
+      },
+      {
+        "name": "DRV8833",
+        "xz_mm": [
+          -5.08,
+          8.89
+        ]
+      },
+      {
+        "name": "DRV8833",
+        "xz_mm": [
+          5.08,
+          -8.89
+        ]
+      },
+      {
+        "name": "DRV8833",
+        "xz_mm": [
+          5.08,
+          -6.35
+        ]
+      },
+      {
+        "name": "DRV8833",
+        "xz_mm": [
+          5.08,
+          -3.81
+        ]
+      },
+      {
+        "name": "DRV8833",
+        "xz_mm": [
+          5.08,
+          -1.27
+        ]
+      },
+      {
+        "name": "DRV8833",
+        "xz_mm": [
+          5.08,
+          1.27
+        ]
+      },
+      {
+        "name": "DRV8833",
+        "xz_mm": [
+          5.08,
+          3.81
+        ]
+      },
+      {
+        "name": "DRV8833",
+        "xz_mm": [
+          5.08,
+          6.35
+        ]
+      },
+      {
+        "name": "DRV8833",
+        "xz_mm": [
+          5.08,
+          8.89
+        ]
+      },
+      {
+        "name": "D24V22F6 edge",
+        "xz_mm": [
+          10.16,
+          -6.35
+        ]
+      },
+      {
+        "name": "D24V22F6 edge",
+        "xz_mm": [
+          12.7,
+          -6.35
+        ]
+      },
+      {
+        "name": "D24V22F6 edge",
+        "xz_mm": [
+          15.24,
+          -6.35
+        ]
+      },
+      {
+        "name": "D24V22F6 edge",
+        "xz_mm": [
+          17.78,
+          -6.35
+        ]
+      },
+      {
+        "name": "D24V22F6 edge",
+        "xz_mm": [
+          20.32,
+          -6.35
+        ]
+      }
+    ],
+    "wire_allowances": [
+      {
+        "name": "d30v30f5_posz_wire_10mm",
+        "size": [
+          17.78,
+          9.0,
+          10.0
+        ],
+        "center": [
+          -17.78,
+          -39.7,
+          -23.34
+        ],
+        "constraint": "D30V30F5 wiring exits only toward +z; the box is the full module-width 10 mm bend allowance."
+      },
+      {
+        "name": "d24v22f6_negz_wire_10mm",
+        "size": [
+          11.5,
+          3.0,
+          10.0
+        ],
+        "center": [
+          15.25,
+          -36.7,
+          -51.12
+        ],
+        "constraint": "D24V22F6 wiring exits only toward -z within the used-terminal width plus solder margin; outward protrusion past the module solder plane is limited to 2 mm and inward routing may use the carrier gap."
+      }
+    ],
+    "checks": {
+      "scheme": "carrier_only_four_point_non_clamping",
+      "mounting_holes_carrier_relative_xz_mm": [
+        [
+          -25.4,
+          -6.35
+        ],
+        [
+          -10.16,
+          8.89
+        ],
+        [
+          10.16,
+          8.89
+        ],
+        [
+          25.4,
+          -6.35
+        ]
+      ],
+      "mounting_hole_diameter_mm": 2.5,
+      "mounting_hole_tolerance_mm": "+0.10/-0.00",
+      "screw": "SUNCO ultra-thin NS low-head stainless M2x8, existing purchase",
+      "screw_head_diameter_mm": 4.0,
+      "screw_head_height_mm": 1.1,
+      "hex_socket_across_flats_mm": 1.3,
+      "pin_header_standoff_mm": 2.54,
+      "screw_head_to_module_bottom_gap_mm": 1.44,
+      "screw_radial_clearance_mm": 0.25,
+      "screw_engagement_mm": 6.8,
+      "screw_end_clearance_mm": 2.7,
+      "insulation_radius_mm": 2.5,
+      "assumed_terminal_copper_pad_radius_mm": 0.9,
+      "max_conductive_radius_for_0p5mm_gap_mm": 2.58,
+      "empty_lands": [
+        {
+          "name": "D24V22F6 second GND empty land",
+          "carrier_relative_xz_mm": [
+            10.16,
+            4.318
+          ],
+          "module_local_xy_mm": [
+            1.27,
+            11.938
+          ],
+          "nearest_lattice_row_z_mm": 3.81,
+          "off_grid_error_mm": 0.508,
+          "requirement": "no pin insertion, no solder, no jumper, and no added carrier hole; leave the manufacturer land empty",
+          "nearest_screw_position": "right_upper",
+          "horizontal_center_distance_mm": 4.572,
+          "nominal_vertical_air_gap_mm": 1.44,
+          "no_horizontal_overlap_if_land_outer_radius_below_mm": 2.572,
+          "edge_distance_formula": "sqrt(max(0, horizontal_center_distance - screw_head_radius - land_outer_radius)^2 + nominal_vertical_air_gap^2)",
+          "land_outer_radius_status": "not dimensioned in the official dimension diagram and not separable as copper geometry in the official STEP; measure before assembly"
+        }
+      ],
+      "support_hull_area_mm2": 541.9,
+      "rows": [
+        {
+          "position": "left_lower",
+          "carrier_relative_xz_mm": [
+            -25.4,
+            -6.35
+          ],
+          "global_xz_mm": [
+            -25.4,
+            -44.85
+          ],
+          "nearest_terminal_center_distance_mm": 15.24,
+          "terminal_pad_edge_clearance_mm": 12.34,
+          "header_plastic_clearance_mm": 11.97,
+          "insulation_circle_clearance_mm": 12.74,
+          "carrier_center_to_edge_mm": 3.6,
+          "carrier_edge_ligament_mm": 2.35,
+          "wheel": [
+            {
+              "side": -1,
+              "tire_surface_clearance_mm": 1.62,
+              "expanded_arch_root_margin_mm": 0.12
+            },
+            {
+              "side": 1,
+              "tire_surface_clearance_mm": 14.14,
+              "expanded_arch_root_margin_mm": 12.64
+            }
+          ]
+        },
+        {
+          "position": "left_upper",
+          "carrier_relative_xz_mm": [
+            -10.16,
+            8.89
+          ],
+          "global_xz_mm": [
+            -10.16,
+            -29.61
+          ],
+          "nearest_terminal_center_distance_mm": 5.08,
+          "terminal_pad_edge_clearance_mm": 2.18,
+          "header_plastic_clearance_mm": 1.81,
+          "insulation_circle_clearance_mm": 2.58,
+          "carrier_center_to_edge_mm": 3.11,
+          "carrier_edge_ligament_mm": 1.86,
+          "wheel": [
+            {
+              "side": -1,
+              "tire_surface_clearance_mm": 3.93,
+              "expanded_arch_root_margin_mm": 2.43
+            },
+            {
+              "side": 1,
+              "tire_surface_clearance_mm": 9.2,
+              "expanded_arch_root_margin_mm": 7.7
+            }
+          ]
+        },
+        {
+          "position": "right_upper",
+          "carrier_relative_xz_mm": [
+            10.16,
+            8.89
+          ],
+          "global_xz_mm": [
+            10.16,
+            -29.61
+          ],
+          "nearest_terminal_center_distance_mm": 5.08,
+          "terminal_pad_edge_clearance_mm": 2.18,
+          "header_plastic_clearance_mm": 1.81,
+          "insulation_circle_clearance_mm": 2.58,
+          "carrier_center_to_edge_mm": 3.11,
+          "carrier_edge_ligament_mm": 1.86,
+          "wheel": [
+            {
+              "side": -1,
+              "tire_surface_clearance_mm": 9.2,
+              "expanded_arch_root_margin_mm": 7.7
+            },
+            {
+              "side": 1,
+              "tire_surface_clearance_mm": 3.93,
+              "expanded_arch_root_margin_mm": 2.43
+            }
+          ]
+        },
+        {
+          "position": "right_lower",
+          "carrier_relative_xz_mm": [
+            25.4,
+            -6.35
+          ],
+          "global_xz_mm": [
+            25.4,
+            -44.85
+          ],
+          "nearest_terminal_center_distance_mm": 5.08,
+          "terminal_pad_edge_clearance_mm": 2.18,
+          "header_plastic_clearance_mm": 1.81,
+          "insulation_circle_clearance_mm": 2.58,
+          "carrier_center_to_edge_mm": 3.6,
+          "carrier_edge_ligament_mm": 2.35,
+          "wheel": [
+            {
+              "side": -1,
+              "tire_surface_clearance_mm": 14.14,
+              "expanded_arch_root_margin_mm": 12.64
+            },
+            {
+              "side": 1,
+              "tire_surface_clearance_mm": 1.62,
+              "expanded_arch_root_margin_mm": 0.12
+            }
+          ]
+        }
+      ],
+      "assembly_sequence": [
+        "Cut the PCB32-73 carrier and open the four lattice holes before soldering.",
+        "Loose-fit the pin headers and modules as an alignment jig, solder only the carrier underside, and trim pins to 2 mm or less.",
+        "Remove the modules, mount the empty carrier with four M2x8 low-head screws while the screw heads are fully accessible.",
+        "Reinsert the modules onto the fixed pins and solder the exposed module outer faces before installing the motors, wheels, battery, upper frame, or shell hemisphere; no carrier-backside soldering is needed after mounting.",
+        "Leave the D24V22F6 second GND empty: remove that pin from a continuous header; no pin, solder, jumper, or added carrier hole.",
+        "Complete this soldering before closing the acrylic shell; hot tool access relies on the open hemisphere, not on in-shell service access."
+      ],
+      "bottom_side_evidence": {
+        "method": "exact projected-triangle clearance against manufacturer STEP triangles below each module underside; edge clearance is center distance minus the 2.0 mm screw-head radius",
+        "d30v30f5": "minimum horizontal edge clearance 0.697 mm at left_lower and 4.943 mm at left_upper",
+        "d24v22f6": "minimum horizontal edge clearance 3.474 mm at right_lower and 5.406 mm at right_upper",
+        "minimum_horizontal_edge_clearance_mm": 0.697,
+        "required_horizontal_edge_clearance_mm": 0.5
+      },
+      "soldering_access": "carrier underside pin/wire joints are completed before mounting; after mounting only the 27 exposed module outer-face header pads remain, and no carrier-backside soldering is needed",
+      "soldering_scope": {
+        "before_carrier_mounting": [
+          "all pin-header solder joints on the PCB32-73 carrier underside",
+          "any power or jumper wire landing that requires carrier-backside access",
+          "trimming carrier-backside pin protrusion to 2 mm or less"
+        ],
+        "after_carrier_mounting": [
+          "5 D30V30F5 edge pads plus the optional PG pad if that pin is populated",
+          "16 DRV8833 pads",
+          "5 D24V22F6 edge pads"
+        ],
+        "not_remaining_after_mounting": "no carrier-underside pad, wire, or trimming operation"
+      },
+      "soldering_iron_access": {
+        "tip_cylinder": "3 mm diameter x 15 mm length, normal to the module solder plane",
+        "method": "triangle-face projection/intersection check against official STEP meshes for D30V30F5, DRV8833, and D24V22F6, plus watertight intersection checks against the lower-chassis mesh; the end face may be offset within 0.5 mm while covering the target pad, and the intended pin/fillet contact zone is excluded",
+        "target_pad_count": 27,
+        "minimum_adjacent_square_pin_clearance_mm": 0.087,
+        "minimum_component_triangle_radial_margin_mm": {
+          "d30v30f5": 0.74,
+          "drv8833": 0.58,
+          "d24v22f6": 0.48
+        },
+        "assembly_condition": "perform on the bare lower chassis with motors, wheels, battery, upper frame, and the working-side shell hemisphere absent"
+      },
+      "unverified_physical_conditions": [
+        "D24V22F6第2GNDの空きランド外径は公式寸法図に無く、外縁間の厳密な3D距離は組立前に実測する。",
+        "ピンヘッダのピン長・樹脂厚公差・ねじ頭高さ・印刷ボス位置は初号機で実測する。",
+        "実部品での締結トルク・振動・落下・半田付け試験は未実施である。"
+      ],
+      "min_tire_surface_clearance_mm": 1.62,
+      "min_expanded_arch_root_margin_mm": 0.12,
+      "min_terminal_center_distance_mm": 5.08,
+      "min_terminal_pad_edge_clearance_mm": 2.18,
+      "min_header_plastic_clearance_mm": 1.81,
+      "min_carrier_center_to_edge_mm": 3.11,
+      "min_carrier_edge_ligament_mm": 1.86,
+      "pass": {
+        "tire_surface_at_least_1p5mm": true,
+        "bosses_outside_expanded_arch": true,
+        "terminal_pads_clear_screw_heads": true,
+        "pin_header_plastic_clear": true,
+        "screw_end_not_bottoming": true,
+        "insulation_circle_excludes_implemented_terminals": true
+      }
+    },
+    "generated_boss_mesh": [
+      {
+        "position": "left_lower",
+        "global_xz_mm": [
+          -25.4,
+          -44.85
+        ],
+        "nearby_vertex_count": 344,
+        "boss_face_y_mm": -31.5,
+        "pilot_bottom_y_mm": -22.0,
+        "pass": true
+      },
+      {
+        "position": "left_upper",
+        "global_xz_mm": [
+          -10.16,
+          -29.61
+        ],
+        "nearby_vertex_count": 338,
+        "boss_face_y_mm": -31.5,
+        "pilot_bottom_y_mm": -22.0,
+        "pass": true
+      },
+      {
+        "position": "right_upper",
+        "global_xz_mm": [
+          10.16,
+          -29.61
+        ],
+        "nearby_vertex_count": 338,
+        "boss_face_y_mm": -31.5,
+        "pilot_bottom_y_mm": -22.0,
+        "pass": true
+      },
+      {
+        "position": "right_lower",
+        "global_xz_mm": [
+          25.4,
+          -44.85
+        ],
+        "nearby_vertex_count": 344,
+        "boss_face_y_mm": -31.5,
+        "pilot_bottom_y_mm": -22.0,
+        "pass": true
+      }
+    ]
+  },
   "audio": {
     "speaker_lf_k2828b112a": {
       "size_xyz": [

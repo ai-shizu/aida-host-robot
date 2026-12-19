@@ -52,6 +52,29 @@
     "wheel_arch_end_clearance": 0.5,
     "battery_bottom_z": -45.0,
     "power_carrier_boss_height": 6.5,
+    "power_carrier_mounting_holes": [
+      [
+        -25.4,
+        -6.35
+      ],
+      [
+        -10.16,
+        8.89
+      ],
+      [
+        10.16,
+        8.89
+      ],
+      [
+        25.4,
+        -6.35
+      ]
+    ],
+    "power_carrier_screw_clearance": 2.5,
+    "power_carrier_screw_head_diameter": 4.0,
+    "power_carrier_screw_head_height": 1.1,
+    "power_carrier_pin_header_standoff": 2.54,
+    "power_carrier_insulation_radius": 2.5,
     "fixed_frame_bottom_z": -20.5,
     "frame_fastener_hole_x": 13.0,
     "frame_fastener_hole_y": 12.0,
@@ -525,7 +548,8 @@
     "magnet_total_magnetic_gap": 17.21112528471538
   },
   "interface_preserved": {
-    "pr24_electronics_components_and_xz_hole_positions": true,
+    "pr24_esp32_components_and_xz_hole_positions": true,
+    "power_carrier_mounting_replaces_pr24_rectangular_pattern": true,
     "pr24_carrier_boss_height_delta_mm": 1.5,
     "pr25_head_a": true,
     "pr27_magnet_mast_and_low_ballast": true,
@@ -554,7 +578,7 @@
     "aida_diff_lower_chassis": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 34833.0,
+      "volume_mm3": 34832.0,
       "bounds_mm": {
         "x": [
           -45.9,
@@ -825,26 +849,74 @@
     },
     {
       "name": "reference_drv8833",
-      "max_radius_mm": 63.43,
-      "shell_clearance_mm": 9.07,
-      "min_z_mm": -48.65,
-      "max_z_mm": -28.35,
+      "max_radius_mm": 63.44,
+      "shell_clearance_mm": 9.06,
+      "min_z_mm": -48.66,
+      "max_z_mm": -28.34,
       "inside_inner_shell": true
     },
     {
-      "name": "reference_d24v22f5_logic",
-      "max_radius_mm": 69.94,
-      "shell_clearance_mm": 2.56,
-      "min_z_mm": -47.4,
-      "max_z_mm": -29.6,
+      "name": "reference_d30v30f5_logic",
+      "max_radius_mm": 70.94,
+      "shell_clearance_mm": 1.56,
+      "min_z_mm": -48.66,
+      "max_z_mm": -28.34,
       "inside_inner_shell": true
     },
     {
       "name": "reference_d24v22f6_servo",
-      "max_radius_mm": 69.94,
-      "shell_clearance_mm": 2.56,
-      "min_z_mm": -47.4,
-      "max_z_mm": -29.6,
+      "max_radius_mm": 68.59,
+      "shell_clearance_mm": 3.91,
+      "min_z_mm": -46.12,
+      "max_z_mm": -28.34,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_power_carrier_m2x8_head_left_lower",
+      "max_radius_mm": 63.31,
+      "shell_clearance_mm": 9.19,
+      "min_z_mm": -46.85,
+      "max_z_mm": -42.85,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_power_carrier_m2x8_head_left_upper",
+      "max_radius_mm": 47.45,
+      "shell_clearance_mm": 25.05,
+      "min_z_mm": -31.61,
+      "max_z_mm": -27.61,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_power_carrier_m2x8_head_right_upper",
+      "max_radius_mm": 47.45,
+      "shell_clearance_mm": 25.05,
+      "min_z_mm": -31.61,
+      "max_z_mm": -27.61,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_power_carrier_m2x8_head_right_lower",
+      "max_radius_mm": 63.31,
+      "shell_clearance_mm": 9.19,
+      "min_z_mm": -46.85,
+      "max_z_mm": -42.85,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_d30v30f5_posz_wire_10mm",
+      "max_radius_mm": 58.89,
+      "shell_clearance_mm": 13.61,
+      "min_z_mm": -28.34,
+      "max_z_mm": -18.34,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_d24v22f6_negz_wire_10mm",
+      "max_radius_mm": 71.06,
+      "shell_clearance_mm": 1.44,
+      "min_z_mm": -56.12,
+      "max_z_mm": -46.12,
       "inside_inner_shell": true
     },
     {
@@ -1145,13 +1217,49 @@
     },
     {
       "printed_part": "frame",
-      "reference_part": "reference_d24v22f5_logic",
+      "reference_part": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "printed_part": "frame",
       "reference_part": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1325,13 +1433,49 @@
     },
     {
       "printed_part": "lower_chassis",
-      "reference_part": "reference_d24v22f5_logic",
+      "reference_part": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "printed_part": "lower_chassis",
       "reference_part": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1505,13 +1649,49 @@
     },
     {
       "printed_part": "mast_cap",
-      "reference_part": "reference_d24v22f5_logic",
+      "reference_part": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "printed_part": "mast_cap",
       "reference_part": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1685,13 +1865,49 @@
     },
     {
       "printed_part": "mast_servo_shaft",
-      "reference_part": "reference_d24v22f5_logic",
+      "reference_part": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "printed_part": "mast_servo_shaft",
       "reference_part": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1865,13 +2081,49 @@
     },
     {
       "printed_part": "mast_horn_coupler",
-      "reference_part": "reference_d24v22f5_logic",
+      "reference_part": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "printed_part": "mast_horn_coupler",
       "reference_part": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2035,13 +2287,49 @@
     },
     {
       "reference_a": "reference_wheel_left",
-      "reference_b": "reference_d24v22f5_logic",
+      "reference_b": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_wheel_left",
       "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2203,13 +2491,49 @@
     },
     {
       "reference_a": "reference_motor_left",
-      "reference_b": "reference_d24v22f5_logic",
+      "reference_b": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_motor_left",
       "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2359,13 +2683,49 @@
     },
     {
       "reference_a": "reference_wheel_right",
-      "reference_b": "reference_d24v22f5_logic",
+      "reference_b": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_wheel_right",
       "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2515,13 +2875,49 @@
     },
     {
       "reference_a": "reference_motor_right",
-      "reference_b": "reference_d24v22f5_logic",
+      "reference_b": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_motor_right",
       "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2665,13 +3061,49 @@
     },
     {
       "reference_a": "reference_battery_box",
-      "reference_b": "reference_d24v22f5_logic",
+      "reference_b": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_battery_box",
       "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2809,13 +3241,49 @@
     },
     {
       "reference_a": "reference_yaw_servo_body",
-      "reference_b": "reference_d24v22f5_logic",
+      "reference_b": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_yaw_servo_body",
       "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2947,13 +3415,49 @@
     },
     {
       "reference_a": "reference_yaw_servo_output",
-      "reference_b": "reference_d24v22f5_logic",
+      "reference_b": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_yaw_servo_output",
       "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3079,13 +3583,49 @@
     },
     {
       "reference_a": "reference_yaw_servo_horn",
-      "reference_b": "reference_d24v22f5_logic",
+      "reference_b": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_yaw_servo_horn",
       "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3205,13 +3745,49 @@
     },
     {
       "reference_a": "reference_mast_bearing_lower",
-      "reference_b": "reference_d24v22f5_logic",
+      "reference_b": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_mast_bearing_lower",
       "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3325,13 +3901,49 @@
     },
     {
       "reference_a": "reference_mast_bearing_upper",
-      "reference_b": "reference_d24v22f5_logic",
+      "reference_b": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_mast_bearing_upper",
       "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3439,13 +4051,49 @@
     },
     {
       "reference_a": "reference_body_speaker_lf_k2828b112a",
-      "reference_b": "reference_d24v22f5_logic",
+      "reference_b": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_body_speaker_lf_k2828b112a",
       "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3547,13 +4195,49 @@
     },
     {
       "reference_a": "reference_audio_amp_dev14809",
-      "reference_b": "reference_d24v22f5_logic",
+      "reference_b": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_audio_amp_dev14809",
       "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3649,13 +4333,49 @@
     },
     {
       "reference_a": "reference_esp32_carrier",
-      "reference_b": "reference_d24v22f5_logic",
+      "reference_b": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_esp32_carrier",
       "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3745,13 +4465,49 @@
     },
     {
       "reference_a": "reference_esp32_s3_devkitc",
-      "reference_b": "reference_d24v22f5_logic",
+      "reference_b": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_esp32_s3_devkitc",
       "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3835,13 +4591,49 @@
     },
     {
       "reference_a": "reference_icm42688_imu",
-      "reference_b": "reference_d24v22f5_logic",
+      "reference_b": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_icm42688_imu",
       "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3919,13 +4711,49 @@
     },
     {
       "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_d24v22f5_logic",
+      "reference_b": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_vl53l4cd_30",
       "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3997,13 +4825,49 @@
     },
     {
       "reference_a": "reference_vl53l4cd_150",
-      "reference_b": "reference_d24v22f5_logic",
+      "reference_b": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_vl53l4cd_150",
       "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4069,13 +4933,49 @@
     },
     {
       "reference_a": "reference_vl53l4cd_300",
-      "reference_b": "reference_d24v22f5_logic",
+      "reference_b": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_vl53l4cd_300",
       "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4135,13 +5035,49 @@
     },
     {
       "reference_a": "reference_power_carrier",
-      "reference_b": "reference_d24v22f5_logic",
+      "reference_b": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_power_carrier",
       "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4195,13 +5131,49 @@
     },
     {
       "reference_a": "reference_drv8833",
-      "reference_b": "reference_d24v22f5_logic",
+      "reference_b": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_drv8833",
       "reference_b": "reference_d24v22f6_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4254,61 +5226,133 @@
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f5_logic",
+      "reference_a": "reference_d30v30f5_logic",
       "reference_b": "reference_d24v22f6_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f5_logic",
+      "reference_a": "reference_d30v30f5_logic",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_logic",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_logic",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_logic",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_logic",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_logic",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_logic",
       "reference_b": "reference_frame_m3x10_screw_-13_-12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f5_logic",
+      "reference_a": "reference_d30v30f5_logic",
       "reference_b": "reference_frame_m3_nut_-13_-12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f5_logic",
+      "reference_a": "reference_d30v30f5_logic",
       "reference_b": "reference_frame_m3x10_screw_-13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f5_logic",
+      "reference_a": "reference_d30v30f5_logic",
       "reference_b": "reference_frame_m3_nut_-13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f5_logic",
+      "reference_a": "reference_d30v30f5_logic",
       "reference_b": "reference_frame_m3x10_screw_+13_-12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f5_logic",
+      "reference_a": "reference_d30v30f5_logic",
       "reference_b": "reference_frame_m3_nut_+13_-12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f5_logic",
+      "reference_a": "reference_d30v30f5_logic",
       "reference_b": "reference_frame_m3x10_screw_+13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f5_logic",
+      "reference_a": "reference_d30v30f5_logic",
       "reference_b": "reference_frame_m3_nut_+13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "reference_a": "reference_d24v22f6_servo",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f6_servo",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f6_servo",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f6_servo",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f6_servo",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f6_servo",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f6_servo",
       "reference_b": "reference_frame_m3x10_screw_-13_-12",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -4351,6 +5395,384 @@
     },
     {
       "reference_a": "reference_d24v22f6_servo",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_lower",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_lower",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_lower",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_lower",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_lower",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_lower",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_lower",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_lower",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_lower",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_lower",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_lower",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_lower",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_lower",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_upper",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_upper",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_upper",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_upper",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_upper",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_upper",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_upper",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_upper",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_upper",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_upper",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_upper",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_upper",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_upper",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_upper",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_upper",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_upper",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_upper",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_upper",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_upper",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_upper",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_upper",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_upper",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_upper",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_lower",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_lower",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_lower",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_lower",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_lower",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_lower",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_lower",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_lower",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_lower",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_lower",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_posz_wire_10mm",
+      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_posz_wire_10mm",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_posz_wire_10mm",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_posz_wire_10mm",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_posz_wire_10mm",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_posz_wire_10mm",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_posz_wire_10mm",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_posz_wire_10mm",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_posz_wire_10mm",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d24v22f6_negz_wire_10mm",
       "reference_b": "reference_frame_m3_nut_+13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -4521,6 +5943,290 @@
       "reference_a": "reference_frame_m3x10_screw_+13_+12",
       "reference_b": "reference_frame_m3_nut_+13_+12",
       "intersection_volume_mm3": 0.0,
+      "pass": true
+    }
+  ],
+  "power_carrier_mounting": {
+    "scheme": "carrier_only_four_point_non_clamping",
+    "mounting_holes_carrier_relative_xz_mm": [
+      [
+        -25.4,
+        -6.35
+      ],
+      [
+        -10.16,
+        8.89
+      ],
+      [
+        10.16,
+        8.89
+      ],
+      [
+        25.4,
+        -6.35
+      ]
+    ],
+    "mounting_hole_diameter_mm": 2.5,
+    "mounting_hole_tolerance_mm": "+0.10/-0.00",
+    "screw": "SUNCO ultra-thin NS low-head stainless M2x8, existing purchase",
+    "screw_head_diameter_mm": 4.0,
+    "screw_head_height_mm": 1.1,
+    "hex_socket_across_flats_mm": 1.3,
+    "pin_header_standoff_mm": 2.54,
+    "screw_head_to_module_bottom_gap_mm": 1.44,
+    "screw_radial_clearance_mm": 0.25,
+    "screw_engagement_mm": 6.8,
+    "screw_end_clearance_mm": 2.7,
+    "insulation_radius_mm": 2.5,
+    "assumed_terminal_copper_pad_radius_mm": 0.9,
+    "max_conductive_radius_for_0p5mm_gap_mm": 2.58,
+    "empty_lands": [
+      {
+        "name": "D24V22F6 second GND empty land",
+        "carrier_relative_xz_mm": [
+          10.16,
+          4.318
+        ],
+        "module_local_xy_mm": [
+          1.27,
+          11.938
+        ],
+        "nearest_lattice_row_z_mm": 3.81,
+        "off_grid_error_mm": 0.508,
+        "requirement": "no pin insertion, no solder, no jumper, and no added carrier hole; leave the manufacturer land empty",
+        "nearest_screw_position": "right_upper",
+        "horizontal_center_distance_mm": 4.572,
+        "nominal_vertical_air_gap_mm": 1.44,
+        "no_horizontal_overlap_if_land_outer_radius_below_mm": 2.572,
+        "edge_distance_formula": "sqrt(max(0, horizontal_center_distance - screw_head_radius - land_outer_radius)^2 + nominal_vertical_air_gap^2)",
+        "land_outer_radius_status": "not dimensioned in the official dimension diagram and not separable as copper geometry in the official STEP; measure before assembly"
+      }
+    ],
+    "support_hull_area_mm2": 541.9,
+    "rows": [
+      {
+        "position": "left_lower",
+        "carrier_relative_xz_mm": [
+          -25.4,
+          -6.35
+        ],
+        "global_xz_mm": [
+          -25.4,
+          -44.85
+        ],
+        "nearest_terminal_center_distance_mm": 15.24,
+        "terminal_pad_edge_clearance_mm": 12.34,
+        "header_plastic_clearance_mm": 11.97,
+        "insulation_circle_clearance_mm": 12.74,
+        "carrier_center_to_edge_mm": 3.6,
+        "carrier_edge_ligament_mm": 2.35,
+        "wheel": [
+          {
+            "side": -1,
+            "tire_surface_clearance_mm": 1.62,
+            "expanded_arch_root_margin_mm": 0.12
+          },
+          {
+            "side": 1,
+            "tire_surface_clearance_mm": 14.14,
+            "expanded_arch_root_margin_mm": 12.64
+          }
+        ]
+      },
+      {
+        "position": "left_upper",
+        "carrier_relative_xz_mm": [
+          -10.16,
+          8.89
+        ],
+        "global_xz_mm": [
+          -10.16,
+          -29.61
+        ],
+        "nearest_terminal_center_distance_mm": 5.08,
+        "terminal_pad_edge_clearance_mm": 2.18,
+        "header_plastic_clearance_mm": 1.81,
+        "insulation_circle_clearance_mm": 2.58,
+        "carrier_center_to_edge_mm": 3.11,
+        "carrier_edge_ligament_mm": 1.86,
+        "wheel": [
+          {
+            "side": -1,
+            "tire_surface_clearance_mm": 3.93,
+            "expanded_arch_root_margin_mm": 2.43
+          },
+          {
+            "side": 1,
+            "tire_surface_clearance_mm": 9.2,
+            "expanded_arch_root_margin_mm": 7.7
+          }
+        ]
+      },
+      {
+        "position": "right_upper",
+        "carrier_relative_xz_mm": [
+          10.16,
+          8.89
+        ],
+        "global_xz_mm": [
+          10.16,
+          -29.61
+        ],
+        "nearest_terminal_center_distance_mm": 5.08,
+        "terminal_pad_edge_clearance_mm": 2.18,
+        "header_plastic_clearance_mm": 1.81,
+        "insulation_circle_clearance_mm": 2.58,
+        "carrier_center_to_edge_mm": 3.11,
+        "carrier_edge_ligament_mm": 1.86,
+        "wheel": [
+          {
+            "side": -1,
+            "tire_surface_clearance_mm": 9.2,
+            "expanded_arch_root_margin_mm": 7.7
+          },
+          {
+            "side": 1,
+            "tire_surface_clearance_mm": 3.93,
+            "expanded_arch_root_margin_mm": 2.43
+          }
+        ]
+      },
+      {
+        "position": "right_lower",
+        "carrier_relative_xz_mm": [
+          25.4,
+          -6.35
+        ],
+        "global_xz_mm": [
+          25.4,
+          -44.85
+        ],
+        "nearest_terminal_center_distance_mm": 5.08,
+        "terminal_pad_edge_clearance_mm": 2.18,
+        "header_plastic_clearance_mm": 1.81,
+        "insulation_circle_clearance_mm": 2.58,
+        "carrier_center_to_edge_mm": 3.6,
+        "carrier_edge_ligament_mm": 2.35,
+        "wheel": [
+          {
+            "side": -1,
+            "tire_surface_clearance_mm": 14.14,
+            "expanded_arch_root_margin_mm": 12.64
+          },
+          {
+            "side": 1,
+            "tire_surface_clearance_mm": 1.62,
+            "expanded_arch_root_margin_mm": 0.12
+          }
+        ]
+      }
+    ],
+    "assembly_sequence": [
+      "Cut the PCB32-73 carrier and open the four lattice holes before soldering.",
+      "Loose-fit the pin headers and modules as an alignment jig, solder only the carrier underside, and trim pins to 2 mm or less.",
+      "Remove the modules, mount the empty carrier with four M2x8 low-head screws while the screw heads are fully accessible.",
+      "Reinsert the modules onto the fixed pins and solder the exposed module outer faces before installing the motors, wheels, battery, upper frame, or shell hemisphere; no carrier-backside soldering is needed after mounting.",
+      "Leave the D24V22F6 second GND empty: remove that pin from a continuous header; no pin, solder, jumper, or added carrier hole.",
+      "Complete this soldering before closing the acrylic shell; hot tool access relies on the open hemisphere, not on in-shell service access."
+    ],
+    "bottom_side_evidence": {
+      "method": "exact projected-triangle clearance against manufacturer STEP triangles below each module underside; edge clearance is center distance minus the 2.0 mm screw-head radius",
+      "d30v30f5": "minimum horizontal edge clearance 0.697 mm at left_lower and 4.943 mm at left_upper",
+      "d24v22f6": "minimum horizontal edge clearance 3.474 mm at right_lower and 5.406 mm at right_upper",
+      "minimum_horizontal_edge_clearance_mm": 0.697,
+      "required_horizontal_edge_clearance_mm": 0.5
+    },
+    "soldering_access": "carrier underside pin/wire joints are completed before mounting; after mounting only the 27 exposed module outer-face header pads remain, and no carrier-backside soldering is needed",
+    "soldering_scope": {
+      "before_carrier_mounting": [
+        "all pin-header solder joints on the PCB32-73 carrier underside",
+        "any power or jumper wire landing that requires carrier-backside access",
+        "trimming carrier-backside pin protrusion to 2 mm or less"
+      ],
+      "after_carrier_mounting": [
+        "5 D30V30F5 edge pads plus the optional PG pad if that pin is populated",
+        "16 DRV8833 pads",
+        "5 D24V22F6 edge pads"
+      ],
+      "not_remaining_after_mounting": "no carrier-underside pad, wire, or trimming operation"
+    },
+    "soldering_iron_access": {
+      "tip_cylinder": "3 mm diameter x 15 mm length, normal to the module solder plane",
+      "method": "triangle-face projection/intersection check against official STEP meshes for D30V30F5, DRV8833, and D24V22F6, plus watertight intersection checks against the lower-chassis mesh; the end face may be offset within 0.5 mm while covering the target pad, and the intended pin/fillet contact zone is excluded",
+      "target_pad_count": 27,
+      "minimum_adjacent_square_pin_clearance_mm": 0.087,
+      "minimum_component_triangle_radial_margin_mm": {
+        "d30v30f5": 0.74,
+        "drv8833": 0.58,
+        "d24v22f6": 0.48
+      },
+      "assembly_condition": "perform on the bare lower chassis with motors, wheels, battery, upper frame, and the working-side shell hemisphere absent"
+    },
+    "unverified_physical_conditions": [
+      "D24V22F6裏面は公式STEP上で右2ねじ直下の突起なしだが、実物のはんだ盛り・実装個体差・部品高さを組立前に目視実測する。",
+      "D24V22F6第2GNDの空きランド外径は公式寸法図に無く、外縁間の厳密な3D距離は組立前に実測する。",
+      "ピンヘッダのピン長・樹脂厚公差・ねじ頭高さ・印刷ボス位置は初号機で実測する。",
+      "実部品での締結トルク・振動・落下・半田付け試験は未実施である。"
+    ],
+    "min_tire_surface_clearance_mm": 1.62,
+    "min_expanded_arch_root_margin_mm": 0.12,
+    "min_terminal_center_distance_mm": 5.08,
+    "min_terminal_pad_edge_clearance_mm": 2.18,
+    "min_header_plastic_clearance_mm": 1.81,
+    "min_carrier_center_to_edge_mm": 3.11,
+    "min_carrier_edge_ligament_mm": 1.86,
+    "pass": {
+      "tire_surface_at_least_1p5mm": true,
+      "bosses_outside_expanded_arch": true,
+      "terminal_pads_clear_screw_heads": true,
+      "pin_header_plastic_clear": true,
+      "screw_end_not_bottoming": true,
+      "insulation_circle_excludes_implemented_terminals": true
+    }
+  },
+  "power_carrier_boss_mesh": [
+    {
+      "position": "left_lower",
+      "global_xz_mm": [
+        -25.4,
+        -44.85
+      ],
+      "nearby_vertex_count": 344,
+      "boss_face_y_mm": -31.5,
+      "pilot_bottom_y_mm": -22.0,
+      "pass": true
+    },
+    {
+      "position": "left_upper",
+      "global_xz_mm": [
+        -10.16,
+        -29.61
+      ],
+      "nearby_vertex_count": 338,
+      "boss_face_y_mm": -31.5,
+      "pilot_bottom_y_mm": -22.0,
+      "pass": true
+    },
+    {
+      "position": "right_upper",
+      "global_xz_mm": [
+        10.16,
+        -29.61
+      ],
+      "nearby_vertex_count": 338,
+      "boss_face_y_mm": -31.5,
+      "pilot_bottom_y_mm": -22.0,
+      "pass": true
+    },
+    {
+      "position": "right_lower",
+      "global_xz_mm": [
+        25.4,
+        -44.85
+      ],
+      "nearby_vertex_count": 344,
+      "boss_face_y_mm": -31.5,
+      "pilot_bottom_y_mm": -22.0,
       "pass": true
     }
   ]
