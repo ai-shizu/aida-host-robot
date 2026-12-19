@@ -326,10 +326,66 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         "円建てで計算できる差額の合計は **+¥9,068**",
         "発注許可ではない",
     ]
-    if 22788 + 54348 + 2232 + 7441 != 86809:
+    def section(markdown: str, heading: str) -> str:
+        if heading not in markdown:
+            fail(f"year-end section missing: {heading}")
+        remainder = markdown.split(heading, 1)[1]
+        return re.split(r"\n### |\n## ", remainder, maxsplit=1)[0]
+
+    def table_rows(markdown: str, first_header: str) -> list[list[str]]:
+        rows = []
+        for line in markdown.splitlines():
+            if not line.startswith("|"):
+                continue
+            cells = [cell.strip() for cell in line.strip("|").split("|")]
+            if cells[0] == first_header or cells[0].startswith("---"):
+                continue
+            rows.append(cells)
+        return rows
+
+    def signed_yen(value: str) -> int | None:
+        match = re.search(r"([+-]?)¥([\d,]+)", value)
+        if not match:
+            return None
+        amount = int(match.group(2).replace(",", ""))
+        return -amount if match.group(1) == "-" else amount
+
+    detail_expectations = {
+        "### 追加本番用24行の現時点の購入先": (24, 54348),
+        "### 最小限の実測用3品の現時点の購入先": (3, 2232),
+        "### 待つもの5品の現時点の購入先": (5, 7441),
+    }
+    detail_totals = []
+    for heading, (expected_count, expected_sum) in detail_expectations.items():
+        rows = table_rows(section(year_end_text, heading), "品目")
+        amounts = []
+        for cells in rows:
+            if len(cells) != 4:
+                fail(f"malformed year-end detail row in {heading}: {cells}")
+            amounts.append(yen(cells[2]))
+        if len(rows) != expected_count:
+            fail(f"year-end detail row count mismatch in {heading}: {len(rows)} != {expected_count}")
+        if sum(amounts) != expected_sum:
+            fail(f"year-end detail subtotal mismatch in {heading}: {sum(amounts)} != {expected_sum}")
+        detail_totals.append(sum(amounts))
+
+    route_rows = table_rows(section(year_end_text, "### 年内優先の経路判断"), "部品")
+    if len(route_rows) != 6:
+        fail(f"year-end route row count mismatch: {len(route_rows)} != 6")
+    route_delta = 0
+    for cells in route_rows:
+        if len(cells) != 4:
+            fail(f"malformed year-end route row: {cells}")
+        amount = signed_yen(cells[2])
+        if amount is not None:
+            route_delta += amount
+
+    if 22788 + sum(detail_totals) != 86809:
         fail("year-end classification arithmetic mismatch")
-    if 1956 + 4260 + 123 + 2783 - 54 != 9068:
-        fail("year-end yen-denominated route delta mismatch")
+    if detail_totals != [54348, 2232, 7441]:
+        fail(f"year-end detail totals mismatch: {detail_totals}")
+    if route_delta != 9068:
+        fail(f"year-end yen-denominated route delta mismatch: {route_delta} != 9068")
     for phrase in purchase_required:
         if phrase not in purchase_text:
             fail(f"year-end classification missing from purchase list: {phrase}")
