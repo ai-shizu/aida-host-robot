@@ -93,7 +93,8 @@ def target_errors(
     }
     detached_indices = np.flatnonzero(arrays["head_detached"])
     if len(detached_indices):
-        last_attached = max(start, int(detached_indices[0]) - 1)
+        # Detachment can occur during startup; keep the actual last attached sample.
+        last_attached = max(0, int(detached_indices[0]) - 1)
         truth_at_loss_xy_m = arrays["shell_xyz_m"][last_attached, :2] - arrays["shell_xyz_m"][start, :2]
         estimate_at_loss_xy_m = arrays["estimated_xy_m"][last_attached, :2] - arrays["estimated_xy_m"][start, :2]
         result["ground_truth_target_error_at_head_loss_mm"] = float(

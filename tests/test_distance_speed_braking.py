@@ -210,3 +210,25 @@ def test_target_errors_include_position_at_head_loss() -> None:
     result = target_errors(arrays, 10.0, 1.0, 30.0)
     assert result["ground_truth_target_error_at_head_loss_mm"] == pytest.approx(10.198, abs=1e-3)
     assert result["encoder_target_error_at_head_loss_mm"] == pytest.approx(12.0)
+
+
+def test_target_errors_use_actual_position_when_head_detaches_before_operation_start() -> None:
+    from scripts.compare_closed_loop_braking import target_errors
+
+    arrays = {
+        "time_s": np.array([9.9, 10.0, 11.0]),
+        "shell_xyz_m": np.array([
+            [0.012, 0.000, 0.0],
+            [0.014, 0.000, 0.0],
+            [0.020, 0.000, 0.0],
+        ]),
+        "estimated_xy_m": np.array([
+            [0.010, 0.000],
+            [0.012, 0.000],
+            [0.018, 0.000],
+        ]),
+        "head_detached": np.array([False, True, True]),
+    }
+    result = target_errors(arrays, 10.0, 1.0, 30.0)
+    assert result["ground_truth_target_error_at_head_loss_mm"] == pytest.approx(32.0)
+    assert result["encoder_target_error_at_head_loss_mm"] == pytest.approx(32.0)
