@@ -303,6 +303,42 @@ def validate_xiao_year_end_constraints(purchase_text: str, year_end_text: str) -
     passed("XIAO year-end procurement constraints")
 
 
+def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -> None:
+    purchase_required = [
+        "本番用¥77,136（案内済み先行11品¥22,788+追加本番用24行¥54,348）",
+        "最小限の実測用3品¥2,232",
+        "待つもの5品¥7,441",
+        "二重加算しない",
+    ]
+    year_end_required = [
+        "案内済み先行11品 | ¥22,788",
+        "追加本番用24行 | ¥54,348",
+        "本番用計 | **¥77,136**",
+        "最小限の実測用3品 | **¥2,232**",
+        "待つもの5品 | **¥7,441**",
+        "22,788+54,348+2,232+7,441",
+        "実測用は本番で使える同じ実物を1回だけ数え、二重加算しない",
+        "完成車の動的評価セットではない",
+        "停止指令後2秒間は頭部が残る一方、移動が続き停止成功ではない",
+        "タイヤと球殻での実測は本番採用と分ける",
+        "従来の発注保留6品¥7,913とは軸が違う",
+        "モーターハーネス¥780は従来の保留6品には入っていないが",
+        "円建てで計算できる差額の合計は **+¥9,068**",
+        "発注許可ではない",
+    ]
+    if 22788 + 54348 + 2232 + 7441 != 86809:
+        fail("year-end classification arithmetic mismatch")
+    if 1956 + 4260 + 123 + 2783 - 54 != 9068:
+        fail("year-end yen-denominated route delta mismatch")
+    for phrase in purchase_required:
+        if phrase not in purchase_text:
+            fail(f"year-end classification missing from purchase list: {phrase}")
+    for phrase in year_end_required:
+        if phrase not in year_end_text:
+            fail(f"year-end classification missing: {phrase}")
+    passed("year-end purchase reclassification")
+
+
 def validate_included_header_alternative(purchase_text: str, design_text: str) -> None:
     for text_name, text in (("purchase list", purchase_text), ("electrical design", design_text)):
         if "4本" not in text or "20+2ピン" not in text or "22連続ピン" not in text:
@@ -517,6 +553,7 @@ def main() -> None:
     validate_diagram_assets(design_text)
     validate_pr65_purchase_gate(purchase_text, design_text)
     validate_xiao_year_end_constraints(purchase_text, year_end_text)
+    validate_year_end_reclassification(purchase_text, year_end_text)
     validate_included_header_alternative(purchase_text, design_text)
     validate_esp32_carrier_geometry()
     validate_layout()

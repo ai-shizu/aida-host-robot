@@ -1,46 +1,121 @@
 # 年末年始の購入リスク確認（2026-12-17）
 
-日本時間2026年12月17日00:19-00:56に確認した購入判断資料である。発注・予約・店への連絡・印刷・マージの承認ではなく、保留6品の解除でもない。前年の年末年始案内は発注根拠に使わず、2026/2027年の案内が見つからない店は「未確認」とする。商品ページの在庫・配送表示は確認時点のもので、確約ではない。
+日本時間2026年12月17日00:19-00:56に確認し、12月19日22:40-22:55に重点品を再確認した購入判断資料である。発注・予約・店への連絡・印刷・マージの承認ではなく、駆動/マスト未確定品の本番確定でもない。前年の年末年始案内は発注根拠に使わず、2026/2027年の案内が見つからない店は「未確認」とする。商品ページの在庫・配送表示は確認時点のもので、確約ではない。
 
 ## 先に結論
 
-1. 設計変更でも使える可能性が高い先行購入候補は、現在の表価格で **¥69,648**。ただし発注許可ではない。
-2. サーボ、モーターハーネス、PTFEドット、サーボ固定ねじ/ナットは、マスト/カップラー設計へ依存する条件付き候補で **¥9,248**。
-3. 保留6品 **¥7,913** は本番用確定と別に扱う。実測用候補として検討する場合も、本番承認・印刷承認・機構確定を意味しない。
-4. 年末年始より前に問題なのは休業日だけではなく、XIAO ESP32S3 Sense、丸型表示基板、Pololu降圧レギュレータ、頭部LiPo、ヒューズホルダーの在庫/納期である。
+1. 案内済み先行11品は **¥22,788**。追加本番用24行は **¥54,348** で、本番用計は **¥77,136**。ただし発注許可ではない。
+2. 最小限の実測用は、駆動輪・磁石・PTFEドットの3品 **¥2,232**。本番で使える同じ実物を1回だけ数え、二重加算しない。
+3. 待つものは、MG12、モーターハーネス、マスト軸受、マスト横ピン、剪断ピンの5品 **¥7,441**。首振りサーボとM2固定ねじ/ナットは構成前提から独立して必要なため本番用へ入れる。
+4. 年末年始より前に問題なのは休業日だけではなく、XIAO ESP32S3 Sense、丸型表示基板、Pololu降圧レギュレータ、頭部LiPo、首振りサーボ、ヒューズホルダーの在庫/納期である。
 5. XIAOはAmazonのヘッダ未実装 [B0C69FFVHH](https://www.amazon.co.jp/dp/B0C69FFVHH)（¥4,980、在庫表示）が現行設計に合う年内候補。ヘッダ付き [B0DRNW6KMG](https://www.amazon.co.jp/dp/B0DRNW6KMG)（¥5,980）はピン突出で現行頭部にそのまま使えず除外する。
-6. XIAOの表価格¥3,024とAmazon代替価格¥4,980は混ぜない。代替時の差額+¥1,956はXIAO節だけに記し、先行候補¥69,648や合計¥86,809へは反映しない。
+6. XIAOの表価格¥3,024とAmazon代替価格¥4,980は混ぜない。代替時の差額+¥1,956はXIAO節だけに記し、本番用計¥77,136や合計¥86,809へは反映しない。
 7. 代替経路を実際に選ぶ場合は合計を再計算する。この資料の分類金額は現行表価格のままで、調達経路の決定ではない。
-8. SK本舗PETGは12/24 9:00入金確認が年内発送の境界、colorFabb LW-PLAの販売店は12/25が年内最終出荷、アクリル球は12/21-12/22発送予定表示である。遅らせるほど年始化する。
+8. SK本舗PETGは12/24 9:00入金確認が年内発送の境界、colorFabb LW-PLAの販売店は12/25が年内最終出荷、アクリル球は12/24-12/25発送予定表示（12/19再確認）である。遅らせるほど年始化する。
 
-## 設計変更耐性による切り分け
+## 本番用・最小限の実測用・待つもの（12/19再分類）
 
-| 区分 | 現在表価格 | 対象 | 扱い |
+前提は予備なし1台分、品質優先。「本番用」は現行の2輪差動+マスト首振り+磁気頭で必要な型番という意味で、発注許可ではない。実測用は本番で使える同じ実物を1回だけ数え、二重加算しない。
+
+| 区分 | 金額 | 内容 | 判断 |
 |---|---:|---|---|
-| 先行購入候補 | ¥69,648 | Waveshare本体基板、DRV8833、IMU、ToF、丸型表示、XIAO、音声アンプ/スピーカー、本体/頭部電池、充電器、電源レギュレータ、基板・ヘッダ・コネクタ・ヒューズ・小物、アクリル球、鉛板、頭部シェル/フレームねじ、結束テープ、接着剤、PETG、LW-PLA | マスト/キャップの設計が変わっても部品自体は使える可能性が高い。ただし確定発注ではない。 |
-| 条件付き候補 | ¥9,248 | HS-5065MG、ZH1.5モーターハーネス、PTFEドット、M2サーボねじ、M2ナット | サーボパッケージ、モーター型番、滑りキャップ方式が変わると適合しない。設計確定後が安全。 |
-| 実測用候補（本番確定ではない） | ¥7,913 | MG12×2、Pololu 32mm駆動輪、N35 φ15×3磁石、6800ZZ軸受、M3×16マスト横ピン、φ3×18剪断ピン | 保留6品。実機測定には実物が必要だが、買っても本番採用・印刷・マージの承認にならない。 |
+| 案内済み先行11品 | ¥22,788 | 球殻、PETG、LW-PLA、N16R8、IMU、PCB32-73、低背ヘッダ、アンプ、スピーカー、固定バンド、接着剤 | 本番用として案内済み。この資料では再計算だけし、追加購入を意味しない。 |
+| 追加本番用24行 | ¥54,348 | 駆動/センサー/頭部電子、首振りサーボ、電池、充電、電源、コネクタ、小物、バラスト、通用ねじ | 本番に必要な型番。調達経路が未決のものは下表で現時点の購入先を示す。 |
+| 本番用計 | **¥77,136** | 先行11品+追加本番用 | 発注許可ではない。 |
+| 最小限の実測用3品 | **¥2,232** | Pololu駆動輪、N35磁石、PTFEドット | 部品物性の実測に必要な最小セット。本番採用時も同じ実物を使うので二重加算しない。完成車の動的評価セットではない。 |
+| 待つもの5品 | **¥7,441** | MG12、モーターハーネス、マスト軸受、マスト横ピン、剪断ピン | シミュレーションとマスト/駆動設計の結果で型番・寸法が変わり得る。実測用最小セットには入れない。 |
+| 総計 | **¥86,809** | 22,788+54,348+2,232+7,441 | 購入表の現行合計と一致。送料と調達経路差額は含まない。 |
+
+首振りサーボとそのM2固定ねじ/ナットは本番用に入れる。頭部保持シミュレーションは駆動輪・磁石・回転マストの成立条件を変えても、2輪差動+首振りサーボという構成前提とHS-5065MGの必要性は変えないためである。一方、MG12とそのハーネス、回転マストの軸受/ピンは駆動トラクションとマスト構造へ直接依存するので待つ。
+
+12/19のT4速報では、接触条件次第で正逆とも停止指令後2秒間は頭部が残る一方、移動が続き停止成功ではない。接触剛性と摩擦の未測定値へ依存するため、タイヤと球殻での実測は本番採用と分ける。この速報は最終集計ではないので、PR #65の発注ゲートや保留状態を更新する根拠にはしない。
+
+最小実測用にモーター、軸受、ピンを入れない理由は、現時点で不足しているのはタイヤ/アクリル接触と磁石/PTFEキャップの物性で、先行案内済みの球殻とPETGを使う簡易治具でも取得できるためである。モーター駆動や回転マストを組んだ完成車評価は、進行中のT4シミュレーション結果と治具設計後に行う。印刷承認は別である。
+
+従来の発注保留6品¥7,913とは軸が違う。駆動輪+磁石¥1,252は物性実測に必要なので最小実測用、MG12・6800ZZ・マスト横ピン・剪断ピン¥6,661は待つものである。モーターハーネス¥780は従来の保留6品には入っていないが、MG12専用なので時間軸では待つものへ入れる。したがって待つもの¥7,441は保留6品¥7,913とは一致しない。
+
+### 追加本番用24行の現時点の購入先
+
+| 品目 | 発注数 | 表小計 | 現時点の購入先と在庫/納期 |
+|---|---:|---:|---|
+| Pololu DRV8833 Dual Motor Driver Carrier | 1 | ¥1,999 | [スイッチサイエンス](https://www.switch-science.com/products/1636)。スイッチサイエンス在庫24（12/17確認）。2輪差動を変えない限り必要。 |
+| Pololu VL53L4CD ToF距離センサー | 3 | ¥9,174 | [スイッチサイエンス](https://www.switch-science.com/products/9913)。スイッチサイエンス在庫48（12/17確認）。3個必要。 |
+| Waveshare ESP32-S3-Touch-LCD-1.28 | 1 | ¥3,995 | [RobotShop Japan](https://jp.robotshop.com/products/waveshare-esp32-s3-development-board-w-128-round-touch-lcd-compact-size-accelerometer-gyroscope) / [Amazon代替](https://www.amazon.co.jp/waveshare/dp/B0CM68M8LR)。年内ならAmazon代替¥8,255・残20・12/30-1/2配送表示（12/19確認）。RobotShopは近日再入荷予定。表価格との差額は+¥4,260で合計へ反映しない。 |
+| Seeed Studio XIAO ESP32S3 Sense | 1 | ¥3,024 | [Seeed日本公式](https://jp.seeedstudio.com/XIAO-ESP32S3-Sense-p-5639.html) / [Amazon代替（ヘッダ未実装）](https://www.amazon.co.jp/dp/B0C69FFVHH)。年内ならAmazonヘッダ未実装B0C69FFVHH ¥4,980、在庫あり、通常12/21・最速12/20表示（12/19確認）。表価格との差額は+¥1,956で合計へ反映しない。 |
+| Hitec HS-5065MG デジタルミニサーボ | 1 | ¥5,962 | [RC Japan](https://www.rcjapan.net/index.php?cPath=251_364_700&main_page=product_info&products_id=19853) / [即納時はマルツ](https://www.marutsu.co.jp/pc/i/2330054/)。2輪差動+首振りサーボの構成前提で必要。頭部保持シミュレーションの成否でサーボ自体は変わらない。マルツ即納4だが¥8,745、RC Japanは表価格¥5,962で5-7営業日（12/19確認）。 |
+| KEEPPOWER P1832J 18650 3200mAh 保護回路付き 2本組 | 1組=2本 | ¥2,780 | [楽天/ユタカパワーバッテリー](https://item.rakuten.co.jp/yutaka-battery/18650_p1832j_3200mah_2/)。楽天店舗は1-2日発送表示だが年末日程は未確認。 |
+| Keystone 1047 18650×2 solder-lugホルダー | 1 | ¥2,222 | [マルツ](https://www.marutsu.co.jp/pc/i/10245736/)。マルツはDigiKey在庫396、5営業日程度（12/17確認）。 |
+| AMASS XT30U-M + XT30U-F | 1組 | ¥260 | [XT30U-M/マルツ](https://www.marutsu.co.jp/pc/i/1359456/) / [XT30U-F/マルツ](https://www.marutsu.co.jp/pc/i/1359455/)。マルツ在庫表示。 |
+| マリンテック ILF-18-5A 平型ヒューズホルダー 5A付き | 1 | ¥824 | [モノタロウ](https://www.monotaro.com/p/6239/1808/) / [マリンテック直販](https://marintec.jp/products/fuses-and-fuse-holders-003)。モノタロウは1/12までを目安に順次出荷へ悪化（12/19確認）。年内に必要なら直販¥770を使うが、checkoutで在庫/発送日は未確認。 |
+| XTAR PB2SL V2 18650対応USB-C充電器 | 1 | ¥3,528 | [Amazon](https://www.amazon.co.jp/dp/B08TQVMXZH)。Amazon残17、通常12/21配送表示（12/19確認）。 |
+| Pololu D24V22F5 5V 2.5A降圧レギュレータ | 1 | ¥5,805 | [RobotShop Japan](https://jp.robotshop.com/products/pololu-5v-25a-step-down-voltage-regulator-d24v22f5) / [TME](https://www.tme.com/jp/ja/details/pololu-2858/)。RobotShopは近日再入荷予定。TMEは82個、US$36.01+国際配送/関税（12/19確認）。価格優位はなく、年内入手目的の経路。 |
+| Pololu D24V22F6 6V 2.5A降圧レギュレータ | 1 | ¥3,924 | [RobotShop Japan](https://jp.robotshop.com/products/pololu-6v-25a-step-down-voltage-regulator-d24v22f6) / [TME](https://www.tme.com/jp/ja/details/pololu-2859/)。RobotShopはオンデマンド。TMEは2個、約US$37+国際配送/関税（12/19確認）。価格優位はなく、年内入手目的の経路。 |
+| DATA POWER DTP502035(PHR) 3.7V 300mAh LiPo | 1 | ¥1,087 | [マルツ](https://www.marutsu.co.jp/pc/i/1559500/) / [千石](https://www.sengoku.co.jp/mod/sgk_cart/detail.php?code=EEHD-5GHG) / [仕様PDF](https://www.marutsu.co.jp/contents/shop/marutsu/datasheet/spe-01-DTP502035%28PHR%29-300mah-3.7v-en-1.0ver-1.pdf)。マルツ即納0・営業所4箇所（12/19確認）。年内なら千石¥1,210の在庫拠点秋葉原/大阪を優先確認。表価格との差額は+¥123。 |
+| Adafruit Micro Lipo - USB LiIon/LiPoly charger v1 ID:1304 | 1 | ¥1,683 | [共立エレショップ](https://eleshop.jp/shop/g/gE38111/)。共立は在庫5（12/17確認）。 |
+| Adafruit JST-PH 2-Pin SMT Right Angle Breakout Board 1862 | 1 | ¥393 | [マルツ](https://www.marutsu.co.jp/pc/i/25641686/) / [Adafruit](https://www.adafruit.com/product/1862)。マルツはDigiKey在庫58、5営業日程度（12/17確認）。 |
+| Molex PicoBlade 1.25mmピッチ 2ピンコネクタ付きハーネス | 1 | ¥275 | [スイッチサイエンス](https://www.switch-science.com/products/3881)。スイッチサイエンス在庫100+（12/17確認）。 |
+| SUNCO 極薄NSローヘッド ステンレス M2×8 | 8個 | ¥792 | [ミスミ](https://jp.misumi-ec.com/vona2/detail/221303783818/)。ミスミ在庫品だが年末出荷日程は未確認。 |
+| 100kΩ/33kΩ/10kΩ/220Ω抵抗、0.1µFセラミックコンデンサ、ピンヘッダ、AWG18-24配線、熱収縮チューブ | 1式 | ¥3,000 | 秋月・マルツ・共立で揃う。個別在庫は発注時確認。 |
+| 鉛板 0.8×50×300mm | 1 | ¥988 | [ねじナビ](https://neji-navi.com/products/list?category_id=230701)。ねじナビ在庫品は14時まで当日出荷案内。年末日程は未確認。 |
+| M2×10 (+)ナベ頭小ねじ ステンレス 4本パック | 1パック | ¥98 | [モノタロウ](https://www.monotaro.com/p/1460/3411/)。HS-5065MGを本番用とするための固定小物。ブラケット形状が変わってもM2固定ねじは使う。 |
+| M2 六角ナット UNT-02 50個 | 1袋 | ¥1,428 | [モノタロウ](https://www.monotaro.com/p/1148/5784/)。HS-5065MGを本番用とするための固定小物。薄型寸法を確認済みのものを使う。 |
+| M2×6 (+)ナベタッピンねじ 2種溝なしB-0形 ステンレス 50本パック | 1パック | ¥593 | [モノタロウ](https://www.monotaro.com/p/4172/5196/)。モノタロウ翌々日（12/17確認）。 |
+| M3×10 皿頭小ねじ SUS 4本入り | 2袋=8本 | ¥196 | [モノタロウ](https://www.monotaro.com/p/1460/2711/)。モノタロウ当日（12/17確認）。 |
+| M3 六角ナット Y812-0003 50個入り | 1袋 | ¥318 | [モノタロウ](https://www.monotaro.com/p/2529/0477/)。モノタロウ当日（12/17確認）。 |
+
+### 最小限の実測用3品の現時点の購入先
+
+| 品目 | 発注数 | 表小計 | 現時点の購入先と在庫/納期 |
+|---|---:|---:|---|
+| Pololu Wheel 32×7mm Pair White | 1組=2個 | ¥812 | [スイッチサイエンス](https://www.switch-science.com/products/1786)。タイヤ荷重-変位、接触斑、タイヤ/アクリル摩擦、床転がり抵抗の実測に使う。スイッチサイエンス在庫12（12/17確認）。 |
+| ネオジム磁石 N35 φ15×3mm MNT0578 | 4 | ¥440 | [マグテック](https://www.magtec.co.jp/shop/products/detail/12754)。法線力、横剛性、角度依存性の実測に使う。マグテックは12/24が年内最終出荷。 |
+| X-raypad Jade Speed Mouse Skates Universal 0.8mm PTFE Dots φ6.5mm 40個入 | 1 | ¥980 | [fumoshop](https://www.fumoshop.com/products/x-raypad-mouse-skates-jade-uni-dots-08)。マストキャップ実接触荷重配分と頭部滑り摩擦の実測に使う。fumoshop在庫あり（12/17確認）。 |
+
+### 年内優先の経路判断
+
+価格より年内入手を優先する場合の現時点の判断は次の通り。いずれも同じ型番か現行設計に合うものを選び、発注許可ではない。
+
+| 部品 | 年内優先の経路 | 表価格との差額 | 理由 |
+|---|---|---:|---|
+| XIAO ESP32S3 Sense | [Amazon B0C69FFVHH](https://www.amazon.co.jp/dp/B0C69FFVHH) ¥4,980 | +¥1,956 | 現行頭部に合うヘッダ未実装品で、在庫と12/20-12/21配送表示がある唯一の確認済み経路。 |
+| 丸型表示基板 | [Amazon](https://www.amazon.co.jp/waveshare/dp/B0CM68M8LR) ¥8,255 | +¥4,260 | RobotShopは再入荷待ち。Amazonは残20で12/30-1/2配送表示。 |
+| D24V22F5/F6 | [TME F5](https://www.tme.com/jp/ja/details/pololu-2858/)・[TME F6](https://www.tme.com/jp/ja/details/pololu-2859/) | 円建て差額未確定 | 国内RobotShopは再入荷待ち/オンデマンド。TMEはF5が82個、F6が2個。US$36.01+約US$37+国際配送/関税で価格優位はないが、同じPololu品を年内へ間に合わせられる可能性がある経路。 |
+| 頭部LiPo | [千石](https://www.sengoku.co.jp/mod/sgk_cart/detail.php?code=EEHD-5GHG) ¥1,210 | +¥123 | マルツ即納0。千石は秋葉原/大阪の在庫拠点表示。checkoutで発送可否を確認する。 |
+| 首振りサーボ | [マルツ](https://www.marutsu.co.jp/pc/i/2330054/) ¥8,745 | +¥2,783 | RC Japanは¥5,962だが5-7営業日で年始化しやすい。マルツは12/21出荷予定、即納4。同じHS-5065MGなので品質差はない。 |
+| ヒューズホルダー | [マリンテック直販](https://marintec.jp/products/fuses-and-fuse-holders-003) ¥770 | -¥54 | モノタロウは1/12までを目安に順次出荷。直販はcheckoutで在庫/発送日を確認できた場合だけ使う。 |
+
+上記経路をすべて選んだ場合、円建てで計算できる差額の合計は **+¥9,068** である。これは表価格へ混ぜず、TMEの為替・国際配送・関税、各店送料、直販の送料を含まない。価格優先なら丸型表示・レギュレータ・サーボは年始の国内在庫を待つ選択肢がある。
+
+### 待つもの5品の現時点の購入先
+
+| 品目 | 発注数 | 表小計 | 現時点の購入先と在庫/納期 |
+|---|---:|---:|---|
+| 秋月 MG12A06E-060310-50 エンコーダ付きギアモーター 6V 50:1 | 2 | ¥4,600 | [秋月電子](https://akizukidenshi.com/catalog/g/g130984/) / [仕様PDF](https://akizukidenshi.com/goodsaffix/MG12A06E-060310-50_2504.pdf)。駆動トラクション未成立のため、モーター型番が変わる余地がある。秋月購入可能数520（12/17確認）なので急がない。 |
+| ZH1.5mm 6P - 2.54mmジャンパ変換ケーブル 300mm CB-ZH1.5-P300 | 2 | ¥780 | [Amazon](https://www.amazon.co.jp/CB-ZH1-5-P300/dp/B0H2RVB5Y3)。MG12を確定した場合だけ必要。Amazon残3、12/24-12/25配送表示（12/19確認）。 |
+| NTN 6800ZZ 深溝玉軸受 10×19×5mm | 2 | ¥1,296 | [モノタロウ](https://www.monotaro.com/p/0032/9831/)。回転マスト方式の保持成立後に買う。 |
+| M3×16 SUS304 (+)ナベ小ねじ 6本パック | 1パック | ¥172 | [モノタロウ](https://www.monotaro.com/p/7977/0287/)。回転マスト方式の保持成立後に買う。 |
+| 平行ピン B種h7 S45C 3×18mm 17本パック | 1パック | ¥593 | [モノタロウ](https://www.monotaro.com/p/4215/3081/)。カップラー寸法確定後に買う。 |
 
 ## 在庫・納期で注意する部品
 
-| 部品 | 12/17確認 | 購入判断への影響 |
+| 部品 | 確認状況 | 購入判断への影響 |
 |---|---|---|
-| XIAO ESP32S3 Sense | [Seeed日本公式](https://jp.seeedstudio.com/XIAO-ESP32S3-Sense-p-5639.html)は中国/米国/ドイツ倉庫ともOUT_OF_STOCK、[スイッチサイエンス](https://www.switch-science.com/products/8969)は在庫0、[千石](https://www.sengoku.co.jp/mod/sgk_cart/detail.php?code=EEHD-65UX)は欠品中、[マルツ](https://www.marutsu.co.jp/pc/i/43694169/)はDigiKey在庫0・4週間、[RobotShop](https://jp.robotshop.com/products/seeedstudio-xiao-esp32s3-sense-w-wifi-ble-ov2640-mic-8mb-iot-embedded-ml)は在庫なし。[Amazonヘッダ未実装 B0C69FFVHH](https://www.amazon.co.jp/dp/B0C69FFVHH)は在庫あり、¥4,980、Amazon発送/Leverage-販売、通常12/19・最速当日表示。[Amazonヘッダ付き B0DRNW6KMG](https://www.amazon.co.jp/dp/B0DRNW6KMG)は残り6、¥5,980だったが、下記の適合判断で除外する。 | 現行頭部に合うことが確認できた年内候補はB0C69FFVHH。表価格¥3,024とAmazon代替¥4,980を混ぜず、差額+¥1,956は代替経路を選ぶ場合だけ使う。技適・カメラ・出品者差の確認条件は下記のとおり。 |
-| 丸型表示基板 | [RobotShop](https://jp.robotshop.com/products/waveshare-esp32-s3-development-board-w-128-round-touch-lcd-compact-size-accelerometer-gyroscope)は近日再入荷予定。[Amazon](https://www.amazon.co.jp/waveshare/dp/B0CM68M8LR)は残り20、¥8,255、12/26-12/29配送表示。[Waveshare直販](https://www.waveshare.com/esp32-s3-touch-lcd-1.28.htm)は$20.99表示だが国際配送の年内到着は未確認。 | RobotShop前提¥3,995では年内調達できない可能性が高い。代替経路は価格差と到着不确定性が大きい。 |
-| D24V22F5/F6 | RobotShopの[D24V22F5](https://jp.robotshop.com/products/pololu-5v-25a-step-down-voltage-regulator-d24v22f5)は近日再入荷予定、[D24V22F6](https://jp.robotshop.com/products/pololu-6v-25a-step-down-voltage-regulator-d24v22f6)はオンデマンド。TMEは[D24V22F5 83個](https://www.tme.com/jp/ja/details/pololu-2858/)、[D24V22F6 2個](https://www.tme.com/jp/ja/details/pololu-2859/)。TME配送は2-4営業日目安、3kgまで$19.90+関税。 | F6はTMEでも2個だけ。国際配送・関税・年末遅延を含むため、国内在庫が戻るのを待つかTMEを使うかの判断が必要。 |
-| HS-5065MG | [マルツ](https://www.marutsu.co.jp/pc/i/2330054/)は即納4個、12/17出荷表示。[RC Japan](https://www.rcjapan.net/index.php?cPath=251_364_700&main_page=product_info&products_id=19853)は5-7 business days。 | 緊急時はマルツ経路が有力。ただし条件付き候補なので確定発注ではない。 |
-| 頭部LiPo DTP502035 | [マルツ](https://www.marutsu.co.jp/pc/i/1559500/)は即納0、営業所5箇所に各2個、納期問合せ。[千石](https://www.sengoku.co.jp/mod/sgk_cart/detail.php?code=EEHD-5GHG)は在庫拠点 秋葉原/大阪表示、¥1,210。 | マルツ即納ではない。千石は checkout で実在庫と発送可否を確認する必要がある。 |
+| XIAO ESP32S3 Sense | [Seeed日本公式](https://jp.seeedstudio.com/XIAO-ESP32S3-Sense-p-5639.html)は中国/米国/ドイツ倉庫ともOUT_OF_STOCK、[スイッチサイエンス](https://www.switch-science.com/products/8969)は在庫0、[千石](https://www.sengoku.co.jp/mod/sgk_cart/detail.php?code=EEHD-65UX)は欠品中、[マルツ](https://www.marutsu.co.jp/pc/i/43694169/)はDigiKey在庫0・4週間、[RobotShop](https://jp.robotshop.com/products/seeedstudio-xiao-esp32s3-sense-w-wifi-ble-ov2640-mic-8mb-iot-embedded-ml)は在庫なし。[Amazonヘッダ未実装 B0C69FFVHH](https://www.amazon.co.jp/dp/B0C69FFVHH)は在庫あり、¥4,980、Amazon発送/Leverage-販売、通常12/21・最速12/20表示（12/19再確認）。[Amazonヘッダ付き B0DRNW6KMG](https://www.amazon.co.jp/dp/B0DRNW6KMG)は¥5,980だったが、下記の適合判断で除外する。 | 現行頭部に合うことが確認できた年内候補はB0C69FFVHH。表価格¥3,024とAmazon代替¥4,980を混ぜず、差額+¥1,956は代替経路を選ぶ場合だけ使う。技適・カメラ・出品者差の確認条件は下記のとおり。 |
+| 丸型表示基板 | [RobotShop](https://jp.robotshop.com/products/waveshare-esp32-s3-development-board-w-128-round-touch-lcd-compact-size-accelerometer-gyroscope)は近日再入荷予定。[Amazon](https://www.amazon.co.jp/waveshare/dp/B0CM68M8LR)は残り20、¥8,255、12/30-1/2配送表示（12/19再確認）。[Waveshare直販](https://www.waveshare.com/esp32-s3-touch-lcd-1.28.htm)は$20.99表示だが国際配送の年内到着は未確認。 | RobotShop前提¥3,995では年内調達できない可能性が高い。代替経路は価格差と到着不确定性が大きい。 |
+| D24V22F5/F6 | RobotShopの[D24V22F5](https://jp.robotshop.com/products/pololu-5v-25a-step-down-voltage-regulator-d24v22f5)は近日再入荷予定、[D24V22F6](https://jp.robotshop.com/products/pololu-6v-25a-step-down-voltage-regulator-d24v22f6)はオンデマンド。TMEは[D24V22F5 82個](https://www.tme.com/jp/ja/details/pololu-2858/)、[D24V22F6 2個](https://www.tme.com/jp/ja/details/pololu-2859/)。TME配送は2-4営業日目安、3kgまで$19.90+関税。 | F6はTMEでも2個だけ。国際配送・関税・年末遅延を含むため、国内在庫が戻るのを待つかTMEを使うかの判断が必要。 |
+| HS-5065MG | [マルツ](https://www.marutsu.co.jp/pc/i/2330054/)は12/19時点で即納4個。[RC Japan](https://www.rcjapan.net/index.php?cPath=251_364_700&main_page=product_info&products_id=19853)は5-7 business days。 | 年内優先ならマルツ¥8,745・+¥2,783、価格優先ならRC Japan¥5,962だが5-7営業日で年始化しやすい。 |
+| 頭部LiPo DTP502035 | [マルツ](https://www.marutsu.co.jp/pc/i/1559500/)は即納0、営業所4箇所（12/19再確認）、納期問合せ。[千石](https://www.sengoku.co.jp/mod/sgk_cart/detail.php?code=EEHD-5GHG)は在庫拠点 秋葉原/大阪表示、¥1,210。 | マルツ即納ではない。千石は checkout で実在庫と発送可否を確認する必要がある。 |
 | MAX98357A | [マルツ](https://www.marutsu.co.jp/pc/i/3622062/)は取寄先在庫6（2026/11/05 9:00表示）、4営業日程度。[千石](https://www.sengoku.co.jp/mod/sgk_cart/detail.php?code=EEHD-5BNZ)は在庫拠点 秋葉原、¥1,400。 | 千石が実在庫ならマルツより安く早い可能性がある。checkout確認が必要。 |
 | Keystone 1047 | [マルツ](https://www.marutsu.co.jp/pc/i/10245736/)はDigiKey在庫396、5営業日程度。 | 5営業日なら年末直前になる。代替の国内即納は見つからなかった。 |
 | JST-PH breakout | [マルツ](https://www.marutsu.co.jp/pc/i/25641686/)はDigiKey在庫58、5営業日程度。 | 小物だが海外取寄せ。年始化しやすい。 |
-| ILF-18-5A | [モノタロウ](https://www.monotaro.com/p/6239/1808/)は入荷遅れで12/28までを目安に順次出荷。[マリンテック直販](https://marintec.jp/products/fuses-and-fuse-holders-003)はILF-18-5Aを¥770で表示。 | モノタロウの12/28は年内最終出荷日と同じで遅延余地がない。直販はcheckoutで在庫と発送日を確認する。 |
-| アクリルドーム | [アクリ屋](https://www.acry-ya.com/products/detail/126/)は12/21-12/22発送予定表示。発送予定日は確約ではない。 | 寸法が変わらない球殻だが、正式注文後の製作/発送なので早い判断が必要。 |
+| ILF-18-5A | [モノタロウ](https://www.monotaro.com/p/6239/1808/)は入荷遅れで1月12日までを目安に順次出荷（12/19再確認）。[マリンテック直販](https://marintec.jp/products/fuses-and-fuse-holders-003)はILF-18-5Aを¥770で表示。 | モノタロウは1/12で年内調達できない。直販はcheckoutで在庫と発送日を確認する。 |
+| アクリルドーム | [アクリ屋](https://www.acry-ya.com/products/detail/126/)は12/24-12/25発送予定表示（12/19再確認）。発送予定日は確約ではない。 | 寸法が変わらない球殻だが、正式注文後の製作/発送なので早い判断が必要。 |
 | PETG | [SK本舗](https://skhonpo.com/products/polymaker-petg-1kg)は在庫あり・1-2営業日発送。[年末案内](https://skhonpo.com/blogs/news/2027info)では12/24 9:00入金確認までが年内発送、12/25以降の通常注文は2027/1/18以降順次発送。 | 材料を年内に受け取るなら12/24 9:00が硬い境界。 |
 | LW-PLA | [filament3d.jp](https://filament3d.jp/store/products/colorfabb-lw-pla)は在庫あり。[年末案内](https://filament3d.jp/blogs/news/year-end-schedule-2026)では12/24 23:59までの決済完了分が12/25出荷（年内最終）、12/25-1/3注文は1/4以降順次発送。 | PETGより年始再開は早いが、12/24が実質境界。 |
 | スピーカー | [共立](https://eleshop.jp/shop/g/gG9H12C/)は店舗取扱品、納期最短2-3日、在庫数は問合せ。 | 安いが個数未確認。問合せはしないので、購入時に在庫確認が必要。 |
 | IMU | [Strawberry Linux](https://strawberry-linux.com/catalog/items?code=42688)は12/17現在の注文フォーム表示。在庫数は非公開。年末年始日程は未確認。 | 在庫切れ表示ではないが確証は弱い。 |
-| ZHモーターハーネス | [Amazon](https://www.amazon.co.jp/CB-ZH1-5-P300/dp/B0H2RVB5Y3)は残り3、12/20-12/21配送表示。 | 2本必要なので残り3は薄い。MG12が変われば不要になる条件付き部品。 |
-| XTAR充電器 | [Amazon](https://www.amazon.co.jp/dp/B08TQVMXZH)は残り17、12/19配送表示（最速同日表示あり）。 | 現時点では比較的入手しやすい。 |
+| ZHモーターハーネス | [Amazon](https://www.amazon.co.jp/CB-ZH1-5-P300/dp/B0H2RVB5Y3)は残り3、12/24-12/25配送表示（12/19再確認）。 | 2本必要なので残り3は薄い。MG12が変われば不要になるため待つもの。 |
+| XTAR充電器 | [Amazon](https://www.amazon.co.jp/dp/B08TQVMXZH)は残り17、通常12/21配送表示（12/19再確認）。 | 現時点では比較的入手しやすい。 |
 
 ## XIAO ESP32S3 Senseの適合判断
 
@@ -48,11 +123,11 @@
 
 | 候補 | 判定 | 公開情報の根拠 | 受入確認 |
 |---|---|---|---|
-| [Amazon B0C69FFVHH](https://www.amazon.co.jp/dp/B0C69FFVHH)（113991115-FA、ヘッダ未実装） | 現行頭部に合う年内候補 | AmazonはMfr P/N 113991115-FAで、商品写真はカスタネーション穴のみでピンなし。12/17確認では在庫あり、¥4,980、Amazon発送/Leverage-販売、通常12/19・最速当日表示。[DigiKeyの113991115](https://www.digikey.jp/ja/products/detail/seeed-technology-co-ltd/113991115/18724504)もヘッダ未実装の同系統型番で、ヘッダなしが標準形であることを裏付ける。[技適217-230892](https://fccid.io/giteki/217-230892)は型式へ`XIAO-ESP32-S3-Sense`を含む。 | 出品者はSeeed公式ではないため、正規品と個体の技適表示を確認する。OV2640/OV3660/OV5640のどれが届いても、初回起動でsensor PIDと最初のJPEGを確認し、カメラ外形とマイク位置をCAD前提へ照合する。 |
-| [Amazon B0DRNW6KMG](https://www.amazon.co.jp/dp/B0DRNW6KMG)（102010635-FA、pre-soldered） | 現行頭部にそのまま使う候補から除外 | pre-solderedで、写真のピン突出と標準ヘッダ寸法から0.7mm隙間へ入らない。¥5,980・残り6の表示があっても適合しない。 | 使わない。ピン除去や絶縁は加工/設計変更であり、この資料の候補にしない。 |
+| [Amazon B0C69FFVHH](https://www.amazon.co.jp/dp/B0C69FFVHH)（113991115-FA、ヘッダ未実装） | 現行頭部に合う年内候補 | AmazonはMfr P/N 113991115-FAで、商品写真はカスタネーション穴のみでピンなし。12/19確認では在庫あり、¥4,980、Amazon発送/Leverage-販売、通常12/21・最速12/20表示。[DigiKeyの113991115](https://www.digikey.jp/ja/products/detail/seeed-technology-co-ltd/113991115/18724504)もヘッダ未実装の同系統型番で、ヘッダなしが標準形であることを裏付ける。[技適217-230892](https://fccid.io/giteki/217-230892)は型式へ`XIAO-ESP32-S3-Sense`を含む。 | 出品者はSeeed公式ではないため、正規品と個体の技適表示を確認する。OV2640/OV3660/OV5640のどれが届いても、初回起動でsensor PIDと最初のJPEGを確認し、カメラ外形とマイク位置をCAD前提へ照合する。 |
+| [Amazon B0DRNW6KMG](https://www.amazon.co.jp/dp/B0DRNW6KMG)（102010635-FA、pre-soldered） | 現行頭部にそのまま使う候補から除外 | pre-solderedで、写真のピン突出と標準ヘッダ寸法から0.7mm隙間へ入らない。¥5,980でも適合しない。 | 使わない。ピン除去や絶縁は加工/設計変更であり、この資料の候補にしない。 |
 | [Seeed日本公式](https://jp.seeedstudio.com/XIAO-ESP32S3-Sense-p-5639.html) / 国内販売店 | 型番としては適合だが年内入手経路を確認できない | 公式は全倉庫OUT_OF_STOCK。DigiKeyは0で2027/2/12入荷予定表示、スイッチサイエンス/千石/RobotShopは在庫なし、マルツ即納0。 | 年内の確実な在庫は確認できなかった。 |
 
-価格の扱い: 表価格¥3,024は購入表の分類合計用で変えない。B0C69FFVHHを使う場合の代替価格は¥4,980、差額は+¥1,956である。この差額は代替経路の判断だけに使い、先行購入候補¥69,648や合計¥86,809へは反映しない。B0DRNW6KMGの¥5,980は適合しないため差額計算に使わない。
+価格の扱い: 表価格¥3,024は購入表の分類合計用で変えない。B0C69FFVHHを使う場合の代替価格は¥4,980、差額は+¥1,956である。この差額は代替経路の判断だけに使い、本番用計¥77,136や合計¥86,809へは反映しない。B0DRNW6KMGの¥5,980は適合しないため差額計算に使わない。
 
 カメラ仕様はAmazonのOV2640文言だけでは確定しない。[Seeed公式pre-solderedページ](https://jp.seeedstudio.com/Seeed-Studio-XIAO-ESP32S3-Sense-Pre-Soldered-p-6335.html)はOV2640/OV3660移行、[Seeed Wiki](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/)はOV5640/OV3660移行を示す。現行ファームと設計は3種を除外せず、sensor PIDと最初のJPEGを初回起動で確認する方針なので、カメラロット差は受入確認項目であり、ピン付き除外の主理由ではない。
 
@@ -60,31 +135,31 @@
 
 | 店 | 2026/2027年の確認結果 | 対象部品の状態 |
 |---|---|---|
-| モノタロウ | [2026/12/15案内](https://www.monotaro.com/main/news/n/3226/): 年内最終出荷12/28。12/28 17時以降と12/29-1/3注文は1/4出荷。当日出荷以外・メーカー直送は1/4または1/5以降順次。 | 6800ZZ当日、M2×10当日、M3×10当日、M3ナット当日、接着剤当日・残97、M3×16翌々日、M2×6翌々日。ヒューズは12/28目安で危険。 |
-| マグテック | [冬季休業](https://www.magtec.co.jp/news/20261203-01/): 12/25午後-1/4休業、年内最終出荷12/24、1/5通常再開。[12/18午後臨時休業](https://www.magtec.co.jp/news/20261204-01/)で終日出荷停止。 | N35磁石は当日/翌日出荷表示だが保留品。実測用にする場合も12/18午後は出荷停止。 |
+| モノタロウ | [2026/12/15案内](https://www.monotaro.com/main/news/n/3226/): 年内最終出荷12/28。12/28 17時以降と12/29-1/3注文は1/4出荷。当日出荷以外・メーカー直送は1/4または1/5以降順次。 | 6800ZZ当日、M2×10当日、M3×10当日、M3ナット当日、接着剤当日・残97、M3×16翌々日、M2×6翌々日。ヒューズは1/12目安で年内不可。 |
+| マグテック | [冬季休業](https://www.magtec.co.jp/news/20261203-01/): 12/25午後-1/4休業、年内最終出荷12/24、1/5通常再開。[12/18午後臨時休業](https://www.magtec.co.jp/news/20261204-01/)で終日出荷停止。 | N35磁石は実測用候補。年内最終出荷は12/24。 |
 | SK本舗 | [年末案内](https://skhonpo.com/blogs/news/2027info): 12/24 9:00入金確認まで年内発送。12/25以降の通常注文は2027/1/18以降順次発送。 | PETGは在庫あり・1-2営業日。 |
 | filament3d.jp | [年末案内](https://filament3d.jp/blogs/news/year-end-schedule-2026): 12/24 23:59決済完了分まで12/25出荷（年内最終）、12/25-1/3注文は1/4以降順次発送。 | LW-PLAは在庫あり。 |
 | 秋月電子 | 公式Xの引用検索では12/30-1/3休業、1/4 11:00通常営業。八潮店は12/28-1/5休業、1/6営業。直販サイト上の同一案内は検索できなかったため、checkout/店頭表示で再確認する。 | MG12は通販購入可能数520、低背ヘッダは在庫あり（秋葉原6、八潮4）。MG12は保留品。 |
 | 共立エレショップ | [休業カレンダー](https://eleshop.jp/AD/cal/eleshop.html)は12/30と12/31を赤字、1/4以降は通常日表示。土日祝も赤字。 | スピーカーは店舗取扱・最短2-3日、在庫数問合せ。Micro Lipo chargerは在庫5。 |
-| アクリ屋 | 商品ページは12/21-12/22発送予定。[配送案内](https://www.acry-ya.com/guide/delivery/)は正式注文後1-2週間が目安で確約ではない。年末年始の明示日程は確認できなかった。 | ドーム2個。発送予定は動的表示なので注文時に再確認。 |
-| スイッチサイエンス | 2026/2027年末年始案内は見つからなかった。[通常配送](https://www.switch-science.com/policies/shipping-policy)は営業日14時まで当日発送を努める。 | DRV8833在庫24、VL53L4CD在庫48、Pololu白ホイール在庫12、PicoBladeハーネス100+。ホイールは保留品。 |
+| アクリ屋 | 商品ページは12/24-12/25発送予定（12/19再確認）。[配送案内](https://www.acry-ya.com/guide/delivery/)は正式注文後1-2週間が目安で確約ではない。年末年始の明示日程は確認できなかった。 | ドーム2個。12/24-12/25発送予定表示（12/19再確認）。発送予定は動的表示なので注文時に再確認。 |
+| スイッチサイエンス | 2026/2027年末年始案内は見つからなかった。[通常配送](https://www.switch-science.com/policies/shipping-policy)は営業日14時まで当日発送を努める。 | DRV8833在庫24、VL53L4CD在庫48、Pololu白ホイール在庫12、PicoBladeハーネス100+。ホイールは実測用候補。 |
 | マルツ | 2026/2027年末年始案内は見つからなかった。2025/2026案内は使わない。商品ページの現在表示だけを使う。 | HS-5065MG即納4。PCB32-73即納30。XT30U-M 920、XT30U-F 1743。1047とJST breakoutは5営業日。頭部LiPo即納0。 |
 | 千石電商 | [通販案内](https://www.sengoku.co.jp/mod/sgk_cart/cart.php)は年末年始を除く、当日注文13時まで。2026/2027の正確な休業日程は未確認。 | 本体Waveshareは在庫拠点秋葉原。MAX98357Aと頭部LiPoも在庫拠点表示。XIAOは欠品中。 |
-| Amazon | 店舗全体の年末保証はない。商品ページの配送日表示だけを使う。 | XIAOピンなしB0C69FFVHHは在庫表示、ピン付きB0DRNW6KMGは残6だが候補外。表示基板残20、XTAR残17、ZHハーネス残3。 |
-| ヨドバシ | [配達案内](https://www.yodobashi.com/ec/support/beginner/delivery/)は商品ページ表示優先、混雑で遅れる場合あり。 | 結束テープは在庫あり、12/18配達表示。 |
+| Amazon | 店舗全体の年末保証はない。商品ページの配送日表示だけを使う。 | XIAOピンなしB0C69FFVHHは在庫表示・通常12/21/最速12/20（12/19再確認）、ピン付きB0DRNW6KMGは候補外。表示基板残20、XTAR残17、ZHハーネス残3。 |
+| ヨドバシ | [配達案内](https://www.yodobashi.com/ec/support/beginner/delivery/)は商品ページ表示優先、混雑で遅れる場合あり。 | 結束テープは在庫あり。配達日は商品ページ表示に従う。 |
 | 楽天/ユタカパワーバッテリー | 商品ページは1-2日以内発送予定（店舗休業日を除く）、平日15時まで即日発送。年末年始の個別日程は未確認。 | KEEPPOWER 18650は在庫表示。 |
-| ふもっふのおみせ | [ガイド](https://www.fumoshop.com/pages/shopping-guide)は土日祝・年末年始は発送停止、正確な2026/2027日程は未確認。 | PTFEドット在庫あり。条件付き候補。 |
+| ふもっふのおみせ | [ガイド](https://www.fumoshop.com/pages/shopping-guide)は土日祝・年末年始は発送停止、正確な2026/2027日程は未確認。 | PTFEドット在庫あり。最小実測用候補。 |
 | ねじナビ | [納期案内](https://www.neji-navi.com/contents/guide)は在庫品14時まで当日出荷、正確な2026/2027年末日程は未確認。 | 0.8mm鉛板¥988はカート投入表示。在庫数は非公開。 |
 | Strawberry Linux | [FAQ](https://strawberry-linux.com/faq-ans?id=1798955)は通常2-3日内に出荷できない場合は連絡、年末年始はページ上部掲載。2026/2027日程は未確認。 | IMUは注文フォーム表示。 |
 | Seeed | [FAQ](https://support.seeed.cc/portal/en/kb/articles/how-long-does-it-take-for-orders-to-get-sent)は在庫品1-3営業日。休暇時は個別通知。2026/2027年末の具体日程は未確認。 | XIAOは全倉庫OUT_OF_STOCK。 |
 | RobotShop Japan | [配送ポリシー](https://jp.robotshop.com/policies/shipping-policy)は通常24営業時間以内処理、在庫なしは商品ページ表示。年末日程は未確認。 | 表示基板とD24V22F5は再入荷待ち、D24V22F6はオンデマンド。 |
 | RC Japan | 公開カレンダーに2026/2027年末の休業イベントは見つからなかった。未確認として扱う。 | HS-5065MGは5-7 business days。 |
-| TME | [購入方法/輸送の方法とコスト](https://www.tme.com/jp/ja/how-to-buy/)は標準2-4営業日、3kgまで$19.90+関税。年末年始の確約はない。 | D24V22F5は83、D24V22F6は2。 |
+| TME | [購入方法/輸送の方法とコスト](https://www.tme.com/jp/ja/how-to-buy/)は標準2-4営業日、3kgまで$19.90+関税。年末年始の確約はない。 | D24V22F5は82、D24V22F6は2（12/19再確認）。 |
 | ミスミ | [営業日案内](https://jp.misumi-ec.com/userguide/ec/calender/)は年末年始は通常より出荷に日数がかかる場合ありとだけ確認。商品ページは在庫品1日目当日出荷可能。 | M2×8キャリアねじ。正確な年末日程は未確認。 |
 
 ## 使い方
 
-1. 保留6品を解除しないまま年内調達リスクを下げるなら、まずXIAO、丸型表示、D24V22F5/F6、頭部LiPo、ヒューズの調達経路を決める。
-2. PETG、LW-PLA、アクリル球は設計変更耐性が高い一方、12/24前後が実質境界なので保留6品とは独立に判断できる。
-3. モノタロウの当日出荷品は12/28まで待てるように見えるが、ヒューズや翌々日品は年末へずれ込むため、買うなら早い方がよい。
-4. 実測用の保留6品は同じ年内に買える状態でも、本番採用ではない。実測には少なくともタイヤ接触・摩擦・磁石力・マストキャップ荷重を測る治具/印刷部品が必要で、印刷承認は別である。
+1. 年内に進めるなら、案内済み11品に加え、追加本番用のうちXIAO、丸型表示、D24V22F5/F6、頭部LiPo、首振りサーボ、ヒューズの調達経路を先に決める。
+2. 部品物性を測るなら、最小実測用3品¥2,232だけを使う。完成車の動的評価や印刷承認は別で、実測品を本番用へ転用しても追加購入として二重加算しない。
+3. 待つもの5品¥7,441は、進行中のT4シミュレーションとマスト/駆動設計の結果が出てから決める。特にモーターと回転マスト部品は今買う必要がない。
+4. 表価格と代替経路の差額は混ぜない。XIAO+¥1,956、丸型表示+¥4,260、頭部LiPo+¥123、D24V22F5/F6のTME価格・国際配送・関税は、実際に経路を選ぶ時だけ再計算する。
