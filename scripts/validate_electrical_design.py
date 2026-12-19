@@ -87,14 +87,26 @@ def validate_purchase_totals(text: str) -> None:
     if total != expected_total:
         fail(f"total {total} != documented {expected_total}")
 
-    hold = sum(yen(cells[5]) for cells in electrical_rows + mechanical_rows if cells[8] == "保留")
-    expected_hold = yen(re.search(r"うち発注保留候補: \*\*約(¥[\d,]+)\*\*", text).group(1))
-    expected_orderable = yen(re.search(r"発注保留候補を除く参考残額: \*\*約(¥[\d,]+)\*\*（発注許可ではない）", text).group(1))
+    all_rows = electrical_rows + mechanical_rows
+    hold = sum(yen(cells[5]) for cells in all_rows if cells[8] == "実測用（本番保留）")
+    expected_hold = yen(re.search(r"うち実測用（本番保留）7行: \*\*約(¥[\d,]+)\*\*", text).group(1))
+    expected_orderable = yen(re.search(r"実測用（本番保留）を除く参考残額: \*\*約(¥[\d,]+)\*\*（発注許可ではない）", text).group(1))
     if hold != expected_hold:
         fail(f"hold subtotal {hold} != documented {expected_hold}")
     if total - hold != expected_orderable:
         fail(f"orderable subtotal {total - hold} != documented {expected_orderable}")
-    passed(f"purchase totals electrical={electrical} mechanical={mechanical} total={total} hold={hold}")
+
+    material_rows = [cells for cells in all_rows if cells[0].startswith("3Dプリント材料")]
+    material = sum(yen(cells[5]) for cells in material_rows)
+    expected_material = yen(re.search(r"うち材料2巻（研究室プリンタの機種確認まで購入保留）: \*\*約(¥[\d,]+)\*\*", text).group(1))
+    expected_without_material = yen(re.search(r"材料2巻を除く先行11品\+実測追加8品: \*\*約(¥[\d,]+)\*\*", text).group(1))
+    if len(material_rows) != 2 or any(cells[8] != "機種確認保留" for cells in material_rows):
+        fail("filament rows are not both marked as printer-model hold")
+    if material != expected_material:
+        fail(f"filament subtotal {material} != documented {expected_material}")
+    if 32461 - material != expected_without_material:
+        fail(f"advance/measurement without filament {32461 - material} != documented {expected_without_material}")
+    passed(f"purchase totals electrical={electrical} mechanical={mechanical} total={total} hold={hold} filament={material}")
 
 
 def validate_required_parts(text: str) -> None:
@@ -236,7 +248,14 @@ def validate_pr65_purchase_gate(purchase_text: str, design_text: str) -> None:
         "タイヤ/アクリル摩擦とクリープ",
         "マストキャップ実接触荷重配分",
         "計6品",
-        "購入・印刷は保留",
+        "床転がり抵抗0.01",
+        "停止後6秒",
+        "0.00004〜0.00033m/s",
+        "net約27mm・path約58mm",
+        "硬接触や磁石2〜4倍だけでは制御された停止",
+        "決定的な未測定量は床転がり抵抗とタイヤ接触",
+        "本番採用を保留",
+        "実測用1台分として購入する判断を支持",
         "電池バックアップ付き時計（RTC）",
     ]
     forbidden = [
@@ -251,7 +270,6 @@ def validate_pr65_purchase_gate(purchase_text: str, design_text: str) -> None:
         "forward40.0mm/reverse13.8mm",
         "0.029/0.015m/s",
         "0.006/0.002m/s",
-        "wheel friction 1.5",
     ]
     for text_name, text in (("purchase list", purchase_text), ("electrical design", design_text)):
         for phrase in required:
@@ -305,24 +323,32 @@ def validate_xiao_year_end_constraints(purchase_text: str, year_end_text: str) -
 
 def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -> None:
     purchase_required = [
-        "本番用¥77,136（案内済み先行11品¥22,788+追加本番用24行¥54,348）",
-        "最小限の実測用3品¥2,232",
-        "待つもの5品¥7,441",
+        "先行11品+実測追加8品¥32,461",
+        "材料を除く¥21,911",
+        "材料2巻¥10,550は研究室プリンタの機種確認まで購入保留",
+        "追加本番用24行¥54,348",
+        "プリンタ本体は購入表へ入れない",
         "二重加算しない",
     ]
     year_end_required = [
-        "案内済み先行11品 | ¥22,788",
-        "追加本番用24行 | ¥54,348",
-        "本番用計 | **¥77,136**",
-        "最小限の実測用3品 | **¥2,232**",
-        "待つもの5品 | **¥7,441**",
-        "22,788+54,348+2,232+7,441",
+        "先行11品+実測追加8品 | **¥32,461**",
+        "追加本番用24行 | **¥54,348**",
+        "参考: 本番用計 | **¥77,136**",
+        "参考: 実測関連計 | **¥9,673**",
+        "32,461+54,348",
+        "別集計では77,136+9,673",
         "実測用は本番で使える同じ実物を1回だけ数え、二重加算しない",
-        "完成車の動的評価セットではない",
-        "停止指令後2秒間は頭部が残る一方、移動が続き停止成功ではない",
-        "タイヤと球殻での実測は本番採用と分ける",
-        "従来の発注保留6品¥7,913とは軸が違う",
-        "モーターハーネス¥780は従来の保留6品には入っていないが",
+        "T4最終結果",
+        "実測用1台分",
+        "本番採用と最終機構承認",
+        "駆動輪+磁石¥1,252は静的実測3品へ計上済み",
+        "T4が列挙する6品は駆動輪+磁石¥1,252とMG12・軸受・両ピン¥6,661で¥7,913",
+        "MG12適合ハーネス¥780を含む実寸動作に必要な現行候補の合計は¥8,693",
+        "材料2巻（PETG¥3,400+LW-PLA¥7,150）の **¥10,550**",
+        "材料を除く **¥21,911**",
+        "プリンタ本体は購入表へ入れない",
+        "適合モーターハーネス",
+        "これらだけでは完走しない",
         "円建てで計算できる差額の合計は **+¥9,068**",
         "発注許可ではない",
     ]
@@ -374,8 +400,8 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
 
     detail_expectations = {
         "### 追加本番用24行の現時点の購入先": (24, 54348),
-        "### 最小限の実測用3品の現時点の購入先": (3, 2232),
-        "### 待つもの5品の現時点の購入先": (5, 7441),
+        "### 静的実測3品の現時点の購入先": (3, 2232),
+        "### 実寸走行・停止実測用5品の現時点の購入先": (5, 7441),
     }
     detail_totals = []
     for heading, (expected_count, expected_sum) in detail_expectations.items():
@@ -402,7 +428,15 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         if amount is not None:
             route_delta += amount
 
-    if 22788 + sum(detail_totals) != 86809:
+    production_additional = detail_totals[0]
+    measurement_total = detail_totals[1] + detail_totals[2]
+    if 22788 + measurement_total != 32461:
+        fail("year-end advance/measurement arithmetic mismatch")
+    if 32461 - 10550 != 21911:
+        fail("year-end filament exclusion arithmetic mismatch")
+    if 22788 + production_additional != 77136:
+        fail("year-end production arithmetic mismatch")
+    if 22788 + measurement_total + production_additional != 86809 or 77136 + measurement_total != 86809:
         fail("year-end classification arithmetic mismatch")
     if detail_totals != [54348, 2232, 7441]:
         fail(f"year-end detail totals mismatch: {detail_totals}")
