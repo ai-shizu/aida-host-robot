@@ -255,7 +255,7 @@ def generate_mjcf(params: Drive3DParameters) -> str:
     cap_half_y = spec.cap_width_m / 2.0
     cap_half_z = spec.cap_height_m / 2.0
     cap_common = (
-        f'contype="8" conaffinity="4" solref="{params.internal_contact_time_constant_s:.8f} 1.0" '
+        f'contype="8" conaffinity="4" priority="1" solref="{params.internal_contact_time_constant_s:.8f} 1.0" '
         f'friction="{params.mast_cap_friction:.4f} 0.01 0.001" rgba="0.45 0.45 0.48 0.9"'
     )
     if params.drive_layout == "differential2":

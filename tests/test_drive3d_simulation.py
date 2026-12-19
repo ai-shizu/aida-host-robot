@@ -196,11 +196,31 @@ def test_differential2_contact_compliance_overrides_reach_mjcf() -> None:
     assert model.geom_size[wheel_id, 1] == pytest.approx(0.0025)
     assert model.geom_solref[wheel_id, 0] == pytest.approx(0.05)
     assert model.geom_solref[cap_id, 0] == pytest.approx(0.05)
+    assert model.geom_priority[cap_id] == 1
     assert model.geom_friction[cap_id, 0] == pytest.approx(0.12)
     assert model.geom_solref[bead_id, 0] == pytest.approx(0.05)
     assert wheel_geometry(params)[0]["sphere_relative"][2] == pytest.approx(
         wheel_geometry(nominal)[0]["sphere_relative"][2] - 0.0002
     )
+
+
+def test_geom_priority_controls_low_friction_contact_mixing() -> None:
+    xml = """
+    <mujoco>
+      <worldbody>
+        <geom name="floor" type="plane" pos="0 0 0" size="1 1 0.1" friction="0.5 0.01 0.001"/>
+        <body name="ball" pos="0 0 0.0099">
+          <freejoint/>
+          <geom name="ball" type="sphere" size="0.01" friction="0.1 0.01 0.001" priority="1"/>
+        </body>
+      </worldbody>
+    </mujoco>
+    """
+    model = mujoco.MjModel.from_xml_string(xml)
+    data = mujoco.MjData(model)
+    mujoco.mj_forward(model, data)
+    assert data.ncon == 1
+    assert data.contact.friction[0][0] == pytest.approx(0.1)
 
 
 def test_stop_performance_is_marked_unevaluable_when_detached_first() -> None:
