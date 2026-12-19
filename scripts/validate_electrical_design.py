@@ -12,6 +12,7 @@ PURCHASE = ROOT / "docs" / "purchase-list-2026-12-09.md"
 DESIGN = ROOT / "docs" / "electrical-design-2026-12-09.md"
 LAYOUT = ROOT / "docs" / "electrical-layout-2026-12-09.json"
 YEAR_END = ROOT / "docs" / "year-end-purchase-risk-2026-12-17.md"
+ORDER_CHECKLIST = ROOT / "docs" / "order-checklist-2026-12-19.md"
 
 
 def fail(message: str) -> None:
@@ -97,16 +98,9 @@ def validate_purchase_totals(text: str) -> None:
         fail(f"orderable subtotal {total - hold} != documented {expected_orderable}")
 
     material_rows = [cells for cells in all_rows if cells[0].startswith("3Dプリント材料")]
-    material = sum(yen(cells[5]) for cells in material_rows)
-    expected_material = yen(re.search(r"うち材料2巻（研究室プリンタの機種確認まで購入保留）: \*\*約(¥[\d,]+)\*\*", text).group(1))
-    expected_without_material = yen(re.search(r"材料2巻を除く先行11品\+実測追加8品: \*\*約(¥[\d,]+)\*\*", text).group(1))
-    if len(material_rows) != 2 or any(cells[8] != "機種確認保留" for cells in material_rows):
-        fail("filament rows are not both marked as printer-model hold")
-    if material != expected_material:
-        fail(f"filament subtotal {material} != documented {expected_material}")
-    if 32461 - material != expected_without_material:
-        fail(f"advance/measurement without filament {32461 - material} != documented {expected_without_material}")
-    passed(f"purchase totals electrical={electrical} mechanical={mechanical} total={total} hold={hold} filament={material}")
+    if material_rows:
+        fail("3D printer filament rows must stay out of the purchase table")
+    passed(f"purchase totals electrical={electrical} mechanical={mechanical} total={total} hold={hold}")
 
 
 def validate_required_parts(text: str) -> None:
@@ -323,20 +317,23 @@ def validate_xiao_year_end_constraints(purchase_text: str, year_end_text: str) -
 
 def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -> None:
     purchase_required = [
-        "先行11品+実測追加8品¥32,461",
-        "材料を除く¥21,911",
-        "材料2巻¥10,550は研究室プリンタの機種確認まで購入保留",
+        "手持ち品による購入表の削減額は現時点で¥0",
+        "黒い帯電防止袋の中身は写真だけでは特定できない",
+        "小物一式¥3,000は残す",
+        "先行9品+実測追加8品¥21,911",
+        "研究室の3Dプリンタと材料を使う前提",
+        "プリンタ本体もPETG/LW-PLAも購入表へ入れない",
         "追加本番用24行¥54,348",
-        "プリンタ本体は購入表へ入れない",
+        "プリンタ本体もPETG/LW-PLAも購入表へ入れない",
         "二重加算しない",
     ]
     year_end_required = [
-        "先行11品+実測追加8品 | **¥32,461**",
+        "先行9品+実測追加8品 | **¥21,911**",
         "追加本番用24行 | **¥54,348**",
-        "参考: 本番用計 | **¥77,136**",
+        "参考: 本番用計 | **¥66,586**",
         "参考: 実測関連計 | **¥9,673**",
-        "32,461+54,348",
-        "別集計では77,136+9,673",
+        "21,911+54,348",
+        "別集計では66,586+9,673",
         "実測用は本番で使える同じ実物を1回だけ数え、二重加算しない",
         "T4最終結果",
         "実測用1台分",
@@ -344,9 +341,9 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         "駆動輪+磁石¥1,252は静的実測3品へ計上済み",
         "T4が列挙する6品は駆動輪+磁石¥1,252とMG12・軸受・両ピン¥6,661で¥7,913",
         "MG12適合ハーネス¥780を含む実寸動作に必要な現行候補の合計は¥8,693",
-        "材料2巻（PETG¥3,400+LW-PLA¥7,150）の **¥10,550**",
-        "材料を除く **¥21,911**",
-        "プリンタ本体は購入表へ入れない",
+        "PETG/LW-PLAは印刷設計条件として変更しないが、購入対象外",
+        "43品目から材料2巻を外した",
+        "プリンタ本体もPETG/LW-PLAも購入表へ入れない",
         "適合モーターハーネス",
         "これらだけでは完走しない",
         "円建てで計算できる差額の合計は **+¥9,068**",
@@ -430,13 +427,11 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
 
     production_additional = detail_totals[0]
     measurement_total = detail_totals[1] + detail_totals[2]
-    if 22788 + measurement_total != 32461:
+    if 12238 + measurement_total != 21911:
         fail("year-end advance/measurement arithmetic mismatch")
-    if 32461 - 10550 != 21911:
-        fail("year-end filament exclusion arithmetic mismatch")
-    if 22788 + production_additional != 77136:
+    if 12238 + production_additional != 66586:
         fail("year-end production arithmetic mismatch")
-    if 22788 + measurement_total + production_additional != 86809 or 77136 + measurement_total != 86809:
+    if 12238 + measurement_total + production_additional != 76259 or 66586 + measurement_total != 76259:
         fail("year-end classification arithmetic mismatch")
     if detail_totals != [54348, 2232, 7441]:
         fail(f"year-end detail totals mismatch: {detail_totals}")
@@ -450,6 +445,51 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
             fail(f"year-end classification missing: {phrase}")
     passed("year-end purchase reclassification")
 
+
+def validate_order_checklist(text: str) -> None:
+    required = [
+        "材料除外後の購入表基準合計: **¥76,259 + 送料**",
+        "円建て確定分（TMEの2行を除く）: **¥75,598 + 各店送料**",
+        "参考値は **¥85,327 + TME実額差・国際配送・関税・各店送料**",
+        "実測用（本番保留）は7行¥8,693",
+        "手持ち品による削減額は¥0",
+        "写真や個人情報は含めない",
+        "材料とプリンタ本体は購入しない",
+        "100kΩ抵抗×1、33kΩ抵抗×1、10kΩ抵抗×1、220Ω抵抗×1",
+        "AWG18赤/黒、AWG20赤/黒、AWG22赤/黒、AWG24信号用複数色",
+        "ピン付きB0DRNW6KMGは買わない",
+        "RobotShopと二重購入しない",
+        "モノタロウと二重購入しない",
+    ]
+    for phrase in required:
+        if phrase not in text:
+            fail(f"order checklist missing: {phrase}")
+
+    rows = []
+    for line in text.splitlines():
+        if not line.startswith("| [ ] |"):
+            continue
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        if len(cells) != 6:
+            fail(f"malformed order checklist row: expected 6 columns, got {len(cells)}")
+        rows.append(cells)
+    if len(rows) != 41:
+        fail(f"order checklist row count {len(rows)} != 41")
+    measurement_rows = [cells for cells in rows if cells[4] == "実測用（本番保留）"]
+    if len(measurement_rows) != 7:
+        fail(f"order checklist measurement row count {len(measurement_rows)} != 7")
+
+    def row_yen(cells: list[str]) -> int | None:
+        match = re.search(r"¥([\d,]+)", cells[3])
+        return int(match.group(1).replace(",", "")) if match else None
+
+    yen_rows = [amount for cells in rows if (amount := row_yen(cells)) is not None]
+    if sum(yen_rows) != 75598:
+        fail(f"order checklist yen subtotal {sum(yen_rows)} != 75598")
+    measurement_total = sum(amount for cells in measurement_rows if (amount := row_yen(cells)) is not None)
+    if measurement_total != 8693:
+        fail(f"order checklist measurement subtotal {measurement_total} != 8693")
+    passed(f"order checklist rows={len(rows)} yen={sum(yen_rows)} measurement={measurement_total}")
 
 def validate_included_header_alternative(purchase_text: str, design_text: str) -> None:
     for text_name, text in (("purchase list", purchase_text), ("electrical design", design_text)):
@@ -657,6 +697,7 @@ def main() -> None:
     purchase_text = PURCHASE.read_text(encoding="utf-8")
     design_text = DESIGN.read_text(encoding="utf-8")
     year_end_text = YEAR_END.read_text(encoding="utf-8")
+    order_checklist_text = ORDER_CHECKLIST.read_text(encoding="utf-8")
     validate_purchase_totals(purchase_text)
     validate_required_parts(purchase_text)
     validate_pin_table(design_text)
@@ -666,6 +707,7 @@ def main() -> None:
     validate_pr65_purchase_gate(purchase_text, design_text)
     validate_xiao_year_end_constraints(purchase_text, year_end_text)
     validate_year_end_reclassification(purchase_text, year_end_text)
+    validate_order_checklist(order_checklist_text)
     validate_included_header_alternative(purchase_text, design_text)
     validate_esp32_carrier_geometry()
     validate_layout()
