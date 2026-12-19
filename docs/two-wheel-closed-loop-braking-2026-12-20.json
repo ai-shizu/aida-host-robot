@@ -55,7 +55,7 @@
     "holdout_hard_narrow_contact/fixed_time": {
       "trial_count": 2,
       "head_retained_count": 2,
-      "strict_success_count": 2,
+      "strict_success_count": 0,
       "arrival_commanded_count": 2,
       "mean_ground_truth_final_target_error_mm": 44.97781872887937,
       "mean_encoder_final_target_error_mm": 41.90957194194198,
@@ -85,7 +85,7 @@
     "holdout_high_rolling_resistance/fixed_time": {
       "trial_count": 2,
       "head_retained_count": 2,
-      "strict_success_count": 2,
+      "strict_success_count": 0,
       "arrival_commanded_count": 2,
       "mean_ground_truth_final_target_error_mm": 19.63279795264961,
       "mean_encoder_final_target_error_mm": 21.918647661805153,
@@ -117,10 +117,10 @@
         "cap_interface_friction": 0.5
       },
       "score": 81.42964784202607,
-      "success": true,
+      "success": false,
       "success_terms": {
         "score": 81.42964784202607,
-        "success": true,
+        "success": false,
         "directed_displacement_at_stop_mm": 26.366065979003906,
         "target_error_mm": 3.6339340209960938,
         "final_position_error_mm": 39.13050317824772,
@@ -189,10 +189,10 @@
         "cap_interface_friction": 0.5
       },
       "score": 99.32065260836481,
-      "success": true,
+      "success": false,
       "success_terms": {
         "score": 99.32065260836481,
-        "success": true,
+        "success": false,
         "directed_displacement_at_stop_mm": 15.319494247436523,
         "target_error_mm": 14.680505752563477,
         "final_position_error_mm": 50.82513427951102,
@@ -549,10 +549,10 @@
         "cap_interface_friction": 0.5
       },
       "score": 42.721249561102496,
-      "success": true,
+      "success": false,
       "success_terms": {
         "score": 42.721249561102496,
-        "success": true,
+        "success": false,
         "directed_displacement_at_stop_mm": 27.87921714782715,
         "target_error_mm": 2.1207828521728516,
         "final_position_error_mm": 19.590160562463357,
@@ -621,10 +621,10 @@
         "cap_interface_friction": 0.5
       },
       "score": 43.01293716885215,
-      "success": true,
+      "success": false,
       "success_terms": {
         "score": 43.01293716885215,
-        "success": true,
+        "success": false,
         "directed_displacement_at_stop_mm": 27.8121280670166,
         "target_error_mm": 2.1878719329833984,
         "final_position_error_mm": 19.675435342835865,
