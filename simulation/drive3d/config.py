@@ -114,6 +114,9 @@ class Drive3DParameters:
     # Smooth acrylic inner surface of the shell.  Independent of the tire
     # friction so friction sensitivity runs isolate the tire parameter.
     inner_surface_friction: float = 0.5
+    # Resin mast-cap sliding friction against the shell interior.  This is a
+    # design estimate until cap-material bench measurements arrive.
+    mast_cap_friction: float = 0.5
     omni_axial_friction: float = 0.03
     omni_drive_friction: float = 0.8
     traction_normal_force_n: float = 1.0

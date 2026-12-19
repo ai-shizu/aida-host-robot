@@ -36,6 +36,7 @@ drive3d = [
   "jax[cuda12]==0.12.1",
   "mujoco==3.17.0",
   "mujoco-mjx==3.17.0",
+  "scikit-learn>=1.4",
 ]
 
 [project.scripts]

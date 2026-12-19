@@ -186,6 +186,7 @@ def test_differential2_contact_compliance_overrides_reach_mjcf() -> None:
         differential_tire_contact_half_width_m=0.0025,
         differential_tire_radial_compression_m=0.0002,
         internal_contact_time_constant_s=0.05,
+        mast_cap_friction=0.12,
     )
     nominal = DEFAULT_PARAMETERS.with_overrides(drive_layout="differential2")
     model = mujoco.MjModel.from_xml_string(generate_mjcf(params))
@@ -195,6 +196,7 @@ def test_differential2_contact_compliance_overrides_reach_mjcf() -> None:
     assert model.geom_size[wheel_id, 1] == pytest.approx(0.0025)
     assert model.geom_solref[wheel_id, 0] == pytest.approx(0.05)
     assert model.geom_solref[cap_id, 0] == pytest.approx(0.05)
+    assert model.geom_friction[cap_id, 0] == pytest.approx(0.12)
     assert model.geom_solref[bead_id, 0] == pytest.approx(0.05)
     assert wheel_geometry(params)[0]["sphere_relative"][2] == pytest.approx(
         wheel_geometry(nominal)[0]["sphere_relative"][2] - 0.0002
