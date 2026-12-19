@@ -87,7 +87,7 @@
     "seed_offset": 0,
     "fixed_current_mechanism": true,
     "use_final_position_objective": true,
-    "seed_candidates_json": "/tmp/aida-two-wheel-opt-fixed/two_wheel_ml_screen.json",
+    "seed_candidates_json": "docs/two-wheel-ml-screen-2026-12-19.json",
     "seed_design_id": 19
   },
   "wall_time_s": 140.39025849900008,
