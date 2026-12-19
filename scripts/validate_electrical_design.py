@@ -665,9 +665,9 @@ def validate_layout() -> None:
     screw_to_header_edge = abs(screw_center_rel_x - header_negative_edge_rel_x)
     screw_header_clearance = screw_to_header_edge - 2.0
     drv_gap = (drv["center"][0] - drv["size"][0] / 2) - (d30["center"][0] + d30["size"][0] / 2)
-    worst_x = d30["center"][0] - math.copysign(d30["size"][0] / 2, d30["center"][0])
-    worst_y = d30["center"][1] - math.copysign(d30["size"][1] / 2, d30["center"][1])
-    worst_z = d30["center"][2] - math.copysign(d30["size"][2] / 2, d30["center"][2])
+    worst_x = d30["center"][0] + math.copysign(d30["size"][0] / 2, d30["center"][0])
+    worst_y = d30["center"][1] + math.copysign(d30["size"][1] / 2, d30["center"][1])
+    worst_z = d30["center"][2] + math.copysign(d30["size"][2] / 2, d30["center"][2])
     shell_clearance = 72.5 - math.sqrt(worst_x**2 + worst_y**2 + worst_z**2)
     if screw_header_clearance < 1.0:
         fail(f"D30V30F5 header/screw clearance too small: {screw_header_clearance:.2f}")
