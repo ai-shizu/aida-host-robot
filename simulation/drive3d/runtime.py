@@ -16,6 +16,7 @@ import numpy as np
 from .config import Drive3DParameters, magnet_gap_force_scale
 from .firmware import BodyControllerBridge
 from .mjcf import generate_mjcf, wheel_geometry
+from .smooth_inner import register_smooth_inner_surface_collisions, smooth_shell_clearance_metrics
 
 try:
     import jax
@@ -174,8 +175,18 @@ class Drive3DSimulator:
         self.model = mujoco.MjModel.from_xml_string(self.xml)
         self.data = mujoco.MjData(self.model)
         self.use_gpu = bool(use_gpu)
+        if self.params.inner_surface_model == "smooth" and not self.use_gpu:
+            raise RuntimeError(
+                "smooth inner surface comparison requires --gpu: MuJoCo CPU SDF collision is not reliable for interior containment"
+            )
         self.rng = np.random.default_rng(seed)
-        self.control_steps_per_update = max(1, round(params.control_dt_s / params.physics_dt_s))
+        if params.physics_dt_s <= 0.0:
+            raise ValueError("physics_dt_s must be positive")
+        control_physics_ratio = params.control_dt_s / params.physics_dt_s
+        control_steps = round(control_physics_ratio)
+        if control_steps < 1 or not math.isclose(control_physics_ratio, control_steps, rel_tol=1e-9, abs_tol=1e-12):
+            raise ValueError("physics_dt_s must evenly divide control_dt_s")
+        self.control_steps_per_update = control_steps
         self.nq = self.model.nq
         self.nv = self.model.nv
 
@@ -214,6 +225,13 @@ class Drive3DSimulator:
         if self.use_gpu:
             if mjx is None or jax is None:
                 raise RuntimeError("mujoco-mjx and jax are required for GPU stepping")
+            if self.params.inner_surface_model == "smooth":
+                register_smooth_inner_surface_collisions()
+                # The CPU XML carries enough SDF samples for MuJoCo's generic
+                # concave collision path.  MJX instead uses the exact analytic
+                # collider registered above, which emits one contact per pair.
+                self.model.opt.sdf_iterations = 1
+                self.model.opt.sdf_initpoints = 1
             gpu_devices = [device for device in jax.devices() if device.platform == "gpu"]
             if not gpu_devices:
                 raise RuntimeError("--gpu requested but JAX does not see a CUDA GPU")
@@ -622,7 +640,7 @@ def evaluate_log(log: Drive3DLog, params: Drive3DParameters) -> dict[str, float 
         detach_count = max(1, detach_count)
     detach_indices = np.flatnonzero(detached)
     first_detach_time_s = float(arrays["time_s"][detach_indices[0]]) if len(detach_indices) else -1.0
-    return {
+    metrics = {
         "finite": finite,
         "upright": upright,
         "horizontal_distance_m": distance,
@@ -641,3 +659,5 @@ def evaluate_log(log: Drive3DLog, params: Drive3DParameters) -> dict[str, float 
         "max_slip_severity": float(np.max(arrays["slip_severity"])),
         "fault_state_seen": bool(np.any(arrays["drive_state"] >= 6.0)),
     }
+    metrics.update(smooth_shell_clearance_metrics(log, params))
+    return metrics

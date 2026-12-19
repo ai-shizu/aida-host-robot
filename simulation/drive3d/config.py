@@ -125,6 +125,9 @@ class Drive3DParameters:
     shell_floor_rolling_friction: float = 0.001
     inner_bead_count: int = 3072
     inner_bead_radius_m: float = 0.004
+    # Contact geometry representation only; "beads" keeps the legacy discrete
+    # shell and "smooth" uses a continuous spherical interior for comparison.
+    inner_surface_model: str = "beads"
 
     motor_rated_torque_nm: float = 0.0343
     motor_rated_speed_rad_s: float = 18.8495559215  # 180 rpm rated output speed

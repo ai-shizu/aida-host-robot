@@ -1,0 +1,966 @@
+{
+  "generated_on": "NVIDIA Tesla T4, mjx-cuda, 2026-12-19",
+  "surface_model": "smooth continuous spherical interior with exact custom MJX collision",
+  "control": "hardware-default control; encoder_traction_fraction=0 and traction_effectiveness=0 for pure-contact validation",
+  "schedule": "startup hold through 10 s, drive at +/-0.5 m/s from 10 s, stop command at 12 s; initial matrix ends at 14 s, extended runs end at 18 s",
+  "important_limits": [
+    "internal_contact_time_constant_s is a solver/contact-compliance surrogate, not a measured material stiffness",
+    "differential_tire_radial_compression_m is a radial interference/preload surrogate, not measured compression",
+    "shell_floor_rolling_friction is resistance between the acrylic shell and floor, not tire friction",
+    "large rigid penetration is a numerical surrogate and is not physical silicone deformation",
+    "three noise seeds are a fragility check, not statistics"
+  ],
+  "one_factor_matrix": [
+    {
+      "backend": "mjx-cuda",
+      "wall_time_s": 279.3924654409999,
+      "rows": [
+        {
+          "case": "forward_stop",
+          "seed": 1,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": 12.035,
+            "displacement_at_stop_command_mm": 57.72899627685547,
+            "speed_at_stop_command_m_s": 0.11729662120342255,
+            "attached_post_stop_observation_s": 0.03500000000000014,
+            "stop_performance_evaluable": false,
+            "path_after_stop_while_attached_mm": 3.7683160305023193,
+            "net_displacement_after_stop_while_attached_mm": 3.768221139907837,
+            "max_speed_after_stop_while_attached_m_s": 0.11729662120342255,
+            "mean_speed_after_stop_while_attached_m_s": 0.10935337841510773,
+            "final_speed_while_attached_m_s": 0.10149918496608734,
+            "operation_dx_mm": -34.811702728271484,
+            "final_mean_speed_m_s": 0.23771484196186066,
+            "smooth_max_control_penetration_mm": 1.5270168109810105
+          }
+        },
+        {
+          "case": "reverse_stop",
+          "seed": 2,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": 11.865,
+            "displacement_at_stop_command_mm": -47.52054977416992,
+            "speed_at_stop_command_m_s": 0.0946274846792221,
+            "attached_post_stop_observation_s": 0.0,
+            "stop_performance_evaluable": false,
+            "operation_dx_mm": -46.37637710571289,
+            "final_mean_speed_m_s": 0.25623008608818054,
+            "smooth_max_control_penetration_mm": 1.5475855901675577
+          }
+        }
+      ],
+      "name": "compression_0p1mm",
+      "config": {
+        "wheel_friction": 1.0,
+        "shell_floor_rolling_friction": 0.001,
+        "tire_contact_half_width_m": 0.0035,
+        "tire_radial_compression_m": 0.0001,
+        "contact_time_constant_s": 0.02,
+        "magnet_force_scale": 1.0
+      }
+    },
+    {
+      "backend": "mjx-cuda",
+      "wall_time_s": 283.06740039199997,
+      "rows": [
+        {
+          "case": "forward_stop",
+          "seed": 1,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": 12.095,
+            "displacement_at_stop_command_mm": 51.797813415527344,
+            "speed_at_stop_command_m_s": 0.13476113975048065,
+            "attached_post_stop_observation_s": 0.09500000000000064,
+            "stop_performance_evaluable": false,
+            "path_after_stop_while_attached_mm": 10.998830795288086,
+            "net_displacement_after_stop_while_attached_mm": 10.997051239013672,
+            "max_speed_after_stop_while_attached_m_s": 0.13476113975048065,
+            "mean_speed_after_stop_while_attached_m_s": 0.11712721735239029,
+            "final_speed_while_attached_m_s": 0.09512989223003387,
+            "operation_dx_mm": -42.650814056396484,
+            "final_mean_speed_m_s": 0.24302653968334198,
+            "smooth_max_control_penetration_mm": 1.6384245880756987
+          }
+        },
+        {
+          "case": "reverse_stop",
+          "seed": 2,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": 11.96,
+            "displacement_at_stop_command_mm": -55.84315490722656,
+            "speed_at_stop_command_m_s": 0.028132488951086998,
+            "attached_post_stop_observation_s": 0.0,
+            "stop_performance_evaluable": false,
+            "operation_dx_mm": -4.849367618560791,
+            "final_mean_speed_m_s": 0.22842371463775635,
+            "smooth_max_control_penetration_mm": 1.6240251799641143
+          }
+        }
+      ],
+      "name": "compression_0p3mm",
+      "config": {
+        "wheel_friction": 1.0,
+        "shell_floor_rolling_friction": 0.001,
+        "tire_contact_half_width_m": 0.0035,
+        "tire_radial_compression_m": 0.0003,
+        "contact_time_constant_s": 0.02,
+        "magnet_force_scale": 1.0
+      }
+    },
+    {
+      "backend": "mjx-cuda",
+      "wall_time_s": 268.337378953,
+      "rows": [
+        {
+          "case": "forward_stop",
+          "seed": 1,
+          "metrics": {
+            "startup_retained": false,
+            "first_detach_time_s": 3.0100000000000002,
+            "displacement_at_stop_command_mm": -6.221441745758057,
+            "speed_at_stop_command_m_s": 0.03427586331963539,
+            "attached_post_stop_observation_s": 0.0,
+            "stop_performance_evaluable": false,
+            "operation_dx_mm": -2.6283586025238037,
+            "final_mean_speed_m_s": 0.23417112231254578,
+            "smooth_max_control_penetration_mm": 3.322902238502748
+          }
+        },
+        {
+          "case": "reverse_stop",
+          "seed": 2,
+          "metrics": {
+            "startup_retained": false,
+            "first_detach_time_s": 2.99,
+            "displacement_at_stop_command_mm": -57.36033248901367,
+            "speed_at_stop_command_m_s": 0.008732860907912254,
+            "attached_post_stop_observation_s": 0.0,
+            "stop_performance_evaluable": false,
+            "operation_dx_mm": 5.3053765296936035,
+            "final_mean_speed_m_s": 0.22018282115459442,
+            "smooth_max_control_penetration_mm": 3.3678946838784225
+          }
+        }
+      ],
+      "name": "contact_soft",
+      "config": {
+        "wheel_friction": 1.0,
+        "shell_floor_rolling_friction": 0.001,
+        "tire_contact_half_width_m": 0.0035,
+        "tire_radial_compression_m": 0.0,
+        "contact_time_constant_s": 0.05,
+        "magnet_force_scale": 1.0
+      }
+    },
+    {
+      "backend": "mjx-cuda",
+      "wall_time_s": 275.568903341,
+      "rows": [
+        {
+          "case": "forward_stop",
+          "seed": 1,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": null,
+            "displacement_at_stop_command_mm": 23.54431915283203,
+            "speed_at_stop_command_m_s": 0.03406542167067528,
+            "attached_post_stop_observation_s": 2.0,
+            "stop_performance_evaluable": true,
+            "path_after_stop_while_attached_mm": 67.2387466430664,
+            "net_displacement_after_stop_while_attached_mm": 2.31250262260437,
+            "max_speed_after_stop_while_attached_m_s": 0.060120370239019394,
+            "mean_speed_after_stop_while_attached_m_s": 0.03360632061958313,
+            "final_speed_while_attached_m_s": 0.02503695711493492,
+            "operation_dx_mm": 22.766233444213867,
+            "final_mean_speed_m_s": 0.04219760373234749,
+            "smooth_max_control_penetration_mm": 0.7606159925688111
+          }
+        },
+        {
+          "case": "reverse_stop",
+          "seed": 2,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": null,
+            "displacement_at_stop_command_mm": -23.51103973388672,
+            "speed_at_stop_command_m_s": 0.036130115389823914,
+            "attached_post_stop_observation_s": 2.0,
+            "stop_performance_evaluable": true,
+            "path_after_stop_while_attached_mm": 70.77030944824219,
+            "net_displacement_after_stop_while_attached_mm": 3.9049856662750244,
+            "max_speed_after_stop_while_attached_m_s": 0.062232255935668945,
+            "mean_speed_after_stop_while_attached_m_s": 0.035369887948036194,
+            "final_speed_while_attached_m_s": 0.029560018330812454,
+            "operation_dx_mm": -23.010717391967773,
+            "final_mean_speed_m_s": 0.044500865042209625,
+            "smooth_max_control_penetration_mm": 0.7654903828491488
+          }
+        }
+      ],
+      "name": "contact_stiff",
+      "config": {
+        "wheel_friction": 1.0,
+        "shell_floor_rolling_friction": 0.001,
+        "tire_contact_half_width_m": 0.0035,
+        "tire_radial_compression_m": 0.0,
+        "contact_time_constant_s": 0.01,
+        "magnet_force_scale": 1.0
+      }
+    },
+    {
+      "backend": "mjx-cuda",
+      "wall_time_s": 300.555450543,
+      "rows": [
+        {
+          "case": "forward_stop",
+          "seed": 1,
+          "metrics": {
+            "startup_retained": false,
+            "first_detach_time_s": 3.88,
+            "displacement_at_stop_command_mm": 23.36554527282715,
+            "speed_at_stop_command_m_s": 0.04299351945519447,
+            "attached_post_stop_observation_s": 0.0,
+            "stop_performance_evaluable": false,
+            "operation_dx_mm": 10.09964656829834,
+            "final_mean_speed_m_s": 0.05489567667245865,
+            "smooth_max_control_penetration_mm": 2.067588298187248
+          }
+        },
+        {
+          "case": "reverse_stop",
+          "seed": 2,
+          "metrics": {
+            "startup_retained": false,
+            "first_detach_time_s": 3.755,
+            "displacement_at_stop_command_mm": -23.09003257751465,
+            "speed_at_stop_command_m_s": 0.039282869547605515,
+            "attached_post_stop_observation_s": 0.0,
+            "stop_performance_evaluable": false,
+            "operation_dx_mm": -41.947654724121094,
+            "final_mean_speed_m_s": 0.03147526830434799,
+            "smooth_max_control_penetration_mm": 2.0655065893375597
+          }
+        }
+      ],
+      "name": "friction_high",
+      "config": {
+        "wheel_friction": 1.5,
+        "shell_floor_rolling_friction": 0.001,
+        "tire_contact_half_width_m": 0.0035,
+        "tire_radial_compression_m": 0.0,
+        "contact_time_constant_s": 0.02,
+        "magnet_force_scale": 1.0
+      }
+    },
+    {
+      "backend": "mjx-cuda",
+      "wall_time_s": 293.262347764,
+      "rows": [
+        {
+          "case": "forward_stop",
+          "seed": 1,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": 12.3,
+            "displacement_at_stop_command_mm": 33.23618698120117,
+            "speed_at_stop_command_m_s": 0.1134309470653534,
+            "attached_post_stop_observation_s": 0.3000000000000007,
+            "stop_performance_evaluable": false,
+            "path_after_stop_while_attached_mm": 28.32843780517578,
+            "net_displacement_after_stop_while_attached_mm": 28.30559539794922,
+            "max_speed_after_stop_while_attached_m_s": 0.11628807336091995,
+            "mean_speed_after_stop_while_attached_m_s": 0.09517664462327957,
+            "final_speed_while_attached_m_s": 0.03857375308871269,
+            "operation_dx_mm": -36.635154724121094,
+            "final_mean_speed_m_s": 0.21976666152477264,
+            "smooth_max_control_penetration_mm": 0.5972989750345215
+          }
+        },
+        {
+          "case": "reverse_stop",
+          "seed": 2,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": 12.200000000000001,
+            "displacement_at_stop_command_mm": -39.77335739135742,
+            "speed_at_stop_command_m_s": 0.09915392100811005,
+            "attached_post_stop_observation_s": 0.20000000000000107,
+            "stop_performance_evaluable": false,
+            "path_after_stop_while_attached_mm": 14.69095230102539,
+            "net_displacement_after_stop_while_attached_mm": 14.673341751098633,
+            "max_speed_after_stop_while_attached_m_s": 0.09915392100811005,
+            "mean_speed_after_stop_while_attached_m_s": 0.07445945590734482,
+            "final_speed_while_attached_m_s": 0.032895591109991074,
+            "operation_dx_mm": 23.903871536254883,
+            "final_mean_speed_m_s": 0.19462387263774872,
+            "smooth_max_control_penetration_mm": 0.5717526966797226
+          }
+        }
+      ],
+      "name": "friction_low",
+      "config": {
+        "wheel_friction": 0.3,
+        "shell_floor_rolling_friction": 0.001,
+        "tire_contact_half_width_m": 0.0035,
+        "tire_radial_compression_m": 0.0,
+        "contact_time_constant_s": 0.02,
+        "magnet_force_scale": 1.0
+      }
+    },
+    {
+      "backend": "mjx-cuda",
+      "wall_time_s": 283.186590972,
+      "rows": [
+        {
+          "case": "forward_stop",
+          "seed": 1,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": 12.295,
+            "displacement_at_stop_command_mm": 62.56829071044922,
+            "speed_at_stop_command_m_s": 0.17686323821544647,
+            "attached_post_stop_observation_s": 0.29499999999999993,
+            "stop_performance_evaluable": false,
+            "path_after_stop_while_attached_mm": 27.27177619934082,
+            "net_displacement_after_stop_while_attached_mm": 26.204322814941406,
+            "max_speed_after_stop_while_attached_m_s": 0.17686323821544647,
+            "mean_speed_after_stop_while_attached_m_s": 0.09400457888841629,
+            "final_speed_while_attached_m_s": 0.02226369082927704,
+            "operation_dx_mm": -61.344451904296875,
+            "final_mean_speed_m_s": 0.3384886682033539,
+            "smooth_max_control_penetration_mm": 1.4334511086315505
+          }
+        },
+        {
+          "case": "reverse_stop",
+          "seed": 2,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": 12.24,
+            "displacement_at_stop_command_mm": -67.6286849975586,
+            "speed_at_stop_command_m_s": 0.0895702987909317,
+            "attached_post_stop_observation_s": 0.2400000000000002,
+            "stop_performance_evaluable": false,
+            "path_after_stop_while_attached_mm": 10.877680778503418,
+            "net_displacement_after_stop_while_attached_mm": 1.7879571914672852,
+            "max_speed_after_stop_while_attached_m_s": 0.0895702987909317,
+            "mean_speed_after_stop_while_attached_m_s": 0.04551611840724945,
+            "final_speed_while_attached_m_s": 0.07376266270875931,
+            "operation_dx_mm": 91.24028015136719,
+            "final_mean_speed_m_s": 0.3404819667339325,
+            "smooth_max_control_penetration_mm": 1.5923402005310479
+          }
+        }
+      ],
+      "name": "magnet_2x",
+      "config": {
+        "wheel_friction": 1.0,
+        "shell_floor_rolling_friction": 0.001,
+        "tire_contact_half_width_m": 0.0035,
+        "tire_radial_compression_m": 0.0,
+        "contact_time_constant_s": 0.02,
+        "magnet_force_scale": 2.0
+      }
+    },
+    {
+      "backend": "mjx-cuda",
+      "wall_time_s": 282.40709481500005,
+      "rows": [
+        {
+          "case": "forward_stop",
+          "seed": 1,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": null,
+            "displacement_at_stop_command_mm": 46.503662109375,
+            "speed_at_stop_command_m_s": 0.22191797196865082,
+            "attached_post_stop_observation_s": 2.0,
+            "stop_performance_evaluable": true,
+            "path_after_stop_while_attached_mm": 375.48211669921875,
+            "net_displacement_after_stop_while_attached_mm": 23.160497665405273,
+            "max_speed_after_stop_while_attached_m_s": 0.39253538846969604,
+            "mean_speed_after_stop_while_attached_m_s": 0.1880168616771698,
+            "final_speed_while_attached_m_s": 0.39253538846969604,
+            "operation_dx_mm": 26.802471160888672,
+            "final_mean_speed_m_s": 0.21853268146514893,
+            "smooth_max_control_penetration_mm": 1.421391679686121
+          }
+        },
+        {
+          "case": "reverse_stop",
+          "seed": 2,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": null,
+            "displacement_at_stop_command_mm": -53.47831726074219,
+            "speed_at_stop_command_m_s": 0.22150669991970062,
+            "attached_post_stop_observation_s": 2.0,
+            "stop_performance_evaluable": true,
+            "path_after_stop_while_attached_mm": 381.2471618652344,
+            "net_displacement_after_stop_while_attached_mm": 16.496501922607422,
+            "max_speed_after_stop_while_attached_m_s": 0.39025864005088806,
+            "mean_speed_after_stop_while_attached_m_s": 0.19089102745056152,
+            "final_speed_while_attached_m_s": 0.39025864005088806,
+            "operation_dx_mm": -43.58179473876953,
+            "final_mean_speed_m_s": 0.2527570128440857,
+            "smooth_max_control_penetration_mm": 1.4751465915095463
+          }
+        }
+      ],
+      "name": "magnet_4x",
+      "config": {
+        "wheel_friction": 1.0,
+        "shell_floor_rolling_friction": 0.001,
+        "tire_contact_half_width_m": 0.0035,
+        "tire_radial_compression_m": 0.0,
+        "contact_time_constant_s": 0.02,
+        "magnet_force_scale": 4.0
+      }
+    },
+    {
+      "backend": "mjx-cuda",
+      "wall_time_s": 296.00173008999997,
+      "rows": [
+        {
+          "case": "forward_stop",
+          "seed": 1,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": 12.005,
+            "displacement_at_stop_command_mm": 59.431236267089844,
+            "speed_at_stop_command_m_s": 0.10277090966701508,
+            "attached_post_stop_observation_s": 0.005000000000000782,
+            "stop_performance_evaluable": false,
+            "path_after_stop_while_attached_mm": 0.5024951696395874,
+            "net_displacement_after_stop_while_attached_mm": 0.5024951696395874,
+            "max_speed_after_stop_while_attached_m_s": 0.10277090966701508,
+            "mean_speed_after_stop_while_attached_m_s": 0.10277090966701508,
+            "final_speed_while_attached_m_s": 0.10277090966701508,
+            "operation_dx_mm": -28.033170700073242,
+            "final_mean_speed_m_s": 0.2338462471961975,
+            "smooth_max_control_penetration_mm": 1.3916231066450901
+          }
+        },
+        {
+          "case": "reverse_stop",
+          "seed": 2,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": 11.82,
+            "displacement_at_stop_command_mm": -39.29627990722656,
+            "speed_at_stop_command_m_s": 0.15031345188617706,
+            "attached_post_stop_observation_s": 0.0,
+            "stop_performance_evaluable": false,
+            "operation_dx_mm": -67.01958465576172,
+            "final_mean_speed_m_s": 0.271552175283432,
+            "smooth_max_control_penetration_mm": 1.4155068749186206
+          }
+        }
+      ],
+      "name": "nominal",
+      "config": {
+        "wheel_friction": 1.0,
+        "shell_floor_rolling_friction": 0.001,
+        "tire_contact_half_width_m": 0.0035,
+        "tire_radial_compression_m": 0.0,
+        "contact_time_constant_s": 0.02,
+        "magnet_force_scale": 1.0
+      }
+    },
+    {
+      "backend": "mjx-cuda",
+      "wall_time_s": 276.79182131799996,
+      "rows": [
+        {
+          "case": "forward_stop",
+          "seed": 1,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": null,
+            "displacement_at_stop_command_mm": 28.25498390197754,
+            "speed_at_stop_command_m_s": 0.028785234317183495,
+            "attached_post_stop_observation_s": 2.0,
+            "stop_performance_evaluable": true,
+            "path_after_stop_while_attached_mm": 49.96986770629883,
+            "net_displacement_after_stop_while_attached_mm": 22.625986099243164,
+            "max_speed_after_stop_while_attached_m_s": 0.05297139659523964,
+            "mean_speed_after_stop_while_attached_m_s": 0.024978971108794212,
+            "final_speed_while_attached_m_s": 0.009314221329987049,
+            "operation_dx_mm": 5.629368782043457,
+            "final_mean_speed_m_s": 0.013926385901868343,
+            "smooth_max_control_penetration_mm": 1.3376023374740975
+          }
+        },
+        {
+          "case": "reverse_stop",
+          "seed": 2,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": null,
+            "displacement_at_stop_command_mm": -28.164859771728516,
+            "speed_at_stop_command_m_s": 0.02863028645515442,
+            "attached_post_stop_observation_s": 2.0,
+            "stop_performance_evaluable": true,
+            "path_after_stop_while_attached_mm": 49.446502685546875,
+            "net_displacement_after_stop_while_attached_mm": 22.880359649658203,
+            "max_speed_after_stop_while_attached_m_s": 0.05222015082836151,
+            "mean_speed_after_stop_while_attached_m_s": 0.02471107803285122,
+            "final_speed_while_attached_m_s": 0.009367367252707481,
+            "operation_dx_mm": -5.290688514709473,
+            "final_mean_speed_m_s": 0.013402429409325123,
+            "smooth_max_control_penetration_mm": 1.3262319193761696
+          }
+        }
+      ],
+      "name": "rolling_high",
+      "config": {
+        "wheel_friction": 1.0,
+        "shell_floor_rolling_friction": 0.01,
+        "tire_contact_half_width_m": 0.0035,
+        "tire_radial_compression_m": 0.0,
+        "contact_time_constant_s": 0.02,
+        "magnet_force_scale": 1.0
+      }
+    },
+    {
+      "backend": "mjx-cuda",
+      "wall_time_s": 279.8243245240001,
+      "rows": [
+        {
+          "case": "forward_stop",
+          "seed": 1,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": 12.02,
+            "displacement_at_stop_command_mm": 57.859806060791016,
+            "speed_at_stop_command_m_s": 0.11030491441488266,
+            "attached_post_stop_observation_s": 0.019999999999999574,
+            "stop_performance_evaluable": false,
+            "path_after_stop_while_attached_mm": 2.1005120277404785,
+            "net_displacement_after_stop_while_attached_mm": 2.1005024909973145,
+            "max_speed_after_stop_while_attached_m_s": 0.11030491441488266,
+            "mean_speed_after_stop_while_attached_m_s": 0.1065872386097908,
+            "final_speed_while_attached_m_s": 0.10307753831148148,
+            "operation_dx_mm": -34.072166442871094,
+            "final_mean_speed_m_s": 0.23945845663547516,
+            "smooth_max_control_penetration_mm": 1.3748378770067904
+          }
+        },
+        {
+          "case": "reverse_stop",
+          "seed": 2,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": 11.855,
+            "displacement_at_stop_command_mm": -44.76512145996094,
+            "speed_at_stop_command_m_s": 0.10145791620016098,
+            "attached_post_stop_observation_s": 0.0,
+            "stop_performance_evaluable": false,
+            "operation_dx_mm": -46.24830627441406,
+            "final_mean_speed_m_s": 0.2577730417251587,
+            "smooth_max_control_penetration_mm": 1.4491304448701476
+          }
+        }
+      ],
+      "name": "rolling_low",
+      "config": {
+        "wheel_friction": 1.0,
+        "shell_floor_rolling_friction": 0.0001,
+        "tire_contact_half_width_m": 0.0035,
+        "tire_radial_compression_m": 0.0,
+        "contact_time_constant_s": 0.02,
+        "magnet_force_scale": 1.0
+      }
+    },
+    {
+      "backend": "mjx-cuda",
+      "wall_time_s": 319.134711821,
+      "rows": [
+        {
+          "case": "forward_stop",
+          "seed": 1,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": 11.92,
+            "displacement_at_stop_command_mm": 12.394238471984863,
+            "speed_at_stop_command_m_s": 0.05501538887619972,
+            "attached_post_stop_observation_s": 0.0,
+            "stop_performance_evaluable": false,
+            "operation_dx_mm": 25.579973220825195,
+            "final_mean_speed_m_s": 0.1510295271873474,
+            "smooth_max_control_penetration_mm": 0.8292735773704901
+          }
+        },
+        {
+          "case": "reverse_stop",
+          "seed": 2,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": 13.120000000000001,
+            "displacement_at_stop_command_mm": -49.59815216064453,
+            "speed_at_stop_command_m_s": 0.03762784227728844,
+            "attached_post_stop_observation_s": 1.120000000000001,
+            "stop_performance_evaluable": true,
+            "path_after_stop_while_attached_mm": 21.787508010864258,
+            "net_displacement_after_stop_while_attached_mm": 1.1903514862060547,
+            "max_speed_after_stop_while_attached_m_s": 0.04395141080021858,
+            "mean_speed_after_stop_while_attached_m_s": 0.019513670355081558,
+            "final_speed_while_attached_m_s": 0.010358769446611404,
+            "operation_dx_mm": -51.136905670166016,
+            "final_mean_speed_m_s": 0.10207314044237137,
+            "smooth_max_control_penetration_mm": 0.7493334006447999
+          }
+        }
+      ],
+      "name": "width_narrow",
+      "config": {
+        "wheel_friction": 1.0,
+        "shell_floor_rolling_friction": 0.001,
+        "tire_contact_half_width_m": 0.0018,
+        "tire_radial_compression_m": 0.0,
+        "contact_time_constant_s": 0.02,
+        "magnet_force_scale": 1.0
+      }
+    }
+  ],
+  "extended_stopping_checks": [
+    {
+      "backend": "mjx-cuda",
+      "wall_time_s": 331.8579620119999,
+      "rows": [
+        {
+          "case": "forward_stop",
+          "seed": 1,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": null,
+            "displacement_at_stop_command_mm": 28.25498390197754,
+            "speed_at_stop_command_m_s": 0.028785234317183495,
+            "attached_post_stop_observation_s": 6.0,
+            "stop_performance_evaluable": true,
+            "path_after_stop_while_attached_mm": 58.914066314697266,
+            "net_displacement_after_stop_while_attached_mm": 26.57547950744629,
+            "max_speed_after_stop_while_attached_m_s": 0.05297139659523964,
+            "mean_speed_after_stop_while_attached_m_s": 0.009826459921896458,
+            "final_speed_while_attached_m_s": 0.00023422454250976443,
+            "operation_dx_mm": 1.6819095611572266,
+            "final_mean_speed_m_s": 0.00018927718338090926,
+            "smooth_max_control_penetration_mm": 1.3376023374740975
+          }
+        },
+        {
+          "case": "reverse_stop",
+          "seed": 2,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": null,
+            "displacement_at_stop_command_mm": -28.164859771728516,
+            "speed_at_stop_command_m_s": 0.02863028645515442,
+            "attached_post_stop_observation_s": 6.0,
+            "stop_performance_evaluable": true,
+            "path_after_stop_while_attached_mm": 58.37971878051758,
+            "net_displacement_after_stop_while_attached_mm": 26.853384017944336,
+            "max_speed_after_stop_while_attached_m_s": 0.05222015082836151,
+            "mean_speed_after_stop_while_attached_m_s": 0.009735199622809887,
+            "final_speed_while_attached_m_s": 4.141037425142713e-05,
+            "operation_dx_mm": -1.3211289644241333,
+            "final_mean_speed_m_s": 0.00019898561004083604,
+            "smooth_max_control_penetration_mm": 1.3262319193761696
+          }
+        }
+      ],
+      "name": "rolling_high_extended",
+      "config": {
+        "wheel_friction": 1.0,
+        "shell_floor_rolling_friction": 0.01,
+        "tire_contact_half_width_m": 0.0035,
+        "tire_radial_compression_m": 0.0,
+        "contact_time_constant_s": 0.02,
+        "magnet_force_scale": 1.0
+      },
+      "seed_offset": 0
+    },
+    {
+      "backend": "mjx-cuda",
+      "wall_time_s": 348.47553894400016,
+      "rows": [
+        {
+          "case": "forward_stop",
+          "seed": 1,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": null,
+            "displacement_at_stop_command_mm": 23.54431915283203,
+            "speed_at_stop_command_m_s": 0.03406542167067528,
+            "attached_post_stop_observation_s": 6.0,
+            "stop_performance_evaluable": true,
+            "path_after_stop_while_attached_mm": 247.77349853515625,
+            "net_displacement_after_stop_while_attached_mm": 8.675724983215332,
+            "max_speed_after_stop_while_attached_m_s": 0.08218799531459808,
+            "mean_speed_after_stop_while_attached_m_s": 0.04129904508590698,
+            "final_speed_while_attached_m_s": 0.0730845034122467,
+            "operation_dx_mm": 14.869041442871094,
+            "final_mean_speed_m_s": 0.03511641174554825,
+            "smooth_max_control_penetration_mm": 0.7606159925688111
+          }
+        },
+        {
+          "case": "reverse_stop",
+          "seed": 2,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": null,
+            "displacement_at_stop_command_mm": -23.51103973388672,
+            "speed_at_stop_command_m_s": 0.036130115389823914,
+            "attached_post_stop_observation_s": 6.0,
+            "stop_performance_evaluable": true,
+            "path_after_stop_while_attached_mm": 252.35789489746094,
+            "net_displacement_after_stop_while_attached_mm": 9.216192245483398,
+            "max_speed_after_stop_while_attached_m_s": 0.08122757077217102,
+            "mean_speed_after_stop_while_attached_m_s": 0.04206186532974243,
+            "final_speed_while_attached_m_s": 0.07692362368106842,
+            "operation_dx_mm": -14.490480422973633,
+            "final_mean_speed_m_s": 0.03705107793211937,
+            "smooth_max_control_penetration_mm": 0.7654903828491488
+          }
+        }
+      ],
+      "name": "contact_stiff_extended",
+      "config": {
+        "wheel_friction": 1.0,
+        "shell_floor_rolling_friction": 0.001,
+        "tire_contact_half_width_m": 0.0035,
+        "tire_radial_compression_m": 0.0,
+        "contact_time_constant_s": 0.01,
+        "magnet_force_scale": 1.0
+      }
+    },
+    {
+      "backend": "mjx-cuda",
+      "wall_time_s": 318.6770010519999,
+      "rows": [
+        {
+          "case": "forward_stop",
+          "seed": 1,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": null,
+            "displacement_at_stop_command_mm": 19.24877166748047,
+            "speed_at_stop_command_m_s": 0.03269226849079132,
+            "attached_post_stop_observation_s": 6.0,
+            "stop_performance_evaluable": true,
+            "path_after_stop_while_attached_mm": 31.855125427246094,
+            "net_displacement_after_stop_while_attached_mm": 11.112076759338379,
+            "max_speed_after_stop_while_attached_m_s": 0.03448992222547531,
+            "mean_speed_after_stop_while_attached_m_s": 0.005319287534803152,
+            "final_speed_while_attached_m_s": 0.000301156920613721,
+            "operation_dx_mm": 8.148048400878906,
+            "final_mean_speed_m_s": 0.00038166478043422103,
+            "smooth_max_control_penetration_mm": 0.8304963167256596
+          }
+        },
+        {
+          "case": "reverse_stop",
+          "seed": 2,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": null,
+            "displacement_at_stop_command_mm": -19.302513122558594,
+            "speed_at_stop_command_m_s": 0.03274622932076454,
+            "attached_post_stop_observation_s": 6.0,
+            "stop_performance_evaluable": true,
+            "path_after_stop_while_attached_mm": 31.800954818725586,
+            "net_displacement_after_stop_while_attached_mm": 11.278946876525879,
+            "max_speed_after_stop_while_attached_m_s": 0.03446492925286293,
+            "mean_speed_after_stop_while_attached_m_s": 0.005310924258083105,
+            "final_speed_while_attached_m_s": 0.00023286200303118676,
+            "operation_dx_mm": -8.149642944335938,
+            "final_mean_speed_m_s": 0.0003714709309861064,
+            "smooth_max_control_penetration_mm": 0.8263023344603909
+          }
+        }
+      ],
+      "name": "rolling_high_stiff",
+      "config": {
+        "wheel_friction": 1.0,
+        "shell_floor_rolling_friction": 0.01,
+        "tire_contact_half_width_m": 0.0035,
+        "tire_radial_compression_m": 0.0,
+        "contact_time_constant_s": 0.01,
+        "magnet_force_scale": 1.0
+      }
+    },
+    {
+      "backend": "mjx-cuda",
+      "wall_time_s": 335.8863468039999,
+      "rows": [
+        {
+          "case": "forward_stop",
+          "seed": 11,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": null,
+            "displacement_at_stop_command_mm": 19.121583938598633,
+            "speed_at_stop_command_m_s": 0.032711878418922424,
+            "attached_post_stop_observation_s": 6.0,
+            "stop_performance_evaluable": true,
+            "path_after_stop_while_attached_mm": 31.72893524169922,
+            "net_displacement_after_stop_while_attached_mm": 11.061229705810547,
+            "max_speed_after_stop_while_attached_m_s": 0.03518903627991676,
+            "mean_speed_after_stop_while_attached_m_s": 0.005298255477100611,
+            "final_speed_while_attached_m_s": 0.00036931069917045534,
+            "operation_dx_mm": 8.078079223632812,
+            "final_mean_speed_m_s": 0.00046335344086401165,
+            "smooth_max_control_penetration_mm": 0.8277950526308503
+          }
+        },
+        {
+          "case": "reverse_stop",
+          "seed": 12,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": null,
+            "displacement_at_stop_command_mm": -19.11310577392578,
+            "speed_at_stop_command_m_s": 0.032917242497205734,
+            "attached_post_stop_observation_s": 6.0,
+            "stop_performance_evaluable": true,
+            "path_after_stop_while_attached_mm": 32.31093978881836,
+            "net_displacement_after_stop_while_attached_mm": 11.377699851989746,
+            "max_speed_after_stop_while_attached_m_s": 0.034632496535778046,
+            "mean_speed_after_stop_while_attached_m_s": 0.005395513027906418,
+            "final_speed_while_attached_m_s": 0.00034313523792661726,
+            "operation_dx_mm": -7.8400559425354,
+            "final_mean_speed_m_s": 0.0004240509879309684,
+            "smooth_max_control_penetration_mm": 0.8280908608614551
+          }
+        }
+      ],
+      "name": "rolling_high_seed10",
+      "config": {
+        "wheel_friction": 1.0,
+        "shell_floor_rolling_friction": 0.01,
+        "tire_contact_half_width_m": 0.0035,
+        "tire_radial_compression_m": 0.0,
+        "contact_time_constant_s": 0.01,
+        "magnet_force_scale": 1.0
+      },
+      "note": "despite directory suffix, this run uses contact_time_constant_s=0.01; it is a rolling_high+contact_stiff seed-offset replication"
+    },
+    {
+      "backend": "mjx-cuda",
+      "wall_time_s": 192.01688026700003,
+      "rows": [
+        {
+          "case": "forward_stop",
+          "seed": 11,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": null,
+            "displacement_at_stop_command_mm": 28.193950653076172,
+            "speed_at_stop_command_m_s": 0.028929568827152252,
+            "attached_post_stop_observation_s": 6.0,
+            "stop_performance_evaluable": true,
+            "path_after_stop_while_attached_mm": 58.856117248535156,
+            "net_displacement_after_stop_while_attached_mm": 26.711841583251953,
+            "max_speed_after_stop_while_attached_m_s": 0.05265071988105774,
+            "mean_speed_after_stop_while_attached_m_s": 0.009812847711145878,
+            "final_speed_while_attached_m_s": 0.0002899354149121791,
+            "operation_dx_mm": 1.4831604957580566,
+            "final_mean_speed_m_s": 0.0001625281583983451,
+            "smooth_max_control_penetration_mm": 1.3343618726478212
+          }
+        },
+        {
+          "case": "reverse_stop",
+          "seed": 12,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": null,
+            "displacement_at_stop_command_mm": -28.063844680786133,
+            "speed_at_stop_command_m_s": 0.028905779123306274,
+            "attached_post_stop_observation_s": 6.0,
+            "stop_performance_evaluable": true,
+            "path_after_stop_while_attached_mm": 58.22469711303711,
+            "net_displacement_after_stop_while_attached_mm": 26.65840721130371,
+            "max_speed_after_stop_while_attached_m_s": 0.05245332792401314,
+            "mean_speed_after_stop_while_attached_m_s": 0.00970948114991188,
+            "final_speed_while_attached_m_s": 0.00020619528368115425,
+            "operation_dx_mm": -1.4112658500671387,
+            "final_mean_speed_m_s": 0.00018085485498886555,
+            "smooth_max_control_penetration_mm": 1.3277421171443566
+          }
+        }
+      ],
+      "name": "rolling_high_seed10_tc002",
+      "config": {
+        "wheel_friction": 1.0,
+        "shell_floor_rolling_friction": 0.01,
+        "tire_contact_half_width_m": 0.0035,
+        "tire_radial_compression_m": 0.0,
+        "contact_time_constant_s": 0.02,
+        "magnet_force_scale": 1.0
+      },
+      "seed_offset": 10
+    },
+    {
+      "backend": "mjx-cuda",
+      "wall_time_s": 192.7439571450002,
+      "rows": [
+        {
+          "case": "forward_stop",
+          "seed": 21,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": null,
+            "displacement_at_stop_command_mm": 28.23289680480957,
+            "speed_at_stop_command_m_s": 0.028830481693148613,
+            "attached_post_stop_observation_s": 6.0,
+            "stop_performance_evaluable": true,
+            "path_after_stop_while_attached_mm": 58.768707275390625,
+            "net_displacement_after_stop_while_attached_mm": 26.795446395874023,
+            "max_speed_after_stop_while_attached_m_s": 0.05255968123674393,
+            "mean_speed_after_stop_while_attached_m_s": 0.009800225496292114,
+            "final_speed_while_attached_m_s": 0.00032693962566554546,
+            "operation_dx_mm": 1.4376099109649658,
+            "final_mean_speed_m_s": 0.0001712738594505936,
+            "smooth_max_control_penetration_mm": 1.337739857204312
+          }
+        },
+        {
+          "case": "reverse_stop",
+          "seed": 22,
+          "metrics": {
+            "startup_retained": true,
+            "first_detach_time_s": null,
+            "displacement_at_stop_command_mm": -28.043466567993164,
+            "speed_at_stop_command_m_s": 0.028822416439652443,
+            "attached_post_stop_observation_s": 6.0,
+            "stop_performance_evaluable": true,
+            "path_after_stop_while_attached_mm": 58.333370208740234,
+            "net_displacement_after_stop_while_attached_mm": 26.964921951293945,
+            "max_speed_after_stop_while_attached_m_s": 0.05209198594093323,
+            "mean_speed_after_stop_while_attached_m_s": 0.009725972078740597,
+            "final_speed_while_attached_m_s": 0.00011654394620563835,
+            "operation_dx_mm": -1.0826212167739868,
+            "final_mean_speed_m_s": 0.00010700635175453499,
+            "smooth_max_control_penetration_mm": 1.3274340617150382
+          }
+        }
+      ],
+      "name": "rolling_high_seed20_tc002",
+      "config": {
+        "wheel_friction": 1.0,
+        "shell_floor_rolling_friction": 0.01,
+        "tire_contact_half_width_m": 0.0035,
+        "tire_radial_compression_m": 0.0,
+        "contact_time_constant_s": 0.02,
+        "magnet_force_scale": 1.0
+      },
+      "seed_offset": 20
+    }
+  ]
+}

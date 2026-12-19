@@ -56,20 +56,53 @@ def operational_metrics(
         "operation_max_speed_m_s": float(np.max(speed[op])),
         "final_mean_speed_m_s": float(np.mean(speed[final_window])),
     }
+    if detach_time is not None and detach_time >= operation_start_s:
+        detach = first_index_at_or_after(time_s, detach_time)
+        result["time_after_operation_at_first_detach_s"] = detach_time - operation_start_s
+        result["operation_dx_at_first_detach_mm"] = float((shell[detach, 0] - shell[start, 0]) * 1000.0)
+        result["operation_dy_at_first_detach_mm"] = float((shell[detach, 1] - shell[start, 1]) * 1000.0)
     if command_change_time_s is not None:
         stop = first_index_at_or_after(time_s, command_change_time_s)
         segment_lengths = np.linalg.norm(np.diff(shell[stop:, :2], axis=0), axis=1)
         detached_before_stop = detach_time is not None and detach_time < command_change_time_s
         post_stop_observation_s = float(time_s[-1] - command_change_time_s)
+        attached_end = len(time_s) - 1
+        if detach_time is not None and detach_time >= command_change_time_s:
+            attached_end = first_index_at_or_after(time_s, detach_time)
+        attached_segment_lengths = np.linalg.norm(np.diff(shell[stop : attached_end + 1, :2], axis=0), axis=1)
+        attached_post_stop_observation_s = (
+            0.0 if detached_before_stop else float(time_s[attached_end] - command_change_time_s)
+        )
         result["detached_before_stop_command"] = bool(detached_before_stop)
         result["post_stop_observation_s"] = post_stop_observation_s
-        result["stop_performance_evaluable"] = bool(not detached_before_stop and post_stop_observation_s >= 0.5 - 1e-9)
+        result["attached_post_stop_observation_s"] = attached_post_stop_observation_s
+        result["stop_performance_evaluable"] = bool(
+            not detached_before_stop and attached_post_stop_observation_s >= 0.5 - 1e-9
+        )
         result["stop_command_time_s"] = float(command_change_time_s)
         result["displacement_at_stop_command_mm"] = float((shell[stop, 0] - shell[start, 0]) * 1000.0)
         result["path_after_stop_command_mm"] = float(np.sum(segment_lengths) * 1000.0)
         result["net_displacement_after_stop_command_mm"] = float(
             np.linalg.norm(shell[-1, :2] - shell[stop, :2]) * 1000.0
         )
+        if not detached_before_stop:
+            # ``attached_end`` is the first sample observed detached.  Speed
+            # metrics use only samples strictly before that boundary; path
+            # keeps the boundary segment as the conservative upper bound.
+            speed_end = attached_end if detach_time is not None and detach_time >= command_change_time_s else attached_end + 1
+            attached_speed = speed[stop:speed_end]
+            result["path_after_stop_while_attached_mm"] = float(np.sum(attached_segment_lengths) * 1000.0)
+            result["net_displacement_after_stop_while_attached_mm"] = float(
+                np.linalg.norm(shell[attached_end, :2] - shell[stop, :2]) * 1000.0
+            )
+            if len(attached_speed):
+                result["max_speed_after_stop_while_attached_m_s"] = float(np.max(attached_speed))
+                result["mean_speed_after_stop_while_attached_m_s"] = float(np.mean(attached_speed))
+                result["final_speed_while_attached_m_s"] = float(attached_speed[-1])
+        if detach_time is not None:
+            detached_start = first_index_at_or_after(time_s, max(detach_time, command_change_time_s))
+            post_detach_segment_lengths = np.linalg.norm(np.diff(shell[detached_start:, :2], axis=0), axis=1)
+            result["post_detach_path_after_stop_command_mm"] = float(np.sum(post_detach_segment_lengths) * 1000.0)
         result["speed_at_stop_command_m_s"] = float(speed[stop])
     return result
 
@@ -120,6 +153,8 @@ def main() -> int:
     parser.add_argument("--gpu", action="store_true")
     parser.add_argument("--rolling-frictions", type=float, nargs="+", default=[0.0001, 0.001, 0.01])
     parser.add_argument("--bead-count", type=int, default=3072)
+    parser.add_argument("--inner-surface-model", choices=["beads", "smooth"], default="beads")
+    parser.add_argument("--physics-dt-s", type=float, default=None)
     parser.add_argument("--startup-time-s", type=float, default=None)
     parser.add_argument("--torque-ramp-s", type=float, default=None)
     parser.add_argument("--encoder-traction-fraction", type=float, default=None)
@@ -138,12 +173,20 @@ def main() -> int:
     parser.add_argument("--magnet-force-scales", type=float, nargs="+", default=[1.0])
     parser.add_argument("--operation-duration-s", type=float, default=8.0)
     parser.add_argument("--drive-before-stop-s", type=float, default=4.0)
+    parser.add_argument("--seed-offset", type=int, default=0)
     parser.add_argument(
         "--cases", nargs="+", choices=["hold", "forward", "reverse", "forward_stop", "reverse_stop"], default=None
     )
     args = parser.parse_args()
 
-    overrides = {"drive_layout": "differential2", "traction_effectiveness": 0.0, "inner_bead_count": args.bead_count}
+    overrides = {
+        "drive_layout": "differential2",
+        "traction_effectiveness": 0.0,
+        "inner_bead_count": args.bead_count,
+        "inner_surface_model": args.inner_surface_model,
+    }
+    if args.physics_dt_s is not None:
+        overrides["physics_dt_s"] = args.physics_dt_s
     if args.startup_time_s is not None:
         overrides["controller_head_retention_startup_time_s"] = args.startup_time_s
     if args.torque_ramp_s is not None:
@@ -170,12 +213,16 @@ def main() -> int:
     startup_s = base.controller_head_retention_startup_time_s
     duration_s = startup_s + args.operation_duration_s
     stop_time_s = startup_s + args.drive_before_stop_s
+    if args.seed_offset < 0:
+        raise ValueError("seed_offset must be non-negative")
     cases = [
-        ("hold", (0.0, 0.0), None, (0.0, 0.0), 0),
-        ("forward", (0.5, 0.0), None, (0.0, 0.0), 1),
-        ("reverse", (-0.5, 0.0), None, (0.0, 0.0), 2),
-        ("forward_stop", (0.5, 0.0), stop_time_s, (0.0, 0.0), 3),
-        ("reverse_stop", (-0.5, 0.0), stop_time_s, (0.0, 0.0), 4),
+        ("hold", (0.0, 0.0), None, (0.0, 0.0), args.seed_offset),
+        ("forward", (0.5, 0.0), None, (0.0, 0.0), args.seed_offset + 1),
+        ("reverse", (-0.5, 0.0), None, (0.0, 0.0), args.seed_offset + 2),
+        # Stop cases reuse the continuous-drive seed so their pre-stop sensor
+        # noise realization and feedback trajectory are directly comparable.
+        ("forward_stop", (0.5, 0.0), stop_time_s, (0.0, 0.0), args.seed_offset + 1),
+        ("reverse_stop", (-0.5, 0.0), stop_time_s, (0.0, 0.0), args.seed_offset + 2),
     ]
     if args.cases is not None:
         cases = [case for case in cases if case[0] in args.cases]
@@ -222,7 +269,9 @@ def main() -> int:
                 f"wheel_{coefficient_label(wheel_friction)}_roll_{coefficient_label(rolling)}"
                 f"_width_{coefficient_label(tire_half_width)}_tc_{coefficient_label(contact_time_constant)}"
                 f"_compression_{coefficient_label(tire_compression)}"
-                f"_magnet_{coefficient_label(magnet_force_scale)}_{case_name}"
+                f"_magnet_{coefficient_label(magnet_force_scale)}"
+                f"_surface_{args.inner_surface_model}_dt_{coefficient_label(params.physics_dt_s)}"
+                f"_seed_{seed}_{case_name}"
             )
             paths = save_run(args.output_dir, log, combined, params, xml=simulator.xml, name=name)
             row = {
@@ -233,6 +282,9 @@ def main() -> int:
                 "tire_compression_m": tire_compression,
                 "magnet_force_scale": magnet_force_scale,
                 "case": case_name,
+                "seed": seed,
+                "inner_surface_model": args.inner_surface_model,
+                "physics_dt_s": params.physics_dt_s,
                 "backend": metrics["backend"],
                 "duration_s": duration_s,
                 "operation_start_s": startup_s,
@@ -254,11 +306,14 @@ def main() -> int:
         "wall_time_s": time.perf_counter() - started,
         "rows": rows,
     }
-    (args.output_dir / "head_retention_validation.json").write_text(
-        json.dumps(summary, indent=2, ensure_ascii=False) + "\n"
-    )
-    (args.output_dir / "head_retention_validation.md").write_text(markdown_table(rows))
-    print(f"summary: {args.output_dir / 'head_retention_validation.md'}")
+    summary_json = json.dumps(summary, indent=2, ensure_ascii=False) + "\n"
+    summary_md = markdown_table(rows)
+    (args.output_dir / "head_retention_validation.json").write_text(summary_json)
+    (args.output_dir / "head_retention_validation.md").write_text(summary_md)
+    seed_suffix = f"head_retention_validation_seed_offset_{args.seed_offset}"
+    (args.output_dir / f"{seed_suffix}.json").write_text(summary_json)
+    (args.output_dir / f"{seed_suffix}.md").write_text(summary_md)
+    print(f"summary: {args.output_dir / f'{seed_suffix}.md'}")
     return 0 if all(bool(row["metrics"]["finite"]) for row in rows) else 1
 
 
