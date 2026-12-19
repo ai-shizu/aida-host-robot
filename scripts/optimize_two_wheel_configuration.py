@@ -186,13 +186,14 @@ def score_case(
     if not correct_direction:
         score += 80.0 + abs(min(directed_displacement, 0.0))
 
+    success_target_error = final_position_error if use_final_position_objective else target_error
     success = bool(
         finite
         and startup_retained
         and head_retained
         and evaluable
         and correct_direction
-        and target_error <= 15.0
+        and success_target_error <= 15.0
         and final_speed <= 0.010
         and post_stop_path <= 60.0
     )

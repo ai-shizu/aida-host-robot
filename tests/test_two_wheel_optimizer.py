@@ -77,6 +77,8 @@ def test_final_position_objective_uses_final_planar_error() -> None:
     final_objective = score_case(metrics, "forward_stop", 30.0, use_final_position_objective=True)
     assert final_objective["final_position_error_mm"] == pytest.approx(20.0)
     assert final_objective["score"] > stop_objective["score"]
+    assert stop_objective["success"] is True
+    assert final_objective["success"] is False
 
 
 def test_fixed_current_mechanism_constraint_keeps_baseline_contact_values() -> None:
