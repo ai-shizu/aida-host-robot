@@ -379,7 +379,7 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         "はんだ込みx=9.5〜21mm・厚さ3mm以下",
         "共締め案は2.54mm隙間を支えられず基板を曲げるため撤回し、M2×10は不要",
         "外側2点(±25.40,-3.81)mm、内側2点(±10.16,+8.89)mm",
-        "最寄り端子穴まで中心間5.08mm（2ピッチ）",
+        "最寄りの実装端子穴まで中心間5.08mm（2ピッチ）",
         "既存の極薄低頭M2×8を電源用4本使う設計参考だが、製作図確認前なので発注数0",
         "実測用1台分",
         "本番採用と最終機構承認",
@@ -814,6 +814,9 @@ def validate_layout() -> None:
         "insulation_edge_clearance_min_mm": 0.5,
         "insulation_check_radius_mm": 2.5,
         "max_conductive_feature_radius_mm": 2.58,
+        "second_gnd_terminal_row_distance_mm": 10.668,
+        "second_gnd_grid_deviation_mm": 0.508,
+        "second_gnd_nearest_screw_center_distance_mm": 4.57,
         "module_underside_clearance_nominal_mm": 1.44,
     }
     for key, expected in numeric_expectations.items():
@@ -882,6 +885,25 @@ def validate_layout() -> None:
     resin_clearance = nearest_terminal_distance - candidate["screw_head_diameter_mm"] / 2 - 1.27
     if abs(resin_clearance - candidate["header_resin_clearance_mm"]) > 1e-6:
         fail(f"header resin clearance mismatch: {resin_clearance:.3f}")
+
+    second_gnd_x = f6_x - 3 * pitch
+    second_gnd_z = -2.5 * pitch + 4.2 * pitch
+    row_distance = 4.2 * pitch
+    if abs(row_distance - candidate["second_gnd_terminal_row_distance_mm"]) > 1e-6:
+        fail(f"second GND row distance mismatch: {row_distance:.3f}")
+    scaled_second_gnd_z = second_gnd_z / pitch
+    nearest_half_grid = round(scaled_second_gnd_z - 0.5) + 0.5
+    second_gnd_deviation = abs(scaled_second_gnd_z - nearest_half_grid) * pitch
+    if abs(second_gnd_deviation - candidate["second_gnd_grid_deviation_mm"]) > 1e-6:
+        fail(f"second GND grid deviation mismatch: {second_gnd_deviation:.3f}")
+    inner_right_screw = candidate["hole_centers_mm"]["inner"][1]
+    second_gnd_screw_distance = math.hypot(inner_right_screw[0] - second_gnd_x, inner_right_screw[1] - second_gnd_z)
+    if abs(round(second_gnd_screw_distance, 2) - candidate["second_gnd_nearest_screw_center_distance_mm"]) > 1e-6:
+        fail(f"second GND screw distance mismatch: {second_gnd_screw_distance:.3f}")
+    if "without a pin or solder" not in candidate["second_gnd_instruction"] or "separately" not in candidate["second_gnd_instruction"]:
+        fail("second GND unpopulated/insulation instruction missing")
+    if "pre-tolerance" not in candidate["conductive_radius_limit_basis"]:
+        fail("conductive radius pre-tolerance basis missing")
 
     drv_gap = (drv["center"][0] - drv["size"][0] / 2) - (d30["center"][0] + d30["size"][0] / 2)
     worst_x = d30["center"][0] + math.copysign(d30["size"][0] / 2, d30["center"][0])
@@ -997,7 +1019,7 @@ def validate_layout() -> None:
         "外側2点(±25.40,-3.81)mm",
         "内側2点(±10.16,+8.89)mm",
         "φ2.2mmへ拡張",
-        "最寄り端子穴まで中心間5.08mm（2ピッチ）",
+        "最寄りの実装端子穴まで中心間5.08mm（2ピッチ）",
         "撤回し、M2×10は不要です",
         "半径2.5mmを導電部外縁禁止の絶縁確認円",
         "外縁まで0.5mm以上",
@@ -1007,6 +1029,9 @@ def validate_layout() -> None:
         "公式3Dモデル",
         "現物確認は発注前条件ではなく、購入後・組立前の受入検査です",
         "x=10.16,12.70,15.24,17.78,20.32mm、z=-6.35mm",
+        "第2GND穴はキャリア相対x=10.16mm,z=+4.318mm",
+        "キャリア格子から0.508mmずれるためピンを挿さず未はんだ",
+        "公差適用前の公称上限",
         "端子穴座標、裏面はんだ作業スペース",
     ):
         if phrase not in design_text:
