@@ -112,7 +112,7 @@
     "carrier_holes": "x +/-25 mm and z +/-8 mm relative to carrier center, matching Hard Bot bosses",
     "module_gap_mm": 2.54,
     "assembly_order": "mount empty carrier with low-head M2 screws first, then solder modules",
-    "implementation_status": "current four-point mounting is incompatible: each phi2.4 mm M2 hole overlaps a phi1 mm grid hole by 0.724 mm, and the upper-left hole removes the in-use D30V30F5 VOUT hole; center spacing 0.976 mm is below required 1.32 mm. The withdrawn shared-fastening design is not used. A revised carrier-only fastening candidate using existing grid holes is geometrically conditional, but copper insulation, 6V backside protrusions, soldering workspace, machining precision, torque, and vibration durability remain unverified, so both regulators and the four power-carrier screws remain purchase-held",
+    "implementation_status": "current four-point mounting is incompatible: each phi2.4 mm M2 hole overlaps a phi1 mm grid hole by 0.724 mm, and the upper-left hole removes the in-use D30V30F5 VOUT hole; center spacing 0.976 mm is below required 1.32 mm. The withdrawn shared-fastening design is not used. A revised carrier-only fastening candidate using existing grid holes is geometrically conditional, but copper insulation, 6V backside production variation, soldering workspace, machining precision, torque, and vibration durability remain unverified, so both regulators and the four power-carrier screws remain purchase-held",
     "carrier_fastening_candidate": {
       "hole_centers_mm": {
         "outer": [
@@ -150,11 +150,12 @@
       "max_conductive_feature_radius_mm": 2.58,
       "nearest_terminal_hole_basis": "inner screws are two 2.54 mm grid pitches in x from the nearest terminal holes on the same z row",
       "module_underside_clearance_nominal_mm": 1.44,
+      "d24v22f6_backside_precheck": "official reg19a STEP bottom geometry has no underside protrusion inside the 2.0 mm screw-head projections at the two right-hand screw positions, including x/z mirror interpretation; maximum modeled underside protrusion is 1.1 mm, leaving 0.34 mm nominal clearance against the 1.44 mm module underside gap; physical inspection is a post-purchase pre-assembly receiving check, not a pre-order gate",
       "wiring": "5V upward and 6V downward with 10 mm margin; 6V flat bundle at most 3 mm thick and fixed; rear pin protrusion within 2 mm",
       "assembly": "mount the empty carrier first, then solder the three modules on pin headers",
       "withdrawn": "the shared-fastening design using regulator board mounting holes bends the boards across the 2.54 mm gap and is withdrawn; M2x10 screws are not needed",
       "electrical_requirements": "do not use the four enlarged isolated holes as electrical nodes; drill before soldering, remove copper residue and burrs, keep energized copper/solder/terminals outside the 2.0 mm screw-head projection, keep the outer edge of energized features at least 0.5 mm from the screw-head projection, show a 2.5 mm insulation-check radius in the manufacturing drawing, verify no continuity between every screw and power/signal nodes and no 5V/6V output-to-ground short after final tightening before power-up, and keep the fixed wire bundle clear of screw heads, bosses, tires, and cut edges",
-      "unverified": "6V backside protrusions above the right-hand screws require physical inspection; screw-to-carrier-copper insulation, backside soldering workspace, hole/boss machining tolerance, tightening torque, and vibration durability are unverified"
+      "unverified": "6V backside production variation requires post-purchase pre-assembly receiving inspection; screw-to-carrier-copper insulation, backside soldering workspace, hole/boss machining tolerance, tightening torque, and vibration durability are unverified"
     }
   },
   "speaker_reference": {

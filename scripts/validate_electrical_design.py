@@ -546,7 +546,7 @@ def validate_order_checklist(text: str) -> None:
         "球殻まで1.44mm残る",
         "はんだ込みx=9.5〜21mm・厚さ3mm以下",
         "共締め案は撤回しM2×10は不要",
-        "銅箔絶縁・6V裏面突起・はんだスペース・加工精度・締付/振動が未確認",
+        "銅箔絶縁・6V裏面突起の量産個体差・はんだスペース・加工精度・締付/振動が未確認",
         "5VはD30V30F5、6VはD24V22F6を電気候補として記録するが、製作図確認前のため購入行から外し",
         "47,793+17,125+9,035=73,953",
         "電源関連の購入保留参考: 電源2行¥10,651 + 電源用M2×8 4本¥396 = **¥11,047**",
@@ -828,7 +828,7 @@ def validate_layout() -> None:
     for phrase in ("2.0 mm screw-head projection", "0.5 mm", "2.5 mm insulation-check radius", "no continuity", "no 5V/6V output-to-ground short", "clear of screw heads"):
         if phrase not in electrical_requirements:
             fail(f"carrier-fastening electrical requirement missing: {phrase}")
-    if "6V backside protrusions" not in candidate.get("unverified", "") or "vibration durability" not in candidate.get("unverified", ""):
+    if "6V backside production variation" not in candidate.get("unverified", "") or "vibration durability" not in candidate.get("unverified", ""):
         fail("carrier-fastening unverified metadata mismatch")
 
     d30 = next(module for module in layout["modules"] if module["name"] == "d30v30f5_logic")
@@ -1004,6 +1004,10 @@ def validate_layout() -> None:
         "5V-GNDと6V-GNDの非短絡",
         "5V/6V/GND/信号の非導通",
         "電源用M2×8 4本は発注数0",
+        "公式3Dモデル",
+        "現物確認は発注前条件ではなく、購入後・組立前の受入検査です",
+        "x=10.16,12.70,15.24,17.78,20.32mm、z=-6.35mm",
+        "端子穴座標、裏面はんだ作業スペース",
     ):
         if phrase not in design_text:
             fail(f"D30V30F5 screw-avoidance geometry missing: {phrase}")
