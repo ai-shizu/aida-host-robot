@@ -633,7 +633,7 @@ def validate_layout() -> None:
     if layout["power_carrier"]["center"] != [0.0, -32.1, -38.5]:
         fail("power carrier center mismatch")
     expected_centers = {
-        "d30v30f5_logic": [-19.0, -39.7, -38.5],
+        "d30v30f5_logic": [-18.0, -39.7, -38.5],
         "d24v22f6_servo": [19.0, -39.2, -38.5],
         "drv8833": [0.0, -37.7, -38.5],
     }
@@ -657,6 +657,24 @@ def validate_layout() -> None:
         fail("module mounting gap mismatch")
     if "mount empty carrier" not in layout["mounting"]["assembly_order"]:
         fail("carrier assembly order missing")
+
+    d30 = next(module for module in layout["modules"] if module["name"] == "d30v30f5_logic")
+    drv = next(module for module in layout["modules"] if module["name"] == "drv8833")
+    screw_center_rel_x = -25.0 - d30["center"][0]
+    header_negative_edge_rel_x = -2.54 - 1.27
+    screw_to_header_edge = abs(screw_center_rel_x - header_negative_edge_rel_x)
+    screw_header_clearance = screw_to_header_edge - 2.0
+    drv_gap = (drv["center"][0] - drv["size"][0] / 2) - (d30["center"][0] + d30["size"][0] / 2)
+    worst_x = d30["center"][0] - math.copysign(d30["size"][0] / 2, d30["center"][0])
+    worst_y = d30["center"][1] - math.copysign(d30["size"][1] / 2, d30["center"][1])
+    worst_z = d30["center"][2] - math.copysign(d30["size"][2] / 2, d30["center"][2])
+    shell_clearance = 72.5 - math.sqrt(worst_x**2 + worst_y**2 + worst_z**2)
+    if screw_header_clearance < 1.0:
+        fail(f"D30V30F5 header/screw clearance too small: {screw_header_clearance:.2f}")
+    if drv_gap < 2.5:
+        fail(f"D30V30F5/DRV8833 gap too small: {drv_gap:.2f}")
+    if shell_clearance < 1.0:
+        fail(f"D30V30F5 rectangular shell clearance too small: {shell_clearance:.2f}")
 
     motor = layout.get("motor_reference")
     if motor is None or "32.0 mm" not in motor["validation_envelope"] or "12.2 mm" not in motor["validation_envelope"]:
@@ -732,6 +750,15 @@ def validate_layout() -> None:
         fail("printed/reference interference result mismatch")
     if result["reference_reference_interference_pairs"] != 433 or result["reference_reference_interference_failures"] != 0:
         fail("reference/reference interference result mismatch")
+    design_text = DESIGN.read_text(encoding="utf-8")
+    for phrase in (
+        "x=-18.0mm",
+        "平面余裕は1.19mm",
+        "DRV8833との基板端すき間は2.75mm残り",
+        "矩形包絡の球殻余裕は中心寄せで1.48mmへ増えます",
+    ):
+        if phrase not in design_text:
+            fail(f"D30V30F5 screw-avoidance geometry missing: {phrase}")
     passed("electrical layout metadata")
 
 
