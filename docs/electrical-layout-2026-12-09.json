@@ -111,7 +111,7 @@
   "mounting": {
     "carrier_holes": "x +/-25 mm and z +/-8 mm relative to carrier center, matching Hard Bot bosses",
     "module_gap_mm": 2.54,
-    "assembly_order": "complete carrier-backside soldering, wiring, and pin trimming before fixing the module-free carrier; solder the three modules afterward so only 27 outer-surface joints remain",
+    "assembly_order": "complete carrier-backside wiring, soldering, and pin trimming first; press-fit the wheels; fix the module-free carrier; then solder only the 27 outer-surface joints",
     "implementation_status": "current four-point mounting is incompatible: each phi2.4 mm M2 hole overlaps a phi1 mm grid hole by 0.724 mm, and the upper-left hole removes the in-use D30V30F5 VOUT hole; center spacing 0.976 mm is below required 1.32 mm. The withdrawn shared-fastening design is not used. The PR #68 carrier-only fastening candidate is geometrically conditional and under review, but 6V backside solder/production variation, second-GND land insulation, header dimensions, screw-head height, printed boss position, torque, vibration/drop durability, and real soldering work remain unverified, so both regulators and the four power-carrier screws remain purchase-held",
     "carrier_fastening_candidate": {
       "hole_centers_mm": {
@@ -138,7 +138,7 @@
       },
       "nearest_terminal_hole_center_distance_mm": 5.08,
       "header_resin_clearance_mm": 1.81,
-      "tire_clearance_min_mm": 1.62,
+      "tire_clearance_min_mm": 2.12,
       "edge_center_distance_min_with_cut_error_mm": 2.61,
       "hole_edge_to_board_edge_min_mm": 1.31,
       "screw_candidate": "four existing ultra-low-head M2x8 screws; design reference total is eight including ESP32, but power-side order quantity remains zero before production-drawing verification",
@@ -156,18 +156,26 @@
       "conductive_radius_limit_basis": "2.58 mm is only the nominal pre-tolerance theoretical limit for implemented terminal conductive features after subtracting the 2.0 mm screw-head radius and 0.5 mm insulation gap; the manufacturing drawing instead assumes a 0.9 mm conductive-feature radius, giving 2.18 mm nominal screw-head clearance before tolerances",
       "module_underside_clearance_nominal_mm": 1.44,
       "wiring": "5V upward and 6V downward with 10 mm margin; left-right reversal is prohibited for both regulators; the 6V 10 mm wiring is limited to x 9.5 to 21 mm and must stay within 2 mm outward from the solder surface or use a flat bundle biased toward the carrier side; the former thickness-only 3 mm condition is insufficient",
-      "assembly": "complete carrier-backside soldering, wiring, and pin trimming to 2 mm or less before fixing the module-free carrier; after fixation only 27 outer-surface joints are soldered",
+      "assembly": "complete carrier-backside wiring, soldering, and pin trimming to 2 mm or less; press-fit the wheels; fix the module-free carrier; then solder only the 27 outer-surface joints",
       "soldering_access": "a phi3 x 15 mm soldering-tip model reaches all 27 remaining outer-surface joints with no lower-chassis intersection; physical confirmation of the real soldering work remains required",
       "withdrawn": "the shared-fastening design using regulator board mounting holes bends the boards across the 2.54 mm gap and is withdrawn; M2x10 screws are not needed",
       "electrical_requirements": "do not use the four enlarged isolated holes as electrical nodes; drill before soldering after the diameter is fixed, remove copper residue and burrs, keep energized copper/solder/terminals outside the 2.0 mm screw-head projection, keep the outer edge of energized features at least 0.5 mm from the screw-head projection, show a 2.5 mm insulation-check radius in the manufacturing drawing, use the 0.9 mm assumed conductive-feature radius and 2.18 mm nominal screw-head clearance before tolerances, verify no continuity between every screw and power/signal nodes including the unpopulated second-GND land and no 5V/6V output-to-ground short after final tightening before power-up, and keep the fixed wire bundle clear of screw heads, bosses, tires, and cut edges",
-      "unverified": "6V backside solder buildup and production variation, second-GND land outer diameter and actual insulation, header dimensions, screw-head height, printed boss position, tightening torque, vibration/drop durability, and real soldering work are unverified",
+      "unverified": "6V backside solder buildup and production variation, second-GND land outer diameter and actual insulation, header dimensions, screw-head height, printed boss position, tightening torque, vibration/drop durability, real soldering work, and the fastening strength and vibration retention of the 1.2 mm nominal thin boss wall are unverified",
       "through_hole_diameter_min_mm": 2.5,
       "through_hole_diameter_max_mm": 2.6,
       "through_hole_status": "PR #68 manufacturing-drawing candidate under review; not a purchase or printing release",
-      "tire_design_margin_mm": 0.12,
       "assumed_conductive_feature_radius_mm": 0.9,
       "nominal_screw_head_conductive_clearance_mm": 2.18,
-      "cad_interference_check": "818 component-pair interference checks have 0 failures in the PR #68 manufacturing CAD review candidate"
+      "cad_interference_check": "818 component-pair interference checks have 0 failures in the PR #68 manufacturing CAD review candidate; wheel outer surface to carrier inner surface is 3.0 mm and axle end to carrier inner surface is 0.8 mm",
+      "tire_nominal_margin_over_required_mm": 0.62,
+      "tire_tolerance_budget_mm": 0.62,
+      "tire_tolerance_budget_basis": "the sum of boss-position deviation toward the tire, boss-radius increase, and wheel radial runout must be 0.62 mm or less; the 0.15 + 0.10 + 0.25 mm example leaves 1.62 mm but is an assumption, not a manufacturing guarantee",
+      "tire_full_rotation_check": "after assembly rotate each wheel one full turn and confirm at least 1.5 mm measured clearance around the full circumference",
+      "lower_boss_diameter_mm": 4.0,
+      "lower_boss_previous_diameter_mm": 5.0,
+      "lower_boss_wall_thickness_nominal_mm": 1.2,
+      "wheel_outer_to_carrier_inner_clearance_mm": 3.0,
+      "axle_end_to_carrier_inner_clearance_mm": 0.8
     }
   },
   "speaker_reference": {

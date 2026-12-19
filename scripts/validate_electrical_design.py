@@ -778,7 +778,7 @@ def validate_layout() -> None:
         fail("audio amp reference mismatch")
     if layout["mounting"]["module_gap_mm"] != 2.54:
         fail("module mounting gap mismatch")
-    if "before fixing the module-free carrier" not in layout["mounting"]["assembly_order"]:
+    if "press-fit the wheels" not in layout["mounting"]["assembly_order"] or "fix the module-free carrier" not in layout["mounting"]["assembly_order"]:
         fail("carrier assembly order missing")
 
     implementation_status = layout["mounting"].get("implementation_status", "")
@@ -807,8 +807,13 @@ def validate_layout() -> None:
         "through_hole_diameter_max_mm": 2.6,
         "nearest_terminal_hole_center_distance_mm": 5.08,
         "header_resin_clearance_mm": 1.81,
-        "tire_clearance_min_mm": 1.62,
-        "tire_design_margin_mm": 0.12,
+        "tire_clearance_min_mm": 2.12,
+        "tire_nominal_margin_over_required_mm": 0.62,
+        "tire_tolerance_budget_mm": 0.62,
+        "lower_boss_diameter_mm": 4.0,
+        "lower_boss_wall_thickness_nominal_mm": 1.2,
+        "wheel_outer_to_carrier_inner_clearance_mm": 3.0,
+        "axle_end_to_carrier_inner_clearance_mm": 0.8,
         "edge_center_distance_min_with_cut_error_mm": 2.61,
         "hole_edge_to_board_edge_min_mm": 1.31,
         "screw_head_height_mm": 1.1,
@@ -835,7 +840,7 @@ def validate_layout() -> None:
     for phrase in ("2.0 mm screw-head projection", "0.5 mm", "2.5 mm insulation-check radius", "0.9 mm assumed conductive-feature radius", "2.18 mm nominal screw-head clearance", "no continuity", "no 5V/6V output-to-ground short", "clear of screw heads"):
         if phrase not in electrical_requirements:
             fail(f"carrier-fastening electrical requirement missing: {phrase}")
-    for phrase in ("6V backside solder buildup", "second-GND land outer diameter", "header dimensions", "screw-head height", "printed boss position", "vibration/drop durability", "real soldering work"):
+    for phrase in ("6V backside solder buildup", "second-GND land outer diameter", "header dimensions", "screw-head height", "printed boss position", "vibration/drop durability", "real soldering work", "fastening strength", "1.2 mm nominal thin boss wall"):
         if phrase not in candidate.get("unverified", ""):
             fail(f"carrier-fastening unverified metadata missing: {phrase}")
 
@@ -921,8 +926,14 @@ def validate_layout() -> None:
         fail("conductive radius pre-tolerance basis missing")
     if "under review" not in candidate["through_hole_status"] or "not a purchase or printing release" not in candidate["through_hole_status"]:
         fail("through-hole review status missing")
-    if "27 outer-surface joints" not in candidate["assembly"] or "phi3 x 15 mm" not in candidate["soldering_access"] or "no lower-chassis intersection" not in candidate["soldering_access"]:
+    if "press-fit the wheels" not in candidate["assembly"] or "27 outer-surface joints" not in candidate["assembly"] or "phi3 x 15 mm" not in candidate["soldering_access"] or "no lower-chassis intersection" not in candidate["soldering_access"]:
         fail("soldering access metadata missing")
+    if "wheel outer surface to carrier inner surface is 3.0 mm" not in candidate["cad_interference_check"] or "axle end to carrier inner surface is 0.8 mm" not in candidate["cad_interference_check"]:
+        fail("wheel/axle carrier clearance metadata missing")
+    if "0.15 + 0.10 + 0.25 mm example" not in candidate["tire_tolerance_budget_basis"] or "not a manufacturing guarantee" not in candidate["tire_tolerance_budget_basis"]:
+        fail("tire tolerance budget basis missing")
+    if "rotate each wheel one full turn" not in candidate["tire_full_rotation_check"] or "1.5 mm" not in candidate["tire_full_rotation_check"]:
+        fail("tire full-rotation inspection missing")
     if "818 component-pair" not in candidate["cad_interference_check"] or "0 failures" not in candidate["cad_interference_check"]:
         fail("818-pair interference metadata missing")
 
@@ -1040,11 +1051,16 @@ def validate_layout() -> None:
         "外側2点(±25.40,-6.35)mm",
         "内側2点(±10.16,+8.89)mm",
         "通し穴はφ2.50〜2.60mm",
-        "タイヤ最小隙間は1.62mm",
-        "0.12mmだけ",
+        "タイヤ最小隙間は公称2.12mm",
+        "0.62mm以下",
         "φ3×15mmのこて先モデル",
         "外面27か所",
         "部品間818組",
+        "車輪圧入、モジュール未装着のキャリア固定",
+        "車輪外面とキャリア内面は3.0mm",
+        "軸端とキャリア内面は0.8mm",
+        "全周で実測最小隙間1.5mm以上",
+        "下穴周囲の肉厚は公称1.2mm",
         "最寄りの実装端子穴まで中心間5.08mm（2ピッチ）",
         "撤回し、M2×10は不要です",
         "半径2.5mmを導電部外縁禁止の絶縁確認円",
@@ -1061,7 +1077,7 @@ def validate_layout() -> None:
         "第2GND穴はキャリア相対x=10.16mm,z=+4.318mm",
         "キャリア格子から0.508mmずれるため空けたままピンもはんだも禁止",
         "公差適用前の公称上限",
-        "端子穴座標、はんだ付け順序、φ3×15mmこて先による外面27か所の実作業確認条件",
+        "端子穴座標、キャリア裏面作業→車輪圧入→モジュール未装着キャリア固定→外面27か所のはんだ付け順序",
     ):
         if phrase not in design_text:
             fail(f"D30V30F5 screw-avoidance geometry missing: {phrase}")
