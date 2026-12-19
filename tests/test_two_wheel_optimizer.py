@@ -12,6 +12,7 @@ from scripts.optimize_two_wheel_configuration import (
     BASELINE_DESIGN,
     DESIGN_BOUNDS,
     DESIGN_NAMES,
+    constrain_design,
     denormalize_design,
     design_payload,
     normalized_design,
@@ -59,6 +60,35 @@ def test_score_case_success_requires_retention_direction_and_stop() -> None:
     assert score_case(fast, "forward_stop", 30.0)["success"] is False
 
 
+def test_final_position_objective_uses_final_planar_error() -> None:
+    metrics = {
+        "finite": True,
+        "startup_retained": True,
+        "head_retained": True,
+        "stop_performance_evaluable": True,
+        "displacement_at_stop_command_mm": 30.0,
+        "final_position_error_from_target_mm": 20.0,
+        "final_speed_while_attached_m_s": 0.004,
+        "path_after_stop_while_attached_mm": 40.0,
+        "operation_max_tilt_deg": 8.0,
+        "operation_max_head_lateral_mm": 4.0,
+    }
+    stop_objective = score_case(metrics, "forward_stop", 30.0)
+    final_objective = score_case(metrics, "forward_stop", 30.0, use_final_position_objective=True)
+    assert final_objective["final_position_error_mm"] == pytest.approx(20.0)
+    assert final_objective["score"] > stop_objective["score"]
+
+
+def test_fixed_current_mechanism_constraint_keeps_baseline_contact_values() -> None:
+    design = design_payload(BASELINE_DESIGN)
+    changed = np.asarray([design[name] for name in DESIGN_NAMES])
+    changed[5] = 0.030
+    changed[6] = 0.0005
+    changed[7] = 0.02
+    constrained = constrain_design(changed, SimpleNamespace(fixed_current_mechanism=True))
+    assert constrained[5:8] == pytest.approx(BASELINE_DESIGN[5:8])
+
+
 def test_selected_configurations_honors_candidate_design_id(tmp_path) -> None:
     baseline = design_payload(BASELINE_DESIGN)
     alternative = dict(
@@ -87,6 +117,21 @@ def test_selected_configurations_honors_candidate_design_id(tmp_path) -> None:
     assert with_control[2][1]["tire_radial_compression_m"] == pytest.approx(baseline["tire_radial_compression_m"])
     assert with_control[2][1]["cap_interface_friction"] == pytest.approx(baseline["cap_interface_friction"])
 
+    reference = dict(alternative, operation_speed_m_s=0.026)
+    reference_path = tmp_path / "reference.json"
+    reference_path.write_text(json.dumps({"design_summaries": [{"design_id": 19, "design": reference}]}))
+    independent_control = selected_configurations(
+        path,
+        candidate_design_id=7,
+        include_control_only=True,
+        control_only_candidates_json=reference_path,
+        control_only_design_id=19,
+    )
+    assert independent_control[2][1]["operation_speed_m_s"] == pytest.approx(0.026)
+
+    without_baseline = selected_configurations(path, candidate_design_id=7, include_baseline=False)
+    assert [label for label, _design in without_baseline] == ["best_train"]
+
 
 def test_smooth_only_validation_does_not_rerun_bead_trials(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
     baseline = design_payload(BASELINE_DESIGN)
@@ -96,6 +141,9 @@ def test_smooth_only_validation_does_not_rerun_bead_trials(tmp_path, monkeypatch
         candidates_json=candidates,
         candidate_design_id=None,
         control_only_validation=False,
+        control_only_candidates_json=None,
+        control_only_design_id=None,
+        use_final_position_objective=False,
         validate=False,
         smooth_validation=True,
         smooth_environment="holdout_high_rolling_resistance",

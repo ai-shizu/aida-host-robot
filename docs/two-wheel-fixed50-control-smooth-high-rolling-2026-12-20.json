@@ -1,0 +1,143 @@
+{
+  "smooth_crosscheck": {
+    "purpose": "T4/MJX smooth continuous inner-surface check; limited to one holdout because GPU stepping is costly",
+    "environment": {
+      "key": "holdout_high_rolling_resistance",
+      "rolling_friction": 0.01,
+      "wheel_friction": 0.8,
+      "tire_contact_half_width_m": 0.0035,
+      "contact_time_constant_s": 0.02
+    },
+    "seed_offset": 200,
+    "comparison": {
+      "best_train": {
+        "trial_count": 2,
+        "success_count": 2,
+        "success_rate": 1.0,
+        "mean_score": 46.05916353324415,
+        "worst_score": 46.14881328890901,
+        "mean_target_error_mm": 3.578634262084961,
+        "mean_post_stop_path_mm": 26.793746948242188,
+        "mean_final_speed_m_s": 0.0010053248843178153
+      }
+    },
+    "trials": [
+      {
+        "design_id": 0,
+        "round_index": 99,
+        "configuration": "best_train",
+        "direction": "forward_stop",
+        "seed": 201,
+        "surface": "smooth",
+        "environment": {
+          "key": "holdout_high_rolling_resistance",
+          "rolling_friction": 0.01,
+          "wheel_friction": 0.8,
+          "tire_contact_half_width_m": 0.0035,
+          "contact_time_constant_s": 0.02
+        },
+        "design": {
+          "operation_acceleration_m_s2": 0.05228593231455601,
+          "operation_speed_m_s": 0.027758429457680377,
+          "operation_torque_nm": 0.0068090202420267795,
+          "tilt_damping_x_gain_m_per_rad": 0.030318159751262664,
+          "tilt_damping_y_gain_m_per_rad": 0.1899848729488671,
+          "contact_half_track_m": 0.025,
+          "tire_radial_compression_m": 0.0,
+          "cap_interface_friction": 0.5
+        },
+        "score": 46.14881328890901,
+        "success": true,
+        "success_terms": {
+          "score": 46.14881328890901,
+          "success": true,
+          "directed_displacement_at_stop_mm": 33.59435272216797,
+          "target_error_mm": 3.5943527221679688,
+          "final_position_error_mm": 20.19650669356044,
+          "final_speed_m_s": 0.0010223380522802472,
+          "post_stop_path_mm": 26.8351993560791
+        },
+        "metrics": {
+          "finite": true,
+          "head_retained": true,
+          "startup_retained": true,
+          "first_detach_time_s": null,
+          "detached_before_stop_command": false,
+          "stop_performance_evaluable": true,
+          "operation_max_tilt_deg": 15.118631954119431,
+          "operation_max_head_lateral_mm": 15.495047780751456,
+          "operation_dx_mm": 9.818334579467773,
+          "operation_dy_mm": -0.774109423160553,
+          "displacement_at_stop_command_mm": 33.59435272216797,
+          "path_after_stop_while_attached_mm": 26.8351993560791,
+          "net_displacement_after_stop_while_attached_mm": 23.823938369750977,
+          "speed_at_stop_command_m_s": 0.00911780260503292,
+          "final_speed_while_attached_m_s": 0.0010223380522802472,
+          "final_mean_speed_m_s": 0.0011728409444913268,
+          "final_directed_displacement_mm": 9.818334579467773,
+          "final_position_error_from_target_mm": 20.19650669356044
+        },
+        "wall_time_s": 103.12365015400064,
+        "error": null
+      },
+      {
+        "design_id": 0,
+        "round_index": 99,
+        "configuration": "best_train",
+        "direction": "reverse_stop",
+        "seed": 202,
+        "surface": "smooth",
+        "environment": {
+          "key": "holdout_high_rolling_resistance",
+          "rolling_friction": 0.01,
+          "wheel_friction": 0.8,
+          "tire_contact_half_width_m": 0.0035,
+          "contact_time_constant_s": 0.02
+        },
+        "design": {
+          "operation_acceleration_m_s2": 0.05228593231455601,
+          "operation_speed_m_s": 0.027758429457680377,
+          "operation_torque_nm": 0.0068090202420267795,
+          "tilt_damping_x_gain_m_per_rad": 0.030318159751262664,
+          "tilt_damping_y_gain_m_per_rad": 0.1899848729488671,
+          "contact_half_track_m": 0.025,
+          "tire_radial_compression_m": 0.0,
+          "cap_interface_friction": 0.5
+        },
+        "score": 45.969513777579294,
+        "success": true,
+        "success_terms": {
+          "score": 45.969513777579294,
+          "success": true,
+          "directed_displacement_at_stop_mm": 33.56291580200195,
+          "target_error_mm": 3.562915802001953,
+          "final_position_error_mm": 20.10230614527699,
+          "final_speed_m_s": 0.0009883117163553834,
+          "post_stop_path_mm": 26.752294540405273
+        },
+        "metrics": {
+          "finite": true,
+          "head_retained": true,
+          "startup_retained": true,
+          "first_detach_time_s": null,
+          "detached_before_stop_command": false,
+          "stop_performance_evaluable": true,
+          "operation_max_tilt_deg": 15.155246052504557,
+          "operation_max_head_lateral_mm": 15.453539044476216,
+          "operation_dx_mm": -9.898516654968262,
+          "operation_dy_mm": 0.18184445798397064,
+          "displacement_at_stop_command_mm": -33.56291580200195,
+          "path_after_stop_while_attached_mm": 26.752294540405273,
+          "net_displacement_after_stop_while_attached_mm": 23.72817611694336,
+          "speed_at_stop_command_m_s": 0.008996621705591679,
+          "final_speed_while_attached_m_s": 0.0009883117163553834,
+          "final_mean_speed_m_s": 0.0011423579417169094,
+          "final_directed_displacement_mm": 9.898516654968262,
+          "final_position_error_from_target_mm": 20.10230614527699
+        },
+        "wall_time_s": 103.63173074499991,
+        "error": null
+      }
+    ]
+  }
+}

@@ -90,6 +90,8 @@ class TrialSpec:
     operation_duration_s: float
     drive_before_stop_s: float
     target_displacement_mm: float
+    use_final_position_objective: bool = False
+    configuration: str | None = None
 
 
 def denormalize_design(unit: np.ndarray) -> np.ndarray:
@@ -137,7 +139,13 @@ def _metric_float(metrics: dict[str, Any], key: str, default: float) -> float:
     return float(value)
 
 
-def score_case(metrics: dict[str, Any], direction: str, target_displacement_mm: float) -> dict[str, float | bool]:
+def score_case(
+    metrics: dict[str, Any],
+    direction: str,
+    target_displacement_mm: float,
+    *,
+    use_final_position_objective: bool = False,
+) -> dict[str, float | bool]:
     sign = 1.0 if direction == "forward_stop" else -1.0
     raw_stop_displacement = _metric_float(metrics, "displacement_at_stop_command_mm", 0.0)
     directed_displacement = sign * raw_stop_displacement
@@ -151,9 +159,13 @@ def score_case(metrics: dict[str, Any], direction: str, target_displacement_mm: 
     startup_retained = bool(metrics.get("startup_retained", False))
     head_retained = bool(metrics.get("head_retained", False))
     evaluable = bool(metrics.get("stop_performance_evaluable", False))
+    final_position_error = _metric_float(metrics, "final_position_error_from_target_mm", target_error)
+    if use_final_position_objective and not head_retained:
+        final_position_error = max(final_position_error, 2.0 * target_displacement_mm)
+    score_target_error = final_position_error if use_final_position_objective else target_error
 
     score = (
-        1.5 * target_error
+        1.5 * score_target_error
         + 0.35 * post_stop_path
         + 350.0 * final_speed
         + 0.25 * max_tilt
@@ -167,6 +179,10 @@ def score_case(metrics: dict[str, Any], direction: str, target_displacement_mm: 
         score += 100.0
     if not head_retained:
         score += 80.0
+        detach_time = metrics.get("first_detach_time_s")
+        simulation_end_time = metrics.get("simulation_end_time_s")
+        if use_final_position_objective and detach_time is not None and simulation_end_time is not None:
+            score += 5.0 * max(0.0, float(simulation_end_time) - float(detach_time))
     if not correct_direction:
         score += 80.0 + abs(min(directed_displacement, 0.0))
 
@@ -185,6 +201,7 @@ def score_case(metrics: dict[str, Any], direction: str, target_displacement_mm: 
         "success": success,
         "directed_displacement_at_stop_mm": float(directed_displacement),
         "target_error_mm": float(target_error),
+        "final_position_error_mm": float(final_position_error),
         "final_speed_m_s": float(final_speed),
         "post_stop_path_mm": float(post_stop_path),
     }
@@ -215,7 +232,13 @@ def run_trial(spec: TrialSpec) -> dict[str, Any]:
         target_xy_m = np.array([direction_sign * spec.target_displacement_mm / 1000.0, 0.0])
         combined["final_directed_displacement_mm"] = float(direction_sign * final_relative_xy_m[0] * 1000.0)
         combined["final_position_error_from_target_mm"] = float(np.linalg.norm(final_relative_xy_m - target_xy_m) * 1000.0)
-        scored = score_case(combined, spec.direction, spec.target_displacement_mm)
+        combined["simulation_end_time_s"] = spec.startup_time_s + spec.operation_duration_s
+        scored = score_case(
+            combined,
+            spec.direction,
+            spec.target_displacement_mm,
+            use_final_position_objective=spec.use_final_position_objective,
+        )
         error = None
     except Exception as exc:  # multiprocessing must return optimizer-usable failures
         combined = {"finite": False}
@@ -251,6 +274,7 @@ def run_trial(spec: TrialSpec) -> dict[str, Any]:
     return {
         "design_id": spec.design_id,
         "round_index": spec.round_index,
+        "configuration": spec.configuration,
         "direction": spec.direction,
         "seed": spec.seed,
         "surface": spec.surface,
@@ -278,6 +302,8 @@ def trial_specs_for_design(
     operation_duration_s: float,
     drive_before_stop_s: float,
     target_displacement_mm: float,
+    use_final_position_objective: bool = False,
+    configuration: str | None = None,
 ) -> list[TrialSpec]:
     return [
         TrialSpec(
@@ -293,6 +319,8 @@ def trial_specs_for_design(
             operation_duration_s=operation_duration_s,
             drive_before_stop_s=drive_before_stop_s,
             target_displacement_mm=target_displacement_mm,
+            use_final_position_objective=use_final_position_objective,
+            configuration=configuration,
         )
         for environment in environments
         for direction in ("forward_stop", "reverse_stop")
@@ -333,8 +361,11 @@ def choose_batch(
     *,
     batch_size: int,
     pool_size: int,
+    fixed_unit_values: dict[int, float] | None = None,
 ) -> list[np.ndarray]:
     unit_pool = rng.random((pool_size, len(DESIGN_NAMES)))
+    for index, value in (fixed_unit_values or {}).items():
+        unit_pool[:, index] = value
     candidates = denormalize_design(unit_pool)
     tree_predictions = np.stack([tree.predict(candidates) for tree in model.estimators_], axis=0)
     means = np.mean(tree_predictions, axis=0)
@@ -375,14 +406,36 @@ def run_trials_parallel(specs: list[TrialSpec], jobs: int) -> list[dict[str, Any
         return pool.map(run_trial, specs, chunksize=1)
 
 
+def fixed_mechanism_unit_values(args: argparse.Namespace) -> dict[int, float]:
+    if not args.fixed_current_mechanism:
+        return {}
+    baseline_unit = normalized_design(BASELINE_DESIGN)
+    return {index: float(baseline_unit[index]) for index in (5, 6, 7)}
+
+
+def constrain_design(design: np.ndarray, args: argparse.Namespace) -> np.ndarray:
+    constrained = np.asarray(design, dtype=float).copy()
+    if args.fixed_current_mechanism:
+        constrained[5:8] = BASELINE_DESIGN[5:8]
+    return constrained
+
+
 def screen(args: argparse.Namespace) -> dict[str, Any]:
     from sklearn.ensemble import RandomForestRegressor
 
     rng = np.random.default_rng(args.random_seed)
     designs: list[np.ndarray] = [BASELINE_DESIGN.copy()]
+    if args.seed_candidates_json is not None:
+        seed_payload = json.loads(args.seed_candidates_json.read_text())
+        seed_summaries = seed_payload.get("design_summaries", [])
+        seed_summary = next((row for row in seed_summaries if row["design_id"] == args.seed_design_id), None)
+        if seed_summary is None:
+            raise ValueError(f"seed candidates JSON has no design_id {args.seed_design_id}")
+        seed_design = control_only_design(seed_summary["design"]) if args.fixed_current_mechanism else seed_summary["design"]
+        designs.append(np.asarray([seed_design[name] for name in DESIGN_NAMES], dtype=float))
     span = DESIGN_BOUNDS[:, 1] - DESIGN_BOUNDS[:, 0]
-    for _ in range(args.initial_candidates - 1):
-        designs.append(DESIGN_BOUNDS[:, 0] + span * rng.random(len(DESIGN_NAMES)))
+    for _ in range(max(0, args.initial_candidates - len(designs))):
+        designs.append(constrain_design(DESIGN_BOUNDS[:, 0] + span * rng.random(len(DESIGN_NAMES)), args))
 
     all_rows: list[dict[str, Any]] = []
     evaluated: list[np.ndarray] = []
@@ -413,6 +466,7 @@ def screen(args: argparse.Namespace) -> dict[str, Any]:
                 evaluated,
                 batch_size=args.batch_size,
                 pool_size=args.surrogate_pool_size,
+                fixed_unit_values=fixed_mechanism_unit_values(args),
             )
 
         specs: list[TrialSpec] = []
@@ -433,6 +487,7 @@ def screen(args: argparse.Namespace) -> dict[str, Any]:
                     operation_duration_s=args.operation_duration_s,
                     drive_before_stop_s=args.drive_before_stop_s,
                     target_displacement_mm=args.target_displacement_mm,
+                    use_final_position_objective=args.use_final_position_objective,
                 )
             )
         rows = run_trials_parallel(specs, args.jobs)
@@ -461,6 +516,10 @@ def screen(args: argparse.Namespace) -> dict[str, Any]:
             "drive_before_stop_s": args.drive_before_stop_s,
             "target_displacement_mm": args.target_displacement_mm,
             "seed_offset": args.seed_offset,
+            "fixed_current_mechanism": args.fixed_current_mechanism,
+            "use_final_position_objective": args.use_final_position_objective,
+            "seed_candidates_json": str(args.seed_candidates_json) if args.seed_candidates_json else None,
+            "seed_design_id": args.seed_design_id,
         },
         "wall_time_s": time.perf_counter() - started,
         "design_summaries": summaries,
@@ -505,6 +564,9 @@ def selected_configurations(
     candidates_json: Path,
     candidate_design_id: int | None = None,
     include_control_only: bool = False,
+    include_baseline: bool = True,
+    control_only_candidates_json: Path | None = None,
+    control_only_design_id: int | None = None,
 ) -> list[tuple[str, dict[str, float]]]:
     input_payload = json.loads(candidates_json.read_text())
     summaries = input_payload.get("design_summaries", [])
@@ -519,9 +581,24 @@ def selected_configurations(
     else:
         nonbaseline_summaries = [row for row in summaries if row["design"] != baseline_key]
         best_summary = nonbaseline_summaries[0] if nonbaseline_summaries else summaries[0]
-    selected = [("baseline", baseline_summary["design"]), ("best_train", best_summary["design"])]
+    selected = [("best_train", best_summary["design"])]
+    if include_baseline:
+        selected.insert(0, ("baseline", baseline_summary["design"]))
     if include_control_only:
-        selected.append(("control_only", control_only_design(best_summary["design"])))
+        reference_summary = best_summary
+        if control_only_candidates_json is not None:
+            reference_payload = json.loads(control_only_candidates_json.read_text())
+            reference_summaries = reference_payload.get("design_summaries", [])
+            if control_only_design_id is None:
+                nonbaseline_references = [row for row in reference_summaries if row["design"] != baseline_key]
+                reference_summary = nonbaseline_references[0] if nonbaseline_references else reference_summaries[0]
+            else:
+                reference_summary = next(
+                    (row for row in reference_summaries if row["design_id"] == control_only_design_id), None
+                )
+                if reference_summary is None:
+                    raise ValueError(f"control-only candidates JSON has no design_id {control_only_design_id}")
+        selected.append(("control_only", control_only_design(reference_summary["design"])))
     return selected
 
 
@@ -535,7 +612,7 @@ def validation_specs(
     use_gpu: bool,
 ) -> list[TrialSpec]:
     specs: list[TrialSpec] = []
-    for design_index, (_label, design_values) in enumerate(selected):
+    for design_index, (label, design_values) in enumerate(selected):
         design = np.asarray([design_values[name] for name in DESIGN_NAMES], dtype=float)
         specs.extend(
             trial_specs_for_design(
@@ -550,6 +627,8 @@ def validation_specs(
                 operation_duration_s=args.operation_duration_s,
                 drive_before_stop_s=args.drive_before_stop_s,
                 target_displacement_mm=args.target_displacement_mm,
+                use_final_position_objective=args.use_final_position_objective,
+                configuration=label,
             )
         )
     return specs
@@ -560,7 +639,7 @@ def labeled_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     labeled = []
     for row in rows:
         copied = dict(row)
-        copied["configuration"] = labels.get(row["design_id"], "best_train")
+        copied["configuration"] = row.get("configuration") or labels.get(row["design_id"], "best_train")
         labeled.append(copied)
     return labeled
 
@@ -570,6 +649,9 @@ def validate(args: argparse.Namespace) -> dict[str, Any]:
         args.candidates_json,
         args.candidate_design_id,
         include_control_only=args.control_only_validation,
+        include_baseline=not getattr(args, "skip_baseline_validation", False),
+        control_only_candidates_json=args.control_only_candidates_json,
+        control_only_design_id=args.control_only_design_id,
     )
     payload: dict[str, Any] = {}
     if args.validate:
@@ -636,6 +718,13 @@ def main() -> int:
     parser.add_argument("--candidates-json", type=Path, default=None)
     parser.add_argument("--candidate-design-id", type=int, default=None)
     parser.add_argument("--control-only-validation", action="store_true")
+    parser.add_argument("--skip-baseline-validation", action="store_true")
+    parser.add_argument("--control-only-candidates-json", type=Path, default=None)
+    parser.add_argument("--control-only-design-id", type=int, default=None)
+    parser.add_argument("--fixed-current-mechanism", action="store_true")
+    parser.add_argument("--use-final-position-objective", action="store_true")
+    parser.add_argument("--seed-candidates-json", type=Path, default=None)
+    parser.add_argument("--seed-design-id", type=int, default=None)
     args = parser.parse_args()
 
     args.output_dir.mkdir(parents=True, exist_ok=True)

@@ -2,6 +2,8 @@
 
 2026-12-19
 
+> 2026-12-20 constraint update: the integrated-CAD review rules out the 59.5 mm contact spacing in the original candidate-19 mechanism.  With the current 1.0 mm electronics-carrier clearance preserved, 50 mm is the effective upper bound.  Use `docs/two-wheel-fixed50-control-2026-12-20.md` for the practical fixed-50 mm control recommendation.  This document remains the record of the unconstrained mechanism-plus-control search and ablation.
+
 ## Verdict
 
 The best validated candidate is the round-1 surrogate design 19.  It is a configuration proposal only.  It is not a final design, purchase decision, or print release.
