@@ -173,6 +173,7 @@ def main() -> int:
     parser.add_argument("--magnet-force-scales", type=float, nargs="+", default=[1.0])
     parser.add_argument("--operation-duration-s", type=float, default=8.0)
     parser.add_argument("--drive-before-stop-s", type=float, default=4.0)
+    parser.add_argument("--seed-offset", type=int, default=0)
     parser.add_argument(
         "--cases", nargs="+", choices=["hold", "forward", "reverse", "forward_stop", "reverse_stop"], default=None
     )
@@ -212,14 +213,16 @@ def main() -> int:
     startup_s = base.controller_head_retention_startup_time_s
     duration_s = startup_s + args.operation_duration_s
     stop_time_s = startup_s + args.drive_before_stop_s
+    if args.seed_offset < 0:
+        raise ValueError("seed_offset must be non-negative")
     cases = [
-        ("hold", (0.0, 0.0), None, (0.0, 0.0), 0),
-        ("forward", (0.5, 0.0), None, (0.0, 0.0), 1),
-        ("reverse", (-0.5, 0.0), None, (0.0, 0.0), 2),
+        ("hold", (0.0, 0.0), None, (0.0, 0.0), args.seed_offset),
+        ("forward", (0.5, 0.0), None, (0.0, 0.0), args.seed_offset + 1),
+        ("reverse", (-0.5, 0.0), None, (0.0, 0.0), args.seed_offset + 2),
         # Stop cases reuse the continuous-drive seed so their pre-stop sensor
         # noise realization and feedback trajectory are directly comparable.
-        ("forward_stop", (0.5, 0.0), stop_time_s, (0.0, 0.0), 1),
-        ("reverse_stop", (-0.5, 0.0), stop_time_s, (0.0, 0.0), 2),
+        ("forward_stop", (0.5, 0.0), stop_time_s, (0.0, 0.0), args.seed_offset + 1),
+        ("reverse_stop", (-0.5, 0.0), stop_time_s, (0.0, 0.0), args.seed_offset + 2),
     ]
     if args.cases is not None:
         cases = [case for case in cases if case[0] in args.cases]
