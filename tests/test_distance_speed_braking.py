@@ -232,3 +232,23 @@ def test_target_errors_use_actual_position_when_head_detaches_before_operation_s
     result = target_errors(arrays, 10.0, 1.0, 30.0)
     assert result["ground_truth_target_error_at_head_loss_mm"] == pytest.approx(32.0)
     assert result["encoder_target_error_at_head_loss_mm"] == pytest.approx(32.0)
+
+
+def test_summary_labels_optimizer_success_as_legacy_stop_command() -> None:
+    from scripts.compare_closed_loop_braking import summarize
+
+    row = {
+        "environment": {"key": "unit"},
+        "braking_mode": "fixed_time",
+        "legacy_stop_command_success": True,
+        "arrival_commanded": True,
+        "metrics": {
+            "head_retained": True,
+            "path_after_stop_while_attached_mm": 10.0,
+            "ground_truth_final_target_error_mm": 20.0,
+            "encoder_final_target_error_mm": 20.0,
+        },
+    }
+    result = summarize([row])["unit/fixed_time"]
+    assert result["legacy_stop_command_success_count"] == 1
+    assert "strict_success_count" not in result

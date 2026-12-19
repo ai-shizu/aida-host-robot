@@ -222,8 +222,8 @@ def run_closed_loop_trial(spec: ClosedLoopTrialSpec) -> dict[str, Any]:
         "surface": spec.surface,
         "design": design_values,
         "score": scored["score"],
-        "success": scored["success"],
-        "success_terms": scored,
+        "legacy_stop_command_success": scored["success"],
+        "optimizer_score_terms": scored,
         "arrival_commanded": policy is None or metrics.get("arrival_stop_command_time_s") is not None,
         "stop_time_used_for_metrics_s": stop_time_s,
         "metrics": {key: combined.get(key) for key in compact_keys},
@@ -275,7 +275,7 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
         summary[f"{environment}/{mode}"] = {
             "trial_count": len(group),
             "head_retained_count": int(np.count_nonzero([row.get("head_retained") for row in metrics])),
-            "strict_success_count": int(np.count_nonzero([row["success"] for row in group])),
+            "legacy_stop_command_success_count": int(np.count_nonzero([row["legacy_stop_command_success"] for row in group])),
             "arrival_commanded_count": int(np.count_nonzero([row["arrival_commanded"] for row in group])),
             "mean_ground_truth_final_target_error_mm": float(
                 np.mean([row["ground_truth_final_target_error_mm"] for row in metrics])
