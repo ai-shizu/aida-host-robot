@@ -326,6 +326,8 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         "追加本番用24行¥54,021",
         "プリンタ本体もPETG/LW-PLAも購入表へ入れない",
         "二重加算しない",
+        "PR #66",
+        "本番発注と印刷は保留",
     ]
     year_end_required = [
         "先行9品+実測追加8品 | **¥21,911**",
@@ -336,6 +338,9 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         "別集計では66,259+9,673",
         "実測用は本番で使える同じ実物を1回だけ数え、二重加算しない",
         "T4最終結果",
+        "PR #66",
+        "本番発注と印刷は保留",
+        "格子実装は未確認",
         "実測用1台分",
         "本番採用と最終機構承認",
         "駆動輪+磁石¥1,252は静的実測3品へ計上済み",
@@ -347,18 +352,18 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         "適合モーターハーネス",
         "これらだけでは完走しない",
         "円建てで計算できる差額の合計は **+¥9,068**",
-        "D24V22F6は現行CAD適合品で、問題は機械適合ではなく国内発送の調達である",
+        "D24V22F6は国内事業者取寄候補だが、格子実装を含む最終機械適合は未確認である",
         "F6¥3,924はオンデマンドで注文できる国内事業者取り寄せ候補だが確約在庫ではない",
         "旧5V品D24V22F5¥5,805は近日再入荷予定で注文できず購入しない",
         "在庫と国内発送元を確認できた分は¥48,189だけである",
         "取り寄せ・発送可否未確認分は¥27,776",
         "Amazonで出品者発送かつ発送元不明な分は¥9,035",
-        "マルツ取り寄せのD30V30F5（17.8×20.3×9mm、5V 3.4A、逆電圧保護、6,727円）は品質・電気仕様・条件付き機械適合を満たす5V採用品である",
+        "マルツ取り寄せのD30V30F5（17.8×20.3×9mm、5V 3.4A、逆電圧保護、6,727円）は品質・電気仕様を満たす5V最有力候補だが、格子実装は未確認である",
         "大型のD24V90F5（40.6×20.3mm）とD24V150F6（43.2×31.8mm）は現行枠へ取り付けられず、再設計が必要である",
         "同位置置換では5Vが3.40mm、6Vが8.78mm球殻を超え、両方がDRV8833、6VはVL53L4CDにも干渉する",
         "58×24mm支持板を53.6×71.4mm部品配置に合わせた切り欠き付きまたは分割式へ変える必要があり、電源2枚とDRVの合成重心は18.8mm上がる",
         "再配置例の6V基板と球殻のすき間が3.32mmだが、端子と配線の曲げ余裕は未確認である",
-        "大型2枚は推奨せず、5Vは条件付き適合を確認したD30V30F5、6Vは17.8mm角級のD24V22F6を国内調達する",
+        "大型2枚は推奨せず、5Vは格子実装検証待ちのD30V30F5、6Vは17.8mm角級のD24V22F6を国内事業者取寄候補とする",
         "発注許可ではない",
     ]
     def section(markdown: str, heading: str) -> str:
@@ -466,13 +471,15 @@ def validate_order_checklist(text: str) -> None:
         "取り寄せ・発送可否未確認分は **¥27,776**",
         "Amazonで出品者発送かつ発送元不明な分は **¥9,035**",
         "D30V30F5¥6,727とD24V22F6¥3,924は国内事業者取寄候補として¥85,000へ入れるが、確約在庫ではない",
+        "PR #66により本番発注と印刷は保留",
+        "格子実装は未確認",
         "5VはD30V30F5、6VはD24V22F6を国内事業者取寄候補として購入行へ入れ、確約在庫とは分ける",
         "国内確定在庫だけでは5V/6V電源を揃えられない",
-        "現行CAD適合・国内事業者取寄候補",
+        "格子実装検証待ち・国内事業者取寄候補",
         "D24V25FxはD24V22Fxとピン配置が異なるため、電気・機械適合を確認できない限り代替にしない",
         "Pololu D30V30F5 5V 3.4A降圧レギュレータ POLOLU-4892",
         "旧D24V22F5と二重購入しない",
-        "大型2枚は推奨せず、5Vは条件付き適合を確認したD30V30F5、6Vは17.8mm角級のD24V22F6を国内調達する",
+        "大型2枚は推奨せず、5Vは格子実装検証待ちのD30V30F5、6Vは17.8mm角級のD24V22F6を国内事業者取寄候補とする",
         "実測用（本番保留）は7行¥8,693",
         "手持ち品による削減額は¥0",
         "写真や個人情報は含めない",
@@ -633,8 +640,8 @@ def validate_layout() -> None:
     if layout["power_carrier"]["center"] != [0.0, -32.1, -38.5]:
         fail("power carrier center mismatch")
     expected_centers = {
-        "d30v30f5_logic": [-18.0, -39.7, -38.5],
-        "d24v22f6_servo": [19.0, -39.2, -38.5],
+        "d30v30f5_logic": [-17.78, -39.7, -38.5],
+        "d24v22f6_servo": [17.78, -39.2, -37.23],
         "drv8833": [0.0, -37.7, -38.5],
     }
     names = [module["name"] for module in layout["modules"]]
@@ -658,19 +665,71 @@ def validate_layout() -> None:
     if "mount empty carrier" not in layout["mounting"]["assembly_order"]:
         fail("carrier assembly order missing")
 
+    if "pending Hard Bot verification" not in layout["mounting"].get("implementation_status", ""):
+        fail("power-carrier implementation must remain marked as pending Hard Bot verification")
+
     d30 = next(module for module in layout["modules"] if module["name"] == "d30v30f5_logic")
+    f6 = next(module for module in layout["modules"] if module["name"] == "d24v22f6_servo")
     drv = next(module for module in layout["modules"] if module["name"] == "drv8833")
-    screw_center_rel_x = -25.0 - d30["center"][0]
-    header_negative_edge_rel_x = -2.54 - 1.27
-    screw_to_header_edge = abs(screw_center_rel_x - header_negative_edge_rel_x)
-    screw_header_clearance = screw_to_header_edge - 2.0
+    pitch = 2.54
+    carrier_center_x, _, carrier_center_z = layout["power_carrier"]["center"]
+
+    def grid_residual(value: float, half_grid: bool = False) -> float:
+        scaled = value / pitch
+        if half_grid:
+            scaled -= 0.5
+        return abs(scaled - round(scaled))
+
+    for module in (d30, f6, drv):
+        x_rel = module["center"][0] - carrier_center_x
+        if grid_residual(x_rel) > 1e-6:
+            fail(f"module center is off the carrier x grid: {module['name']}")
+
+    d30_pin_row_z = d30["center"][2] - carrier_center_z + 3.5 * pitch
+    f6_pin_row_z = f6["center"][2] - carrier_center_z - 3.0 * pitch
+    if grid_residual(d30_pin_row_z, half_grid=True) > 1e-6:
+        fail("D30V30F5 pin row is off the carrier z grid")
+    if grid_residual(f6_pin_row_z, half_grid=True) > 1e-6:
+        fail("D24V22F6 pin row is off the carrier z grid")
+    for index in range(8):
+        drv_hole_z = drv["center"][2] - carrier_center_z + (index - 3.5) * pitch
+        if grid_residual(drv_hole_z, half_grid=True) > 1e-6:
+            fail("DRV8833 pin holes are off the carrier z grid")
+
+    def screw_rect_clearance(screw_x: float, screw_z: float, x0: float, x1: float, z0: float, z1: float) -> float:
+        dx = max(x0 - screw_x, 0.0, screw_x - x1)
+        dz = max(z0 - screw_z, 0.0, screw_z - z1)
+        return math.hypot(dx, dz) - 2.0
+
+    d30_center_rel_x = d30["center"][0] - carrier_center_x
+    d30_center_rel_z = d30["center"][2] - carrier_center_z
+    d30_screw_clearance = screw_rect_clearance(
+        -25.0 - d30_center_rel_x,
+        8.0 - d30_center_rel_z,
+        -1.5 * pitch,
+        3.5 * pitch,
+        3.0 * pitch,
+        4.0 * pitch,
+    )
+    f6_center_rel_x = f6["center"][0] - carrier_center_x
+    f6_center_rel_z = f6["center"][2] - carrier_center_z
+    f6_screw_clearance = screw_rect_clearance(
+        25.0 - f6_center_rel_x,
+        -8.0 - f6_center_rel_z,
+        -3.5 * pitch,
+        1.5 * pitch,
+        -3.5 * pitch,
+        -2.5 * pitch,
+    )
     drv_gap = (drv["center"][0] - drv["size"][0] / 2) - (d30["center"][0] + d30["size"][0] / 2)
     worst_x = d30["center"][0] + math.copysign(d30["size"][0] / 2, d30["center"][0])
     worst_y = d30["center"][1] + math.copysign(d30["size"][1] / 2, d30["center"][1])
     worst_z = d30["center"][2] + math.copysign(d30["size"][2] / 2, d30["center"][2])
     shell_clearance = 72.5 - math.sqrt(worst_x**2 + worst_y**2 + worst_z**2)
-    if screw_header_clearance < 1.0:
-        fail(f"D30V30F5 header/screw clearance too small: {screw_header_clearance:.2f}")
+    if d30_screw_clearance < 1.0:
+        fail(f"D30V30F5 header/screw clearance too small: {d30_screw_clearance:.2f}")
+    if f6_screw_clearance < 1.0:
+        fail(f"D24V22F6 header/screw clearance too small: {f6_screw_clearance:.2f}")
     if drv_gap < 2.5:
         fail(f"D30V30F5/DRV8833 gap too small: {drv_gap:.2f}")
     if shell_clearance < 1.0:
@@ -721,8 +780,6 @@ def validate_layout() -> None:
     if "center y=37.64" not in layout["body_controller_reference"].get("cad_validation", ""):
         fail("mounted ESP32 CAD validation metadata mismatch")
 
-    carrier_center_x, _, carrier_center_z = layout["power_carrier"]["center"]
-
     def span_xz(module: dict) -> tuple[tuple[float, float], tuple[float, float]]:
         x, _, z = module["center"]
         sx, _, sz = module["size"]
@@ -750,12 +807,14 @@ def validate_layout() -> None:
         fail("printed/reference interference result mismatch")
     if result["reference_reference_interference_pairs"] != 433 or result["reference_reference_interference_failures"] != 0:
         fail("reference/reference interference result mismatch")
+    if "pre-grid reference placement" not in result.get("power_grid_candidate_note", ""):
+        fail("grid-candidate validation scope note missing")
     design_text = DESIGN.read_text(encoding="utf-8")
     for phrase in (
-        "x=-18.0mm",
-        "平面余裕は1.19mm",
-        "DRV8833との基板端すき間は2.75mm残り",
-        "矩形包絡の球殻余裕は中心寄せで1.48mmへ増えます",
+        "x=-17.78mm",
+        "F6だけ中心をキャリア相対+1.27mm",
+        "基板端すき間は公称2.54mm",
+        "格子実装は未確認",
     ):
         if phrase not in design_text:
             fail(f"D30V30F5 screw-avoidance geometry missing: {phrase}")

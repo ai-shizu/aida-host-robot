@@ -34,31 +34,31 @@
       "name": "d30v30f5_logic",
       "part": "Pololu D30V30F5",
       "size": [
-        17.8,
+        17.78,
         9.0,
-        20.3
+        20.32
       ],
       "center": [
-        -18.0,
+        -17.78,
         -39.7,
         -38.5
       ],
-      "mounting_face": "power carrier outer face with standard 2.54 mm pin-header spacing; component side outward and wiring exit toward +z with 10 mm wire margin"
+      "mounting_face": "power carrier outer face with standard 2.54 mm pin-header spacing; component side outward and wiring exit toward +z with 10 mm wire margin; grid-compatible candidate pending Hard Bot verification"
     },
     {
       "name": "d24v22f6_servo",
       "part": "Pololu D24V22F6",
       "size": [
-        17.8,
+        17.78,
         8.0,
-        17.8
+        17.78
       ],
       "center": [
-        19.0,
+        17.78,
         -39.2,
-        -38.5
+        -37.23
       ],
-      "mounting_face": "power carrier outer face with standard 2.54 mm pin-header spacing"
+      "mounting_face": "power carrier outer face with standard 2.54 mm pin-header spacing; wiring exit toward -z; center raised 1.27 mm relative to carrier for grid alignment; pending Hard Bot verification"
     },
     {
       "name": "drv8833",
@@ -66,7 +66,7 @@
       "size": [
         12.7,
         5.0,
-        20.3
+        20.32
       ],
       "center": [
         0.0,
@@ -105,12 +105,14 @@
     "head_printed_interference_pairs": 6,
     "head_total_mass_estimate_g": 59.13,
     "microphone_bore_blocked_volume_mm3": 0.0,
-    "motor_tolerance_envelope": "MG12 maximum-length envelope 32 mm; wheel axial gap 0.80 mm, rear stop gap 0.50 mm in production CAD validation"
+    "motor_tolerance_envelope": "MG12 maximum-length envelope 32 mm; wheel axial gap 0.80 mm, rear stop gap 0.50 mm in production CAD validation",
+    "power_grid_candidate_note": "printed/reference and reference/reference interference counts are for the pre-grid reference placement; they do not validate the shifted D30/F6/DRV 2.54 mm grid candidate"
   },
   "mounting": {
     "carrier_holes": "x +/-25 mm and z +/-8 mm relative to carrier center, matching Hard Bot bosses",
     "module_gap_mm": 2.54,
-    "assembly_order": "mount empty carrier with low-head M2 screws first, then solder modules"
+    "assembly_order": "mount empty carrier with low-head M2 screws first, then solder modules",
+    "implementation_status": "2.54 mm grid-compatible candidate calculated from official dimensions, but final implementation is pending Hard Bot verification of the shifted F6 position and -z wiring margin"
   },
   "speaker_reference": {
     "part": "Kyoritsu LF-K2828B112A",
