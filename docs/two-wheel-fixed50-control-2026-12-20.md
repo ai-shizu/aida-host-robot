@@ -77,7 +77,8 @@ Detailed machine-readable artifacts:
 - `docs/two-wheel-fixed50-control-holdout-2026-12-20.json`
 - `docs/two-wheel-fixed50-control-smooth-high-rolling-2026-12-20.json`
 - `docs/two-wheel-fixed50-control-smooth-hard-narrow-2026-12-20.json`
-- comparison reference rows for candidate-19 control-only are in `docs/two-wheel-ml-smooth-2026-12-19.json` and `docs/two-wheel-ml-smooth-hard-narrow-2026-12-19.json`
+
+Each validation artifact contains both fixed50-19 and the independently referenced candidate-19 control-only rows.  `docs/two-wheel-ml-smooth-2026-12-19.json` and `docs/two-wheel-ml-smooth-hard-narrow-2026-12-19.json` retain the earlier full-mechanism comparison.
 
 Screening command:
 
@@ -93,4 +94,4 @@ Screening command:
   --drive-before-stop-s 3.5 --target-displacement-mm 30
 ```
 
-The validation commands use the same timing and add `--skip-screen`, `--validate` or `--smooth-validation`, `--skip-baseline-validation`, `--candidate-design-id 19`, and the fixed50 screening JSON as `--candidates-json`.
+The validation commands use the same timing and add `--skip-screen`, `--validate` or `--smooth-validation`, `--skip-baseline-validation`, `--candidate-design-id 19`, the fixed50 screening JSON as `--candidates-json`, plus `--control-only-validation --control-only-candidates-json docs/two-wheel-ml-screen-2026-12-19.json --control-only-design-id 19` so `control_only` means original candidate-19 control rather than fixed50-19 control.
