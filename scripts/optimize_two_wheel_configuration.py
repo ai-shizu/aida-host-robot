@@ -24,6 +24,7 @@ if str(ROOT) not in sys.path:
 
 from scripts.validate_diff_drive_head_retention import operational_metrics  # noqa: E402
 from simulation.drive3d.config import DEFAULT_PARAMETERS  # noqa: E402
+from simulation.drive3d.firmware import build_firmware_bridge  # noqa: E402
 from simulation.drive3d.runtime import Drive3DSimulator  # noqa: E402
 
 DESIGN_NAMES = [
@@ -358,6 +359,7 @@ def choose_batch(
 def run_trials_parallel(specs: list[TrialSpec], jobs: int) -> list[dict[str, Any]]:
     if not specs:
         return []
+    build_firmware_bridge()
     if jobs <= 1:
         return [run_trial(spec) for spec in specs]
     with mp.Pool(processes=jobs) as pool:
