@@ -70,8 +70,9 @@ class DistanceSpeedBrakingConfig:
 class DistanceSpeedBrakingController:
     """Closed-loop target approach using remaining distance and speed.
 
-    The production inputs are the body controller's estimated position and velocity
-    (bridge outputs 12 and 14), not the simulator's shell pose.  The output is
+    The production inputs are the body controller's reference position, encoder
+    odometry, and attitude estimate (bridge outputs 8, 12, 14, and 19), not the
+    simulator's shell pose.  The output is
     the same normalized x velocity command a higher-level robot behavior can
     send on the real machine.
     """
