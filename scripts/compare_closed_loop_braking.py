@@ -74,6 +74,7 @@ class ClosedLoopTrialSpec:
     lateral_max_yaw_rate_dps: float = 15.0
     servo_terminal_gyro_velocity_coefficient_m_per_rad: float = 0.0
     servo_terminal_gyro_rate_time_constant_s: float = 0.01
+    servo_terminal_gyro_rate_lead_s: float = 0.0
 
 
 def candidate19_control_only_design(candidates_json: Path) -> dict[str, float]:
@@ -169,6 +170,7 @@ def policy_for(
             lateral_max_yaw_rate_dps=spec.lateral_max_yaw_rate_dps,
             servo_terminal_gyro_velocity_coefficient_m_per_rad=spec.servo_terminal_gyro_velocity_coefficient_m_per_rad,
             servo_terminal_gyro_rate_time_constant_s=spec.servo_terminal_gyro_rate_time_constant_s,
+            servo_terminal_gyro_rate_lead_s=spec.servo_terminal_gyro_rate_lead_s,
         )
     )
 
@@ -349,6 +351,7 @@ def trial_specs(args: argparse.Namespace, design: dict[str, float]) -> list[Clos
             lateral_max_yaw_rate_dps=args.lateral_max_yaw_rate_dps,
             servo_terminal_gyro_velocity_coefficient_m_per_rad=args.servo_terminal_gyro_velocity_coefficient_mm_per_rad / 1000.0,
             servo_terminal_gyro_rate_time_constant_s=args.servo_terminal_gyro_rate_time_constant_s,
+            servo_terminal_gyro_rate_lead_s=args.servo_terminal_gyro_rate_lead_s,
         )
         for environment in environments
         for mode in args.braking_modes
@@ -485,6 +488,7 @@ def main() -> int:
     parser.add_argument("--lateral-max-yaw-rate-dps", type=float, default=15.0)
     parser.add_argument("--servo-terminal-gyro-velocity-coefficient-mm-per-rad", type=float, default=0.0)
     parser.add_argument("--servo-terminal-gyro-rate-time-constant-s", type=float, default=0.01)
+    parser.add_argument("--servo-terminal-gyro-rate-lead-s", type=float, default=0.0)
     args = parser.parse_args()
 
     if args.surface == "smooth" and not args.gpu:
@@ -523,6 +527,7 @@ def main() -> int:
             "lateral_max_yaw_rate_dps": args.lateral_max_yaw_rate_dps,
             "servo_terminal_gyro_velocity_coefficient_m_per_rad": args.servo_terminal_gyro_velocity_coefficient_mm_per_rad / 1000.0,
             "servo_terminal_gyro_rate_time_constant_s": args.servo_terminal_gyro_rate_time_constant_s,
+            "servo_terminal_gyro_rate_lead_s": args.servo_terminal_gyro_rate_lead_s,
             "zero_speed_tolerance_mm_s": args.zero_speed_tolerance_mm_s,
             "fusion_encoder_position_coefficient": args.fusion_encoder_coefficient,
             "fusion_pitch_position_coefficient": args.fusion_pitch_coefficient,
