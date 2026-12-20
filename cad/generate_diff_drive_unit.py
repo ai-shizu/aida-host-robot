@@ -1064,7 +1064,7 @@ def power_wire_harness_plan(p: DiffDriveParams):
             },
         },
         "anchor": {
-            "method": "two 12 mm wide Kapton strips laminated on the +/-y faces of the flat ribbon and bonded for their leading 5 mm to the exposed outer face at the D30 right edge; this is a laminate anchor, not a circumferential wrap",
+            "method": "two 12 mm wide Kapton strips laminated on the +/-y faces of the flat ribbon and pressed for their leading 5 mm onto the D30 outer-face edge band and over the terminal solder tails; full-area PCB adhesion is not claimed, and this is a laminate anchor, not a circumferential wrap",
             "rejected_full_width_wrap": "a full-width 15 mm tape wrapped twice around x-running wires is not reproducible in the former x=1.3 mm projection: a hoop around x-running wires needs tape width along x, and even the four-wire y-z bundle perimeter is about 21.64 mm per turn before overlap",
             "tape_width_mm": 12.0,
             "tape_width_direction": "z, covering the four-wire ribbon span of 9.22 mm with 1.39 mm nominal margin on each side",
@@ -1082,6 +1082,7 @@ def power_wire_harness_plan(p: DiffDriveParams):
             "conservative_envelope_half_y_mm": 1.0,
             "conservative_envelope_half_z_mm": 6.1,
             "anchor_x_mm": [24.21, 29.21],
+            "board_contact_note": "the leading span crosses the x=27.94 mm terminal row, so flat contact is interrupted by pads, pins, and solder tails; adhesion exists only where the tape can contact solder mask, pad gaps, and irregular surfaces",
             "coverage_z_carrier_relative_mm": [-0.92, 11.08],
             "path_end": "the nominal trailing end stops inside the first R8 bend, 6.36 mm of arc length before the branch point; because the inner/outer tape surfaces differ in bent length by 0.89 mm, validation extends the centerline end by 1.0 mm, leaving 5.36 mm before the branch point; it is bonded only into the laminate/ribbon, not back to the PCB, so it does not constrain the input/servo split",
             "strength_status": "undetermined until tape adhesion, wire insulation, and vibration retention are measured",
@@ -1760,11 +1761,11 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
                 '<text x="665" y="626" font-size="9" font-weight="bold">固定手順</text>',
                 '<text x="665" y="644" font-size="8" fill="#555">1. 4本（VIN/GND/GND/OUT）を端子z順に扁平化</text>',
                 '<text x="665" y="660" font-size="8" fill="#555">2. 12x20mmのKapton2枚を線束±y面へ貼合</text>',
-                '<text x="665" y="676" font-size="8" fill="#555">3. 先端5mmをx24.21〜29.21のD30外面へ貼付</text>',
+                '<text x="665" y="676" font-size="8" fill="#555">3. 先端5mmを端子列ごとx24.21〜29.21のD30外面へ押さえる</text>',
                 '<text x="665" y="692" font-size="8" fill="#555">4. x38.0で共通R8折返し、x46で分岐</text>',
                 '<text x="665" y="708" font-size="8" fill="#555">5. 入力2本はx46/y-4、伺服2本は上昇後x26/x30へ</text>',
                 '<text x="665" y="724" font-size="8" fill="#555">長さ20mm=5+8.79+6.21、分岐点前で終端</text>',
-                '<text x="665" y="740" font-size="8" fill="#555">接着強度・実線径は実測判定</text>',
+                '<text x="665" y="740" font-size="8" fill="#555">全面密着は前提にせず接着強度・実線径は実測判定</text>',
                 '<text x="665" y="756" font-size="8" fill="#555">未検証: fuse/XT30実形・付属線経路・実半田</text>',
             ]
         )

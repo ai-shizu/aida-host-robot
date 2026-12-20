@@ -592,7 +592,7 @@
         }
       },
       "anchor": {
-        "method": "two 12 mm wide Kapton strips laminated on the +/-y faces of the flat ribbon and bonded for their leading 5 mm to the exposed outer face at the D30 right edge; this is a laminate anchor, not a circumferential wrap",
+        "method": "two 12 mm wide Kapton strips laminated on the +/-y faces of the flat ribbon and pressed for their leading 5 mm onto the D30 outer-face edge band and over the terminal solder tails; full-area PCB adhesion is not claimed, and this is a laminate anchor, not a circumferential wrap",
         "rejected_full_width_wrap": "a full-width 15 mm tape wrapped twice around x-running wires is not reproducible in the former x=1.3 mm projection: a hoop around x-running wires needs tape width along x, and even the four-wire y-z bundle perimeter is about 21.64 mm per turn before overlap",
         "tape_width_mm": 12.0,
         "tape_width_direction": "z, covering the four-wire ribbon span of 9.22 mm with 1.39 mm nominal margin on each side",
@@ -613,6 +613,7 @@
           24.21,
           29.21
         ],
+        "board_contact_note": "the leading span crosses the x=27.94 mm terminal row, so flat contact is interrupted by pads, pins, and solder tails; adhesion exists only where the tape can contact solder mask, pad gaps, and irregular surfaces",
         "coverage_z_carrier_relative_mm": [
           -0.92,
           11.08

@@ -362,10 +362,10 @@
 <text x="665" y="626" font-size="9" font-weight="bold">固定手順</text>
 <text x="665" y="644" font-size="8" fill="#555">1. 4本（VIN/GND/GND/OUT）を端子z順に扁平化</text>
 <text x="665" y="660" font-size="8" fill="#555">2. 12x20mmのKapton2枚を線束±y面へ貼合</text>
-<text x="665" y="676" font-size="8" fill="#555">3. 先端5mmをx24.21〜29.21のD30外面へ貼付</text>
+<text x="665" y="676" font-size="8" fill="#555">3. 先端5mmを端子列ごとx24.21〜29.21のD30外面へ押さえる</text>
 <text x="665" y="692" font-size="8" fill="#555">4. x38.0で共通R8折返し、x46で分岐</text>
 <text x="665" y="708" font-size="8" fill="#555">5. 入力2本はx46/y-4、伺服2本は上昇後x26/x30へ</text>
 <text x="665" y="724" font-size="8" fill="#555">長さ20mm=5+8.79+6.21、分岐点前で終端</text>
-<text x="665" y="740" font-size="8" fill="#555">接着強度・実線径は実測判定</text>
+<text x="665" y="740" font-size="8" fill="#555">全面密着は前提にせず接着強度・実線径は実測判定</text>
 <text x="665" y="756" font-size="8" fill="#555">未検証: fuse/XT30実形・付属線経路・実半田</text>
 </svg>
