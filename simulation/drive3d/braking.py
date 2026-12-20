@@ -199,9 +199,11 @@ class DistanceSpeedBrakingController:
             >= self.config.servo_zero_speed_confirmation_window_s - 1e-9
         )
 
-    def hold_target_here(self) -> None:
-        if self._last_directed_displacement_m is not None:
-            self._hold_target_displacement_m = self._last_directed_displacement_m
+    def hold_target_here(self) -> bool:
+        if self._last_directed_displacement_m is None:
+            return False
+        self._hold_target_displacement_m = self._last_directed_displacement_m
+        return True
 
     def _update_stall_response(
         self,

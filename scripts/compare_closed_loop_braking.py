@@ -161,8 +161,7 @@ class ActiveHoldAfterPolicy:
 
     def command(self, time_s: float, observation: Any) -> tuple[float, ...]:
         if time_s >= self.hold_time_s and not self._hold_armed:
-            self.inner.hold_target_here()
-            self._hold_armed = True
+            self._hold_armed = self.inner.hold_target_here()
         return self.inner.command(time_s, observation)
 
     def metrics(self) -> dict[str, float | bool | str | None]:

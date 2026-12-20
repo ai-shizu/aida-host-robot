@@ -404,6 +404,14 @@ def test_stall_pitch_only_position_uses_terminal_pitch_delta_and_ignores_encoder
     assert controller.metrics()["controller_final_directed_displacement_mm"] == pytest.approx(pitch_only, abs=1e-6)
 
 
+def test_active_hold_waits_for_the_first_position_sample() -> None:
+    controller = DistanceSpeedBrakingController(replace(config(), terminal_mode="servo", servo_position_gain_per_s=2.0))
+    policy = ActiveHoldAfterPolicy(controller, 10.0)
+    policy.command(10.0, observation(0.2, 0.0))
+    policy.command(10.005, observation(0.2, 0.0))
+    assert controller.metrics()["hold_target_displacement_mm"] is not None
+
+
 def test_servo_active_hold_does_not_zero_even_inside_the_arrival_band() -> None:
     controller = DistanceSpeedBrakingController(replace(config(), terminal_mode="servo", servo_position_gain_per_s=2.0))
     controller.command(10.0, observation(0.2, 0.0))
