@@ -406,7 +406,6 @@ def validation_designs(screen_payload: dict[str, Any], control: dict[str, float]
     best_design = best["design"]
     if all(mechanism_tuple(best_design) != mechanism_tuple(design) for _label, design in selected):
         selected.append(("best_train", best_design))
-    # Ensure the fixed control is identical in every compared row.
     return [(label, full_design(np.asarray(mechanism_tuple(design)), control)) for label, design in selected]
 
 
@@ -507,16 +506,17 @@ def main() -> int:
         payload["screen"] = json.loads(screen_path.read_text())
     if args.validate or args.smooth_validation:
         payload["validation"] = validate(args, control, payload["screen"])
+        artifact_suffix = "" if args.braking_mode == "distance_speed" else "_shell_truth"
         if args.validate:
             bead_payload = dict(payload["validation"])
             bead_payload.pop("holdout_smooth", None)
-            (args.output_dir / "mechanism_closed_loop_holdout_beads.json").write_text(
+            (args.output_dir / f"mechanism_closed_loop_holdout_beads{artifact_suffix}.json").write_text(
                 json.dumps(bead_payload, indent=2, ensure_ascii=False) + "\n"
             )
         if args.smooth_validation:
             smooth_payload = dict(payload["validation"])
             smooth_payload.pop("holdout_beads", None)
-            (args.output_dir / "mechanism_closed_loop_holdout_smooth.json").write_text(
+            (args.output_dir / f"mechanism_closed_loop_holdout_smooth{artifact_suffix}.json").write_text(
                 json.dumps(smooth_payload, indent=2, ensure_ascii=False) + "\n"
             )
     print(json.dumps({"output_dir": str(args.output_dir), "keys": sorted(payload)}, indent=2))
