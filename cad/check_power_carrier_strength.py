@@ -138,7 +138,7 @@ def main():
             )
 
     position_error_mm = {
-        "screw_radial_clearance_in_carrier_at_max_hole": round((mounting["mounting_hole_diameter_mm"] + 0.10 - 2.0) / 2.0, 2),
+        "screw_radial_clearance_at_max_hole_and_2mm_major_diameter": round((mounting["mounting_hole_diameter_mm"] + 0.10 - 2.0) / 2.0, 2),
         "boss_position_acceptance_limit": 0.10,
         "carrier_drill_center_error_allowance": 0.10,
         "pin_and_header_float_allowance": 0.06,
@@ -152,7 +152,10 @@ def main():
     d30_nearest_underside_protrusion_mm = 0.55
     horizontal_margin_after_error = underside_nominal_margin - total_position_error
     nominal_vertical_component = mounting["screw_head_to_module_bottom_gap_mm"] - d30_nearest_underside_protrusion_mm
-    required_vertical_component = math.sqrt(max(0.0, 0.5**2 - horizontal_margin_after_error**2))
+    # Use the vertical component alone as the acceptance condition.  The
+    # horizontal value is only a screening estimate because an undersized M2
+    # screw has more radial play in the carrier hole.
+    required_vertical_component = 0.5
     nominal_3d_after_linear_error = math.sqrt(horizontal_margin_after_error**2 + nominal_vertical_component**2)
 
     result = {
@@ -208,13 +211,14 @@ def main():
             "d30_required_vertical_component_for_0p5mm_3d_mm": round(required_vertical_component, 3),
             "d30_allowable_vertical_dimension_loss_mm": round(nominal_vertical_component - required_vertical_component, 3),
             "d30_nominal_3d_distance_after_linear_error_mm": round(nominal_3d_after_linear_error, 3),
-            "d30_insulation_boundary": f"measure actual screw-to-module-bottom standoff G and nearest conductive protrusion P; with the conservative horizontal margin {horizontal_margin_after_error:.3f} mm, 0.5 mm 3D separation requires G-P >= {required_vertical_component:.3f} mm",
+            "horizontal_margin_note": "0.137 mm is only a screening value for a full-size 2.0 mm screw major diameter; measure horizontal clearance directly if it is needed because an undersized screw has more radial play",
+            "d30_insulation_boundary": "measure actual screw-to-module-bottom standoff G and nearest conductive protrusion P; independent of horizontal screw position, 0.5 mm 3D separation is assured when G-P >= 0.500 mm",
             "implemented_terminal_edge_margin_after_linear_error_mm": round(terminal_edge_margin - total_position_error, 3),
             "implemented_terminal_nominal_edge_margin_mm": terminal_edge_margin,
             "nominal_vertical_air_gap_to_module_bottom_mm": mounting["screw_head_to_module_bottom_gap_mm"],
             "second_gnd_rule": "leave the land empty; no pin, solder, jumper, or added carrier hole; measure land outer diameter before assembly",
             "continuity_acceptance": "before first power, every screw must measure open to 5V, 6V, GND, and signal nodes on a DMM high-resistance range; 5V-GND and 6V-GND must not be shorted",
-            "assessment": "not closed before purchase: official STEP nominal geometry gives about 0.91 mm 3D separation after the conservative horizontal error and allows 0.426 mm of vertical dimension loss, but pin-header standoff, screw-head height, solder variation, and the undimensioned second-GND land require incoming inspection",
+            "assessment": f"not closed before purchase: official STEP nominal geometry gives about {nominal_3d_after_linear_error:.2f} mm 3D separation using the screening horizontal value and allows {nominal_vertical_component - required_vertical_component:.3f} mm of vertical dimension loss under the position-independent vertical acceptance rule, but pin-header standoff, screw-head height, solder variation, and the undimensioned second-GND land require incoming inspection",
         },
         "required_print_conditions": [
             "PETG lower chassis, 60 percent or higher infill",

@@ -120,7 +120,7 @@
   ],
   "insulation": {
     "position_error_budget_mm": {
-      "screw_radial_clearance_in_carrier_at_max_hole": 0.3,
+      "screw_radial_clearance_at_max_hole_and_2mm_major_diameter": 0.3,
       "boss_position_acceptance_limit": 0.1,
       "carrier_drill_center_error_allowance": 0.1,
       "pin_and_header_float_allowance": 0.06
@@ -130,16 +130,17 @@
     "d30_underside_margin_after_linear_error_mm": 0.137,
     "d30_nearest_underside_protrusion_mm_official_step_nominal": 0.55,
     "d30_nominal_vertical_component_mm": 0.89,
-    "d30_required_vertical_component_for_0p5mm_3d_mm": 0.481,
-    "d30_allowable_vertical_dimension_loss_mm": 0.409,
+    "d30_required_vertical_component_for_0p5mm_3d_mm": 0.5,
+    "d30_allowable_vertical_dimension_loss_mm": 0.39,
     "d30_nominal_3d_distance_after_linear_error_mm": 0.9,
-    "d30_insulation_boundary": "measure actual screw-to-module-bottom standoff G and nearest conductive protrusion P; with the conservative horizontal margin 0.137 mm, 0.5 mm 3D separation requires G-P >= 0.481 mm",
+    "horizontal_margin_note": "0.137 mm is only a screening value for a full-size 2.0 mm screw major diameter; measure horizontal clearance directly if it is needed because an undersized screw has more radial play",
+    "d30_insulation_boundary": "measure actual screw-to-module-bottom standoff G and nearest conductive protrusion P; independent of horizontal screw position, 0.5 mm 3D separation is assured when G-P >= 0.500 mm",
     "implemented_terminal_edge_margin_after_linear_error_mm": 1.62,
     "implemented_terminal_nominal_edge_margin_mm": 2.18,
     "nominal_vertical_air_gap_to_module_bottom_mm": 1.44,
     "second_gnd_rule": "leave the land empty; no pin, solder, jumper, or added carrier hole; measure land outer diameter before assembly",
     "continuity_acceptance": "before first power, every screw must measure open to 5V, 6V, GND, and signal nodes on a DMM high-resistance range; 5V-GND and 6V-GND must not be shorted",
-    "assessment": "not closed before purchase: official STEP nominal geometry gives about 0.91 mm 3D separation after the conservative horizontal error and allows 0.426 mm of vertical dimension loss, but pin-header standoff, screw-head height, solder variation, and the undimensioned second-GND land require incoming inspection"
+    "assessment": "not closed before purchase: official STEP nominal geometry gives about 0.90 mm 3D separation using the screening horizontal value and allows 0.390 mm of vertical dimension loss under the position-independent vertical acceptance rule, but pin-header standoff, screw-head height, solder variation, and the undimensioned second-GND land require incoming inspection"
   },
   "required_print_conditions": [
     "PETG lower chassis, 60 percent or higher infill",
