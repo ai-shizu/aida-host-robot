@@ -236,7 +236,7 @@ def test_servo_terminal_gyro_velocity_blends_near_target() -> None:
     filter_tau = 0.01
     filtered_pitch_rate = 0.1 * filter_dt / (filter_tau + filter_dt)
     damping_speed = fraction * 0.010 + gyro_fraction * 0.025 * filtered_pitch_rate
-    expected = (0.8 * remaining_m - 0.5 * fraction * damping_speed) / 0.2
+    expected = (0.8 * remaining_m - 0.5 * damping_speed) / 0.2
     if abs(expected) < 0.001:
         expected = math.copysign(0.001, expected)
     assert command == pytest.approx(expected)

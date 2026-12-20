@@ -228,11 +228,8 @@ class DistanceSpeedBrakingController:
             if self.config.servo_terminal_damping_fade_distance_m > 0.0:
                 damping_scale = min(1.0, abs(remaining_m) / self.config.servo_terminal_damping_fade_distance_m)
             damping_speed_m_s = directed_speed_m_s
-            if (
-                self.config.servo_terminal_gyro_velocity_coefficient_m_per_rad > 0.0
-                and self.config.servo_terminal_damping_fade_distance_m > 0.0
-            ):
-                gyro_fraction = 1.0 - min(1.0, abs(remaining_m) / self.config.servo_terminal_damping_fade_distance_m)
+            if self.config.servo_terminal_damping_fade_distance_m > 0.0:
+                gyro_fraction = 1.0 - damping_scale
                 directed_gyro_speed_m_s = (
                     self.config.direction
                     * self.config.servo_terminal_gyro_velocity_coefficient_m_per_rad
@@ -244,7 +241,7 @@ class DistanceSpeedBrakingController:
                 )
             servo_speed_m_s = (
                 self.config.servo_position_gain_per_s * position_gain_scale * remaining_m
-                - self.config.servo_velocity_damping * damping_scale * damping_speed_m_s
+                - self.config.servo_velocity_damping * damping_speed_m_s
             )
             servo_speed_m_s = max(
                 -self.config.cruise_speed_m_s,
