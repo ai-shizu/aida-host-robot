@@ -578,6 +578,10 @@ def main() -> int:
         parser.error("--zero-hold-after-s cannot be applied to fixed_time trials")
     if args.active_hold_after_s > 0.0 and any(not mode.startswith("servo") for mode in args.braking_modes):
         parser.error("--active-hold-after-s requires servo braking modes")
+    simulation_end_s = args.startup_time_s + args.operation_duration_s
+    for option, hold_time_s in (("--zero-hold-after-s", args.zero_hold_after_s), ("--active-hold-after-s", args.active_hold_after_s)):
+        if hold_time_s > 0.0 and not args.startup_time_s <= hold_time_s < simulation_end_s:
+            parser.error(f"{option} must be inside the simulated operation interval")
 
     if args.surface == "smooth" and not args.gpu:
         raise ValueError("smooth inner-surface trials require --gpu")
