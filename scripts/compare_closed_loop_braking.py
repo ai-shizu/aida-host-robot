@@ -574,6 +574,10 @@ def main() -> int:
     args = parser.parse_args()
     if args.zero_hold_after_s > 0.0 and args.active_hold_after_s > 0.0:
         parser.error("--zero-hold-after-s and --active-hold-after-s are mutually exclusive")
+    if args.zero_hold_after_s > 0.0 and "fixed_time" in args.braking_modes:
+        parser.error("--zero-hold-after-s cannot be applied to fixed_time trials")
+    if args.active_hold_after_s > 0.0 and any(not mode.startswith("servo") for mode in args.braking_modes):
+        parser.error("--active-hold-after-s requires servo braking modes")
 
     if args.surface == "smooth" and not args.gpu:
         raise ValueError("smooth inner-surface trials require --gpu")
