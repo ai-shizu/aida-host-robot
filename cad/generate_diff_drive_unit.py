@@ -865,7 +865,7 @@ def power_wire_harness_paths(p: DiffDriveParams):
             "branch": "servo",
             "net": "servo GND/common GND",
             "destination": "servo negative/common GND power-injection service point",
-            "service_x": 30.0,
+            "service_x": 26.0,
         },
         {
             "key": "out_servo",
@@ -873,8 +873,8 @@ def power_wire_harness_paths(p: DiffDriveParams):
             "branch": "servo",
             "net": "servo 5V OUT",
             "destination": "HS-5065MG red-wire-only power-injection service point",
-            "service_x": 34.0,
-            "splice_center_x": 36.0,
+            "service_x": 30.0,
+            "splice_center_x": 30.0,
         },
     ]
     paths = []
@@ -965,7 +965,7 @@ def power_wire_harness_plan(p: DiffDriveParams):
             "90 degree inward bend in the x-y plane at 8 mm centerline radius, ending at x=+46.00, y=-29.64 centerline",
         ],
         "input_branch": "VIN and input GND continue straight +y at x=+46.00 to the y=-4.00 battery-input service point",
-        "servo_branch": "OUT turns upward immediately at y=-29.64; servo GND continues to y=-26.70. Each turns upward with R8 in y-z, rises another 1.0 mm, turns inward with R8 in x-z, then runs -x to staggered x=+30.00/+34.00 wire endpoints with splice envelopes centered at x=+30.00/+36.00",
+        "servo_branch": "OUT turns upward immediately at y=-29.64; servo GND continues to y=-26.70. Each turns upward with R8 in y-z, rises another 1.0 mm, turns inward with R8 in x-z, then runs -x to staggered x=+26.00/+30.00 wire endpoints and splice centers",
         "servo_power_loop": {
             "out_plus_gnd_centerline_length_mm": round(servo_loop_length_mm, 2),
             "awg24_resistance_ohm_per_m_per_conductor": 0.084,
@@ -996,10 +996,10 @@ def power_wire_harness_plan(p: DiffDriveParams):
                 "status": "the volume is collision-free in nominal CAD; exact fuse holder/body selection remains a component validation item",
             },
             "servo_power_injection_splices": {
-                "method": "staggered soldered power-injection joints with conservative 3.5 mm diameter x 15 mm heat-shrink envelopes",
+                "method": "staggered soldered power-injection joints with conservative 3 mm diameter x 15 mm heat-shrink envelopes",
                 "centers_global_mm": {
-                    "gnd_servo": [30.0, -18.7, -15.15],
-                    "out_servo": [36.0, -21.64, -12.61],
+                    "gnd_servo": [26.0, -18.7, -15.15],
+                    "out_servo": [30.0, -21.64, -12.61],
                 },
             },
         },
@@ -1051,7 +1051,7 @@ def make_power_wire_harness_meshes(p: DiffDriveParams):
             splice_center_x = wire.get("splice_center_x_mm", end[0])
             splice = tube_mesh_along_polyline(
                 [(splice_center_x - 7.5, end[1], end[2]), (splice_center_x + 7.5, end[1], end[2])],
-                1.75,
+                1.5,
                 sections=16,
             )
             meshes.append((f"reference_{wire['name']}_power_injection_splice", splice))
@@ -1604,7 +1604,7 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
                 [
                     '<text x="45" y="556" font-size="10" fill="#555">右配線: AWG24×4（OD1.6）、EN/PG外部線なし。扁平リボン、中心線y=-37.64、最小曲げR8。</text>',
                     '<text x="45" y="572" font-size="10" fill="#555">固定: x28.7〜30.0でKapton2巻き。経路: +x→R8内側→x46で入力/サーボ分岐。車輪側3mm隙間禁止。</text>',
-                    '<text x="45" y="588" font-size="10" fill="#555">接続端: 入力x46/y-4、伺服x30/y-18.7とx34/y-21.6。球殻・シーム・タイヤ・傾き・線径・接着強度と接続部品は実測/別設計。</text>',
+                    '<text x="45" y="588" font-size="10" fill="#555">接続端: 入力x46/y-4、伺服x26/y-18.7とx30/y-21.6。球殻・シーム・タイヤ・傾き・線径・接着強度と接続部品は実測/別設計。</text>',
                 ]
                 if is_dual_d30
                 else []
@@ -1692,7 +1692,7 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
                 '<text x="665" y="676" font-size="8" fill="#555">3. 端部5mm以上を基板/前層へ貼合。z中心+3.81±0.5mm</text>',
                 '<text x="665" y="692" font-size="8" fill="#555">4. x38.0で共通R8折返し、x46で分岐</text>',
                 
-                '<text x="665" y="708" font-size="8" fill="#555">5. 入力2本はx46/y-4、伺服2本は上昇後x30/x34へ</text>',
+                '<text x="665" y="708" font-size="8" fill="#555">5. 入力2本はx46/y-4、伺服2本は上昇後x26/x30へ</text>',
                 '<text x="665" y="724" font-size="8" fill="#555">必要長25.4mm/切長35mm（余裕9.6mm）</text>',
                 '<text x="665" y="740" font-size="8" fill="#555">接着強度・実線径は実測判定</text>',
             ]

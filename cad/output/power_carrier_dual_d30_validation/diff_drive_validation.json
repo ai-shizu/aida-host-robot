@@ -965,18 +965,18 @@
     },
     {
       "name": "reference_d30v30f5_servo_route_awg24_gnd_servo_power_injection_splice",
-      "max_radius_mm": 45.52,
-      "shell_clearance_mm": 26.98,
-      "min_z_mm": -16.9,
-      "max_z_mm": -13.4,
+      "max_radius_mm": 42.14,
+      "shell_clearance_mm": 30.36,
+      "min_z_mm": -16.65,
+      "max_z_mm": -13.65,
       "inside_inner_shell": true
     },
     {
       "name": "reference_d30v30f5_servo_route_awg24_out_servo_power_injection_splice",
-      "max_radius_mm": 51.08,
-      "shell_clearance_mm": 21.42,
-      "min_z_mm": -14.36,
-      "max_z_mm": -10.86,
+      "max_radius_mm": 45.94,
+      "shell_clearance_mm": 26.56,
+      "min_z_mm": -14.11,
+      "max_z_mm": -11.11,
       "inside_inner_shell": true
     },
     {
@@ -7156,14 +7156,14 @@
     {
       "reference_a": "reference_d30v30f5_servo_route_awg24_vin",
       "reference_b": "reference_d30v30f5_servo_kapton_anchor",
-      "intersection_volume_mm3": 1.517,
+      "intersection_volume_mm3": 1.57,
       "pass": true,
       "intentional": "Kapton anchor intentionally wraps the wire ribbon"
     },
     {
       "reference_a": "reference_d30v30f5_servo_route_awg24_vin",
       "reference_b": "reference_d30v30f5_input_power_service_volume",
-      "intersection_volume_mm3": 24.916,
+      "intersection_volume_mm3": 25.752,
       "pass": true,
       "intentional": "input service volume intentionally contains the input wire ends"
     },
@@ -7242,14 +7242,14 @@
     {
       "reference_a": "reference_d30v30f5_servo_route_awg24_gnd_input",
       "reference_b": "reference_d30v30f5_servo_kapton_anchor",
-      "intersection_volume_mm3": 1.517,
+      "intersection_volume_mm3": 1.57,
       "pass": true,
       "intentional": "Kapton anchor intentionally wraps the wire ribbon"
     },
     {
       "reference_a": "reference_d30v30f5_servo_route_awg24_gnd_input",
       "reference_b": "reference_d30v30f5_input_power_service_volume",
-      "intersection_volume_mm3": 24.96,
+      "intersection_volume_mm3": 25.84,
       "pass": true,
       "intentional": "input service volume intentionally contains the input wire ends"
     },
@@ -7322,7 +7322,7 @@
     {
       "reference_a": "reference_d30v30f5_servo_route_awg24_gnd_servo",
       "reference_b": "reference_d30v30f5_servo_kapton_anchor",
-      "intersection_volume_mm3": 1.517,
+      "intersection_volume_mm3": 1.57,
       "pass": true,
       "intentional": "Kapton anchor intentionally wraps the wire ribbon"
     },
@@ -7335,7 +7335,7 @@
     {
       "reference_a": "reference_d30v30f5_servo_route_awg24_gnd_servo",
       "reference_b": "reference_d30v30f5_servo_route_awg24_gnd_servo_power_injection_splice",
-      "intersection_volume_mm3": 14.4,
+      "intersection_volume_mm3": 14.908,
       "pass": true,
       "intentional": "power-injection splice intentionally surrounds the connecting wire"
     },
@@ -7396,7 +7396,7 @@
     {
       "reference_a": "reference_d30v30f5_servo_route_awg24_out_servo",
       "reference_b": "reference_d30v30f5_servo_kapton_anchor",
-      "intersection_volume_mm3": 1.517,
+      "intersection_volume_mm3": 1.57,
       "pass": true,
       "intentional": "Kapton anchor intentionally wraps the wire ribbon"
     },
@@ -7415,7 +7415,7 @@
     {
       "reference_a": "reference_d30v30f5_servo_route_awg24_out_servo",
       "reference_b": "reference_d30v30f5_servo_route_awg24_out_servo_power_injection_splice",
-      "intersection_volume_mm3": 17.633,
+      "intersection_volume_mm3": 14.908,
       "pass": true,
       "intentional": "power-injection splice intentionally surrounds the connecting wire"
     },

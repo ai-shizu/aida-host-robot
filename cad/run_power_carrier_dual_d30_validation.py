@@ -129,7 +129,7 @@ def main():
 | +x許容包絡の球殻隙間 | {routing['nominal_shell_clearance_mm']:.2f} mm | pass（端子z±2mm・外側2mmまで覆う上限包絡） |
 | 選定配線経路の最小球殻隙間 | {harness_shell_clearance:.2f} mm | pass（AWG24 swept volumeとKapton包絡） |
 | 入力接続予約volumeの球殻隙間 | {input_service_shell['shell_clearance_mm']:.2f} mm | pass（8x35x11mm） |
-| 伺服splice包絡の最小球殻隙間 | {servo_splice_shell_clearance:.2f} mm | pass（Ø3.5x15mm、2箇所） |
+| 伺服splice包絡の最小球殻隙間 | {servo_splice_shell_clearance:.2f} mm | pass（Ø3x15mm、2箇所） |
 
 ## 右配線の選定案と全経路検証
 
@@ -144,8 +144,8 @@ def main():
 | 共通+x部 | モジュール端x=+29.21mmから中心線x=+38.00mmまで直線 |
 | 共通折返し | x-y平面でR8・90°内側向き。中心線はx=+46.00mm、y=-29.64mmへ移る |
 | 入力分岐 | VINと入力GNDはx=+46.00mmのまま+yへ進み、y=-4.00mmの電池入力サービス点へ届く |
-| サーボ分岐 | OUTはy=-29.64mmで即座に、サーボGNDはy=-26.70mmで、y-z平面R8の上昇へ入る。1.0mm直上げ後、x-z平面R8で内側へ曲がり、x=+30.00/+34.00mmへずらした伺服電源spliceへ届く |
-| 接続部品の扱い | ヒューズ/XT30はx44〜52・y=-17〜+18・z=-38〜-27mmの予約volume、伺服接続はØ3.5x15mmのずらしたsplice包絡で検証。ヒューズ本体形状は別途選定 |
+| サーボ分岐 | OUTはy=-29.64mmで即座に、サーボGNDはy=-26.70mmで、y-z平面R8の上昇へ入る。1.0mm直上げ後、x-z平面R8で内側へ曲がり、x=+26.00/+30.00mmへずらした伺服電源spliceへ届く |
+| 接続部品の扱い | ヒューズ/XT30はx44〜52・y=-17〜+18・z=-38〜-27mmの予約volume、伺服接続はØ3x15mmのずらしたsplice包絡で検証。ヒューズ本体形状は別途選定 |
 
 | wire | 端子 | 接続先 | 検証端（global） | 中心線長 |
 | --- | --- | --- | --- | ---: |
@@ -153,11 +153,11 @@ def main():
 
 レギュレータ側の伺服5V往復中心線長は OUT+GNDで{servo_loop['out_plus_gnd_centerline_length_mm']:.2f}mm、推定抵抗は約{servo_loop['regulator_harness_round_trip_resistance_ohm']:.4f}Ωです。HS-5065MG付属28AWG線を片道50mmへ切り詰める仮定を足すと、往復総抵抗は約{servo_loop['estimated_total_round_trip_resistance_ohm']:.4f}Ω、電圧降下は0.96A時約{servo_loop['estimated_total_voltage_drop_at_0p96a_mv']:.1f}mV、2A時約{servo_loop['estimated_total_voltage_drop_at_2a_mv']:.1f}mVです。160mmの付属線を切り詰めずに全長残す場合はさらに悪化し、60℃付近では約2割増えます。HS-5065MGの仕様動作範囲は3.5〜6.8Vで、4.8Vと6.0Vは速度・トルクの測定点です。したがって4.8Vは仕様下限ではなく性能上の設計目標として扱い、実負荷電圧・始動時電圧・トルク・発熱と付属線の実長は実測判定に残します。
 
-接続部側は、入力に8x35x11mm（中心x=+48.00,y=+0.50,z=-32.50mm）の予約volumeを確保しました。XT30U mated pairの公称20.1x10.2x5.6mmはこのvolumeへ向きを変えて入りますが、ヒューズ本体・保持方法は未選定です。伺服側はØ3.5x15mmの熱収縮/splice包絡をGND x=+30.00mm、OUT x=+36.00mmへずらして配置し、2包絡同士も接触しないモデルにしています。
+接続部側は、入力に8x35x11mm（中心x=+48.00,y=+0.50,z=-32.50mm）の予約volumeを確保しました。XT30U mated pairの公称20.1x10.2x5.6mmはこのvolumeへ向きを変えて入りますが、ヒューズ本体・保持方法は未選定です。伺服側はØ3x15mmの熱収縮/splice包絡をGND x=+26.00mm、OUT x=+30.00mmへずらして配置し、2包絡同士も接触しないモデルにしています。
 
 x方向1.30mmはテープ幅ではなく、線束の2巻き部とD30右端へ貼る両端を含む占有投影です。テープは基板を貫通したり基板全体を閉じた環として囲んだりせず、線束への2巻きと端部貼付で固定します。幅15mmはz方向へ掛かるため端子間隔を巻き周長へ数えません。占有包絡1.30x3.80mmの外周上限は10.2mmで、2巻き+5mm貼合でも必要長25.4mm、切り長35mmに9.6mm余ります。貼合部は最大3層0.21mmです。実際の接着強度と作業性は実測です。
 
-機械検証では、4本の線を外径1.6mmのsweep solid、Kapton固定・入力接続予約volume・伺服spliceを保守box/包絡としてモデル化しました。線同士の最小中心距離は2.54mm、最小表面隙間は{harness['wire_spacing']['min_surface_clearance_mm']:.2f}mmです。基板端までの1.27mmはメーカーSTEP投影で確認し、0.2mmの位置ずれ許容後でも最小部品余裕は {wire_strip_min_margin:.3f}mm でpassです。全経路を含む印刷部品/参照部品・参照部品同士の干渉不合格は0件で、Kaptonと線/モジュール端の接触だけを意図した接触として分離しています。選定経路とKapton包絡の最小球殻隙間は {harness_shell_clearance:.2f}mm です。
+機械検証では、4本の線を外径1.6mmのsweep solid、Kapton固定・入力接続予約volume・伺服spliceを保守box/包絡としてモデル化しました。線同士の最小中心距離は2.54mm、最小表面隙間は{harness['wire_spacing']['min_surface_clearance_mm']:.2f}mmです。基板端までの1.27mmはメーカーSTEP投影で確認し、0.2mmの位置ずれ許容後でも最小部品余裕は {wire_strip_min_margin:.3f}mm でpassです。全経路を含む印刷部品/参照部品・参照部品同士の干渉不合格は0件で、Kaptonと線/モジュール端、入力線端と接続volume、伺服線とspliceの接触だけを意図した接触として分離しています。選定経路とKapton包絡の最小球殻隙間は {harness_shell_clearance:.2f}mm です。
 
 ### 旧5本仮定の空間スクリーニング（実配線ではない）
 
