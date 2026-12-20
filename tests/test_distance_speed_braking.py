@@ -262,34 +262,6 @@ def test_servo_terminal_gyro_velocity_blends_near_target() -> None:
     assert command == pytest.approx(expected)
 
 
-def test_servo_terminal_gyro_velocity_applies_configured_phase_lead() -> None:
-    controller = DistanceSpeedBrakingController(
-        DistanceSpeedBrakingConfig(
-            operation_start_time_s=10.0,
-            target_displacement_m=0.030,
-            direction=1.0,
-            cruise_speed_m_s=0.026,
-            braking_acceleration_m_s2=0.0267,
-            terminal_mode="servo",
-            servo_terminal_damping_fade_distance_m=0.005,
-            servo_terminal_gyro_velocity_coefficient_m_per_rad=0.025,
-            servo_terminal_gyro_rate_time_constant_s=0.0,
-            servo_terminal_gyro_rate_lead_s=0.06,
-        )
-    )
-    controller.command(10.0, observation(0.2, 0.0, pitch_rate_rad_s=0.0))
-    controller.command(10.1, observation(0.21, 0.0, pitch_rate_rad_s=0.1))
-    command = controller.command(10.2, observation(0.226, 0.0, pitch_rate_rad_s=0.2))[0]
-    remaining_m = 0.004
-    gyro_fraction = 1.0 - remaining_m / 0.005
-    phase_leaded_pitch_rate = 0.2 + 0.06 * (0.2 - 0.1) / 0.1
-    damping_speed = gyro_fraction * 0.025 * phase_leaded_pitch_rate
-    expected = (0.8 * remaining_m - 0.5 * damping_speed) / 0.2
-    if abs(expected) < 0.001:
-        expected = math.copysign(0.001, expected)
-    assert command == pytest.approx(expected)
-
-
 def test_reference_aware_mode_reverses_reference_when_position_error_is_saturated() -> None:
     controller = DistanceSpeedBrakingController(
         DistanceSpeedBrakingConfig(

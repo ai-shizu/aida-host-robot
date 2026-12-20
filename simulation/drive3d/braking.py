@@ -40,7 +40,6 @@ class DistanceSpeedBrakingConfig:
     lateral_terminal_fade_distance_m: float = 0.0
     servo_terminal_gyro_velocity_coefficient_m_per_rad: float = 0.0
     servo_terminal_gyro_rate_time_constant_s: float = 0.01
-    servo_terminal_gyro_rate_lead_s: float = 0.0
     firmware_zero_normalized_command_threshold: float = 0.001
 
     def __post_init__(self) -> None:
@@ -121,7 +120,6 @@ class DistanceSpeedBrakingController:
         self._roll_origin_rad: float | None = None
         self._pitch_origin_rad: float | None = None
         self._filtered_pitch_rate_rad_s = 0.0
-        self._filtered_pitch_rate_derivative_rad_s2 = 0.0
         self._last_filter_time_s: float | None = None
         self._integrated_yaw_rad = 0.0
         self._max_abs_reference_gap_m = 0.0
@@ -207,7 +205,6 @@ class DistanceSpeedBrakingController:
         if self._last_filter_time_s is not None and time_s > self._last_filter_time_s:
             self._integrated_yaw_rad += observation.imu_yaw_rate_rad_s * (time_s - self._last_filter_time_s)
             filter_dt_s = time_s - self._last_filter_time_s
-            previous_filtered_pitch_rate_rad_s = self._filtered_pitch_rate_rad_s
             if self.config.servo_terminal_gyro_rate_time_constant_s == 0.0:
                 self._filtered_pitch_rate_rad_s = observation.imu_pitch_rate_rad_s
             else:
@@ -215,9 +212,6 @@ class DistanceSpeedBrakingController:
                 self._filtered_pitch_rate_rad_s += rate_blend * (
                     observation.imu_pitch_rate_rad_s - self._filtered_pitch_rate_rad_s
                 )
-            self._filtered_pitch_rate_derivative_rad_s2 = (
-                self._filtered_pitch_rate_rad_s - previous_filtered_pitch_rate_rad_s
-            ) / filter_dt_s
         self._last_filter_time_s = float(time_s)
 
         directed_displacement_m = self.config.direction * (measured_x_m - self._origin_x_m)
@@ -245,15 +239,10 @@ class DistanceSpeedBrakingController:
             damping_speed_m_s = directed_speed_m_s
             if self.config.servo_terminal_damping_fade_distance_m > 0.0:
                 gyro_fraction = 1.0 - damping_scale
-                phase_leaded_pitch_rate_rad_s = (
-                    self._filtered_pitch_rate_rad_s
-                    + self.config.servo_terminal_gyro_rate_lead_s
-                    * self._filtered_pitch_rate_derivative_rad_s2
-                )
                 directed_gyro_speed_m_s = (
                     self.config.direction
                     * self.config.servo_terminal_gyro_velocity_coefficient_m_per_rad
-                    * phase_leaded_pitch_rate_rad_s
+                    * self._filtered_pitch_rate_rad_s
                 )
                 damping_speed_m_s = (
                     (1.0 - gyro_fraction) * directed_speed_m_s
