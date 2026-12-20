@@ -187,6 +187,17 @@ def test_lateral_roll_feedback_adds_direction_aware_yaw_command() -> None:
     assert damped_command[2] == pytest.approx(expected_yaw)
 
 
+def test_yaw_rate_damping_works_without_roll_feedback_gain() -> None:
+    base = config()
+    controller = DistanceSpeedBrakingController(
+        DistanceSpeedBrakingConfig(**{**base.__dict__, "lateral_yaw_rate_damping": 0.5})
+    )
+    controller.command(10.0, observation(0.2, 0.0))
+    command = controller.command(10.1, observation(0.22, 0.0, yaw_rate_rad_s=math.radians(4.0)))
+    assert len(command) == 3
+    assert command[2] == pytest.approx(-2.0)
+
+
 def test_lateral_feedback_rotates_tilt_by_integrated_yaw() -> None:
     base = config()
     controller = DistanceSpeedBrakingController(

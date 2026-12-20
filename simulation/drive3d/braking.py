@@ -131,7 +131,10 @@ class DistanceSpeedBrakingController:
         return (self.config.direction * cruise_command, 0.0)
 
     def _with_lateral_yaw(self, command: tuple[float, float], observation: ControlObservation) -> tuple[float, ...]:
-        if self.config.lateral_roll_to_yaw_gain_dps_per_rad == 0.0 or self._roll_origin_rad is None:
+        if (
+            self.config.lateral_roll_to_yaw_gain_dps_per_rad == 0.0
+            and self.config.lateral_yaw_rate_damping == 0.0
+        ) or self._roll_origin_rad is None:
             return command
         roll_delta_rad = observation.estimated_roll_rad - self._roll_origin_rad
         pitch_delta_rad = observation.estimated_pitch_rad - (
