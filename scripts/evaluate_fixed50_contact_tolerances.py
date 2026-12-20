@@ -206,6 +206,8 @@ def mast_cap_geometry_tolerance_audit(tolerance_m: float = 0.0002) -> dict[str, 
 
 
 def trial_specs_for_cases(cases: list[ToleranceCase], args: argparse.Namespace) -> list[TrialSpec]:
+    if args.operation_duration_s < args.drive_before_stop_s:
+        raise ValueError("operation_duration_s must reach drive_before_stop_s so the stop command is issued")
     specs: list[TrialSpec] = []
     for case in cases:
         for replicate in range(args.replicates):

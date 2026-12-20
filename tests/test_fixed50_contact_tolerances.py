@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import argparse
+
 import numpy as np
 
 from scripts.evaluate_fixed50_contact_tolerances import (
@@ -11,6 +13,7 @@ from scripts.evaluate_fixed50_contact_tolerances import (
     combined_markdown,
     nominal_case,
     summarize_rows,
+    trial_specs_for_cases,
 )
 
 
@@ -107,6 +110,25 @@ def test_random_batch_prefix_keeps_case_ids_unique() -> None:
 
     assert [case.case_id for case in first] == ["mc00", "mc01"]
     assert [case.case_id for case in second] == ["bmc00", "bmc01"]
+
+
+def test_operation_window_must_include_stop_command() -> None:
+    args = argparse.Namespace(
+        replicates=1,
+        seed_offset=0,
+        surface="beads",
+        startup_time_s=10.0,
+        operation_duration_s=3.0,
+        drive_before_stop_s=3.5,
+        target_displacement_mm=30.0,
+    )
+
+    try:
+        trial_specs_for_cases([nominal_case()], args)
+    except ValueError as exc:
+        assert "stop command" in str(exc)
+    else:  # pragma: no cover
+        raise AssertionError("short operation window should fail")
 
 
 def test_combine_payloads_rejects_duplicate_case_ids(tmp_path) -> None:
