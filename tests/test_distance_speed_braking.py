@@ -279,6 +279,41 @@ def test_servo_zero_requires_a_sustained_low_speed_window() -> None:
     assert controller.command(10.7, observation(0.2296, 0.0)) == (0.0, 0.0)
 
 
+def test_servo_zero_speed_timer_resets_when_fast_outside_the_target_band() -> None:
+    controller = DistanceSpeedBrakingController(
+        DistanceSpeedBrakingConfig(
+            operation_start_time_s=10.0,
+            target_displacement_m=0.030,
+            direction=1.0,
+            cruise_speed_m_s=0.026,
+            braking_acceleration_m_s2=0.0267,
+            terminal_mode="servo",
+            servo_zero_speed_confirmation_window_s=0.3,
+        )
+    )
+    controller.command(10.0, observation(0.2000, 0.0))
+    controller.command(10.25, observation(0.2200, 0.010))
+    assert controller.command(10.4, observation(0.2296, 0.0)) != (0.0, 0.0)
+    assert controller.command(10.7, observation(0.2296, 0.0)) == (0.0, 0.0)
+
+
+def test_servo_zero_speed_timer_counts_low_speed_before_entering_the_target_band() -> None:
+    controller = DistanceSpeedBrakingController(
+        DistanceSpeedBrakingConfig(
+            operation_start_time_s=10.0,
+            target_displacement_m=0.030,
+            direction=1.0,
+            cruise_speed_m_s=0.026,
+            braking_acceleration_m_s2=0.0267,
+            terminal_mode="servo",
+            servo_zero_speed_confirmation_window_s=0.3,
+        )
+    )
+    controller.command(10.0, observation(0.2000, 0.0))
+    controller.command(10.2, observation(0.2200, 0.0))
+    assert controller.command(10.35, observation(0.2296, 0.0)) == (0.0, 0.0)
+
+
 def test_servo_zero_confirmation_does_not_require_sample_exactly_at_window_start() -> None:
     controller = DistanceSpeedBrakingController(
         DistanceSpeedBrakingConfig(

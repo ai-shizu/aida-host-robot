@@ -168,17 +168,20 @@ class DistanceSpeedBrakingController:
         ) * yaw_scale
         return (*command, yaw_rate_dps)
 
-    def _zero_speed_confirmed(self, time_s: float) -> bool:
+    def _update_low_speed_timer(self, time_s: float) -> None:
         speed_m_s = abs(self._last_directed_speed_m_s or 0.0)
         if speed_m_s > self.config.zero_speed_tolerance_m_s:
             self._low_speed_since_s = None
         elif self._low_speed_since_s is None:
             self._low_speed_since_s = float(time_s)
-        if self.config.servo_zero_speed_confirmation_window_s == 0.0:
-            return speed_m_s <= self.config.zero_speed_tolerance_m_s
+
+    def _zero_speed_confirmed(self, time_s: float) -> bool:
+        speed_m_s = abs(self._last_directed_speed_m_s or 0.0)
+        if speed_m_s > self.config.zero_speed_tolerance_m_s or self._low_speed_since_s is None:
+            return False
         return (
-            self._low_speed_since_s is not None
-            and time_s - self._low_speed_since_s >= self.config.servo_zero_speed_confirmation_window_s - 1e-9
+            time_s - self._low_speed_since_s
+            >= self.config.servo_zero_speed_confirmation_window_s - 1e-9
         )
 
     def command(self, time_s: float, observation: ControlObservation | None) -> tuple[float, ...]:
@@ -238,6 +241,7 @@ class DistanceSpeedBrakingController:
         directed_speed_m_s = self.config.direction * measured_vx_m_s
         self._last_directed_displacement_m = float(directed_displacement_m)
         self._last_directed_speed_m_s = float(directed_speed_m_s)
+        self._update_low_speed_timer(float(time_s))
         directed_reference_gap_m = self.config.direction * (observation.reference_x_m - observation.estimated_x_m)
         self._max_abs_reference_gap_m = max(self._max_abs_reference_gap_m, abs(directed_reference_gap_m))
         self._final_abs_reference_gap_m = abs(directed_reference_gap_m)
