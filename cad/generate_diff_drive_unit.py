@@ -2093,7 +2093,7 @@ def main(p: DiffDriveParams = P, output_dir: Path = OUT, write_notes: bool = Tru
             "drawing": "power_carrier_mounting_drawing.svg",
             "holes_carrier_relative_xz_mm": [list(row) for row in p.power_carrier_mounting_holes],
             "terminal_holes_carrier_relative": [
-                {"name": name, "xz_mm": [x, z]} for name, x, z in power_carrier_terminal_holes()
+                {"name": name, "xz_mm": [x, z]} for name, x, z in power_carrier_terminal_holes(p)
             ],
             "wire_allowances": power_wire_allowances(p),
             "checks": power_carrier_mounting_checks(p),
