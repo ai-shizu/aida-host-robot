@@ -262,6 +262,25 @@ def test_servo_terminal_gyro_velocity_blends_near_target() -> None:
     assert command == pytest.approx(expected)
 
 
+def test_servo_zero_requires_a_sustained_low_speed_window() -> None:
+    controller = DistanceSpeedBrakingController(
+        DistanceSpeedBrakingConfig(
+            operation_start_time_s=10.0,
+            target_displacement_m=0.030,
+            direction=1.0,
+            cruise_speed_m_s=0.026,
+            braking_acceleration_m_s2=0.0267,
+            terminal_mode="servo",
+            servo_zero_speed_confirmation_window_s=0.3,
+        )
+    )
+    controller.command(10.0, observation(0.2, 0.0))
+    controller.command(10.1, observation(0.2296, 0.010))
+    assert controller.command(10.2, observation(0.2296, 0.0)) != (0.0, 0.0)
+    controller.command(10.4, observation(0.2296, 0.0))
+    assert controller.command(10.5, observation(0.2296, 0.0)) == (0.0, 0.0)
+
+
 def test_servo_zero_hold_latches_only_for_the_configured_duration() -> None:
     controller = DistanceSpeedBrakingController(
         DistanceSpeedBrakingConfig(

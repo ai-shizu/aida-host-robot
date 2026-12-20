@@ -67,6 +67,7 @@ class ClosedLoopTrialSpec:
     zero_speed_tolerance_m_s: float = 0.002
     arrival_tolerance_m: float = 0.0005
     servo_zero_hold_duration_s: float = 0.0
+    servo_zero_speed_confirmation_window_s: float = 0.0
     operation_torque_scale: float = 1.0
     centering_x_gain_scale: float = 1.0
     tilt_damping_x_gain_scale: float = 1.0
@@ -169,6 +170,7 @@ def policy_for(
             zero_speed_tolerance_m_s=spec.zero_speed_tolerance_m_s,
             arrival_tolerance_m=spec.arrival_tolerance_m,
             servo_zero_hold_duration_s=spec.servo_zero_hold_duration_s,
+            servo_zero_speed_confirmation_window_s=spec.servo_zero_speed_confirmation_window_s,
             lateral_roll_to_yaw_gain_dps_per_rad=spec.lateral_roll_to_yaw_gain_dps_per_rad,
             lateral_yaw_rate_damping=spec.lateral_yaw_rate_damping,
             lateral_max_yaw_rate_dps=spec.lateral_max_yaw_rate_dps,
@@ -348,6 +350,7 @@ def trial_specs(args: argparse.Namespace, design: dict[str, float]) -> list[Clos
             zero_speed_tolerance_m_s=args.zero_speed_tolerance_mm_s / 1000.0,
             arrival_tolerance_m=args.arrival_tolerance_mm / 1000.0,
             servo_zero_hold_duration_s=args.servo_zero_hold_s,
+            servo_zero_speed_confirmation_window_s=args.servo_zero_speed_confirmation_window_s,
             operation_torque_scale=args.operation_torque_scale,
             centering_x_gain_scale=args.centering_x_gain_scale,
             tilt_damping_x_gain_scale=args.tilt_damping_x_gain_scale,
@@ -487,6 +490,7 @@ def main() -> int:
     parser.add_argument("--zero-speed-tolerance-mm-s", type=float, default=2.0)
     parser.add_argument("--arrival-tolerance-mm", type=float, default=0.5)
     parser.add_argument("--servo-zero-hold-s", type=float, default=0.0)
+    parser.add_argument("--servo-zero-speed-confirmation-window-s", type=float, default=0.0)
     parser.add_argument("--operation-torque-scale", type=float, default=1.0)
     parser.add_argument("--centering-x-gain-scale", type=float, default=1.0)
     parser.add_argument("--tilt-damping-x-gain-scale", type=float, default=1.0)
@@ -539,6 +543,7 @@ def main() -> int:
             "zero_speed_tolerance_mm_s": args.zero_speed_tolerance_mm_s,
             "arrival_tolerance_mm": args.arrival_tolerance_mm,
             "servo_zero_hold_s": args.servo_zero_hold_s,
+            "servo_zero_speed_confirmation_window_s": args.servo_zero_speed_confirmation_window_s,
             "fusion_encoder_position_coefficient": args.fusion_encoder_coefficient,
             "fusion_pitch_position_coefficient": args.fusion_pitch_coefficient,
             "centering_x_gain_scale": args.centering_x_gain_scale,

@@ -30,6 +30,7 @@ class DistanceSpeedBrakingConfig:
     zero_reference_gap_tolerance_m: float = 0.001
     zero_speed_tolerance_m_s: float = 0.002
     servo_zero_hold_duration_s: float = 0.0
+    servo_zero_speed_confirmation_window_s: float = 0.0
     servo_position_gain_per_s: float = 0.8
     servo_velocity_damping: float = 0.5
     servo_terminal_damping_fade_distance_m: float = 0.0
@@ -92,6 +93,8 @@ class DistanceSpeedBrakingConfig:
             raise ValueError("zero_speed_tolerance_m_s must be non-negative")
         if self.servo_zero_hold_duration_s < 0.0:
             raise ValueError("servo_zero_hold_duration_s must be non-negative")
+        if self.servo_zero_speed_confirmation_window_s < 0.0:
+            raise ValueError("servo_zero_speed_confirmation_window_s must be non-negative")
         if self.normalized_command_full_scale_speed_m_s <= 0.0:
             raise ValueError("normalized_command_full_scale_speed_m_s must be positive")
 
@@ -129,6 +132,7 @@ class DistanceSpeedBrakingController:
         self._final_abs_reference_gap_m: float | None = None
         self._last_directed_displacement_m: float | None = None
         self._last_directed_speed_m_s: float | None = None
+        self._directed_speed_history: list[tuple[float, float]] = []
 
     def _cruise_command(self) -> tuple[float, float]:
         cruise_command = min(1.0, self.config.cruise_speed_m_s / self.config.normalized_command_full_scale_speed_m_s)
@@ -163,6 +167,13 @@ class DistanceSpeedBrakingController:
             min(self.config.lateral_max_yaw_rate_dps, yaw_rate_dps),
         ) * yaw_scale
         return (*command, yaw_rate_dps)
+
+    def _zero_speed_confirmed(self, time_s: float) -> bool:
+        if self.config.servo_zero_speed_confirmation_window_s == 0.0:
+            return abs(self._last_directed_speed_m_s or 0.0) <= self.config.zero_speed_tolerance_m_s
+        cutoff_s = time_s - self.config.servo_zero_speed_confirmation_window_s
+        recent_speeds = [speed for stamp, speed in self._directed_speed_history if stamp >= cutoff_s]
+        return bool(recent_speeds) and max(abs(speed) for speed in recent_speeds) <= self.config.zero_speed_tolerance_m_s
 
     def command(self, time_s: float, observation: ControlObservation | None) -> tuple[float, ...]:
         if time_s < self.config.operation_start_time_s or observation is None:
@@ -221,6 +232,10 @@ class DistanceSpeedBrakingController:
         directed_speed_m_s = self.config.direction * measured_vx_m_s
         self._last_directed_displacement_m = float(directed_displacement_m)
         self._last_directed_speed_m_s = float(directed_speed_m_s)
+        self._directed_speed_history.append((float(time_s), float(directed_speed_m_s)))
+        if self.config.servo_zero_speed_confirmation_window_s > 0.0:
+            cutoff_s = time_s - self.config.servo_zero_speed_confirmation_window_s - 1.0
+            self._directed_speed_history = [row for row in self._directed_speed_history if row[0] >= cutoff_s]
         directed_reference_gap_m = self.config.direction * (observation.reference_x_m - observation.estimated_x_m)
         self._max_abs_reference_gap_m = max(self._max_abs_reference_gap_m, abs(directed_reference_gap_m))
         self._final_abs_reference_gap_m = abs(directed_reference_gap_m)
@@ -265,7 +280,7 @@ class DistanceSpeedBrakingController:
                 -self.config.cruise_speed_m_s,
                 min(self.config.cruise_speed_m_s, servo_speed_m_s),
             )
-            if abs(remaining_m) <= self.config.arrival_tolerance_m and abs(directed_speed_m_s) <= self.config.zero_speed_tolerance_m_s:
+            if abs(remaining_m) <= self.config.arrival_tolerance_m and self._zero_speed_confirmed(float(time_s)):
                 if self._arrival_time_s is None:
                     self._arrival_time_s = float(time_s)
                     self._arrival_estimated_remaining_m = float(remaining_m)
