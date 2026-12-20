@@ -143,6 +143,15 @@ def run_normal_force_trial(spec: NormalForceTrial) -> dict[str, Any]:
     }
 
 
+def rolling_evaluable(row: dict[str, Any]) -> bool:
+    metrics = row["metrics"]
+    return bool(
+        metrics.get("finite")
+        and metrics.get("head_retained")
+        and metrics.get("stop_performance_evaluable")
+    )
+
+
 def metric_mean(rows: list[dict[str, Any]], key: str) -> float | None:
     values = [row["metrics"].get(key) for row in rows]
     values = [float(value) for value in values if value is not None]
@@ -170,15 +179,22 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
             for scale in sorted({row["normal_scale"] for row in group})
         }
         label = f"{environment}/{surface}"
+        evaluable_by_scale = {
+            scale: [row for row in scale_rows if rolling_evaluable(row)]
+            for scale, scale_rows in by_scale.items()
+        }
         summary[label] = {
             "trial_count_by_scale": {str(scale): len(scale_rows) for scale, scale_rows in by_scale.items()},
+            "evaluable_trial_count_by_scale": {
+                str(scale): len(scale_rows) for scale, scale_rows in evaluable_by_scale.items()
+            },
             "head_retained_count_by_scale": {
                 str(scale): int(np.count_nonzero([row["metrics"].get("head_retained") for row in scale_rows]))
                 for scale, scale_rows in by_scale.items()
             },
             "mean_metrics_by_scale": {
                 str(scale): {key: metric_mean(scale_rows, key) for key in metric_keys}
-                for scale, scale_rows in by_scale.items()
+                for scale, scale_rows in evaluable_by_scale.items()
             },
         }
         scales = sorted(by_scale)
@@ -186,8 +202,8 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
             nominal, increased = scales
             summary[label]["increased_minus_nominal"] = {
                 key: None
-                if metric_mean(by_scale[increased], key) is None or metric_mean(by_scale[nominal], key) is None
-                else metric_mean(by_scale[increased], key) - metric_mean(by_scale[nominal], key)
+                if metric_mean(evaluable_by_scale[increased], key) is None or metric_mean(evaluable_by_scale[nominal], key) is None
+                else metric_mean(evaluable_by_scale[increased], key) - metric_mean(evaluable_by_scale[nominal], key)
                 for key in metric_keys
             }
     return summary
@@ -199,8 +215,8 @@ def markdown_report(rows: list[dict[str, Any]], scale: float) -> str:
         "",
         "The lateral restoring-force calibration is unchanged. Only the normal component of magnetic attraction is scaled.",
         "",
-        "| environment | surface | scale | direction | seed | retained | stop displacement [mm] | post-stop path [mm] | final planar error [mm] | max speed [m/s] | max tilt [deg] |",
-        "|---|---|---:|---|---:|---|---:|---:|---:|---:|---:|",
+        "| environment | surface | scale | direction | seed | retained | rolling-evaluable | stop displacement [mm] | post-stop path [mm] | final planar error [mm] | max speed [m/s] | max tilt [deg] |",
+        "|---|---|---:|---|---:|---|---|---:|---:|---:|---:|---:|",
     ]
     for row in rows:
         metrics = row["metrics"]
@@ -208,13 +224,14 @@ def markdown_report(rows: list[dict[str, Any]], scale: float) -> str:
             value = metrics.get(key)
             return "n/a" if value is None else f"{float(value):.1f}"
         lines.append(
-            "| {env} | {surface} | {scale:.3f} | {direction} | {seed} | {retained} | {stop} | {path} | {error} | {speed} | {tilt} |".format(
+            "| {env} | {surface} | {scale:.3f} | {direction} | {seed} | {retained} | {evaluable} | {stop} | {path} | {error} | {speed} | {tilt} |".format(
                 env=row["environment"]["key"],
                 surface=row["surface"],
                 scale=row["normal_scale"],
                 direction=row["direction"],
                 seed=row["seed"],
                 retained="yes" if metrics.get("head_retained") else "no",
+                evaluable="yes" if rolling_evaluable(row) else "no",
                 stop=fmt("directed_displacement_at_stop_command_mm"),
                 path=fmt("path_after_stop_while_attached_mm"),
                 error=fmt("final_position_error_from_target_mm"),
@@ -233,7 +250,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--candidates-json", type=Path, default=ROOT / "docs/two-wheel-ml-screen-2026-12-19.json")
-    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("--jobs", type=int, default=None)
     parser.add_argument("--gpu", action="store_true")
     parser.add_argument("--surface", choices=["beads", "smooth"], default="beads")
     parser.add_argument("--environments", nargs="+", default=[row.key for row in HOLDOUT_ENVIRONMENTS])
@@ -247,6 +264,7 @@ def main() -> int:
 
     if args.surface == "smooth" and not args.gpu:
         raise ValueError("smooth inner-surface trials require --gpu")
+    jobs = args.jobs if args.jobs is not None else (1 if args.gpu else 4)
     spec = MAGNET_SPECS["b15x3"]
     gap_power_scale = magnet_gap_force_scale(spec, spec.total_gap_m - 0.002, 2.2062145660470014)
     increased_scale = args.increased_normal_scale
@@ -278,10 +296,10 @@ def main() -> int:
     args.output_dir.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
     build_firmware_bridge()
-    if args.jobs <= 1:
+    if jobs <= 1:
         rows = [run_normal_force_trial(spec) for spec in specs]
     else:
-        with mp.Pool(processes=args.jobs) as pool:
+        with mp.Pool(processes=jobs) as pool:
             rows = pool.map(run_normal_force_trial, specs, chunksize=1)
     rows.sort(key=lambda row: (row["surface"], row["environment"]["key"], row["seed"], row["direction"], row["normal_scale"]))
     payload = {
@@ -301,6 +319,7 @@ def main() -> int:
         "protocol": {
             "surface": args.surface,
             "gpu": args.gpu,
+            "jobs": jobs,
             "environments": args.environments,
             "seed_offsets": args.seed_offsets,
             "startup_time_s": args.startup_time_s,
