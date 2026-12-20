@@ -45,6 +45,10 @@ def test_distance_speed_profile_uses_estimated_remaining_distance_and_speed() ->
     assert abs(braking) <= 0.13
     assert controller.metrics()["braking_uses_shell_ground_truth"] is False
 
+    reverse = DistanceSpeedBrakingController(config(-1.0))
+    reverse.command(10.0, observation(-0.2, 0.0))
+    assert reverse.command(10.1, observation(-0.220, -0.050))[0] > 0.0
+
 
 def test_distance_speed_zeroes_arrival_in_both_directions() -> None:
     forward = DistanceSpeedBrakingController(config(1.0))
