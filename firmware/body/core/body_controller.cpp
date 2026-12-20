@@ -536,7 +536,8 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     }
 
     const float velocity_correction = layoutTranslationalInputCoefficient(config_.drive.layout) * config_.actuator_time_constant_s;
-    const bool stationary_centering = head_retention_centering_enabled_ && (head_retention_startup || high_level_command_zero);
+    const bool translation_command_zero = norm(desired_normalized) < 0.001f;
+    const bool stationary_centering = head_retention_centering_enabled_ && (head_retention_startup || translation_command_zero);
     const float x_centering_scale = stationary_centering || (head_retention_centering_enabled_ && std::fabs(desired_normalized.x) > 0.001f) ? 1.0f : 0.0f;
     const float y_centering_scale = stationary_centering ? 1.0f : 0.0f;
     const float tilt_damping_scale = safety_override ? 0.0f : 1.0f;

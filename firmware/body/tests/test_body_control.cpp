@@ -717,6 +717,17 @@ void test_head_retention_centering_is_axis_gated() {
     const ControlOutput stationary_output = stationary.update(makeFrame(5000, {}, tilted), 0.005f);
     expect(std::fabs(stationary_output.target_wheel_speed_rad_s[0]) > 0.1f, "stationary tilt centers x axis");
 
+    BodyController yaw_tilted(config);
+    yaw_tilted.setVelocityCommand({0.0f, 0.0f}, 30.0f);
+    const ControlOutput yaw_tilted_output = yaw_tilted.update(makeFrame(5000, {}, tilted), 0.005f);
+    BodyController yaw_level(config);
+    yaw_level.setVelocityCommand({0.0f, 0.0f}, 30.0f);
+    const ControlOutput yaw_level_output = yaw_level.update(makeFrame(5000), 0.005f);
+    expect(
+        std::fabs(yaw_tilted_output.target_wheel_speed_rad_s[0] - yaw_level_output.target_wheel_speed_rad_s[0]) > 0.1f,
+        "yaw-only stop keeps x centering active"
+    );
+
     BodyController pure_y(config);
     pure_y.setVelocityCommand({0.0f, 1.0f});
     const ControlOutput pure_y_output = pure_y.update(makeFrame(5000, {}, tilted), 0.005f);
