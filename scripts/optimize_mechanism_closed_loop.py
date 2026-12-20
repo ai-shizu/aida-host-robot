@@ -39,6 +39,7 @@ from simulation.drive3d.firmware import build_firmware_bridge  # noqa: E402
 MECHANISM_NAMES = ["tire_radial_compression_m", "cap_interface_friction"]
 MECHANISM_BOUNDS = np.array([[0.0, 0.0005], [0.02, 0.50]], dtype=float)
 CURRENT_MECHANISM = np.array([0.0, 0.5], dtype=float)
+DEFAULT_CANDIDATES_JSON = ROOT / "docs/two-wheel-ml-screen-2026-12-19.json"
 
 
 @dataclass(frozen=True)
@@ -51,6 +52,27 @@ class MechanismTrialSpec:
 
 def fixed_control_values(candidates_json: Path) -> dict[str, float]:
     return candidate19_control_only_design(candidates_json)
+
+
+def control_values_equal(left: dict[str, float], right: dict[str, float]) -> bool:
+    return left.keys() == right.keys() and all(np.isclose(float(left[key]), float(right[key])) for key in left)
+
+
+def fixed_control_for_run(candidates_json: Path | None, screen_payload: dict[str, Any] | None = None) -> dict[str, float]:
+    if screen_payload is None:
+        return fixed_control_values(candidates_json or DEFAULT_CANDIDATES_JSON)
+    screen_control = screen_payload["fixed_control"]
+    if candidates_json is None:
+        return dict(screen_control)
+    control = fixed_control_values(candidates_json)
+    if not control_values_equal(control, screen_control):
+        raise ValueError("candidates-json control values do not match the saved screen")
+    return control
+
+
+def validation_artifact_name(surface: str, seed_offset: int, braking_mode: str) -> str:
+    suffix = "" if braking_mode == "distance_speed" else "_shell_truth"
+    return f"mechanism_closed_loop_holdout_{surface}_seed{seed_offset}{suffix}.json"
 
 
 def candidate19_original_design(candidates_json: Path) -> dict[str, float]:
@@ -390,13 +412,16 @@ def screen(args: argparse.Namespace, control: dict[str, float]) -> dict[str, Any
     return payload
 
 
-def validation_designs(screen_payload: dict[str, Any], control: dict[str, float], candidate_design_id: int | None) -> list[tuple[str, dict[str, float]]]:
+def validation_designs(
+    screen_payload: dict[str, Any], control: dict[str, float], candidate_design_id: int | None
+) -> list[tuple[str, dict[str, float], int]]:
     summaries = screen_payload["design_summaries"]
     by_label = {row["label"]: row for row in summaries}
-    selected: list[tuple[str, dict[str, float]]] = []
+    selected: list[tuple[str, dict[str, float], int]] = []
     for label in ("current_mechanism", "candidate19_mechanism"):
         if label in by_label:
-            selected.append((label, by_label[label]["design"]))
+            row = by_label[label]
+            selected.append((label, row["design"], int(row["design_id"])))
     if candidate_design_id is None:
         best = summaries[0]
     else:
@@ -404,20 +429,20 @@ def validation_designs(screen_payload: dict[str, Any], control: dict[str, float]
         if best is None:
             raise ValueError(f"screen has no design_id {candidate_design_id}")
     best_design = best["design"]
-    if all(mechanism_tuple(best_design) != mechanism_tuple(design) for _label, design in selected):
-        selected.append(("best_train", best_design))
-    return [(label, full_design(np.asarray(mechanism_tuple(design)), control)) for label, design in selected]
+    if all(mechanism_tuple(best_design) != mechanism_tuple(design) for _label, design, _design_id in selected):
+        selected.append(("best_train", best_design, int(best["design_id"])))
+    return [(label, full_design(np.asarray(mechanism_tuple(design)), control), design_id) for label, design, design_id in selected]
 
 
 def validate(args: argparse.Namespace, control: dict[str, float], screen_payload: dict[str, Any]) -> dict[str, Any]:
     selected = validation_designs(screen_payload, control, args.candidate_design_id)
     if args.validation_labels is not None:
         wanted = set(args.validation_labels)
-        missing = sorted(wanted - {label for label, _design in selected})
+        missing = sorted(wanted - {label for label, _design, _design_id in selected})
         if missing:
             raise ValueError(f"validation labels not selected: {missing}")
-        selected = [(label, design) for label, design in selected if label in wanted]
-    payload: dict[str, Any] = {"selected_configurations": {label: design for label, design in selected}}
+        selected = [(label, design, design_id) for label, design, design_id in selected if label in wanted]
+    payload: dict[str, Any] = {"selected_configurations": {label: design for label, design, _design_id in selected}}
     for validation_kind, environments, surface, use_gpu in (
         ("holdout_beads", HOLDOUT_ENVIRONMENTS, "beads", False),
         ("holdout_smooth", HOLDOUT_ENVIRONMENTS, "smooth", True),
@@ -427,11 +452,11 @@ def validate(args: argparse.Namespace, control: dict[str, float], screen_payload
         if validation_kind == "holdout_smooth" and not args.smooth_validation:
             continue
         specs: list[MechanismTrialSpec] = []
-        for label, design in selected:
+        for label, design, design_id in selected:
             specs.extend(
                 trial_specs_for(
                     args,
-                    0,
+                    design_id,
                     99,
                     label,
                     design,
@@ -445,7 +470,7 @@ def validate(args: argparse.Namespace, control: dict[str, float], screen_payload
         for spec, row in zip(specs, rows, strict=True):
             row["configuration"] = spec.label
         comparison: dict[str, Any] = {}
-        for label, _design in selected:
+        for label, _design, _design_id in selected:
             group = [row for row in rows if row["configuration"] == label]
             comparison[label] = {
                 "trial_count": len(group),
@@ -473,7 +498,7 @@ def validate(args: argparse.Namespace, control: dict[str, float], screen_payload
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--candidates-json", type=Path, default=ROOT / "docs/two-wheel-ml-screen-2026-12-19.json")
+    parser.add_argument("--candidates-json", type=Path, default=None)
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--validation-jobs", type=int, default=2)
     parser.add_argument("--initial-candidates", type=int, default=12)
@@ -496,29 +521,27 @@ def main() -> int:
     args = parser.parse_args()
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    control = fixed_control_values(args.candidates_json)
     screen_path = args.output_dir / "mechanism_closed_loop_screen.json"
     payload: dict[str, Any] = {}
-    if not args.skip_screen:
+    if args.skip_screen:
+        payload["screen"] = json.loads(screen_path.read_text())
+        control = fixed_control_for_run(args.candidates_json, payload["screen"])
+    else:
+        control = fixed_control_for_run(args.candidates_json)
         payload["screen"] = screen(args, control)
         screen_path.write_text(json.dumps(payload["screen"], indent=2, ensure_ascii=False) + "\n")
-    else:
-        payload["screen"] = json.loads(screen_path.read_text())
     if args.validate or args.smooth_validation:
         payload["validation"] = validate(args, control, payload["screen"])
-        artifact_suffix = "" if args.braking_mode == "distance_speed" else "_shell_truth"
         if args.validate:
             bead_payload = dict(payload["validation"])
             bead_payload.pop("holdout_smooth", None)
-            (args.output_dir / f"mechanism_closed_loop_holdout_beads{artifact_suffix}.json").write_text(
-                json.dumps(bead_payload, indent=2, ensure_ascii=False) + "\n"
-            )
+            artifact_name = validation_artifact_name("beads", args.validation_seed_offset, args.braking_mode)
+            (args.output_dir / artifact_name).write_text(json.dumps(bead_payload, indent=2, ensure_ascii=False) + "\n")
         if args.smooth_validation:
             smooth_payload = dict(payload["validation"])
             smooth_payload.pop("holdout_beads", None)
-            (args.output_dir / f"mechanism_closed_loop_holdout_smooth{artifact_suffix}.json").write_text(
-                json.dumps(smooth_payload, indent=2, ensure_ascii=False) + "\n"
-            )
+            artifact_name = validation_artifact_name("smooth", args.validation_seed_offset, args.braking_mode)
+            (args.output_dir / artifact_name).write_text(json.dumps(smooth_payload, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps({"output_dir": str(args.output_dir), "keys": sorted(payload)}, indent=2))
     return 0
 

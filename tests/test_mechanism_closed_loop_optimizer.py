@@ -8,9 +8,12 @@ import pytest
 from scripts.optimize_mechanism_closed_loop import (
     CURRENT_MECHANISM,
     candidate19_original_design,
+    fixed_control_for_run,
     fixed_control_values,
     full_design,
     mechanism_score,
+    validation_artifact_name,
+    validation_designs,
 )
 
 
@@ -104,3 +107,46 @@ def test_mechanism_score_marks_clean_zero_stop() -> None:
     zero_scored = mechanism_score(zeroed, 18.5)
     assert zero_scored["final_target_error_mm"] == pytest.approx(0.0)
     assert zero_scored["end_drift_mm_s"] == pytest.approx(0.0)
+
+
+def test_validation_artifact_name_includes_seed_and_braking_mode() -> None:
+    assert validation_artifact_name("smooth", 400, "distance_speed") == "mechanism_closed_loop_holdout_smooth_seed400.json"
+    assert (
+        validation_artifact_name("beads", 200, "distance_speed_shell_truth")
+        == "mechanism_closed_loop_holdout_beads_seed200_shell_truth.json"
+    )
+
+
+def test_skip_screen_control_must_match_saved_screen(tmp_path) -> None:
+    path, original = _candidates_json(tmp_path)
+    control = fixed_control_values(path)
+    screen_payload = {"fixed_control": control}
+    assert fixed_control_for_run(None, screen_payload) == control
+
+    changed = dict(original, operation_acceleration_m_s2=0.99)
+    changed_path = tmp_path / "changed-candidates.json"
+    changed_path.write_text(json.dumps({"design_summaries": [{"design_id": 19, "design": changed}]}))
+    with pytest.raises(ValueError, match="do not match"):
+        fixed_control_for_run(changed_path, screen_payload)
+
+
+def test_validation_designs_preserve_source_design_ids(tmp_path) -> None:
+    path, _original = _candidates_json(tmp_path)
+    control = fixed_control_values(path)
+
+    def design(compression: float, friction: float) -> dict[str, float]:
+        return full_design(np.array([compression, friction]), control)
+
+    screen_payload = {
+        "design_summaries": [
+            {"design_id": 19, "label": "surrogate_best", "design": design(0.00045, 0.168)},
+            {"design_id": 0, "label": "current_mechanism", "design": design(0.0, 0.5)},
+            {"design_id": 1, "label": "candidate19_mechanism", "design": design(0.000418, 0.192)},
+        ]
+    }
+    selected = validation_designs(screen_payload, control, None)
+    assert {label: design_id for label, _design, design_id in selected} == {
+        "current_mechanism": 0,
+        "candidate19_mechanism": 1,
+        "best_train": 19,
+    }
