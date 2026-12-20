@@ -455,6 +455,10 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
             amounts.append(first_yen(cells[2]))
         if len(rows) != expected_count or sum(amounts) != expected_sum:
             fail(f"year-end detail mismatch in {heading}: rows {len(rows)}/{sum(amounts)} != {expected_count}/{expected_sum}")
+        if heading == "### 静的実測購入2品と磁石保留の現時点の購入先":
+            magnet_rows = [cells for cells in rows if "MNT0578" in cells[0]]
+            if len(magnet_rows) != 1 or magnet_rows[0][1] != "0":
+                fail(f"year-end magnet purchase-hold quantity mismatch: {magnet_rows}")
         detail_totals.append(sum(amounts))
 
     route_rows = table_rows(section(year_end_text, "### 年内優先の経路判断"), "部品")
