@@ -214,6 +214,26 @@ def test_lateral_feedback_rotates_tilt_by_integrated_yaw() -> None:
     assert command[2] == pytest.approx(300.0 * lateral_tilt)
 
 
+def test_lateral_feedback_fades_near_the_target() -> None:
+    controller = DistanceSpeedBrakingController(
+        DistanceSpeedBrakingConfig(
+            operation_start_time_s=10.0,
+            target_displacement_m=0.030,
+            direction=1.0,
+            cruise_speed_m_s=0.026,
+            braking_acceleration_m_s2=0.0267,
+            terminal_mode="servo",
+            lateral_roll_to_yaw_gain_dps_per_rad=300.0,
+            lateral_terminal_fade_distance_m=0.005,
+        )
+    )
+    controller.command(10.0, observation(0.2, 0.0, roll_rad=0.0))
+    far = controller.command(10.1, observation(0.20, 0.0, roll_rad=0.02))
+    near = controller.command(10.2, observation(0.226, 0.0, roll_rad=0.02))
+    assert far[2] == pytest.approx(300.0 * 0.02)
+    assert near[2] == pytest.approx(300.0 * 0.02 * 0.004 / 0.005)
+
+
 def test_servo_terminal_gyro_velocity_blends_near_target() -> None:
     controller = DistanceSpeedBrakingController(
         DistanceSpeedBrakingConfig(

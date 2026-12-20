@@ -37,6 +37,7 @@ class DistanceSpeedBrakingConfig:
     lateral_roll_to_yaw_gain_dps_per_rad: float = 0.0
     lateral_yaw_rate_damping: float = 0.0
     lateral_max_yaw_rate_dps: float = 15.0
+    lateral_terminal_fade_distance_m: float = 0.0
     servo_terminal_gyro_velocity_coefficient_m_per_rad: float = 0.0
     servo_terminal_gyro_rate_time_constant_s: float = 0.01
     servo_terminal_gyro_rate_lead_s: float = 0.0
@@ -132,7 +133,12 @@ class DistanceSpeedBrakingController:
         cruise_command = min(1.0, self.config.cruise_speed_m_s / self.config.normalized_command_full_scale_speed_m_s)
         return (self.config.direction * cruise_command, 0.0)
 
-    def _with_lateral_yaw(self, command: tuple[float, float], observation: ControlObservation) -> tuple[float, ...]:
+    def _with_lateral_yaw(
+        self,
+        command: tuple[float, float],
+        observation: ControlObservation,
+        yaw_scale: float = 1.0,
+    ) -> tuple[float, ...]:
         if (
             self.config.lateral_roll_to_yaw_gain_dps_per_rad == 0.0
             and self.config.lateral_yaw_rate_damping == 0.0
@@ -154,7 +160,7 @@ class DistanceSpeedBrakingController:
         yaw_rate_dps = max(
             -self.config.lateral_max_yaw_rate_dps,
             min(self.config.lateral_max_yaw_rate_dps, yaw_rate_dps),
-        )
+        ) * yaw_scale
         return (*command, yaw_rate_dps)
 
     def command(self, time_s: float, observation: ControlObservation | None) -> tuple[float, ...]:
@@ -224,6 +230,9 @@ class DistanceSpeedBrakingController:
         remaining_m = self.config.target_displacement_m - directed_displacement_m
 
         if self.config.terminal_mode == "servo":
+            lateral_yaw_scale = 1.0
+            if self.config.lateral_terminal_fade_distance_m > 0.0:
+                lateral_yaw_scale = min(1.0, abs(remaining_m) / self.config.lateral_terminal_fade_distance_m)
             position_gain_scale = 1.0
             if self.config.servo_terminal_gain_fade_distance_m > 0.0:
                 gain_fraction = min(1.0, abs(remaining_m) / self.config.servo_terminal_gain_fade_distance_m)
@@ -266,7 +275,7 @@ class DistanceSpeedBrakingController:
                 if not self._last_command_zero:
                     self._zero_command_count += 1
                 self._last_command_zero = True
-                return self._with_lateral_yaw((0.0, 0.0), observation)
+                return self._with_lateral_yaw((0.0, 0.0), observation, lateral_yaw_scale)
             self._last_command_zero = False
             self._max_profile_speed_m_s = max(self._max_profile_speed_m_s, abs(servo_speed_m_s))
             command_magnitude = max(
@@ -274,7 +283,11 @@ class DistanceSpeedBrakingController:
                 self.config.firmware_zero_normalized_command_threshold,
             )
             nonzero_speed_sign = servo_speed_m_s if servo_speed_m_s != 0.0 else remaining_m
-            return self._with_lateral_yaw((self.config.direction * math.copysign(command_magnitude, nonzero_speed_sign), 0.0), observation)
+            return self._with_lateral_yaw(
+                (self.config.direction * math.copysign(command_magnitude, nonzero_speed_sign), 0.0),
+                observation,
+                lateral_yaw_scale,
+            )
 
         if self.config.terminal_mode == "trigger_hold":
             if self._arrival_time_s is not None:

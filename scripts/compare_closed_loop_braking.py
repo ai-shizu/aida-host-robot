@@ -72,6 +72,7 @@ class ClosedLoopTrialSpec:
     lateral_roll_to_yaw_gain_dps_per_rad: float = 0.0
     lateral_yaw_rate_damping: float = 0.0
     lateral_max_yaw_rate_dps: float = 15.0
+    lateral_terminal_fade_distance_m: float = 0.0
     servo_terminal_gyro_velocity_coefficient_m_per_rad: float = 0.0
     servo_terminal_gyro_rate_time_constant_s: float = 0.01
     servo_terminal_gyro_rate_lead_s: float = 0.0
@@ -168,6 +169,7 @@ def policy_for(
             lateral_roll_to_yaw_gain_dps_per_rad=spec.lateral_roll_to_yaw_gain_dps_per_rad,
             lateral_yaw_rate_damping=spec.lateral_yaw_rate_damping,
             lateral_max_yaw_rate_dps=spec.lateral_max_yaw_rate_dps,
+            lateral_terminal_fade_distance_m=spec.lateral_terminal_fade_distance_m,
             servo_terminal_gyro_velocity_coefficient_m_per_rad=spec.servo_terminal_gyro_velocity_coefficient_m_per_rad,
             servo_terminal_gyro_rate_time_constant_s=spec.servo_terminal_gyro_rate_time_constant_s,
             servo_terminal_gyro_rate_lead_s=spec.servo_terminal_gyro_rate_lead_s,
@@ -349,6 +351,7 @@ def trial_specs(args: argparse.Namespace, design: dict[str, float]) -> list[Clos
             lateral_roll_to_yaw_gain_dps_per_rad=args.lateral_roll_to_yaw_gain_dps_per_rad,
             lateral_yaw_rate_damping=args.lateral_yaw_rate_damping,
             lateral_max_yaw_rate_dps=args.lateral_max_yaw_rate_dps,
+            lateral_terminal_fade_distance_m=args.lateral_terminal_fade_mm / 1000.0,
             servo_terminal_gyro_velocity_coefficient_m_per_rad=args.servo_terminal_gyro_velocity_coefficient_mm_per_rad / 1000.0,
             servo_terminal_gyro_rate_time_constant_s=args.servo_terminal_gyro_rate_time_constant_s,
             servo_terminal_gyro_rate_lead_s=args.servo_terminal_gyro_rate_lead_s,
@@ -486,6 +489,7 @@ def main() -> int:
     parser.add_argument("--lateral-roll-to-yaw-gain-dps-per-rad", type=float, default=0.0)
     parser.add_argument("--lateral-yaw-rate-damping", type=float, default=0.0)
     parser.add_argument("--lateral-max-yaw-rate-dps", type=float, default=15.0)
+    parser.add_argument("--lateral-terminal-fade-mm", type=float, default=0.0)
     parser.add_argument("--servo-terminal-gyro-velocity-coefficient-mm-per-rad", type=float, default=0.0)
     parser.add_argument("--servo-terminal-gyro-rate-time-constant-s", type=float, default=0.01)
     parser.add_argument("--servo-terminal-gyro-rate-lead-s", type=float, default=0.0)
@@ -525,6 +529,7 @@ def main() -> int:
             "lateral_roll_to_yaw_gain_dps_per_rad": args.lateral_roll_to_yaw_gain_dps_per_rad,
             "lateral_yaw_rate_damping": args.lateral_yaw_rate_damping,
             "lateral_max_yaw_rate_dps": args.lateral_max_yaw_rate_dps,
+            "lateral_terminal_fade_mm": args.lateral_terminal_fade_mm,
             "servo_terminal_gyro_velocity_coefficient_m_per_rad": args.servo_terminal_gyro_velocity_coefficient_mm_per_rad / 1000.0,
             "servo_terminal_gyro_rate_time_constant_s": args.servo_terminal_gyro_rate_time_constant_s,
             "servo_terminal_gyro_rate_lead_s": args.servo_terminal_gyro_rate_lead_s,
