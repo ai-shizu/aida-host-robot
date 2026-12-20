@@ -175,6 +175,9 @@ class Drive3DParameters:
     # exponent remains a placeholder until bench measurements arrive.
     magnet_option: str = "b15x3"
     magnet_force_scale: float = 1.0
+    # Normal-component-only sensitivity multiplier.  Unlike magnet_force_scale,
+    # this leaves the calibrated lateral restoring force unchanged.
+    magnet_normal_force_scale: float = 1.0
     magnet_gap_power: float = 2.2062145660470014
     magnet_lateral_decay_m: float = 0.012
     # Same-polarity φ15 pair lateral restoring force from Hard Bot's updated

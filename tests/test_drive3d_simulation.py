@@ -503,6 +503,30 @@ def test_small_head_offsets_have_continuous_magnetic_restoring_force() -> None:
     assert small_offset_shear < shear_at(0.005)
 
 
+def test_magnet_normal_force_scale_leaves_lateral_restore_unchanged() -> None:
+    identity = np.array([1.0, 0.0, 0.0, 0.0])
+
+    def force_head_for(scale: float) -> np.ndarray:
+        params = DEFAULT_PARAMETERS.with_overrides(magnet_normal_force_scale=scale)
+        simulator = Drive3DSimulator(params, seed=6)
+        anchor_z = params.mast_magnet_anchor_above_chassis_origin_m
+        head_xyz = np.array([0.005, 0.0, anchor_z + params.head_magnet_face_below_com_m + 0.012])
+        force_head, *_rest = simulator.magnetic_state(
+            np.zeros(3),
+            np.zeros(3),
+            identity,
+            head_xyz,
+            identity,
+        )
+        return force_head
+
+    nominal = force_head_for(1.0)
+    increased = force_head_for(1.5)
+    assert nominal[2] < 0.0
+    assert increased[0] == pytest.approx(nominal[0])
+    assert increased[2] == pytest.approx(1.5 * nominal[2])
+
+
 def test_low_keel_ballast_shifts_chassis_com_downward() -> None:
     params = DEFAULT_PARAMETERS.with_overrides(chassis_mass_kg=0.577, keel_ballast_mass_kg=0.177)
     model = mujoco.MjModel.from_xml_string(generate_mjcf(params))
