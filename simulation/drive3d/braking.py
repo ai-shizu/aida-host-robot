@@ -35,6 +35,7 @@ class DistanceSpeedBrakingConfig:
     servo_stall_hold_progress_tolerance_m: float = 0.0
     servo_stall_hold_window_s: float = 2.0
     servo_stall_pitch_only_position: bool = False
+    servo_hold_at_first_observation: bool = False
     servo_position_gain_per_s: float = 0.8
     servo_velocity_damping: float = 0.5
     servo_terminal_damping_fade_distance_m: float = 0.0
@@ -105,6 +106,8 @@ class DistanceSpeedBrakingConfig:
             raise ValueError("servo_stall_hold_window_s must be positive")
         if self.servo_stall_pitch_only_position and self.signal_source != "pitch_encoder_fusion":
             raise ValueError("servo_stall_pitch_only_position requires pitch_encoder_fusion")
+        if self.servo_hold_at_first_observation and self.terminal_mode != "servo":
+            raise ValueError("servo_hold_at_first_observation requires servo terminal mode")
         if self.normalized_command_full_scale_speed_m_s <= 0.0:
             raise ValueError("normalized_command_full_scale_speed_m_s must be positive")
 
@@ -296,6 +299,8 @@ class DistanceSpeedBrakingController:
         directed_speed_m_s = self.config.direction * measured_vx_m_s
         self._last_directed_displacement_m = float(directed_displacement_m)
         self._last_directed_speed_m_s = float(directed_speed_m_s)
+        if self.config.servo_hold_at_first_observation and self._hold_target_displacement_m is None:
+            self._hold_target_displacement_m = float(directed_displacement_m)
         self._update_low_speed_timer(float(time_s))
         self._update_stall_response(float(time_s), directed_displacement_m, measured_x_m, observation.estimated_pitch_rad)
         directed_reference_gap_m = self.config.direction * (observation.reference_x_m - observation.estimated_x_m)

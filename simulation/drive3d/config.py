@@ -138,6 +138,9 @@ class Drive3DParameters:
     motor_torque_scale: float = 1.0
     wheel_damping_nm_s: float = 0.0002
     wheel_friction_loss_nm: float = 0.0001
+    # False removes the active velocity actuators while keeping wheel contact,
+    # damping, and friction loss; used for control-off stationary diagnostics.
+    wheel_motor_actuators_enabled: bool = True
 
     settle_time_s: float = 0.8
     control_dt_s: float = 0.005
@@ -276,7 +279,7 @@ class Drive3DParameters:
     def head_detach_lateral_m(self) -> float:
         return self.magnet_spec.center_spacing_m * self.magnet_detach_lateral_scale
 
-    def with_overrides(self, **overrides: float | int | str) -> Drive3DParameters:
+    def with_overrides(self, **overrides: float | int | str | bool) -> Drive3DParameters:
         return replace(self, **overrides)
 
 

@@ -706,3 +706,24 @@ def test_summary_labels_optimizer_success_as_legacy_stop_command() -> None:
     result = summarize([row])["unit/fixed_time"]
     assert result["legacy_stop_command_success_count"] == 1
     assert "strict_success_count" not in result
+
+
+def test_servo_hold_at_first_observation_retargets_to_the_first_observed_position() -> None:
+    controller = DistanceSpeedBrakingController(
+        replace(
+            config(),
+            terminal_mode="servo",
+            arrival_tolerance_m=0.0,
+            servo_position_gain_per_s=2.0,
+            servo_hold_at_first_observation=True,
+        )
+    )
+
+    assert controller.command(10.0, observation(0.2, 0.0))[0] == pytest.approx(0.001)
+    assert controller.metrics()["hold_target_displacement_mm"] == pytest.approx(0.0)
+    assert controller.command(10.005, observation(0.201, 0.0))[0] == pytest.approx(-0.01)
+
+
+def test_servo_hold_at_first_observation_requires_servo_mode() -> None:
+    with pytest.raises(ValueError, match="requires servo terminal mode"):
+        replace(config(), servo_hold_at_first_observation=True)

@@ -537,7 +537,7 @@ class Drive3DSimulator:
         # state before enabling the firmware.  This removes the artificial
         # encoder transient that would otherwise be interpreted as motion.
         settle_steps = int(round(self.params.settle_time_s / self.params.control_dt_s))
-        zero_input = np.zeros(self.params.wheel_count)
+        zero_input = np.zeros(self.model.nu)
         for _ in range(settle_steps):
             qpos, _qvel = self.state()
             shell_xyz, chassis_xyz, head_xyz = self.body_positions(qpos)
@@ -655,22 +655,27 @@ class Drive3DSimulator:
                 if step == steps:
                     break
 
-                duties = np.asarray(control_output[4 : 4 + self.params.wheel_count], dtype=float)
-                target_wheel_speed = duties * self.params.motor_rated_speed_rad_s * self.params.motor_torque_scale
-                alpha = min(1.0, self.params.control_dt_s / max(self.params.motor_time_constant_s, 1e-5))
-                self.motor_speed_state_rad_s += alpha * (target_wheel_speed - self.motor_speed_state_rad_s)
-                if control_output[26] > 0.5:
-                    # BodyFirmware writes the motor driver brake input instead
-                    # of relying on the PID output to unwind through its normal
-                    # motor time constant.
-                    self.motor_speed_state_rad_s[:] = 0.0
-                traction, _force_magnitudes, _direction = self.traction_state(
-                    qpos,
-                    qvel,
-                    self.motor_speed_state_rad_s,
-                )
+                if self.params.wheel_motor_actuators_enabled:
+                    duties = np.asarray(control_output[4 : 4 + self.params.wheel_count], dtype=float)
+                    target_wheel_speed = duties * self.params.motor_rated_speed_rad_s * self.params.motor_torque_scale
+                    alpha = min(1.0, self.params.control_dt_s / max(self.params.motor_time_constant_s, 1e-5))
+                    self.motor_speed_state_rad_s += alpha * (target_wheel_speed - self.motor_speed_state_rad_s)
+                    if control_output[26] > 0.5:
+                        # BodyFirmware writes the motor driver brake input instead
+                        # of relying on the PID output to unwind through its normal
+                        # motor time constant.
+                        self.motor_speed_state_rad_s[:] = 0.0
+                    traction, _force_magnitudes, _direction = self.traction_state(
+                        qpos,
+                        qvel,
+                        self.motor_speed_state_rad_s,
+                    )
+                    control_input = self.motor_speed_state_rad_s.copy()
+                else:
+                    traction = None
+                    control_input = np.zeros(self.model.nu)
                 self.step_physics(
-                    self.motor_speed_state_rad_s.copy(),
+                    control_input,
                     force_head,
                     force_chassis,
                     torque_chassis,

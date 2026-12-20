@@ -238,11 +238,12 @@ def generate_mjcf(params: Drive3DParameters) -> str:
       {contact_xml}
     </body>'''
         )
-        actuators.append(
-            f'<velocity name="wheel_{index}_motor" joint="wheel_{index}_spin" kv="0.01" '
-            f'ctrlrange="{-params.motor_rated_speed_rad_s:.8f} {params.motor_rated_speed_rad_s:.8f}" '
-            f'forcerange="{-params.motor_rated_torque_nm:.8f} {params.motor_rated_torque_nm:.8f}"/>'
-        )
+        if params.wheel_motor_actuators_enabled:
+            actuators.append(
+                f'<velocity name="wheel_{index}_motor" joint="wheel_{index}_spin" kv="0.01" '
+                f'ctrlrange="{-params.motor_rated_speed_rad_s:.8f} {params.motor_rated_speed_rad_s:.8f}" '
+                f'forcerange="{-params.motor_rated_torque_nm:.8f} {params.motor_rated_torque_nm:.8f}"/>'
+            )
 
     chassis_initial_z = radius - params.active_chassis_com_below_center_m
     head_initial_z = 2.0 * radius + params.head_com_above_shell_top_m
