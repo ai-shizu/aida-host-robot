@@ -610,15 +610,20 @@ def power_wire_allowances(p: DiffDriveParams):
     ]
     if p.power_carrier_layout == POWER_CARRIER_LAYOUT_DUAL_D30:
         servo = entries["d30v30f5_servo"]
-        inner_y = servo["center"][1] + servo["size"][1] / 2.0
-        wire_y_span = 3.0
+        carrier = entries["power_carrier"]
+        carrier_outer_y = carrier["center"][1] - carrier["size"][1] / 2.0
+        module_bottom_y = carrier_outer_y - p.power_carrier_pin_header_standoff
+        solder_plane_y = module_bottom_y - 1.6
+        outward_limit_y = solder_plane_y - 2.0
         wire_center_x = servo["center"][0] + servo["size"][0] / 2.0 + 10.0 / 2.0
+        wire_y_span = carrier_outer_y - outward_limit_y
+        wire_center_y = (carrier_outer_y + outward_limit_y) / 2.0
         allowances.append(
             {
                 "name": "d30v30f5_servo_posx_wire_10mm",
                 "size": [10.0, wire_y_span, 17.78],
-                "center": [wire_center_x, inner_y - wire_y_span / 2.0, servo["center"][2]],
-                "constraint": "Rotated D30V30F5 servo wiring exits only toward +x as a flat bundle; outward protrusion past the module solder plane is limited to 2 mm and inward routing may use the carrier gap.",
+                "center": [wire_center_x, wire_center_y, servo["center"][2]],
+                "constraint": "Rotated D30V30F5 servo wiring exits only toward +x as a flat bundle; the envelope covers the full union of the inward carrier gap and outward protrusion to 2 mm past the module solder plane.",
             }
         )
     else:
