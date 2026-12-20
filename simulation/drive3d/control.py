@@ -16,13 +16,18 @@ class ControlObservation:
     reference_x_m: float
     shell_x_m: float
     shell_vx_m_s: float
+    estimated_roll_rad: float = 0.0
+    imu_yaw_rate_rad_s: float = 0.0
+    imu_pitch_rate_rad_s: float = 0.0
+    shell_y_m: float = 0.0
+    shell_vy_m_s: float = 0.0
 
 
 class VelocityCommandPolicy(Protocol):
     """Closed-loop normalized velocity command source."""
 
-    def command(self, time_s: float, observation: ControlObservation | None) -> tuple[float, float]:
-        """Return the normalized x/y velocity command."""
+    def command(self, time_s: float, observation: ControlObservation | None) -> tuple[float, ...]:
+        """Return normalized x/y velocity plus optional yaw rate in deg/s."""
 
     def metrics(self) -> dict[str, float | bool | str | None]:
         """Return controller metrics to merge into the simulation metrics."""

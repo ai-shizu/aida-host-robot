@@ -999,6 +999,24 @@ void test_turn_to_uses_configured_yaw_coupling() {
     expect_near(output.target_wheel_speed_rad_s[3], -expected_delta, 1e-5f, "turn_to y-negative wheel delta");
 }
 
+void test_manual_yaw_command_couples_differential_wheels() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.drive.layout = DriveLayout::Differential2;
+    BodyController controller(config);
+    controller.setVelocityCommand({0.0f, 0.0f}, 30.0f);
+
+    ControlOutput output = controller.update(makeFrame(0), 0.01f);
+    expect_near(output.command.yaw_rate_dps, 30.0f, 1e-6f, "manual yaw command is exposed");
+    expect(output.target_wheel_speed_rad_s[0] < 0.0f, "positive manual yaw slows the left wheel");
+    expect(output.target_wheel_speed_rad_s[1] > 0.0f, "positive manual yaw drives the right wheel");
+    expect_near(output.target_wheel_speed_rad_s[2], 0.0f, 1e-7f, "manual yaw leaves unpopulated wheel slot stopped");
+    expect(output.command.active, "manual yaw counts as an active high-level command");
+
+    controller.setVelocityCommand({0.0f, 0.0f});
+    output = controller.update(makeFrame(10000), 0.01f);
+    expect_near(output.command.yaw_rate_dps, 0.0f, 1e-6f, "zero velocity command clears manual yaw");
+}
+
 void test_wheel_bench_targets_single_wheel() {
     BodyController controller(withoutHeadRetentionStartup());
     expect(!controller.startWheelBench(4, 1.2f, 500), "wheel bench rejects invalid wheel");
@@ -1150,6 +1168,7 @@ int main() {
         run("body firmware wires hal to controller", test_body_firmware_wires_hal_to_controller);
         run("yaw bench commands differential wheel targets", test_yaw_bench_commands_differential_wheel_targets);
         run("turn_to uses configured yaw coupling", test_turn_to_uses_configured_yaw_coupling);
+        run("manual yaw command couples differential wheels", test_manual_yaw_command_couples_differential_wheels);
         run("wheel bench targets single wheel", test_wheel_bench_targets_single_wheel);
         run("wheel bench timeout does not backdrive wheel pair", test_wheel_bench_timeout_does_not_backdrive_wheel_pair);
         run("wheel bench does not resume after imu fault", test_wheel_bench_does_not_resume_after_imu_fault);

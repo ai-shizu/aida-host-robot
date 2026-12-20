@@ -61,9 +61,19 @@ class ClosedLoopTrialSpec:
     fusion_pitch_position_coefficient: float = 0.831
     servo_position_gain_per_s: float = 0.8
     servo_velocity_damping: float = 0.5
+    servo_terminal_damping_fade_distance_m: float = 0.0
+    servo_terminal_position_gain_scale: float = 1.0
+    servo_terminal_gain_fade_distance_m: float = 0.0
     zero_speed_tolerance_m_s: float = 0.002
     operation_torque_scale: float = 1.0
     centering_x_gain_scale: float = 1.0
+    tilt_damping_x_gain_scale: float = 1.0
+    outer_cruise_speed_scale: float = 1.0
+    lateral_roll_to_yaw_gain_dps_per_rad: float = 0.0
+    lateral_yaw_rate_damping: float = 0.0
+    lateral_max_yaw_rate_dps: float = 15.0
+    servo_terminal_gyro_velocity_coefficient_m_per_rad: float = 0.0
+    servo_terminal_gyro_rate_time_constant_s: float = 0.1
 
 
 def candidate19_control_only_design(candidates_json: Path) -> dict[str, float]:
@@ -139,7 +149,7 @@ def policy_for(
             operation_start_time_s=spec.startup_time_s,
             target_displacement_m=spec.target_displacement_mm / 1000.0,
             direction=direction_sign,
-            cruise_speed_m_s=design_values["operation_speed_m_s"],
+            cruise_speed_m_s=design_values["operation_speed_m_s"] * spec.outer_cruise_speed_scale,
             braking_acceleration_m_s2=design_values["operation_acceleration_m_s2"],
             signal_source=signal_source,
             normalized_command_full_scale_speed_m_s=normalized_command_full_scale_speed_m_s,
@@ -150,7 +160,15 @@ def policy_for(
             fusion_pitch_position_coefficient=spec.fusion_pitch_position_coefficient,
             servo_position_gain_per_s=spec.servo_position_gain_per_s,
             servo_velocity_damping=spec.servo_velocity_damping,
+            servo_terminal_damping_fade_distance_m=spec.servo_terminal_damping_fade_distance_m,
+            servo_terminal_position_gain_scale=spec.servo_terminal_position_gain_scale,
+            servo_terminal_gain_fade_distance_m=spec.servo_terminal_gain_fade_distance_m,
             zero_speed_tolerance_m_s=spec.zero_speed_tolerance_m_s,
+            lateral_roll_to_yaw_gain_dps_per_rad=spec.lateral_roll_to_yaw_gain_dps_per_rad,
+            lateral_yaw_rate_damping=spec.lateral_yaw_rate_damping,
+            lateral_max_yaw_rate_dps=spec.lateral_max_yaw_rate_dps,
+            servo_terminal_gyro_velocity_coefficient_m_per_rad=spec.servo_terminal_gyro_velocity_coefficient_m_per_rad,
+            servo_terminal_gyro_rate_time_constant_s=spec.servo_terminal_gyro_rate_time_constant_s,
         )
     )
 
@@ -184,6 +202,13 @@ def run_closed_loop_trial(spec: ClosedLoopTrialSpec) -> dict[str, Any]:
                 params.controller_head_retention_centering_x_gain_m_s_per_rad * spec.centering_x_gain_scale
             ),
         )
+    if spec.tilt_damping_x_gain_scale != 1.0:
+        params = replace(
+            params,
+            controller_head_retention_tilt_damping_x_gain_m_per_rad=(
+                params.controller_head_retention_tilt_damping_x_gain_m_per_rad * spec.tilt_damping_x_gain_scale
+            ),
+        )
     fixed_stop_time_s = spec.startup_time_s + spec.drive_before_stop_s
     velocity = (0.5 * direction_sign, 0.0)
     policy = (
@@ -206,6 +231,10 @@ def run_closed_loop_trial(spec: ClosedLoopTrialSpec) -> dict[str, Any]:
     combined.update(operational_metrics(arrays, spec.startup_time_s, stop_time_s))
     combined.update(target_errors(arrays, spec.startup_time_s, direction_sign, spec.target_displacement_mm))
     combined["final_position_error_from_target_mm"] = combined["ground_truth_final_target_error_mm"]
+    if "command_yaw_rate_dps" in arrays:
+        combined["max_abs_command_yaw_rate_dps"] = float(np.max(np.abs(arrays["command_yaw_rate_dps"])))
+        final_command_window = arrays["time_s"] >= arrays["time_s"][-1] - 0.5
+        combined["final_mean_abs_command_yaw_rate_dps"] = float(np.mean(np.abs(arrays["command_yaw_rate_dps"][final_command_window])))
     combined["simulation_end_time_s"] = spec.startup_time_s + spec.operation_duration_s
     scored = score_case(combined, f"{spec.direction}_stop", spec.target_displacement_mm, use_final_position_objective=True)
     artifact_paths: dict[str, str] = {}
@@ -240,6 +269,8 @@ def run_closed_loop_trial(spec: ClosedLoopTrialSpec) -> dict[str, Any]:
         "speed_at_stop_command_m_s",
         "final_speed_while_attached_m_s",
         "final_mean_speed_m_s",
+        "max_abs_command_yaw_rate_dps",
+        "final_mean_abs_command_yaw_rate_dps",
         "final_net_speed_mm_s",
         "ground_truth_final_directed_displacement_mm",
         "ground_truth_final_target_error_mm",
@@ -305,13 +336,23 @@ def trial_specs(args: argparse.Namespace, design: dict[str, float]) -> list[Clos
             fusion_pitch_position_coefficient=args.fusion_pitch_coefficient,
             servo_position_gain_per_s=args.servo_position_gain_per_s,
             servo_velocity_damping=args.servo_velocity_damping,
+            servo_terminal_damping_fade_distance_m=args.servo_terminal_damping_fade_mm / 1000.0,
+            servo_terminal_position_gain_scale=args.servo_terminal_position_gain_scale,
+            servo_terminal_gain_fade_distance_m=args.servo_terminal_gain_fade_mm / 1000.0,
             zero_speed_tolerance_m_s=args.zero_speed_tolerance_mm_s / 1000.0,
             operation_torque_scale=args.operation_torque_scale,
             centering_x_gain_scale=args.centering_x_gain_scale,
+            tilt_damping_x_gain_scale=args.tilt_damping_x_gain_scale,
+            outer_cruise_speed_scale=args.outer_cruise_speed_scale,
+            lateral_roll_to_yaw_gain_dps_per_rad=args.lateral_roll_to_yaw_gain_dps_per_rad,
+            lateral_yaw_rate_damping=args.lateral_yaw_rate_damping,
+            lateral_max_yaw_rate_dps=args.lateral_max_yaw_rate_dps,
+            servo_terminal_gyro_velocity_coefficient_m_per_rad=args.servo_terminal_gyro_velocity_coefficient_mm_per_rad / 1000.0,
+            servo_terminal_gyro_rate_time_constant_s=args.servo_terminal_gyro_rate_time_constant_s,
         )
         for environment in environments
         for mode in args.braking_modes
-        for direction in ("forward", "reverse")
+        for direction in args.directions
     ]
 
 
@@ -419,6 +460,7 @@ def main() -> int:
         default=["fixed_time", "distance_speed"],
     )
     parser.add_argument("--seed-offset", type=int, default=200)
+    parser.add_argument("--directions", nargs="+", choices=["forward", "reverse"], default=["forward", "reverse"])
     parser.add_argument("--startup-time-s", type=float, default=10.0)
     parser.add_argument("--operation-duration-s", type=float, default=8.5)
     parser.add_argument("--drive-before-stop-s", type=float, default=3.5)
@@ -430,9 +472,19 @@ def main() -> int:
     parser.add_argument("--fusion-pitch-coefficient", type=float, default=0.831)
     parser.add_argument("--servo-position-gain-per-s", type=float, default=0.8)
     parser.add_argument("--servo-velocity-damping", type=float, default=0.5)
+    parser.add_argument("--servo-terminal-damping-fade-mm", type=float, default=0.0)
+    parser.add_argument("--servo-terminal-position-gain-scale", type=float, default=1.0)
+    parser.add_argument("--servo-terminal-gain-fade-mm", type=float, default=0.0)
     parser.add_argument("--zero-speed-tolerance-mm-s", type=float, default=2.0)
     parser.add_argument("--operation-torque-scale", type=float, default=1.0)
     parser.add_argument("--centering-x-gain-scale", type=float, default=1.0)
+    parser.add_argument("--tilt-damping-x-gain-scale", type=float, default=1.0)
+    parser.add_argument("--outer-cruise-speed-scale", type=float, default=1.0)
+    parser.add_argument("--lateral-roll-to-yaw-gain-dps-per-rad", type=float, default=0.0)
+    parser.add_argument("--lateral-yaw-rate-damping", type=float, default=0.0)
+    parser.add_argument("--lateral-max-yaw-rate-dps", type=float, default=15.0)
+    parser.add_argument("--servo-terminal-gyro-velocity-coefficient-mm-per-rad", type=float, default=0.0)
+    parser.add_argument("--servo-terminal-gyro-rate-time-constant-s", type=float, default=0.1)
     args = parser.parse_args()
 
     if args.surface == "smooth" and not args.gpu:
@@ -461,6 +513,16 @@ def main() -> int:
             "arrival_behavior": "nonzero control modes zero inside a 0.5 mm position tolerance only when the speed estimate is within the configured tolerance, then resume correction if the estimate drifts back outside it",
             "servo_position_gain_per_s": args.servo_position_gain_per_s,
             "servo_velocity_damping": args.servo_velocity_damping,
+            "servo_terminal_damping_fade_mm": args.servo_terminal_damping_fade_mm,
+            "servo_terminal_position_gain_scale": args.servo_terminal_position_gain_scale,
+            "servo_terminal_gain_fade_mm": args.servo_terminal_gain_fade_mm,
+            "tilt_damping_x_gain_scale": args.tilt_damping_x_gain_scale,
+            "outer_cruise_speed_scale": args.outer_cruise_speed_scale,
+            "lateral_roll_to_yaw_gain_dps_per_rad": args.lateral_roll_to_yaw_gain_dps_per_rad,
+            "lateral_yaw_rate_damping": args.lateral_yaw_rate_damping,
+            "lateral_max_yaw_rate_dps": args.lateral_max_yaw_rate_dps,
+            "servo_terminal_gyro_velocity_coefficient_m_per_rad": args.servo_terminal_gyro_velocity_coefficient_mm_per_rad / 1000.0,
+            "servo_terminal_gyro_rate_time_constant_s": args.servo_terminal_gyro_rate_time_constant_s,
             "zero_speed_tolerance_mm_s": args.zero_speed_tolerance_mm_s,
             "fusion_encoder_position_coefficient": args.fusion_encoder_coefficient,
             "fusion_pitch_position_coefficient": args.fusion_pitch_coefficient,

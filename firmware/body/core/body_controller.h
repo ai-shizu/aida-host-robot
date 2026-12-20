@@ -64,7 +64,7 @@ class BodyController {
     explicit BodyController(BodyControllerConfig config = {});
 
     void reset();
-    void setVelocityCommand(Vec2 normalized_velocity);
+    void setVelocityCommand(Vec2 normalized_velocity, float yaw_rate_dps = 0.0f);
     bool startMotion(const MotionCommand& command, std::uint32_t now_us);
     bool startYawBench(float wheel_delta_rad_s, std::uint32_t duration_ms);
     bool startWheelBench(std::size_t wheel_index, float wheel_speed_rad_s, std::uint32_t duration_ms);
@@ -100,6 +100,7 @@ class BodyController {
     WheelArray<WheelVelocityController> wheel_controllers_{};
 
     Vec2 manual_command_;
+    float manual_yaw_rate_dps_ = 0.0f;
     Vec2 primitive_anchor_position_m_;
     Vec2 reference_position_m_;
     Vec2 reference_velocity_m_s_;

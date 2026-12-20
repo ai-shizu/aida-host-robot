@@ -52,6 +52,17 @@ def rotation_error_roll_pitch(matrix: np.ndarray) -> tuple[float, float]:
     return roll, pitch
 
 
+def normalized_command_yaw_dps(command: tuple[float, ...]) -> float:
+    return float(command[2]) if len(command) > 2 else 0.0
+
+
+def set_controller_velocity_command(controller: Any, command: tuple[float, ...]) -> None:
+    if len(command) > 2:
+        controller.set_velocity_yaw(command[0], command[1], normalized_command_yaw_dps(command))
+    else:
+        controller.set_velocity(command[0], command[1])
+
+
 _GPU_SCAN_CACHE: dict[int, Any] = {}
 
 
@@ -81,6 +92,7 @@ class Drive3DLog:
     imu_accel_m_s2: list[np.ndarray] = field(default_factory=list)
     imu_gyro_rad_s: list[np.ndarray] = field(default_factory=list)
     command_normalized_xy: list[np.ndarray] = field(default_factory=list)
+    command_yaw_rate_dps: list[float] = field(default_factory=list)
     motor_duty: list[np.ndarray] = field(default_factory=list)
     target_wheel_speed_rad_s: list[np.ndarray] = field(default_factory=list)
     controller_torque_nm: list[np.ndarray] = field(default_factory=list)
@@ -109,7 +121,7 @@ class Drive3DLog:
         wheel_speed: np.ndarray,
         accel: np.ndarray,
         gyro: np.ndarray,
-        command_xy: tuple[float, float],
+        command_xy: tuple[float, ...],
         control_output: np.ndarray,
         head_lateral: float,
         head_gap: float,
@@ -127,7 +139,8 @@ class Drive3DLog:
         self.wheel_speed_rad_s.append(wheel_speed.copy())
         self.imu_accel_m_s2.append(accel.copy())
         self.imu_gyro_rad_s.append(gyro.copy())
-        self.command_normalized_xy.append(np.asarray(command_xy, dtype=float))
+        self.command_normalized_xy.append(np.asarray(command_xy[:2], dtype=float))
+        self.command_yaw_rate_dps.append(float(command_xy[2]) if len(command_xy) > 2 else 0.0)
         self.motor_duty.append(control_output[4:8].copy())
         self.target_wheel_speed_rad_s.append(control_output[0:4].copy())
         self.reference_xy_m.append(control_output[8:10].copy())
@@ -159,6 +172,7 @@ class Drive3DLog:
             "imu_accel_m_s2": np.asarray(self.imu_accel_m_s2),
             "imu_gyro_rad_s": np.asarray(self.imu_gyro_rad_s),
             "command_normalized_xy": np.asarray(self.command_normalized_xy),
+            "command_yaw_rate_dps": np.asarray(self.command_yaw_rate_dps),
             "motor_duty": np.asarray(self.motor_duty),
             "target_wheel_speed_rad_s": np.asarray(self.target_wheel_speed_rad_s),
             "controller_torque_nm": np.asarray(self.controller_torque_nm),
@@ -512,9 +526,9 @@ class Drive3DSimulator:
         self,
         duration_s: float,
         *,
-        velocity_command_xy: tuple[float, float] = (0.0, 0.0),
+        velocity_command_xy: tuple[float, ...] = (0.0, 0.0),
         command_change_time_s: float | None = None,
-        command_after_xy: tuple[float, float] = (0.0, 0.0),
+        command_after_xy: tuple[float, ...] = (0.0, 0.0),
         velocity_command_policy: VelocityCommandPolicy | None = None,
     ) -> tuple[Drive3DLog, dict[str, float | bool | str | None]]:
         log = Drive3DLog()
@@ -566,7 +580,7 @@ class Drive3DSimulator:
             initial_command_xy = velocity_command_xy
             if velocity_command_policy is not None:
                 initial_command_xy = velocity_command_policy.command(0.0, None)
-            controller.set_velocity(*initial_command_xy)
+            set_controller_velocity_command(controller, initial_command_xy)
             last_command_xy = initial_command_xy
             command_changed = False
             control_output = None
@@ -597,13 +611,18 @@ class Drive3DSimulator:
                             reference_x_m=float(control_output[8]),
                             shell_x_m=float(shell_xyz[0]),
                             shell_vx_m_s=float(shell_velocity_xy[0]),
+                            estimated_roll_rad=float(control_output[18]),
+                            imu_yaw_rate_rad_s=float(gyro[2]),
+                            imu_pitch_rate_rad_s=float(gyro[1]),
+                            shell_y_m=float(shell_xyz[1]),
+                            shell_vy_m_s=float(shell_velocity_xy[1]),
                         )
                     next_command_xy = velocity_command_policy.command(t, observation)
                     if next_command_xy != last_command_xy:
-                        controller.set_velocity(*next_command_xy)
+                        set_controller_velocity_command(controller, next_command_xy)
                         last_command_xy = next_command_xy
                 elif command_change_time_s is not None and not command_changed and t >= command_change_time_s:
-                    controller.set_velocity(*command_after_xy)
+                    set_controller_velocity_command(controller, command_after_xy)
                     last_command_xy = command_after_xy
                     command_changed = True
                 control_output = controller.update(

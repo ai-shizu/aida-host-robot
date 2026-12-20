@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import pytest
 
@@ -21,7 +23,15 @@ def config(direction: float = 1.0) -> DistanceSpeedBrakingConfig:
     )
 
 
-def observation(x_m: float, vx_m_s: float, shell_x_m: float | None = None, pitch_rad: float = 0.0) -> ControlObservation:
+def observation(
+    x_m: float,
+    vx_m_s: float,
+    shell_x_m: float | None = None,
+    pitch_rad: float = 0.0,
+    roll_rad: float = 0.0,
+    yaw_rate_rad_s: float = 0.0,
+    pitch_rate_rad_s: float = 0.0,
+) -> ControlObservation:
     return ControlObservation(
         estimated_x_m=x_m,
         estimated_vx_m_s=vx_m_s,
@@ -29,6 +39,9 @@ def observation(x_m: float, vx_m_s: float, shell_x_m: float | None = None, pitch
         reference_x_m=x_m,
         shell_x_m=x_m if shell_x_m is None else shell_x_m,
         shell_vx_m_s=vx_m_s,
+        estimated_roll_rad=roll_rad,
+        imu_yaw_rate_rad_s=yaw_rate_rad_s,
+        imu_pitch_rate_rad_s=pitch_rate_rad_s,
     )
 
 
@@ -93,6 +106,106 @@ def test_servo_mode_uses_position_error_and_velocity_damping_without_reset() -> 
     expected = (0.8 * 0.010 - 0.5 * 0.010) / 0.2
     assert command == pytest.approx(expected)
     assert command != 0.0
+
+
+def test_servo_terminal_fades_reduce_gain_and_damping_near_target() -> None:
+    controller = DistanceSpeedBrakingController(
+        DistanceSpeedBrakingConfig(
+            operation_start_time_s=10.0,
+            target_displacement_m=0.030,
+            direction=1.0,
+            cruise_speed_m_s=0.026,
+            braking_acceleration_m_s2=0.0267,
+            terminal_mode="servo",
+            servo_terminal_damping_fade_distance_m=0.005,
+            servo_terminal_position_gain_scale=0.2,
+            servo_terminal_gain_fade_distance_m=0.005,
+        )
+    )
+    controller.command(10.0, observation(0.2, 0.0))
+    command = controller.command(10.1, observation(0.226, 0.010))[0]
+    remaining_m = 0.004
+    fraction = remaining_m / 0.005
+    gain_scale = 0.2 + (1.0 - 0.2) * fraction
+    expected = (0.8 * gain_scale * remaining_m - 0.5 * fraction * 0.010) / 0.2
+    assert command == pytest.approx(expected)
+
+
+def test_lateral_roll_feedback_adds_direction_aware_yaw_command() -> None:
+    base = config()
+    forward = DistanceSpeedBrakingController(
+        DistanceSpeedBrakingConfig(**{**base.__dict__, "lateral_roll_to_yaw_gain_dps_per_rad": 300.0})
+    )
+    first_command = forward.command(10.0, observation(0.2, 0.0, roll_rad=0.01))
+    assert len(first_command) == 3
+    assert first_command[2] == pytest.approx(0.0)
+    forward_command = forward.command(10.1, observation(0.22, 0.0, roll_rad=0.03))
+    assert len(forward_command) == 3
+    assert forward_command[2] == pytest.approx(6.0)
+
+    reverse_config = config(-1.0)
+    reverse = DistanceSpeedBrakingController(
+        DistanceSpeedBrakingConfig(**{**reverse_config.__dict__, "lateral_roll_to_yaw_gain_dps_per_rad": 300.0})
+    )
+    reverse.command(10.0, observation(-0.2, 0.0, roll_rad=-0.01))
+    reverse_command = reverse.command(10.1, observation(-0.22, 0.0, roll_rad=-0.03))
+    assert reverse_command[2] == pytest.approx(6.0)
+
+    damped_config = config()
+    damped = DistanceSpeedBrakingController(
+        DistanceSpeedBrakingConfig(
+            **{
+                **damped_config.__dict__,
+                "lateral_roll_to_yaw_gain_dps_per_rad": 300.0,
+                "lateral_yaw_rate_damping": 0.5,
+            }
+        )
+    )
+    damped.command(10.0, observation(0.2, 0.0, roll_rad=0.01))
+    damped_command = damped.command(10.1, observation(0.22, 0.0, roll_rad=0.03, yaw_rate_rad_s=math.radians(4.0)))
+    integrated_yaw = math.radians(4.0) * 0.1
+    expected_yaw = 300.0 * math.cos(integrated_yaw) * 0.02 - 0.5 * 4.0
+    assert damped_command[2] == pytest.approx(expected_yaw)
+
+
+def test_lateral_feedback_rotates_tilt_by_integrated_yaw() -> None:
+    base = config()
+    controller = DistanceSpeedBrakingController(
+        DistanceSpeedBrakingConfig(**{**base.__dict__, "lateral_roll_to_yaw_gain_dps_per_rad": 300.0})
+    )
+    yaw_rate = math.radians(30.0)
+    controller.command(10.0, observation(0.2, 0.0, pitch_rad=0.0, roll_rad=0.0))
+    command = controller.command(
+        10.1,
+        observation(0.22, 0.0, pitch_rad=0.02, roll_rad=0.02, yaw_rate_rad_s=yaw_rate),
+    )
+    integrated_yaw = yaw_rate * 0.1
+    lateral_tilt = math.cos(integrated_yaw) * 0.02 - math.sin(integrated_yaw) * 0.02
+    assert command[2] == pytest.approx(300.0 * lateral_tilt)
+
+
+def test_servo_terminal_gyro_velocity_blends_near_target() -> None:
+    controller = DistanceSpeedBrakingController(
+        DistanceSpeedBrakingConfig(
+            operation_start_time_s=10.0,
+            target_displacement_m=0.030,
+            direction=1.0,
+            cruise_speed_m_s=0.026,
+            braking_acceleration_m_s2=0.0267,
+            terminal_mode="servo",
+            servo_terminal_damping_fade_distance_m=0.005,
+            servo_terminal_gyro_velocity_coefficient_m_per_rad=0.025,
+        )
+    )
+    controller.command(10.0, observation(0.2, 0.0))
+    command = controller.command(10.1, observation(0.226, 0.010, pitch_rate_rad_s=0.1))[0]
+    remaining_m = 0.004
+    fraction = remaining_m / 0.005
+    gyro_fraction = 1.0 - fraction
+    filtered_pitch_rate = 0.05
+    damping_speed = fraction * 0.010 + gyro_fraction * 0.025 * filtered_pitch_rate
+    expected = (0.8 * remaining_m - 0.5 * fraction * damping_speed) / 0.2
+    assert command == pytest.approx(expected)
 
 
 def test_reference_aware_mode_reverses_reference_when_position_error_is_saturated() -> None:
@@ -191,6 +304,7 @@ def test_distance_speed_config_rejects_invalid_values() -> None:
 
 def test_runtime_policy_commands_are_sent_only_when_changed(monkeypatch: pytest.MonkeyPatch) -> None:
     velocity_calls = []
+    velocity_yaw_calls = []
 
     class FakeBridge:
         def __init__(self, **_kwargs: object) -> None:
@@ -208,12 +322,15 @@ def test_runtime_policy_commands_are_sent_only_when_changed(monkeypatch: pytest.
         def set_velocity(self, x: float, y: float) -> None:
             velocity_calls.append((x, y))
 
+        def set_velocity_yaw(self, x: float, y: float, yaw_rate_dps: float) -> None:
+            velocity_yaw_calls.append((x, y, yaw_rate_dps))
+
         def update(self, *_args: object) -> np.ndarray:
             return np.zeros(27, dtype=np.float32)
 
     class Policy:
         def command(self, time_s: float, _observation: ControlObservation | None) -> tuple[float, float]:
-            return (0.5, 0.0) if time_s < 0.1 else (0.0, 0.0)
+            return (0.5, 0.0) if time_s < 0.1 else (0.0, 0.0, 10.0)
 
         def metrics(self) -> dict[str, object]:
             return {"braking_mode": "test"}
@@ -229,7 +346,8 @@ def test_runtime_policy_commands_are_sent_only_when_changed(monkeypatch: pytest.
     log, metrics = simulator.run(0.2, velocity_command_policy=Policy())
 
     assert set(log.arrays()) >= {"estimated_xy_m", "estimated_velocity_xy_m_s"}
-    assert velocity_calls == [(0.5, 0.0), (0.0, 0.0)]
+    assert velocity_calls == [(0.5, 0.0)]
+    assert velocity_yaw_calls == [(0.0, 0.0, 10.0)]
     assert metrics["braking_mode"] == "test"
 
 
