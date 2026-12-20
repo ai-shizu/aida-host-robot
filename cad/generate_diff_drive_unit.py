@@ -618,12 +618,47 @@ def power_wire_allowances(p: DiffDriveParams):
         wire_center_x = servo["center"][0] + servo["size"][0] / 2.0 + 10.0 / 2.0
         wire_y_span = carrier_outer_y - outward_limit_y
         wire_center_y = (carrier_outer_y + outward_limit_y) / 2.0
+        terminal_z_min = -1.27
+        terminal_z_max = 8.89
+        terminal_z_margin = 2.0
+        wire_z_min = terminal_z_min - terminal_z_margin
+        wire_z_max = terminal_z_max + terminal_z_margin
+        wire_z_span = wire_z_max - wire_z_min
+        wire_center_z = p.power_carrier_center_z + (wire_z_min + wire_z_max) / 2.0
+        module_outer_x = servo["center"][0] + servo["size"][0] / 2.0
+        wire_min_x = module_outer_x
+        wire_max_x = module_outer_x + 10.0
+        worst_z_global = wire_center_z - wire_z_span / 2.0
+        worst_radius = math.sqrt(wire_max_x**2 + outward_limit_y**2 + worst_z_global**2)
+        nominal_shell_clearance = p.inner_radius - worst_radius
+        routing_limits = {
+            "x_range_carrier_relative_mm": [round(wire_min_x, 3), round(wire_max_x, 3)],
+            "z_range_carrier_relative_mm": [round(wire_z_min, 3), round(wire_z_max, 3)],
+            "y_range_global_mm": [round(outward_limit_y, 3), round(carrier_outer_y, 3)],
+            "terminal_z_margin_mm": terminal_z_margin,
+            "outward_protrusion_from_solder_plane_mm": 2.0,
+            "first_flattening_zone_x_mm": [round(module_outer_x, 2), 30.5],
+            "turn_or_second_fix_before_x_mm": round(wire_max_x, 2),
+            "forbidden_volume": "inside the carrier footprint, do not route the bundle into the wheel-side gap inward of the carrier",
+            "nominal_worst_corner_global_mm": [round(wire_max_x, 3), round(outward_limit_y, 3), round(worst_z_global, 3)],
+            "nominal_shell_clearance_mm": round(nominal_shell_clearance, 3),
+            "clearance_loss_sensitivity_mm_per_mm": {
+                "x_outward": round(wire_max_x / worst_radius, 3),
+                "y_outward": round(abs(outward_limit_y) / worst_radius, 3),
+                "z_downward": round(abs(worst_z_global) / worst_radius, 3),
+            },
+            "unmeasured_radial_error_budget_mm": {
+                "zero_contact": round(nominal_shell_clearance, 3),
+                "retain_1mm_clearance": round(nominal_shell_clearance - 1.0, 3),
+            },
+        }
         allowances.append(
             {
                 "name": "d30v30f5_servo_posx_wire_10mm",
-                "size": [10.0, wire_y_span, 17.78],
-                "center": [wire_center_x, wire_center_y, servo["center"][2]],
-                "constraint": "Rotated D30V30F5 servo wiring exits only toward +x as a flat bundle; the envelope covers the full union of the inward carrier gap and outward protrusion to 2 mm past the module solder plane.",
+                "size": [10.0, wire_y_span, wire_z_span],
+                "center": [wire_center_x, wire_center_y, wire_center_z],
+                "constraint": "Rotated D30V30F5 servo wiring exits only toward +x as a flat bundle; the envelope covers the full union of the inward carrier gap and outward protrusion to 2 mm past the module solder plane, with z spread limited to 2 mm beyond the outermost terminals.",
+                "routing_limits": routing_limits,
             }
         )
     else:
@@ -1006,14 +1041,15 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
             f'<text x="{x0 + 3:.1f}" y="{y0 + 13:.1f}" font-size="10" fill="{color}">{label}</text>',
         ]
 
+    canvas_height = 600 if is_dual_d30 else 540
     title = (
         "AIDA 電源キャリア PCB32-73 59.5×24 非対称検証図（dual D30・製作図ではない）"
         if is_dual_d30
         else "AIDA 電源キャリア PCB32-73 58×24 製作図（非共締め4点固定）"
     )
     svg = [
-        '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="540" viewBox="0 0 900 540">',
-        '<rect width="900" height="540" fill="white"/>',
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="900" height="{canvas_height}" viewBox="0 0 900 {canvas_height}">',
+        f'<rect width="900" height="{canvas_height}" fill="white"/>',
         f'<text x="35" y="24" font-size="17" font-weight="bold">{title}</text>',
         f'<rect x="{sx(carrier_x0):.1f}" y="{sz(12):.1f}" width="{carrier_width * scale:.1f}" height="{24 * scale:.1f}" fill="#fafafa" stroke="#111" stroke-width="2"/>',
         f'<line x1="{sx(carrier_x0):.1f}" x2="{sx(carrier_x1):.1f}" y1="{sz(0):.1f}" y2="{sz(0):.1f}" stroke="#999" stroke-dasharray="3 3"/>',
@@ -1161,6 +1197,15 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
             ),
             f'<text x="45" y="520" font-size="10" fill="#555">公差: タイヤ公称{checks["min_tire_surface_clearance_mm"]:.2f}mm、1.5mmへの誤差余裕{checks["tire_tolerance"]["available_error_budget_mm"]:.2f}mm。位置ずれ+径誤差+車輪振れの合計で管理。</text>',
             '<text x="45" y="536" font-size="10" fill="#555">保証: 車輪1回転で実測隙間≧1.5mm。ボスは3層以上の壁で密にし、割れ・白化・ねじ山崩壊があれば不採用。</text>',
+            *(
+                [
+                    '<text x="45" y="556" font-size="10" fill="#555">右配線寸法: x=+29.21〜+39.21、z=-3.27〜+10.89、y=-38.84〜-32.70。zは最外端子±2mm。</text>',
+                    '<text x="45" y="572" font-size="10" fill="#555">固定: x=+29.2〜+30.5で扁平化し、x=+39.21までに折返し/再固定。車輪側3mm隙間へ入れない。</text>',
+                    '<text x="45" y="588" font-size="10" fill="#555">公差区分: 公称球殻隙間3.29mm。球殻実内径/シーム、タイヤ圧縮/振れ、モジュール傾き、線径と固定強度は実測。</text>',
+                ]
+                if is_dual_d30
+                else []
+            ),
             "</svg>",
         ]
     )

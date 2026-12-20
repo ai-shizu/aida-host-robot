@@ -44,12 +44,24 @@ def main():
     )
 
     validation = json.loads((OUT / "diff_drive_validation.json").read_text(encoding="utf-8"))
+    layout = json.loads((OUT / "diff_drive_layout.json").read_text(encoding="utf-8"))
     assembly = json.loads((OUT / "power_carrier_assembly_check.json").read_text(encoding="utf-8"))
     strength = json.loads((OUT / "power_carrier_strength_check.json").read_text(encoding="utf-8"))
     mounting = validation["power_carrier_mounting"]
     carrier_shell = shell_row(validation, "reference_power_carrier")
     servo_shell = shell_row(validation, "reference_d30v30f5_servo")
     wire_shell = shell_row(validation, "reference_d30v30f5_servo_posx_wire_10mm")
+    wire_allowance = next(row for row in layout["power_carrier_mounting"]["wire_allowances"] if row["name"] == "d30v30f5_servo_posx_wire_10mm")
+    routing = wire_allowance["routing_limits"]
+    worst_x, worst_y, worst_z = routing["nominal_worst_corner_global_mm"]
+
+    def wire_shell_clearance(dx=0.0, dy=0.0, dz=0.0):
+        x = worst_x + dx
+        y = worst_y + dy
+        z = worst_z + dz
+        return 72.5 - (x * x + y * y + z * z) ** 0.5
+
+    combined_half_mm_clearance = wire_shell_clearance(0.5, -0.5, -0.5)
     printed_reference_failures = count_failures(validation["printed_reference_interference"])
     reference_reference_failures = count_failures(validation["reference_reference_interference"])
     printed_printed_failures = count_failures(validation["printed_printed_interference"])
@@ -89,6 +101,22 @@ def main():
 | キャリアboxの球殻隙間 | {carrier_shell['shell_clearance_mm']:.2f} mm | pass |
 | 右D30参照boxの球殻隙間 | {servo_shell['shell_clearance_mm']:.2f} mm | pass |
 | +x配線包絡の球殻隙間 | {wire_shell['shell_clearance_mm']:.2f} mm | pass（全高さを使う保守的包絡） |
+
+## 右配線の寸法条件と公差区分
+
+x,zはキャリア基準、yは球中心基準です。次はCAD/図面で拘束し、組立後に寸法検査できる条件です。
+
+| 項目 | 寸法条件 |
+| --- | --- |
+| +x曲げ包絡 | x=+{routing['x_range_carrier_relative_mm'][0]:.2f}〜+{routing['x_range_carrier_relative_mm'][1]:.2f}mm（モジュール端から10mm） |
+| z方向許容 | z={routing['z_range_carrier_relative_mm'][0]:+.2f}〜{routing['z_range_carrier_relative_mm'][1]:+.2f}mm（最外端子範囲へ±{routing['terminal_z_margin_mm']:.1f}mm） |
+| y方向許容 | y={routing['y_range_global_mm'][0]:.2f}〜{routing['y_range_global_mm'][1]:.2f}mm（はんだ面外側{routing['outward_protrusion_from_solder_plane_mm']:.1f}mmからキャリア外面まで） |
+| 固定位置 | x=+{routing['first_flattening_zone_x_mm'][0]:.2f}〜+{routing['first_flattening_zone_x_mm'][1]:.2f}mmで扁平化し、x=+{routing['turn_or_second_fix_before_x_mm']:.2f}mmまでに折返すか再固定する |
+| 禁止領域 | キャリア投影内では、キャリア内面と車輪の車輪側3mm隙間へ配線を入れない |
+
+この包絡の公称球殻隙間は {wire_shell['shell_clearance_mm']:.2f}mm です。最悪角付近では、x外向き・y外向き・z下向きそれぞれ1mmの追加ずれで、隙間はおよそ {routing['clearance_loss_sensitivity_mm_per_mm']['x_outward']:.2f}/{routing['clearance_loss_sensitivity_mm_per_mm']['y_outward']:.2f}/{routing['clearance_loss_sensitivity_mm_per_mm']['z_downward']:.2f}mm 減ります。3方向へ各0.5mm同時に悪化する例では残り約 {combined_half_mm_clearance:.2f}mm です。したがって未測定誤差を除く公称半径方向余裕は、非接触だけなら {routing['unmeasured_radial_error_budget_mm']['zero_contact']:.2f}mm、1mmの設計隙間を残すなら {routing['unmeasured_radial_error_budget_mm']['retain_1mm_clearance']:.2f}mm です。
+
+CADだけでは決められず実測が必要な部分は、球殻の実内径・真球度・半球シーム/接着段差、タイヤ半径・圧縮・振れが作るシャーシ位置、ピンヘッダ/はんだ/モジュール傾き、実線径・被覆曲げ半径、固定具の保持強度です。固定方法そのもの（テープ、結束、治具）はまだ選定していません。
 
 ## 半田アクセスとねじ裏面
 
