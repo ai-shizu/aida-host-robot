@@ -4,7 +4,7 @@
 
 ## Verdict
 
-The fixed 50 mm drive is still not validated for a robust accurate stop in every tested unseen smooth-contact condition.  The failure is not primarily a missing remaining-distance calculation: it comes from the interaction of kinematically biased and slip-sensitive encoder odometry, firmware reference reset behavior, head-retention centering in the speed cascade, and lateral drift that the tested x-only differential-drive command cannot correct.
+The fixed 50 mm drive is still not validated for a robust accurate stop in every tested unseen smooth-contact condition.  The failure is not primarily a missing remaining-distance calculation: it comes from the interaction of kinematically biased and slip-sensitive encoder odometry, firmware reference reset behavior, head-retention centering in the speed cascade, lateral drift that the tested x-only differential-drive command cannot correct, and loss of terminal position observability while the robot is rocking.  In the final audit, zero-command holding either recoiled or stayed at the wrong position, active servoing avoided catastrophic loss but kept residual motion, and a stall-adaptive pitch-increment estimator failed to generalize to an untuned noise seed.  No tested real-signal control row simultaneously achieved accurate 30 mm placement, head retention, and a settled stationary state.
 
 The control-only lever with the largest measured effect is the x-axis head-retention centering gain.  In shell-truth diagnostics, halving that simulation parameter while using a position-plus-velocity servo improved high-rolling-resistance final planar error to 0.9-1.7 mm with the head retained in both directions.  Hard narrow contact improved to about 3.5 mm remaining along x, but lateral drift of about 7 mm dominated the planar error.  This is not a firmware default change and not hardware evidence; it is a simulation sensitivity result.
 
@@ -119,10 +119,71 @@ Across these spot checks the steered controller retained the head in 12/12 trial
 
 The older pre-review continuous profile also detached in the seed-600 hard narrow forward spot check, but that row used the incorrect overspeed correction and is not treated as evidence for the current controller.  The current continuous profile is rejected already by the seed-200 zero-command failure above; the seed sensitivity claim is therefore limited to the fused servo.
 
+## Stop judgement, duration, and stationary-hold audit
+
+The stopping premise audit separated three assumptions: whether the arrival gate can measure a stop, whether the nominal test is long enough, and whether either zero command or active servoing can hold position.  The nominal maneuver is 8.5 s after startup (end at 18.5 s); the extended diagnostic commands motion for 18.5 s after startup (end at 28.5 s).  Both use the steered centering-0.5 encoder+pitch servo unless noted.
+
+The arrival gate is not evidence of a settled 30 mm stop.  In an offline reconstruction of the nominal seed-200/600/800 steered rows it has zero simultaneous position-plus-speed gate samples.  Hard narrow rows never come closer than 3.55-4.06 mm to the estimated target, and high-rolling rows usually stay just outside the 0.5 mm position band.  One seed-600 high-rolling forward row enters that band, but its estimated speed there is 2.84 mm/s, above the 2 mm/s speed gate.  In the extended seed-200 rows the gate eventually fires only in high rolling resistance: forward at 20.34 s and reverse at 25.54 s.  At those first gate samples shell truth is still 26.51/26.45 mm along the 30 mm path, while the estimator believes only 0.48/0.42 mm remains.  Thus the gate is late, contact-dependent, and estimator-biased; the nominal test is also too short to observe the hard-contact failure below.
+
+Extending the same continuous servo exposes the duration problem.  Seed-200 extended rows:
+
+| diagnostic | hard forward | hard reverse | high forward | high reverse |
+|---|---:|---:|---:|---:|
+| continuous servo, final target error [mm] | 2.16 | 27.76 | 5.29 | 4.61 |
+| continuous servo, final mean speed [mm/s] | 0.54 | 64.93 | 1.20 | 1.82 |
+| continuous servo, head retained | yes | no, detach at 27.95 s | yes | yes |
+
+The hard reverse loss is reproducible rather than noise: by 27.9 s shell truth has passed the target at 30.39 mm, but the fused directed estimate has fallen back to 25.55 mm, so the controller still believes 4.45 mm remains and keeps commanding reverse motion as pitch grows.  The encoder contribution decreases from 12.12 mm at 18.5 s to 7.85 mm at 27.9 s while shell truth advances.  The encoder decrease is an internal-motion artifact, not shell reverse travel.
+
+The zero-command hold diagnostic commands exactly zero after 18.5 s.  It shows that the present firmware command path cannot simply freeze a tilted robot at its current position:
+
+| diagnostic | hard forward | hard reverse | high forward | high reverse |
+|---|---:|---:|---:|---:|
+| zero after 18.5 s, final target error [mm] | 35.50 | 29.34 | 11.99 | 12.91 |
+| zero after 18.5 s, final mean speed [mm/s] | 6.55 | 1.62 | 0.08 | 0.13 |
+| active position hold after 18.5 s, final target error [mm] | 4.77 | 3.65 | 5.58 | 5.76 |
+| active position hold after 18.5 s, final mean speed [mm/s] | 0.63 | 0.38 | 1.50 | 0.37 |
+
+All eight zero/active rows retained the head, but the zero rows move far backward while the internal mass recenters.  High-rolling zero rows eventually become almost stationary at the wrong position; hard rows remain in motion.  Active position hold avoids the hard-reverse catastrophe and bounds position, yet still leaves residual motion, especially high-rolling forward.  The immediate force-level cause is visible in the speed cascade: at 18.5 s in hard reverse, reference velocity -7.62 mm/s plus torque correction -4.03 mm/s is almost exactly cancelled by +11.70 mm/s of centering; hard forward has the same cancellation with opposite signs.  Reducing centering is not a free fix: the centering-0.2 hard-only counter-diagnostic detached in both directions (19.29 s forward, 21.28 s reverse).
+
+Terminal observability explains why estimation gets worse exactly when stopping matters.  After 14 s in the extended rows, incremental encoder motion is weak or opposite to shell truth while pitch follows the rocking much better:
+
+| row | encoder slope vs truth | pitch slope vs truth | fixed-fusion slope vs truth | fixed-fusion correlation |
+|---|---:|---:|---:|---:|
+| hard forward | -1.04 | 0.90 | -0.08 | -0.33 |
+| hard reverse | -0.07 | 0.96 | 0.75 | 0.95 |
+| high-rolling forward | -2.11 | 2.19 | 0.13 | 0.09 |
+| high-rolling reverse | -1.01 | 1.71 | 0.61 | 0.36 |
+
+A stall-adaptive countermeasure was therefore tested only after this cause was reproduced.  When estimated progress stays within 0.2 mm for 2 s, the controller latches the current fused position and then uses only pitch increments for terminal position.  This uses no shell truth and no new hardware signal.  A simpler stall-triggered position hold was also measured; it retargets the servo to the stalled position instead of continuing to 30 mm.
+
+Seed-200 comparison:
+
+| countermeasure | hard error f/r [mm] | hard speed f/r [mm/s] | high error f/r [mm] | high speed f/r [mm/s] | head |
+|---|---:|---:|---:|---:|---:|
+| stall retarget hold | 4.86/3.80 | 0.82/0.41 | 6.19/6.50 | 1.22/0.26 | 4/4 |
+| stall pitch-increment servo | 8.72/3.59 | 9.59/5.89 | 4.10/1.56 | 3.08/2.64 | 4/4 |
+
+The retargeted hold is a stationarity diagnostic, not a 30 mm solution: it triggers at 16.48-17.05 s, when the estimate is 26.2-28.4 mm but shell truth is only 25.7-27.0 mm, and then accepts that wrong position.  The pitch-increment servo improves high-rolling reverse target error to 1.56 mm, but it does not settle: terminal speed stays 2.64 mm/s there and rises to 9.59 mm/s in hard forward.  Pitch increments are a better relative rocking observable than encoder increments, but they are not an absolute shell-position measurement.  Once the fixed fusion offset is latched, pitch drift and recentering are interpreted as translation; the rows are consistent with wrong velocity feedback injecting energy instead of damping the rock.  A terminal gyro-damping recheck in high rolling resistance also failed to improve the continuous rows (final error 5.36/4.39 mm, speed 1.32/2.06 mm/s), so it is rejected as a settling fix.
+
+Untuned noise-seed validation of the same pitch-increment countermeasure:
+
+| seed | hard error f/r [mm] | hard speed f/r [mm/s] | hard head | high error f/r [mm] | high speed f/r [mm/s] | high head |
+|---:|---:|---:|---:|---:|---:|---:|
+| 600 | 16.33/12.39 | 13.12/14.23 | 1/2; f detach 23.46s | 4.29/1.32 | 3.06/2.66 | 2/2 |
+| 800 | 5.61/5.29 | 3.56/10.39 | 2/2 | 4.78/1.44 | 3.02/2.77 | 2/2 |
+
+The untuned result is not a small degradation: seed 600 hard forward overshoots to 42.53 mm directed travel with 10.48 mm lateral displacement and detaches at 23.46 s, while hard reverse ends 12.39 mm from the target with 14.23 mm/s mean terminal speed.  The countermeasure is therefore rejected on both tuned-seed settling and untuned-seed retention grounds.
+
+The audit conclusion is therefore negative but narrower than “no control works”: head retention and bounded active holding can coexist in these smooth-contact simulations, but no tested real-signal control row simultaneously achieves accurate 30 mm placement, head retention, and a settled stationary state.  The best stationary-like rows sacrifice several millimetres of target position and still have residual motion; the best target-accuracy row remains in oscillation.  This is evidence against the current signal set and command shape as a robust stopping solution, not a mathematical impossibility proof.
+
+
 ## Interpretation
 
 - The improvement is real but incomplete.  Fusing encoder odometry with pitch is a useful short-maneuver estimator, centering reduction removes a large artificial opposing speed term, and attitude-feedback yaw steering reproducibly reduces lateral drift in the tested rows.
 - Accurate settled stopping is still not proven.  Even the steered rows stop 2.5-3.8 mm short along x before lateral error, high-rolling motion oscillates at several mm/s, and hard narrow terminal motion is not consistently reduced.  Even after the overspeed-braking fix, the speed-gated continuous profile commanded zero when shell-truth speed was 5.4/7.1 mm/s in high rolling resistance; post-zero attached path was 19.9/21.7 mm.
+- The stopping failure is not only an absence of evidence.  The premise audit reproduced two active failure mechanisms: terminal encoder/fusion position loses reliable observability of shell truth during rocking in several rows, and zero or centering-dominated commands convert internal-mass recentering into large shell motion.  Active position hold is safer than zero but remains a bounded-motion behavior rather than a settled stop.
+- The stall-adaptive pitch-increment estimator is rejected.  It was the minimal cause-informed countermeasure, but it increased terminal oscillation in the tuned seed and lost hard-contact head retention in the first untuned seed.  Further fixed-gain searching is not justified by these results.
 - A stronger magnetic coupling may create control margin for reduced centering, but this report does not validate or request any CAD, purchase, print, or firmware-default change.  It gives no basis to lift the purchase hold: even the best real-signal control rows still either oscillate or retain several millimetres of planar error.
 - The next real-machine measurement should record encoder odometry, complementary body pitch/roll, target wheel speeds, raw IMU, and shell displacement simultaneously during short 30 mm translations.  Without that measurement, the fusion coefficients and the centering tradeoff remain simulation hypotheses.
 
@@ -197,6 +258,25 @@ CUDA_VISIBLE_DEVICES=0 .venv/bin/python scripts/compare_closed_loop_braking.py \
   --braking-modes servo_fusion \
   --servo-position-gain-per-s 2.0 --servo-velocity-damping 0.5 \
   --centering-x-gain-scale 0.5
+```
+
+Run the extended continuous premise diagnostic by adding `--operation-duration-s 18.5` to the steered command.  The zero-hold and active-hold diagnostics use the same extended command plus `--zero-hold-after-s 18.5` or `--active-hold-after-s 18.5 --arrival-tolerance-mm 0.0`.
+
+Run the stall-adaptive pitch-increment countermeasure comparison.  Repeat with `--seed-offset 600` and `--seed-offset 800` for the untuned noise seeds:
+
+```bash
+CUDA_VISIBLE_DEVICES=0 .venv/bin/python scripts/compare_closed_loop_braking.py \
+  --output-dir /tmp/aida-stop-counter-pitchstall-seed200 \
+  --gpu --surface smooth --jobs 4 --seed-offset 200 --save-artifacts \
+  --braking-modes servo_fusion --operation-duration-s 18.5 \
+  --arrival-tolerance-mm 0.0 \
+  --servo-stall-hold-progress-tolerance-mm 0.2 \
+  --servo-stall-hold-window-s 2.0 \
+  --servo-stall-pitch-only-position \
+  --servo-position-gain-per-s 2.0 --servo-velocity-damping 0.5 \
+  --centering-x-gain-scale 0.5 \
+  --lateral-roll-to-yaw-gain-dps-per-rad 150 \
+  --lateral-terminal-fade-mm 2.0
 ```
 
 Per-run NPZ, XML, and plot artifacts are not committed.
