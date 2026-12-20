@@ -73,7 +73,7 @@ class ClosedLoopTrialSpec:
     lateral_yaw_rate_damping: float = 0.0
     lateral_max_yaw_rate_dps: float = 15.0
     servo_terminal_gyro_velocity_coefficient_m_per_rad: float = 0.0
-    servo_terminal_gyro_rate_time_constant_s: float = 0.1
+    servo_terminal_gyro_rate_time_constant_s: float = 0.01
 
 
 def candidate19_control_only_design(candidates_json: Path) -> dict[str, float]:
@@ -484,7 +484,7 @@ def main() -> int:
     parser.add_argument("--lateral-yaw-rate-damping", type=float, default=0.0)
     parser.add_argument("--lateral-max-yaw-rate-dps", type=float, default=15.0)
     parser.add_argument("--servo-terminal-gyro-velocity-coefficient-mm-per-rad", type=float, default=0.0)
-    parser.add_argument("--servo-terminal-gyro-rate-time-constant-s", type=float, default=0.1)
+    parser.add_argument("--servo-terminal-gyro-rate-time-constant-s", type=float, default=0.01)
     args = parser.parse_args()
 
     if args.surface == "smooth" and not args.gpu:

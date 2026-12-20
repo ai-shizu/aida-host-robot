@@ -38,7 +38,7 @@ class DistanceSpeedBrakingConfig:
     lateral_yaw_rate_damping: float = 0.0
     lateral_max_yaw_rate_dps: float = 15.0
     servo_terminal_gyro_velocity_coefficient_m_per_rad: float = 0.0
-    servo_terminal_gyro_rate_time_constant_s: float = 0.1
+    servo_terminal_gyro_rate_time_constant_s: float = 0.01
     firmware_zero_normalized_command_threshold: float = 0.001
 
     def __post_init__(self) -> None:
