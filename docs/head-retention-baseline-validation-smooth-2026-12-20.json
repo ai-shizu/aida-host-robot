@@ -1,0 +1,358 @@
+{
+  "purpose": "Validate selected fixed-50 mm head-mass and magnetic-retention points across sensor-noise seeds, surfaces, contact cases, and frozen braking laws",
+  "mechanism_names": [
+    "head_mass_kg",
+    "magnet_force_scale",
+    "magnet_lateral_force_scale"
+  ],
+  "mechanisms": [
+    {
+      "head_mass_kg": 0.058,
+      "magnet_force_scale": 1.0,
+      "magnet_lateral_force_scale": 1.0
+    }
+  ],
+  "candidate19_control_only_design": {
+    "operation_acceleration_m_s2": 0.02671275674467311,
+    "operation_speed_m_s": 0.026027670916074993,
+    "operation_torque_nm": 0.007767201300460384,
+    "tilt_damping_x_gain_m_per_rad": 0.05565957520641216,
+    "tilt_damping_y_gain_m_per_rad": 0.18820022320830262,
+    "contact_half_track_m": 0.025,
+    "tire_radial_compression_m": 0.0,
+    "cap_interface_friction": 0.5
+  },
+  "protocol": {
+    "seed_offsets": [
+      0
+    ],
+    "environments": [
+      "high_rolling_resistance"
+    ],
+    "braking_modes": [
+      "fixed_time",
+      "distance_speed"
+    ],
+    "surface_mode": "smooth",
+    "startup_time_s": 10.0,
+    "operation_duration_s": 8.5,
+    "drive_before_stop_s": 3.5
+  },
+  "wall_time_s": 261.11585445000003,
+  "mechanism_comparison": [
+    {
+      "mechanism_key": "0.058000,1.000000,1.000000",
+      "mechanism": {
+        "head_mass_kg": 0.058,
+        "magnet_force_scale": 1.0,
+        "magnet_lateral_force_scale": 1.0
+      },
+      "condition_count": 4,
+      "mean_retention_rate": 1.0,
+      "min_retention_rate": 1.0,
+      "practical_mean_retention_rate": 1.0,
+      "smooth_mean_retention_rate": 1.0,
+      "worst_max_head_lateral_mm": 16.575514781709213
+    }
+  ],
+  "condition_summaries": [
+    {
+      "mechanism": {
+        "head_mass_kg": 0.058,
+        "magnet_force_scale": 1.0,
+        "magnet_lateral_force_scale": 1.0
+      },
+      "mechanism_key": "0.058000,1.000000,1.000000",
+      "environment": "high_rolling_resistance",
+      "surface": "smooth",
+      "braking_mode": "distance_speed",
+      "direction": "forward",
+      "trial_count": 1,
+      "finite_count": 1,
+      "startup_retained_count": 1,
+      "retained_count": 1,
+      "retention_rate": 1.0,
+      "min_first_detach_time_s": null,
+      "min_time_after_operation_at_detach_s": null,
+      "mean_time_after_operation_at_detach_s": null,
+      "mean_max_head_lateral_mm": 16.305926337248,
+      "worst_max_head_lateral_mm": 16.305926337248,
+      "errors": []
+    },
+    {
+      "mechanism": {
+        "head_mass_kg": 0.058,
+        "magnet_force_scale": 1.0,
+        "magnet_lateral_force_scale": 1.0
+      },
+      "mechanism_key": "0.058000,1.000000,1.000000",
+      "environment": "high_rolling_resistance",
+      "surface": "smooth",
+      "braking_mode": "distance_speed",
+      "direction": "reverse",
+      "trial_count": 1,
+      "finite_count": 1,
+      "startup_retained_count": 1,
+      "retained_count": 1,
+      "retention_rate": 1.0,
+      "min_first_detach_time_s": null,
+      "min_time_after_operation_at_detach_s": null,
+      "mean_time_after_operation_at_detach_s": null,
+      "mean_max_head_lateral_mm": 16.575514781709213,
+      "worst_max_head_lateral_mm": 16.575514781709213,
+      "errors": []
+    },
+    {
+      "mechanism": {
+        "head_mass_kg": 0.058,
+        "magnet_force_scale": 1.0,
+        "magnet_lateral_force_scale": 1.0
+      },
+      "mechanism_key": "0.058000,1.000000,1.000000",
+      "environment": "high_rolling_resistance",
+      "surface": "smooth",
+      "braking_mode": "fixed_time",
+      "direction": "forward",
+      "trial_count": 1,
+      "finite_count": 1,
+      "startup_retained_count": 1,
+      "retained_count": 1,
+      "retention_rate": 1.0,
+      "min_first_detach_time_s": null,
+      "min_time_after_operation_at_detach_s": null,
+      "mean_time_after_operation_at_detach_s": null,
+      "mean_max_head_lateral_mm": 12.816631425125314,
+      "worst_max_head_lateral_mm": 12.816631425125314,
+      "errors": []
+    },
+    {
+      "mechanism": {
+        "head_mass_kg": 0.058,
+        "magnet_force_scale": 1.0,
+        "magnet_lateral_force_scale": 1.0
+      },
+      "mechanism_key": "0.058000,1.000000,1.000000",
+      "environment": "high_rolling_resistance",
+      "surface": "smooth",
+      "braking_mode": "fixed_time",
+      "direction": "reverse",
+      "trial_count": 1,
+      "finite_count": 1,
+      "startup_retained_count": 1,
+      "retained_count": 1,
+      "retention_rate": 1.0,
+      "min_first_detach_time_s": null,
+      "min_time_after_operation_at_detach_s": null,
+      "mean_time_after_operation_at_detach_s": null,
+      "mean_max_head_lateral_mm": 12.260764358058609,
+      "worst_max_head_lateral_mm": 12.260764358058609,
+      "errors": []
+    }
+  ],
+  "trials": [
+    {
+      "design_id": 0,
+      "round_index": 100,
+      "mechanism": {
+        "head_mass_kg": 0.058,
+        "magnet_force_scale": 1.0,
+        "magnet_lateral_force_scale": 1.0
+      },
+      "environment": {
+        "key": "high_rolling_resistance",
+        "rolling_friction": 0.01,
+        "wheel_friction": 0.8,
+        "tire_contact_half_width_m": 0.0035,
+        "contact_time_constant_s": 0.02
+      },
+      "direction": "forward",
+      "seed": 1,
+      "surface": "smooth",
+      "braking_mode": "fixed_time",
+      "metrics": {
+        "finite": true,
+        "backend": "mjx-cuda",
+        "head_retained": true,
+        "startup_retained": true,
+        "detached_before_operation_start": false,
+        "first_detach_time_s": null,
+        "time_after_operation_at_first_detach_s": null,
+        "detached_before_stop_command": false,
+        "stop_performance_evaluable": true,
+        "operation_max_tilt_deg": 13.48153096336749,
+        "operation_max_head_lateral_mm": 12.816631425125314,
+        "operation_dx_mm": 10.410502433776855,
+        "operation_dy_mm": -0.7775012850761414,
+        "operation_max_speed_m_s": 0.018728746101260185,
+        "displacement_at_stop_command_mm": 27.793237686157227,
+        "path_after_stop_while_attached_mm": 22.034160614013672,
+        "speed_at_stop_command_m_s": 0.005715627688914537,
+        "final_speed_while_attached_m_s": 0.0008816132904030383,
+        "final_mean_speed_m_s": 0.001093447906896472,
+        "max_head_lateral_mm": 12.816631425125314,
+        "max_magnet_force_n": null,
+        "min_magnet_force_n": null,
+        "stop_time_used_for_metrics_s": 13.5,
+        "arrival_stop_command_time_s": null,
+        "arrival_estimated_remaining_mm": null,
+        "arrival_estimated_speed_m_s": null,
+        "braking_signal_source": null
+      },
+      "wall_time_s": 133.13217801399992,
+      "error": null
+    },
+    {
+      "design_id": 0,
+      "round_index": 100,
+      "mechanism": {
+        "head_mass_kg": 0.058,
+        "magnet_force_scale": 1.0,
+        "magnet_lateral_force_scale": 1.0
+      },
+      "environment": {
+        "key": "high_rolling_resistance",
+        "rolling_friction": 0.01,
+        "wheel_friction": 0.8,
+        "tire_contact_half_width_m": 0.0035,
+        "contact_time_constant_s": 0.02
+      },
+      "direction": "reverse",
+      "seed": 2,
+      "surface": "smooth",
+      "braking_mode": "fixed_time",
+      "metrics": {
+        "finite": true,
+        "backend": "mjx-cuda",
+        "head_retained": true,
+        "startup_retained": true,
+        "detached_before_operation_start": false,
+        "first_detach_time_s": null,
+        "time_after_operation_at_first_detach_s": null,
+        "detached_before_stop_command": false,
+        "stop_performance_evaluable": true,
+        "operation_max_tilt_deg": 13.276620713149565,
+        "operation_max_head_lateral_mm": 12.260764358058609,
+        "operation_dx_mm": -10.183171272277832,
+        "operation_dy_mm": -0.20053569972515106,
+        "operation_max_speed_m_s": 0.019717393442988396,
+        "displacement_at_stop_command_mm": -28.052818298339844,
+        "path_after_stop_while_attached_mm": 20.222639083862305,
+        "speed_at_stop_command_m_s": 0.005352871958166361,
+        "final_speed_while_attached_m_s": 0.0008510129991918802,
+        "final_mean_speed_m_s": 0.0009326239814981818,
+        "max_head_lateral_mm": 12.260764358058609,
+        "max_magnet_force_n": null,
+        "min_magnet_force_n": null,
+        "stop_time_used_for_metrics_s": 13.5,
+        "arrival_stop_command_time_s": null,
+        "arrival_estimated_remaining_mm": null,
+        "arrival_estimated_speed_m_s": null,
+        "braking_signal_source": null
+      },
+      "wall_time_s": 135.72486064299994,
+      "error": null
+    },
+    {
+      "design_id": 0,
+      "round_index": 100,
+      "mechanism": {
+        "head_mass_kg": 0.058,
+        "magnet_force_scale": 1.0,
+        "magnet_lateral_force_scale": 1.0
+      },
+      "environment": {
+        "key": "high_rolling_resistance",
+        "rolling_friction": 0.01,
+        "wheel_friction": 0.8,
+        "tire_contact_half_width_m": 0.0035,
+        "contact_time_constant_s": 0.02
+      },
+      "direction": "forward",
+      "seed": 1,
+      "surface": "smooth",
+      "braking_mode": "distance_speed",
+      "metrics": {
+        "finite": true,
+        "backend": "mjx-cuda",
+        "head_retained": true,
+        "startup_retained": true,
+        "detached_before_operation_start": false,
+        "first_detach_time_s": null,
+        "time_after_operation_at_first_detach_s": null,
+        "detached_before_stop_command": null,
+        "stop_performance_evaluable": null,
+        "operation_max_tilt_deg": 11.85386588925391,
+        "operation_max_head_lateral_mm": 16.305926337248,
+        "operation_dx_mm": 31.239091873168945,
+        "operation_dy_mm": -1.5819835662841797,
+        "operation_max_speed_m_s": 0.017818903550505638,
+        "displacement_at_stop_command_mm": null,
+        "path_after_stop_while_attached_mm": null,
+        "speed_at_stop_command_m_s": null,
+        "final_speed_while_attached_m_s": null,
+        "final_mean_speed_m_s": 0.003372742095962167,
+        "max_head_lateral_mm": 16.305926337248,
+        "max_magnet_force_n": null,
+        "min_magnet_force_n": null,
+        "stop_time_used_for_metrics_s": null,
+        "arrival_stop_command_time_s": null,
+        "arrival_estimated_remaining_mm": null,
+        "arrival_estimated_speed_m_s": null,
+        "braking_signal_source": "encoder_odometry"
+      },
+      "wall_time_s": 122.331176444,
+      "error": null
+    },
+    {
+      "design_id": 0,
+      "round_index": 100,
+      "mechanism": {
+        "head_mass_kg": 0.058,
+        "magnet_force_scale": 1.0,
+        "magnet_lateral_force_scale": 1.0
+      },
+      "environment": {
+        "key": "high_rolling_resistance",
+        "rolling_friction": 0.01,
+        "wheel_friction": 0.8,
+        "tire_contact_half_width_m": 0.0035,
+        "contact_time_constant_s": 0.02
+      },
+      "direction": "reverse",
+      "seed": 2,
+      "surface": "smooth",
+      "braking_mode": "distance_speed",
+      "metrics": {
+        "finite": true,
+        "backend": "mjx-cuda",
+        "head_retained": true,
+        "startup_retained": true,
+        "detached_before_operation_start": false,
+        "first_detach_time_s": null,
+        "time_after_operation_at_first_detach_s": null,
+        "detached_before_stop_command": null,
+        "stop_performance_evaluable": null,
+        "operation_max_tilt_deg": 12.025525542512412,
+        "operation_max_head_lateral_mm": 16.575514781709213,
+        "operation_dx_mm": -31.106332778930664,
+        "operation_dy_mm": 0.175951287150383,
+        "operation_max_speed_m_s": 0.017688969150185585,
+        "displacement_at_stop_command_mm": null,
+        "path_after_stop_while_attached_mm": null,
+        "speed_at_stop_command_m_s": null,
+        "final_speed_while_attached_m_s": null,
+        "final_mean_speed_m_s": 0.0032587535679340363,
+        "max_head_lateral_mm": 16.575514781709213,
+        "max_magnet_force_n": null,
+        "min_magnet_force_n": null,
+        "stop_time_used_for_metrics_s": null,
+        "arrival_stop_command_time_s": null,
+        "arrival_estimated_remaining_mm": null,
+        "arrival_estimated_speed_m_s": null,
+        "braking_signal_source": "encoder_odometry"
+      },
+      "wall_time_s": 124.80548329099997,
+      "error": null
+    }
+  ]
+}
