@@ -284,7 +284,12 @@ def run_closed_loop_trial(spec: ClosedLoopTrialSpec) -> dict[str, Any]:
         velocity_command_policy=policy,
     )
     arrays = log.arrays()
-    stop_time_s = fixed_stop_time_s if policy is None else metrics.get("arrival_stop_command_time_s")
+    if policy is None:
+        stop_time_s = fixed_stop_time_s
+    elif spec.zero_hold_after_s > 0.0:
+        stop_time_s = spec.zero_hold_after_s
+    else:
+        stop_time_s = metrics.get("arrival_stop_command_time_s")
     combined: dict[str, Any] = dict(metrics)
     combined.update(operational_metrics(arrays, spec.startup_time_s, stop_time_s))
     combined.update(target_errors(arrays, spec.startup_time_s, direction_sign, spec.target_displacement_mm))
