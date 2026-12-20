@@ -592,43 +592,30 @@
         }
       },
       "anchor": {
-        "method": "15 mm wide Kapton tape wrapped twice around the flat ribbon, with both tape tails bonded to the exposed right edge of the D30 board; the tape does not pass through or encircle the PCB",
-        "tape_width_mm": 15.0,
-        "tape_width_direction": "z; the 1.3 mm x range is the x-y occupied projection, not the tape width",
+        "method": "two 12 mm wide Kapton strips laminated on the +/-y faces of the flat ribbon and bonded for their leading 5 mm to the exposed outer face at the D30 right edge; this is a laminate anchor, not a circumferential wrap",
+        "rejected_full_width_wrap": "a full-width 15 mm tape wrapped twice around x-running wires is not reproducible in the former x=1.3 mm projection: a hoop around x-running wires needs tape width along x, and even the four-wire y-z bundle perimeter is about 21.64 mm per turn before overlap",
+        "tape_width_mm": 12.0,
+        "tape_width_direction": "z, covering the four-wire ribbon span of 9.22 mm with 1.39 mm nominal margin on each side",
+        "strip_count": 2,
+        "strip_length_mm": 20.0,
+        "length_basis_mm": {
+          "board_anchor": 5.0,
+          "straight_wire_run_before_bend": 8.79,
+          "bend_coverage_before_branch": 6.21
+        },
         "tape_thickness_max_mm": 0.07,
-        "wrap_count": 2,
-        "two_wrap_added_thickness_mm": 0.14,
-        "overlap_region_layer_count": 3,
-        "overlap_region_added_thickness_max_mm": 0.21,
-        "cut_length_mm": 35.0,
-        "adhesive_overlap_mm": 5.0,
-        "loop_envelope_perimeter_upper_mm": 10.2,
-        "required_tape_length_upper_mm": 25.4,
-        "cut_length_margin_mm": 9.6,
-        "contact_zone_x_mm": [
-          28.7,
-          30.0
-        ],
-        "loop_projection_y_mm": [
-          -38.8,
-          -35.0
+        "laminate_added_thickness_mm": 0.14,
+        "conservative_envelope_half_y_mm": 1.0,
+        "conservative_envelope_half_z_mm": 6.1,
+        "anchor_x_mm": [
+          24.21,
+          29.21
         ],
         "coverage_z_carrier_relative_mm": [
-          -3.69,
-          11.31
+          -0.92,
+          11.08
         ],
-        "conservative_envelope": {
-          "size_mm": [
-            1.3,
-            3.8,
-            15.0
-          ],
-          "center_global_mm": [
-            29.35,
-            -36.9,
-            -34.69
-          ]
-        },
+        "path_end": "the trailing end stops inside the first R8 bend, 6.36 mm of arc length before the branch point; it is bonded only into the laminate/ribbon, not back to the PCB, so it does not constrain the input/servo split",
         "strength_status": "undetermined until tape adhesion, wire insulation, and vibration retention are measured"
       },
       "wires": [

@@ -56,7 +56,7 @@ def main():
     harness_shell_rows = [
         row
         for row in validation["reference_part_max_radius"]
-        if row["name"].startswith("reference_d30v30f5_servo_route_awg24_") or row["name"] in {"reference_d30v30f5_servo_kapton_anchor", "reference_d30v30f5_input_power_service_volume"}
+        if row["name"].startswith("reference_d30v30f5_servo_route_awg24_") or row["name"] in {"reference_d30v30f5_servo_kapton_laminate", "reference_d30v30f5_input_power_service_volume"}
     ]
     harness_shell_clearance = min(row["shell_clearance_mm"] for row in harness_shell_rows)
     input_service_shell = shell_row(validation, "reference_d30v30f5_input_power_service_volume")
@@ -77,6 +77,17 @@ def main():
     wire_rows = "\n".join(
         f"| {wire['key']} | z={wire['terminal_carrier_z_mm']:+.2f}mm | {destination_labels[wire['key']]} | "
         f"x={wire['key_waypoints_global_mm'][-1][0]:+.2f}, y={wire['key_waypoints_global_mm'][-1][1]:+.2f}, z={wire['key_waypoints_global_mm'][-1][2]:+.2f}mm | {wire['centerline_length_mm']:.2f}mm |"
+        for wire in harness["wires"]
+    )
+    boundary_text = {
+        "vin": ("入力予約volume内のVIN線端", "ヒューズ・XT30を通った2S電池正極", "ヒューズ本体/保持、XT30の向きと嵌合、電池リード線経路、実半田"),
+        "gnd_input": ("入力予約volume内のGND線端", "2S電池負極/共通GNDノード", "負極側分岐位置、電池リード線経路、実半田"),
+        "gnd_servo": ("Ø3x15mm splice包絡中心", "HS-5065MG付属ケーブルの負極", "付属線の切断長と経路、信号線分岐、半田/熱収縮の実形状"),
+        "out_servo": ("Ø3x15mm splice包絡中心", "HS-5065MG赤線だけ", "付属線の切断長と経路、信号線分岐、半田/熱収縮の実形状"),
+    }
+    endpoint_boundary_rows = "\n".join(
+        f"| {wire['key']} | {boundary_text[wire['key']][0]}（x={wire['key_waypoints_global_mm'][-1][0]:+.2f}, y={wire['key_waypoints_global_mm'][-1][1]:+.2f}, z={wire['key_waypoints_global_mm'][-1][2]:+.2f}mm） | "
+        f"{boundary_text[wire['key']][1]} | {boundary_text[wire['key']][2]} |"
         for wire in harness["wires"]
     )
     worst_x, worst_y, worst_z = routing["nominal_worst_corner_global_mm"]
@@ -139,7 +150,7 @@ def main():
 | --- | --- |
 | 線種・本数 | AWG24シリコン線4本、保守外径1.6mm、扁平リボン、撚らない |
 | 端子順 | VIN / GND / GND / OUT。ENとPGは外部配線なし |
-| 固定方法 | 幅15mm Kaptonテープ（z方向）で線束を2巻きし、両端をx=28.7〜30.0mmのD30右端へ貼付。厚≤0.07mm/層、貼合部は最大3層0.21mm、長さ35mm |
+| 固定方法 | 幅12mm Kapton2枚を線束の±y面へラミネート。長さ20mm、先端5mmをx=24.21〜29.21mmのD30右端外面へ貼付。厚≤0.07mm/枚、線束厚への追加は公称0.14mm |
 | 共通初期位置 | 中心線y=-37.64mm。外表面はy=-38.44mmで、許容下限-38.84mmへ0.40mm残る |
 | 共通+x部 | モジュール端x=+29.21mmから中心線x=+38.00mmまで直線 |
 | 共通折返し | x-y平面でR8・90°内側向き。中心線はx=+46.00mm、y=-29.64mmへ移る |
@@ -155,9 +166,19 @@ def main():
 
 接続部側は、入力に8x35x11mm（中心x=+48.00,y=+0.50,z=-32.50mm）の予約volumeを確保しました。XT30U mated pairの公称20.1x10.2x5.6mmはこのvolumeへ向きを変えて入りますが、ヒューズ本体・保持方法は未選定です。伺服側はØ3x15mmの熱収縮/splice包絡をGND x=+26.00mm、OUT x=+30.00mmへずらして配置し、2包絡同士も接触しないモデルにしています。
 
-x方向1.30mmはテープ幅ではなく、線束の2巻き部とD30右端へ貼る両端を含む占有投影です。テープは基板を貫通したり基板全体を閉じた環として囲んだりせず、線束への2巻きと端部貼付で固定します。幅15mmはz方向へ掛かるため端子間隔を巻き周長へ数えません。占有包絡1.30x3.80mmの外周上限は10.2mmで、2巻き+5mm貼合でも必要長25.4mm、切り長35mmに9.6mm余ります。貼合部は最大3層0.21mmです。実際の接着強度と作業性は実測です。
+当初の「幅15mmをx方向1.30mmへ2巻き」は成立しないため破棄しました。x方向へ走る線を周方向へ巻くテープでは、テープ幅はx方向へ必要です。また4本束のy-z断面はz幅9.22mm・y厚1.60mmなので、矩形近似でも1周21.64mm、2周+5mm貼合で48.28mm必要になり、35mmでは足りません。
+
+代わりの選定案はラミネート固定です。幅12mmはz方向で、4本束のz幅9.22mmへ両側1.39mmずつ余ります。長さ20mmの内訳は、D30右端外面への貼付5mm、折返し前の直線8.79mm、最初のR8 bend内6.21mmです。先端5mmだけがD30外面への貼付部で、終端は分岐点まで残り6.36mmのarcを残してラミネート内に終わります。基板へ両端を貼る方式ではありませんが、2枚はz方向余白で互いに貼合し、入力/伺服分岐は拘束しません。占有形状はx方向1.30mmではなく、実配線に沿う薄いリボンです。実際の接着強度と作業性は実測です。
 
 機械検証では、4本の線を外径1.6mmのsweep solid、Kapton固定・入力接続予約volume・伺服spliceを保守box/包絡としてモデル化しました。線同士の最小中心距離は2.54mm、最小表面隙間は{harness['wire_spacing']['min_surface_clearance_mm']:.2f}mmです。基板端までの1.27mmはメーカーSTEP投影で確認し、0.2mmの位置ずれ許容後でも最小部品余裕は {wire_strip_min_margin:.3f}mm でpassです。全経路を含む印刷部品/参照部品・参照部品同士の干渉不合格は0件で、Kaptonと線/モジュール端、入力線端と接続volume、伺服線とspliceの接触だけを意図した接触として分離しています。選定経路とKapton包絡の最小球殻隙間は {harness_shell_clearance:.2f}mm です。
+
+### 接続端の検証境界
+
+入力予約volumeは部品実形ではなく空き空間の確認、伺服splice包絡は接続部の保守包絡です。したがって実終端までの成立性は次の境界です。
+
+| wire | CADで検証した端 | 実際の終端 | 未検証部分 |
+| --- | --- | --- | --- |
+{endpoint_boundary_rows}
 
 ### 旧5本仮定の空間スクリーニング（実配線ではない）
 
@@ -168,7 +189,7 @@ x方向1.30mmはテープ幅ではなく、線束の2巻き部とD30右端へ貼
 | +x曲げ包絡 | x=+{routing['x_range_carrier_relative_mm'][0]:.2f}〜+{routing['x_range_carrier_relative_mm'][1]:.2f}mm（モジュール端から10mm、外表面限界） |
 | +x部z方向許容 | z={routing['z_range_carrier_relative_mm'][0]:+.2f}〜{routing['z_range_carrier_relative_mm'][1]:+.2f}mm（最外端子範囲へ±{routing['terminal_z_margin_mm']:.1f}mm） |
 | y方向許容 | y={routing['y_range_global_mm'][0]:.2f}〜{routing['y_range_global_mm'][1]:.2f}mm（はんだ面外側{routing['outward_protrusion_from_solder_plane_mm']:.1f}mmからキャリア外面まで） |
-| 固定位置 | x=28.7〜30.0mmのKapton固定。車輪側3mm隙間へ入れない |
+| 固定位置 | x=24.21〜29.21mmをD30右端外面へ貼るKaptonラミネート。車輪側3mm隙間へ入れない |
 
 この許容包絡の公称球殻隙間は {routing['nominal_shell_clearance_mm']:.2f}mm です。最悪角付近では、x外向き・y外向き・z下向きそれぞれ1mmの追加ずれで、隙間はおよそ {routing['clearance_loss_sensitivity_mm_per_mm']['x_outward']:.2f}/{routing['clearance_loss_sensitivity_mm_per_mm']['y_outward']:.2f}/{routing['clearance_loss_sensitivity_mm_per_mm']['z_downward']:.2f}mm 減ります。3方向へ各0.5mm同時に悪化する例では残り約 {combined_half_mm_clearance:.2f}mm です。したがって包絡を満たしたとき、球殻・シャーシ位置などの未測定誤差へ使える公称半径方向余裕は、非接触だけなら {routing['unmeasured_radial_error_budget_mm']['zero_contact']:.2f}mm、1mmの設計隙間を残すなら {routing['unmeasured_radial_error_budget_mm']['retain_1mm_clearance']:.2f}mm です。
 

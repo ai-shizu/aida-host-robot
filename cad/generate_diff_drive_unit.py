@@ -747,6 +747,66 @@ def tube_mesh_along_polyline(points, radius: float, sections: int = 24):
     return mesh
 
 
+def trim_polyline_to_length(points, length: float):
+    trimmed = [tuple(points[0])]
+    remaining = length
+    for index in range(len(points) - 1):
+        start = np.array(points[index], dtype=float)
+        end = np.array(points[index + 1], dtype=float)
+        segment = end - start
+        segment_length = float(np.linalg.norm(segment))
+        if segment_length <= remaining:
+            trimmed.append(tuple(end))
+            remaining -= segment_length
+            continue
+        trimmed.append(tuple(start + segment * (remaining / segment_length)))
+        break
+    return trimmed
+
+
+def rectangular_ribbon_mesh_along_xy_path(points, half_y: float, half_z: float):
+    pts = [np.array(point, dtype=float) for point in points]
+    tangents = []
+    for index in range(len(pts)):
+        if index == 0:
+            tangent = pts[1] - pts[0]
+        elif index == len(pts) - 1:
+            tangent = pts[-1] - pts[-2]
+        else:
+            tangent = pts[index + 1] - pts[index - 1]
+        tangent = tangent / np.linalg.norm(tangent)
+        tangents.append(tangent)
+    vertices = []
+    for point, tangent in zip(pts, tangents, strict=True):
+        normal = np.array([-tangent[1], tangent[0], 0.0])
+        normal = normal / np.linalg.norm(normal)
+        z_axis = np.array([0.0, 0.0, 1.0])
+        for side, vertical in ((-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)):
+            vertices.append(point + normal * half_y * side + z_axis * half_z * vertical)
+    faces = []
+    ring = 4
+    for index in range(len(pts) - 1):
+        for corner in range(ring):
+            a = index * ring + corner
+            b = index * ring + (corner + 1) % ring
+            c = (index + 1) * ring + (corner + 1) % ring
+            d = (index + 1) * ring + corner
+            faces.extend(([a, b, c], [a, c, d]))
+    start_center = len(vertices)
+    vertices.append(pts[0])
+    end_center = len(vertices)
+    vertices.append(pts[-1])
+    last_ring = (len(pts) - 1) * ring
+    for corner in range(ring):
+        faces.append([start_center, corner, (corner + 1) % ring])
+        faces.append([end_center, last_ring + (corner + 1) % ring, last_ring + corner])
+    mesh = trimesh.Trimesh(np.array(vertices), np.array(faces), process=True)
+    trimesh.repair.fix_normals(mesh)
+    if not mesh.is_watertight or not mesh.is_volume:
+        raise ValueError("Kapton laminate sweep is not a closed volume")
+    return mesh
+
+
 def arc_xy_inward_points(start, radius: float, terminal_z: float, steps: int = 18):
     x0, y0, _ = start
     center_y = y0 + radius
@@ -1004,26 +1064,24 @@ def power_wire_harness_plan(p: DiffDriveParams):
             },
         },
         "anchor": {
-            "method": "15 mm wide Kapton tape wrapped twice around the flat ribbon, with both tape tails bonded to the exposed right edge of the D30 board; the tape does not pass through or encircle the PCB",
-            "tape_width_mm": 15.0,
-            "tape_width_direction": "z; the 1.3 mm x range is the x-y occupied projection, not the tape width",
-            "tape_thickness_max_mm": 0.07,
-            "wrap_count": 2,
-            "two_wrap_added_thickness_mm": 0.14,
-            "overlap_region_layer_count": 3,
-            "overlap_region_added_thickness_max_mm": 0.21,
-            "cut_length_mm": 35.0,
-            "adhesive_overlap_mm": 5.0,
-            "loop_envelope_perimeter_upper_mm": 10.2,
-            "required_tape_length_upper_mm": 25.4,
-            "cut_length_margin_mm": 9.6,
-            "contact_zone_x_mm": [28.7, 30.0],
-            "loop_projection_y_mm": [-38.8, -35.0],
-            "coverage_z_carrier_relative_mm": [-3.69, 11.31],
-            "conservative_envelope": {
-                "size_mm": [1.3, 3.8, 15.0],
-                "center_global_mm": [29.35, -36.9, p.power_carrier_center_z + 3.81],
+            "method": "two 12 mm wide Kapton strips laminated on the +/-y faces of the flat ribbon and bonded for their leading 5 mm to the exposed outer face at the D30 right edge; this is a laminate anchor, not a circumferential wrap",
+            "rejected_full_width_wrap": "a full-width 15 mm tape wrapped twice around x-running wires is not reproducible in the former x=1.3 mm projection: a hoop around x-running wires needs tape width along x, and even the four-wire y-z bundle perimeter is about 21.64 mm per turn before overlap",
+            "tape_width_mm": 12.0,
+            "tape_width_direction": "z, covering the four-wire ribbon span of 9.22 mm with 1.39 mm nominal margin on each side",
+            "strip_count": 2,
+            "strip_length_mm": 20.0,
+            "length_basis_mm": {
+                "board_anchor": 5.0,
+                "straight_wire_run_before_bend": 8.79,
+                "bend_coverage_before_branch": 6.21,
             },
+            "tape_thickness_max_mm": 0.07,
+            "laminate_added_thickness_mm": 0.14,
+            "conservative_envelope_half_y_mm": 1.0,
+            "conservative_envelope_half_z_mm": 6.1,
+            "anchor_x_mm": [24.21, 29.21],
+            "coverage_z_carrier_relative_mm": [-0.92, 11.08],
+            "path_end": "the trailing end stops inside the first R8 bend, 6.36 mm of arc length before the branch point; it is bonded only into the laminate/ribbon, not back to the PCB, so it does not constrain the input/servo split",
             "strength_status": "undetermined until tape adhesion, wire insulation, and vibration retention are measured",
         },
         "wires": [{key: value for key, value in wire.items() if key != "points"} for wire in paths],
@@ -1036,10 +1094,15 @@ def make_power_wire_harness_meshes(p: DiffDriveParams):
     for wire in paths:
         meshes.append((f"reference_{wire['name']}", tube_mesh_along_polyline(wire["points"], wire["wire_outer_diameter_mm"] / 2.0)))
     if paths:
-        anchor = power_wire_harness_plan(p)["anchor"]["conservative_envelope"]
-        tape = trimesh.creation.box(anchor["size_mm"])
-        tape.apply_translation(anchor["center_global_mm"])
-        meshes.append(("reference_d30v30f5_servo_kapton_anchor", tape))
+        wire_center_y = paths[0]["points"][0][1]
+        laminate_center_z = p.power_carrier_center_z + 5.08
+        laminate_start = (24.21, wire_center_y, laminate_center_z)
+        laminate_bend_start = (38.0, wire_center_y, laminate_center_z)
+        laminate_points = [laminate_start, (29.21, wire_center_y, laminate_center_z), laminate_bend_start]
+        laminate_points.extend(arc_xy_inward_points(laminate_bend_start, 8.0, laminate_center_z))
+        laminate_points = trim_polyline_to_length(laminate_points, 20.0)
+        laminate = rectangular_ribbon_mesh_along_xy_path(laminate_points, 1.0, 6.1)
+        meshes.append(("reference_d30v30f5_servo_kapton_laminate", laminate))
         input_volume_spec = power_wire_harness_plan(p)["connection_envelopes"]["input_service_volume"]
         input_volume = trimesh.creation.box(input_volume_spec["size_mm"])
         input_volume.apply_translation(input_volume_spec["center_global_mm"])
@@ -1059,12 +1122,12 @@ def make_power_wire_harness_meshes(p: DiffDriveParams):
 
 
 def power_wire_harness_intentional_contact(name_a: str, name_b: str):
-    anchor = "reference_d30v30f5_servo_kapton_anchor"
+    anchor = "reference_d30v30f5_servo_kapton_laminate"
     wire_prefix = "reference_d30v30f5_servo_route_awg24_"
     if {name_a, name_b} in ({anchor, "reference_d30v30f5_servo"}, {anchor, "reference_power_carrier"}):
-        return "Kapton anchor intentionally bears on the module edge/carrier edge as the strain-relief contact surface"
+        return "Kapton laminate intentionally bonds to the module edge as the strain-relief contact surface"
     if anchor in (name_a, name_b) and (name_a.startswith(wire_prefix) or name_b.startswith(wire_prefix)):
-        return "Kapton anchor intentionally wraps the wire ribbon"
+        return "Kapton laminate intentionally sandwiches the wire ribbon"
     splice_pairs = {
         "reference_d30v30f5_servo_route_awg24_gnd_servo_power_injection_splice": "reference_d30v30f5_servo_route_awg24_gnd_servo",
         "reference_d30v30f5_servo_route_awg24_out_servo_power_injection_splice": "reference_d30v30f5_servo_route_awg24_out_servo",
@@ -1603,7 +1666,7 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
             *(
                 [
                     '<text x="45" y="556" font-size="10" fill="#555">右配線: AWG24×4（OD1.6）、EN/PG外部線なし。扁平リボン、中心線y=-37.64、最小曲げR8。</text>',
-                    '<text x="45" y="572" font-size="10" fill="#555">固定: x28.7〜30.0でKapton2巻き。経路: +x→R8内側→x46で入力/サーボ分岐。車輪側3mm隙間禁止。</text>',
+                    '<text x="45" y="572" font-size="10" fill="#555">固定: 幅12mm Kapton2枚を±y面へラミネート、先端5mmをD30右端外面へ。経路: +x→R8内側→x46で入力/伺服分岐。</text>',
                     '<text x="45" y="588" font-size="10" fill="#555">接続端: 入力x46/y-4、伺服x26/y-18.7とx30/y-21.6。球殻・シーム・タイヤ・傾き・線径・接着強度と接続部品は実測/別設計。</text>',
                 ]
                 if is_dual_d30
@@ -1618,30 +1681,28 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
             '<text x="45" y="618" font-size="12" font-weight="bold">Kapton固定と折返し経路の再現寸法</text>',
         ]
 
-        def tx(x):
-            return 55.0 + (x - 28.1) * 65.0
+        def cz(z):
+            return 720.0 - (z - 5.08) * 8.0
 
-        def ty(y):
-            return 635.0 + (-35.0 - y) * 30.0
-
-        board_x0, board_x1 = 28.2, 29.21
-        board_y0, board_y1 = -36.84, -35.24
-        wire_x0, wire_x1 = 29.21, 30.41
-        wire_y0, wire_y1 = -38.44, -36.84
-        tape_x0, tape_x1 = 28.7, 30.0
-        tape_y0, tape_y1 = -38.8, -35.0
+        wire_zs = [1.27, 3.81, 6.35, 8.89]
+        tape_top = cz(11.08)
+        tape_bottom = cz(-0.92)
+        wire_circles = "".join(
+            f'<circle cx="150" cy="{cz(z):.1f}" r="6.4" fill="#2277aa" fill-opacity="0.45" stroke="#2277aa"/>'
+            for z in wire_zs
+        )
         extra.extend(
             [
-                f'<rect x="{tx(board_x0):.1f}" y="{ty(board_y1):.1f}" width="{(board_x1 - board_x0) * 65.0:.1f}" height="{(board_y1 - board_y0) * 30.0:.1f}" fill="#b33791" fill-opacity="0.25" stroke="#b33791"/>',
-                f'<rect x="{tx(wire_x0):.1f}" y="{ty(wire_y1):.1f}" width="{(wire_x1 - wire_x0) * 65.0:.1f}" height="{(wire_y1 - wire_y0) * 30.0:.1f}" fill="#2277aa" fill-opacity="0.35" stroke="#2277aa"/>',
-                f'<rect x="{tx(tape_x0):.1f}" y="{ty(tape_y1):.1f}" width="{(tape_x1 - tape_x0) * 65.0:.1f}" height="{(tape_y1 - tape_y0) * 30.0:.1f}" fill="none" stroke="#ff7f0e" stroke-width="3" stroke-dasharray="5 3"/>',
-                f'<line x1="{tx(29.21):.1f}" x2="{tx(29.21):.1f}" y1="{ty(-39.0):.1f}" y2="{ty(-34.8):.1f}" stroke="#333" stroke-dasharray="2 2"/>',
-                '<text x="48" y="622" font-size="9" fill="#555">x-y断面（z方向へ幅15mm）</text>',
-                f'<text x="{tx(28.18):.1f}" y="{ty(-35.65):.1f}" font-size="8" fill="#b33791">D30端</text>',
-                f'<text x="{tx(29.1):.1f}" y="{ty(-38.55):.1f}" font-size="8" fill="#2277aa">AWG24束</text>',
-                f'<text x="{tx(28.75):.1f}" y="{ty(-34.75):.1f}" font-size="8" fill="#cc6600">Kapton2巻き包絡</text>',
-                '<text x="45" y="770" font-size="8" fill="#555">実テープは基板を貫通せず、線束へ2巻きした両端をD30右端へ貼る。</text>',
-                '<text x="45" y="790" font-size="8" fill="#555">x=28.70〜30.00（1.30mm）は占有投影。幅15mmはz方向、貼合部は最大3層0.21mm。</text>',
+                '<text x="48" y="636" font-size="9" fill="#555">Kaptonラミネート断面（y-z、z幅12mm）</text>',
+                f'<rect x="111" y="{tape_top:.1f}" width="12" height="{tape_bottom - tape_top:.1f}" fill="#ff7f0e" fill-opacity="0.45" stroke="#cc6600"/>',
+                f'<rect x="177" y="{tape_top:.1f}" width="12" height="{tape_bottom - tape_top:.1f}" fill="#ff7f0e" fill-opacity="0.45" stroke="#cc6600"/>',
+                wire_circles,
+                '<text x="48" y="650" font-size="8" fill="#b33791">D30外面側</text>',
+                '<text x="190" y="650" font-size="8" fill="#555">外側</text>',
+                f'<text x="205" y="{cz(8.89):.1f}" font-size="8" fill="#2277aa">4線 z幅9.22</text>',
+                f'<text x="205" y="{cz(5.08):.1f}" font-size="8" fill="#cc6600">Kapton z幅12</text>',
+                '<text x="45" y="770" font-size="8" fill="#555">±y面2枚で挟む。追加厚は公称0.14mm、検証包絡y厚2.0mm。</text>',
+                '<text x="45" y="790" font-size="8" fill="#555">長さ20mm = 基板外面5mm + 直線8.79mm + bend内6.21mm。分岐点前で終端。</text>',
             ]
         )
 
@@ -1662,6 +1723,13 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
         input_end = harness["vin"]["points"][-1]
         servo_gnd_end = harness["gnd_servo"]["points"][-1]
         servo_out_end = harness["out_servo"]["points"][-1]
+        laminate_center_z = p.power_carrier_center_z + 5.08
+        laminate_start = (24.21, harness["vin"]["points"][0][1], laminate_center_z)
+        laminate_bend_start = (38.0, harness["vin"]["points"][0][1], laminate_center_z)
+        laminate_points = [laminate_start, (29.21, harness["vin"]["points"][0][1], laminate_center_z), laminate_bend_start]
+        laminate_points.extend(arc_xy_inward_points(laminate_bend_start, 8.0, laminate_center_z))
+        laminate_points = trim_polyline_to_length(laminate_points, 20.0)
+        laminate_projection = " ".join(f"{rx(point[0]):.1f},{ry(point[1]):.1f}" for point in laminate_points)
         extra.extend(
             [
                 '<text x="345" y="622" font-size="9" fill="#555">x-y平面経路（4本はz方向に並び、共通部は1本に重なる）</text>',
@@ -1669,6 +1737,7 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
                 f'<text x="500" y="{ry(-21.0) - 4:.1f}" font-size="8" fill="#6666aa">電池側面 y=-21</text>',
                 f'<rect x="{rx(44.0):.1f}" y="{ry(18.0):.1f}" width="{(52.0 - 44.0) * 6.0:.1f}" height="{(18.0 - (-17.0)) * 3.0:.1f}" fill="#ffaa33" fill-opacity="0.08" stroke="#cc8800" stroke-dasharray="4 3"/>',
                 f'<text x="{rx(43.5):.1f}" y="{ry(15.5):.1f}" font-size="8" fill="#cc8800">入力接続予約 8x35x11</text>',
+                f'<polyline points="{laminate_projection}" fill="none" stroke="#ff7f0e" stroke-width="5" stroke-opacity="0.35"/>',
                 f'<polyline points="{input_projection}" fill="none" stroke="#0088aa" stroke-width="2.5"/>',
                 f'<polyline points="{servo_gnd_projection}" fill="none" stroke="#22aa55" stroke-width="2"/>',
                 f'<polyline points="{servo_out_projection}" fill="none" stroke="#cc4488" stroke-width="2"/>',
@@ -1681,20 +1750,20 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
                 f'<text x="{rx(41.8):.1f}" y="{ry(-6.2):.1f}" font-size="8" fill="#0088aa">入力 x46/y-4</text>',
                 f'<text x="345" y="{ry(-17.0):.1f}" font-size="8" fill="#22aa55">伺服GND z-15.15</text>',
                 f'<text x="345" y="{ry(-20.1):.1f}" font-size="8" fill="#cc4488">OUT赤 z-12.61</text>',
-                '<text x="345" y="825" font-size="8" fill="#555">青: 入力2本、緑/赤: 伺服GND/OUT。上昇部はy-z、内側部はx-zのR8。</text>',
+                '<text x="345" y="825" font-size="8" fill="#555">橙: Kaptonラミネート、青: 入力2本、緑/赤: 伺服GND/OUT。上昇部はy-z、内側部はx-zのR8。</text>',
             ]
         )
         extra.extend(
             [
                 '<text x="665" y="626" font-size="9" font-weight="bold">固定手順</text>',
                 '<text x="665" y="644" font-size="8" fill="#555">1. 4本（VIN/GND/GND/OUT）を端子z順に扁平化</text>',
-                '<text x="665" y="660" font-size="8" fill="#555">2. 長さ35mmのKaptonを線束へ2巻きし両端をD30右端へ貼付</text>',
-                '<text x="665" y="676" font-size="8" fill="#555">3. 端部5mm以上を基板/前層へ貼合。z中心+3.81±0.5mm</text>',
+                '<text x="665" y="660" font-size="8" fill="#555">2. 12x20mmのKapton2枚を線束±y面へ貼合</text>',
+                '<text x="665" y="676" font-size="8" fill="#555">3. 先端5mmをx24.21〜29.21のD30外面へ貼付</text>',
                 '<text x="665" y="692" font-size="8" fill="#555">4. x38.0で共通R8折返し、x46で分岐</text>',
-                
                 '<text x="665" y="708" font-size="8" fill="#555">5. 入力2本はx46/y-4、伺服2本は上昇後x26/x30へ</text>',
-                '<text x="665" y="724" font-size="8" fill="#555">必要長25.4mm/切長35mm（余裕9.6mm）</text>',
+                '<text x="665" y="724" font-size="8" fill="#555">長さ20mm=5+8.79+6.21、分岐点前で終端</text>',
                 '<text x="665" y="740" font-size="8" fill="#555">接着強度・実線径は実測判定</text>',
+                '<text x="665" y="756" font-size="8" fill="#555">未検証: fuse/XT30実形・付属線経路・実半田</text>',
             ]
         )
         svg[-1:-1] = extra
