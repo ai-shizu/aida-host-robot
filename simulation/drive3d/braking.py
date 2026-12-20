@@ -39,6 +39,7 @@ class DistanceSpeedBrakingConfig:
     lateral_max_yaw_rate_dps: float = 15.0
     servo_terminal_gyro_velocity_coefficient_m_per_rad: float = 0.0
     servo_terminal_gyro_rate_time_constant_s: float = 0.1
+    firmware_zero_normalized_command_threshold: float = 0.001
 
     def __post_init__(self) -> None:
         if self.operation_start_time_s < 0.0:
@@ -79,6 +80,8 @@ class DistanceSpeedBrakingConfig:
             raise ValueError("servo_terminal_gyro_velocity_coefficient_m_per_rad must be non-negative")
         if self.servo_terminal_gyro_rate_time_constant_s < 0.0:
             raise ValueError("servo_terminal_gyro_rate_time_constant_s must be non-negative")
+        if self.firmware_zero_normalized_command_threshold <= 0.0:
+            raise ValueError("firmware_zero_normalized_command_threshold must be positive")
         if self.reference_gap_time_constant_s <= 0.0:
             raise ValueError("reference_gap_time_constant_s must be positive")
         if self.zero_reference_gap_tolerance_m < 0.0:
@@ -255,8 +258,12 @@ class DistanceSpeedBrakingController:
                 return self._with_lateral_yaw((0.0, 0.0), observation)
             self._last_command_zero = False
             self._max_profile_speed_m_s = max(self._max_profile_speed_m_s, abs(servo_speed_m_s))
-            command_magnitude = abs(servo_speed_m_s) / self.config.normalized_command_full_scale_speed_m_s
-            return self._with_lateral_yaw((self.config.direction * math.copysign(command_magnitude, servo_speed_m_s), 0.0), observation)
+            command_magnitude = max(
+                abs(servo_speed_m_s) / self.config.normalized_command_full_scale_speed_m_s,
+                self.config.firmware_zero_normalized_command_threshold,
+            )
+            nonzero_speed_sign = servo_speed_m_s if servo_speed_m_s != 0.0 else remaining_m
+            return self._with_lateral_yaw((self.config.direction * math.copysign(command_magnitude, nonzero_speed_sign), 0.0), observation)
 
         if self.config.terminal_mode == "trigger_hold":
             if self._arrival_time_s is not None:

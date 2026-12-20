@@ -131,6 +131,25 @@ def test_servo_terminal_fades_reduce_gain_and_damping_near_target() -> None:
     assert command == pytest.approx(expected)
 
 
+def test_servo_avoids_unrecorded_firmware_zero_deadband() -> None:
+    controller = DistanceSpeedBrakingController(
+        DistanceSpeedBrakingConfig(
+            operation_start_time_s=10.0,
+            target_displacement_m=0.030,
+            direction=1.0,
+            cruise_speed_m_s=0.026,
+            braking_acceleration_m_s2=0.0267,
+            terminal_mode="servo",
+            servo_position_gain_per_s=0.01,
+            servo_velocity_damping=0.0,
+        )
+    )
+    controller.command(10.0, observation(0.2, 0.0))
+    command = controller.command(10.1, observation(0.226, 0.010))[0]
+    assert abs(command) == pytest.approx(0.001)
+    assert controller.metrics()["zero_command_episode_count"] == 0
+
+
 def test_lateral_roll_feedback_adds_direction_aware_yaw_command() -> None:
     base = config()
     forward = DistanceSpeedBrakingController(
@@ -205,6 +224,8 @@ def test_servo_terminal_gyro_velocity_blends_near_target() -> None:
     filtered_pitch_rate = 0.05
     damping_speed = fraction * 0.010 + gyro_fraction * 0.025 * filtered_pitch_rate
     expected = (0.8 * remaining_m - 0.5 * fraction * damping_speed) / 0.2
+    if abs(expected) < 0.001:
+        expected = math.copysign(0.001, expected)
     assert command == pytest.approx(expected)
 
 
