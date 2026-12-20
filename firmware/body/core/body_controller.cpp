@@ -164,9 +164,14 @@ bool BodyController::startWheelBench(std::size_t wheel_index, float wheel_speed_
 }
 
 void BodyController::stopMotion() {
+    const bool primitive_was_active = primitives_.active();
     primitives_.stop();
     primitive_anchor_valid_ = false;
     wheel_bench_mode_ = WheelBenchMode::Inactive;
+    if (primitive_was_active) {
+        reference_position_m_ = estimated_position_m_;
+        reference_velocity_m_s_ = {};
+    }
 }
 
 void BodyController::emergencyStop() {
