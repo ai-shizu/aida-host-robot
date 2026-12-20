@@ -338,7 +338,8 @@
 <text x="60.2" y="654.5" font-size="8" fill="#b33791">D30端</text>
 <text x="120.0" y="741.5" font-size="8" fill="#2277aa">AWG24束</text>
 <text x="97.2" y="627.5" font-size="8" fill="#cc6600">Kapton2巻き包絡</text>
-<text x="45" y="790" font-size="8" fill="#555">x=28.70〜30.00（1.30mm）はループ投影。幅15mmはz方向、厚≤0.07mm×2。</text>
+<text x="45" y="770" font-size="8" fill="#555">実テープは基板を貫通せず、線束へ2巻きした両端をD30右端へ貼る。</text>
+<text x="45" y="790" font-size="8" fill="#555">x=28.70〜30.00（1.30mm）は占有投影。幅15mmはz方向、貼合部は最大3層0.21mm。</text>
 <text x="345" y="622" font-size="9" fill="#555">x-y平面経路（5本はz方向に並ぶため投影は1本）</text>
 <line x1="345" x2="625" y1="635.0" y2="635.0" stroke="#6666aa" stroke-dasharray="4 3"/>
 <text x="500" y="631.0" font-size="8" fill="#6666aa">電池側面 y=-21</text>
@@ -351,8 +352,8 @@
 <text x="345" y="825" font-size="8" fill="#555">中心線: +x直線→R8で内側90°→+y。中心x最大38.41、外表面x最大39.21。</text>
 <text x="665" y="626" font-size="9" font-weight="bold">固定手順</text>
 <text x="665" y="644" font-size="8" fill="#555">1. 5本を端子z順に扁平化</text>
-<text x="665" y="660" font-size="8" fill="#555">2. 長さ35mmのKaptonをD30右端と束へ2巻き</text>
-<text x="665" y="676" font-size="8" fill="#555">3. 端部5mm以上を貼合。z中心+3.81±0.5mm</text>
+<text x="665" y="660" font-size="8" fill="#555">2. 長さ35mmのKaptonを線束へ2巻きし両端をD30右端へ貼付</text>
+<text x="665" y="676" font-size="8" fill="#555">3. 端部5mm以上を基板/前層へ貼合。z中心+3.81±0.5mm</text>
 <text x="665" y="692" font-size="8" fill="#555">4. x30.0より先でR8折返しを開始</text>
 <text x="665" y="708" font-size="8" fill="#555">必要長25.4mm/切長35mm（余裕9.6mm）</text>
 <text x="665" y="724" font-size="8" fill="#555">接着強度・実線径は実測判定</text>

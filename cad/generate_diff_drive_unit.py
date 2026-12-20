@@ -792,12 +792,14 @@ def power_wire_harness_plan(p: DiffDriveParams):
             "straight +y to the y=-24.00 battery-side transition channel",
         ],
         "anchor": {
-            "method": "15 mm wide Kapton tape wrapped twice around the flat ribbon and the exposed right edge of the D30 board",
+            "method": "15 mm wide Kapton tape wrapped twice around the flat ribbon, with both tape tails bonded to the exposed right edge of the D30 board; the tape does not pass through or encircle the PCB",
             "tape_width_mm": 15.0,
             "tape_width_direction": "z; the 1.3 mm x range is the x-y loop projection, not the tape width",
             "tape_thickness_max_mm": 0.07,
             "wrap_count": 2,
-            "two_wrap_added_thickness_max_mm": 0.14,
+            "two_wrap_added_thickness_mm": 0.14,
+            "overlap_region_layer_count": 3,
+            "overlap_region_added_thickness_max_mm": 0.21,
             "cut_length_mm": 35.0,
             "adhesive_overlap_mm": 5.0,
             "loop_envelope_perimeter_upper_mm": 10.2,
@@ -1400,7 +1402,8 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
                 f'<text x="{tx(28.18):.1f}" y="{ty(-35.65):.1f}" font-size="8" fill="#b33791">D30端</text>',
                 f'<text x="{tx(29.1):.1f}" y="{ty(-38.55):.1f}" font-size="8" fill="#2277aa">AWG24束</text>',
                 f'<text x="{tx(28.75):.1f}" y="{ty(-34.75):.1f}" font-size="8" fill="#cc6600">Kapton2巻き包絡</text>',
-                '<text x="45" y="790" font-size="8" fill="#555">x=28.70〜30.00（1.30mm）はループ投影。幅15mmはz方向、厚≤0.07mm×2。</text>',
+                '<text x="45" y="770" font-size="8" fill="#555">実テープは基板を貫通せず、線束へ2巻きした両端をD30右端へ貼る。</text>',
+                '<text x="45" y="790" font-size="8" fill="#555">x=28.70〜30.00（1.30mm）は占有投影。幅15mmはz方向、貼合部は最大3層0.21mm。</text>',
             ]
         )
 
@@ -1434,8 +1437,8 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
             [
                 '<text x="665" y="626" font-size="9" font-weight="bold">固定手順</text>',
                 '<text x="665" y="644" font-size="8" fill="#555">1. 5本を端子z順に扁平化</text>',
-                '<text x="665" y="660" font-size="8" fill="#555">2. 長さ35mmのKaptonをD30右端と束へ2巻き</text>',
-                '<text x="665" y="676" font-size="8" fill="#555">3. 端部5mm以上を貼合。z中心+3.81±0.5mm</text>',
+                '<text x="665" y="660" font-size="8" fill="#555">2. 長さ35mmのKaptonを線束へ2巻きし両端をD30右端へ貼付</text>',
+                '<text x="665" y="676" font-size="8" fill="#555">3. 端部5mm以上を基板/前層へ貼合。z中心+3.81±0.5mm</text>',
                 '<text x="665" y="692" font-size="8" fill="#555">4. x30.0より先でR8折返しを開始</text>',
                 
                 '<text x="665" y="708" font-size="8" fill="#555">必要長25.4mm/切長35mm（余裕9.6mm）</text>',
