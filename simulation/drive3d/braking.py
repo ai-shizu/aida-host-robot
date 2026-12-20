@@ -103,6 +103,8 @@ class DistanceSpeedBrakingConfig:
             raise ValueError("servo_stall_hold_progress_tolerance_m must be non-negative")
         if self.servo_stall_hold_window_s <= 0.0:
             raise ValueError("servo_stall_hold_window_s must be positive")
+        if self.servo_stall_pitch_only_position and self.signal_source != "pitch_encoder_fusion":
+            raise ValueError("servo_stall_pitch_only_position requires pitch_encoder_fusion")
         if self.normalized_command_full_scale_speed_m_s <= 0.0:
             raise ValueError("normalized_command_full_scale_speed_m_s must be positive")
 
@@ -201,7 +203,7 @@ class DistanceSpeedBrakingController:
         if self._last_directed_displacement_m is not None:
             self._hold_target_displacement_m = self._last_directed_displacement_m
 
-    def _update_stall_hold(
+    def _update_stall_response(
         self,
         time_s: float,
         directed_displacement_m: float,
@@ -294,7 +296,7 @@ class DistanceSpeedBrakingController:
         self._last_directed_displacement_m = float(directed_displacement_m)
         self._last_directed_speed_m_s = float(directed_speed_m_s)
         self._update_low_speed_timer(float(time_s))
-        self._update_stall_hold(float(time_s), directed_displacement_m, measured_x_m, observation.estimated_pitch_rad)
+        self._update_stall_response(float(time_s), directed_displacement_m, measured_x_m, observation.estimated_pitch_rad)
         directed_reference_gap_m = self.config.direction * (observation.reference_x_m - observation.estimated_x_m)
         self._max_abs_reference_gap_m = max(self._max_abs_reference_gap_m, abs(directed_reference_gap_m))
         self._final_abs_reference_gap_m = abs(directed_reference_gap_m)
