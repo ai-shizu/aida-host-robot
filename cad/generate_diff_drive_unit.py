@@ -1058,18 +1058,19 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
     dim_y = 246.0
     dim_x0 = sx(carrier_x0)
     dim_x1 = sx(carrier_x1)
-    svg.extend(
-        [
-            f'<line x1="{dim_x0:.1f}" x2="{dim_x1:.1f}" y1="{dim_y:.1f}" y2="{dim_y:.1f}" stroke="#333" stroke-width="0.8"/>',
-            f'<polygon points="{dim_x0 + 5:.1f},{dim_y - 3:.1f} {dim_x0 + 5:.1f},{dim_y + 3:.1f} {dim_x0:.1f},{dim_y:.1f}" fill="#333"/>',
-            f'<polygon points="{dim_x1 - 5:.1f},{dim_y - 3:.1f} {dim_x1 - 5:.1f},{dim_y + 3:.1f} {dim_x1:.1f},{dim_y:.1f}" fill="#333"/>',
-            f'<text x="{(dim_x0 + dim_x1) / 2.0 - 72:.1f}" y="{dim_y - 3:.1f}" font-size="9" fill="#333">{carrier_width:.2f}mm（x {carrier_x0:+.2f}/{carrier_x1:+.2f}）</text>',
-            f'<line x1="22.0" x2="22.0" y1="{sz(12):.1f}" y2="{sz(-12):.1f}" stroke="#333" stroke-width="0.8"/>',
-            f'<polygon points="19.0,{sz(12) + 5:.1f} 25.0,{sz(12) + 5:.1f} 22.0,{sz(12):.1f}" fill="#333"/>',
-            f'<polygon points="19.0,{sz(-12) - 5:.1f} 25.0,{sz(-12) - 5:.1f} 22.0,{sz(-12):.1f}" fill="#333"/>',
-            '<text x="4" y="140" font-size="9" fill="#333">24.00mm</text>',
-        ]
-    )
+    if is_dual_d30:
+        svg.extend(
+            [
+                f'<line x1="{dim_x0:.1f}" x2="{dim_x1:.1f}" y1="{dim_y:.1f}" y2="{dim_y:.1f}" stroke="#333" stroke-width="0.8"/>',
+                f'<polygon points="{dim_x0 + 5:.1f},{dim_y - 3:.1f} {dim_x0 + 5:.1f},{dim_y + 3:.1f} {dim_x0:.1f},{dim_y:.1f}" fill="#333"/>',
+                f'<polygon points="{dim_x1 - 5:.1f},{dim_y - 3:.1f} {dim_x1 - 5:.1f},{dim_y + 3:.1f} {dim_x1:.1f},{dim_y:.1f}" fill="#333"/>',
+                f'<text x="{(dim_x0 + dim_x1) / 2.0 - 72:.1f}" y="{dim_y - 3:.1f}" font-size="9" fill="#333">{carrier_width:.2f}mm（x {carrier_x0:+.2f}/{carrier_x1:+.2f}）</text>',
+                f'<line x1="22.0" x2="22.0" y1="{sz(12):.1f}" y2="{sz(-12):.1f}" stroke="#333" stroke-width="0.8"/>',
+                f'<polygon points="19.0,{sz(12) + 5:.1f} 25.0,{sz(12) + 5:.1f} 22.0,{sz(12):.1f}" fill="#333"/>',
+                f'<polygon points="19.0,{sz(-12) - 5:.1f} 25.0,{sz(-12) - 5:.1f} 22.0,{sz(-12):.1f}" fill="#333"/>',
+                '<text x="4" y="140" font-size="9" fill="#333">24.00mm</text>',
+            ]
+        )
     for ix in range(-12, 13):
         x = ix * 2.54
         if x < carrier_x0 + 0.5 or x > carrier_x1 - 0.5:
