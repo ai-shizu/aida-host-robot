@@ -41,7 +41,7 @@ def test_distance_speed_profile_uses_estimated_remaining_distance_and_speed() ->
     assert mid_cruise == pytest.approx(0.10334, abs=1e-4)
 
     braking = controller.command(10.2, observation(0.220, 0.050))[0]
-    assert braking == pytest.approx(0.0)
+    assert braking < 0.0
     assert controller.metrics()["braking_uses_shell_ground_truth"] is False
 
 
@@ -62,6 +62,7 @@ def test_distance_speed_does_not_zero_arrival_while_still_moving_fast() -> None:
     controller = DistanceSpeedBrakingController(config())
     assert controller.command(10.0, observation(0.2, 0.0))[0] == pytest.approx(0.13)
     assert controller.command(10.5, observation(0.2296, 0.006))[0] != 0.0
+    assert controller.command(10.6, observation(0.23, 0.006))[0] < 0.0
     assert controller.metrics()["arrival_stop_command_time_s"] is None
 
 
