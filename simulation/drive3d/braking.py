@@ -208,7 +208,11 @@ class DistanceSpeedBrakingController:
         measured_x_m: float,
         pitch_rad: float,
     ) -> None:
-        if self.config.servo_stall_hold_progress_tolerance_m == 0.0 or self._hold_target_displacement_m is not None:
+        if (
+            self.config.servo_stall_hold_progress_tolerance_m == 0.0
+            or self._hold_target_displacement_m is not None
+            or self._stall_pitch_only_base_measured_x_m is not None
+        ):
             return
         self._stall_samples.append((float(time_s), float(directed_displacement_m)))
         window_s = self.config.servo_stall_hold_window_s
