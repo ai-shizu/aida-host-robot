@@ -85,7 +85,7 @@ void BodyController::setVelocityCommand(Vec2 normalized_velocity, float yaw_rate
     wheel_bench_mode_ = WheelBenchMode::Inactive;
     manual_command_ = clamped(normalized_velocity, -1.0f, 1.0f);
     manual_yaw_rate_dps_ = clamp(yaw_rate_dps, -config_.max_yaw_rate_dps, config_.max_yaw_rate_dps);
-    if (norm(manual_command_) < 0.001f && std::fabs(manual_yaw_rate_dps_) < 0.001f) {
+    if (norm(manual_command_) < 0.001f) {
         reference_position_m_ = estimated_position_m_;
         reference_velocity_m_s_ = {};
     }

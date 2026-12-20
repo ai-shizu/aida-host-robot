@@ -1003,10 +1003,21 @@ void test_manual_yaw_command_couples_differential_wheels() {
     BodyControllerConfig config = withoutHeadRetentionStartup();
     config.drive.layout = DriveLayout::Differential2;
     BodyController controller(config);
-    controller.setVelocityCommand({0.0f, 0.0f}, 30.0f);
+    controller.setVelocityCommand({0.2f, 0.0f});
+    ControlOutput output;
+    WheelArray<float> measured{};
+    for (int step = 1; step <= 50; ++step) {
+        output = controller.update(makeFrame(step * 10000, measured), 0.01f);
+        measured[0] = output.target_wheel_speed_rad_s[0] * 0.8f;
+        measured[1] = output.target_wheel_speed_rad_s[1] * 0.8f;
+    }
+    expect(output.reference_velocity_m_s.x > 0.0f, "translation command builds position reference before yaw-only stop");
 
-    ControlOutput output = controller.update(makeFrame(0), 0.01f);
+    controller.setVelocityCommand({0.0f, 0.0f}, 30.0f);
+    output = controller.update(makeFrame(510000), 0.01f);
     expect_near(output.command.yaw_rate_dps, 30.0f, 1e-6f, "manual yaw command is exposed");
+    expect_near(output.reference_velocity_m_s.x, 0.0f, 1e-6f, "yaw-only stop clears translation reference velocity");
+    expect_near(output.reference_position_m.x, output.estimated_position_m.x, 1e-5f, "yaw-only stop resets translation position reference");
     expect(output.target_wheel_speed_rad_s[0] < 0.0f, "positive manual yaw slows the left wheel");
     expect(output.target_wheel_speed_rad_s[1] > 0.0f, "positive manual yaw drives the right wheel");
     expect_near(output.target_wheel_speed_rad_s[2], 0.0f, 1e-7f, "manual yaw leaves unpopulated wheel slot stopped");
