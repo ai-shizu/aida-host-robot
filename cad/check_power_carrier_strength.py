@@ -146,11 +146,19 @@ def main():
     total_position_error = sum(position_error_mm.values())
     underside_nominal_margin = mounting["bottom_side_evidence"]["minimum_horizontal_edge_clearance_mm"]
     terminal_edge_margin = mounting["min_terminal_pad_edge_clearance_mm"]
+    # Measured from the official D30V30F5 STEP mesh during this review: the
+    # nearest underside triangles at left_lower protrude 0.55 mm below the
+    # module underside.  This is nominal manufacturer geometry, not a tolerance.
+    d30_nearest_underside_protrusion_mm = 0.55
+    horizontal_margin_after_error = underside_nominal_margin - total_position_error
+    nominal_vertical_component = mounting["screw_head_to_module_bottom_gap_mm"] - d30_nearest_underside_protrusion_mm
+    required_vertical_component = math.sqrt(max(0.0, 0.5**2 - horizontal_margin_after_error**2))
+    nominal_3d_after_linear_error = math.sqrt(horizontal_margin_after_error**2 + nominal_vertical_component**2)
 
     result = {
         "decision_shape": {
             "question": "Can the PR #68 power-carrier bosses and insulation be accepted before purchase?",
-            "calculated_result": "operational strength passes the conservative 50 g sizing case if threads are formed cleanly and the annular boss is printed densely",
+            "calculated_result": "operational strength passes the conservative 50 g sizing case if threads are formed cleanly and the annular boss is printed densely; insulation is geometrically promising but not closed without screw/header dimensional inspection",
             "purchase_blocker": False,
             "unclosed_before_print": "thread-forming torque, boss cracking, stripping torque, creep-driven preload loss, vibration, and drop resistance are not measurable from CAD",
         },
@@ -194,13 +202,19 @@ def main():
             "position_error_budget_mm": position_error_mm,
             "total_linear_error_budget_mm": round(total_position_error, 2),
             "d30_underside_nominal_horizontal_margin_mm": underside_nominal_margin,
-            "d30_underside_margin_after_linear_error_mm": round(underside_nominal_margin - total_position_error, 3),
+            "d30_underside_margin_after_linear_error_mm": round(horizontal_margin_after_error, 3),
+            "d30_nearest_underside_protrusion_mm_official_step_nominal": d30_nearest_underside_protrusion_mm,
+            "d30_nominal_vertical_component_mm": round(nominal_vertical_component, 3),
+            "d30_required_vertical_component_for_0p5mm_3d_mm": round(required_vertical_component, 3),
+            "d30_allowable_vertical_dimension_loss_mm": round(nominal_vertical_component - required_vertical_component, 3),
+            "d30_nominal_3d_distance_after_linear_error_mm": round(nominal_3d_after_linear_error, 3),
+            "d30_insulation_boundary": "measure actual screw-to-module-bottom standoff G and nearest conductive protrusion P; with the conservative horizontal margin 0.187 mm, 0.5 mm 3D separation requires G-P >= 0.464 mm",
             "implemented_terminal_edge_margin_after_linear_error_mm": round(terminal_edge_margin - total_position_error, 3),
             "implemented_terminal_nominal_edge_margin_mm": terminal_edge_margin,
             "nominal_vertical_air_gap_to_module_bottom_mm": mounting["screw_head_to_module_bottom_gap_mm"],
             "second_gnd_rule": "leave the land empty; no pin, solder, jumper, or added carrier hole; measure land outer diameter before assembly",
             "continuity_acceptance": "before first power, every screw must measure open to 5V, 6V, GND, and signal nodes on a DMM high-resistance range; 5V-GND and 6V-GND must not be shorted",
-            "assessment": "passes the nominal and linearly stacked geometric tolerance check, but solder height and the undimensioned second-GND land remain incoming-inspection items",
+            "assessment": "not closed before purchase: official STEP nominal geometry gives about 0.91 mm 3D separation after the conservative horizontal error and allows 0.426 mm of vertical dimension loss, but pin-header standoff, screw-head height, solder variation, and the undimensioned second-GND land require incoming inspection",
         },
         "required_print_conditions": [
             "PETG lower chassis, 60 percent or higher infill",
@@ -218,7 +232,8 @@ def main():
         ],
         "pass": {
             "calculated_operational_strength": all(row["margin_two_screw_share_at_50g_10mpa"] > 1.0 for row in boss_rows) and thread_capacity_low_n / required_clamp_two_screw_n > 1.0,
-            "insulation_geometry_after_linear_error": underside_nominal_margin - total_position_error > 0.0 and terminal_edge_margin - total_position_error > 0.0,
+            "insulation_nominal_3d_geometry": nominal_3d_after_linear_error >= 0.5 and terminal_edge_margin - total_position_error > 0.0,
+            "insulation_closed_before_purchase": False,
             "assembly_torque_closed_by_calculation": False,
             "physical_validation_complete": False,
         },
@@ -226,7 +241,7 @@ def main():
 
     output_path.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2, ensure_ascii=False))
-    return 0 if result["pass"]["calculated_operational_strength"] and result["pass"]["insulation_geometry_after_linear_error"] else 1
+    return 0 if result["pass"]["calculated_operational_strength"] and result["pass"]["insulation_nominal_3d_geometry"] else 1
 
 
 if __name__ == "__main__":
