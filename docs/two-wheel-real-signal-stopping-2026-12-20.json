@@ -3127,5 +3127,1240 @@
         }
       }
     }
+  },
+  "stationary_start_baseline": {
+    "purpose": "separate passive model motion, measurement error, and control-induced motion without any driving command",
+    "surface": "smooth continuous inner surface on Tesla T4/MJX",
+    "startup_time_s": 10.0,
+    "operation_duration_s": 18.5,
+    "seed_offsets": [
+      200,
+      600,
+      800
+    ],
+    "simulation_seeds": [
+      201,
+      601,
+      801
+    ],
+    "control_modes": {
+      "control_off": "wheel velocity actuators omitted; passive wheel contact, damping, friction loss, sensors, and firmware estimation remain active, while logged duty is an unapplied firmware request",
+      "zero_command": "production body controller remains enabled with zero translation and yaw command",
+      "active_servo_hold": "after startup, the existing centering-0.5 encoder+pitch servo holds the fused position measured at the operation boundary with arrival-zero disabled"
+    },
+    "real_signal_boundary": "shell pose/velocity are simulator truth; encoder, pitch, fusion, attitude, duty, and normalized command are firmware-internal real-machine signals",
+    "control_off_limitation": "actuator omission is a free-wheeling bound and does not model powered-off gearmotor backdrive",
+    "quiet_reference": {
+      "row": "holdout_high_rolling_resistance/control_off",
+      "operation_final_xy_mm": 0.55,
+      "operation_path_mm": 0.55,
+      "final_mean_speed_mm_s": 0.02,
+      "final_x_peak_to_peak_mm": 0.03,
+      "final_tilt_peak_to_peak_deg": 0.04
+    },
+    "aggregates": [
+      {
+        "environment": "holdout_hard_narrow_contact",
+        "control_mode": "control_off",
+        "trials": 3,
+        "head_retained": 0,
+        "detach_times_s": [
+          18.065
+        ],
+        "operation_final_x_signs": [
+          1,
+          1,
+          1
+        ],
+        "startup_net_displacement_mm": {
+          "min": 21.44761085510254,
+          "max": 21.44761085510254
+        },
+        "startup_path_mm": {
+          "min": 37.4781379699707,
+          "max": 37.4781379699707
+        },
+        "operation_final_xy_mm": {
+          "min": 17.925315856933594,
+          "max": 17.925315856933594
+        },
+        "operation_path_mm": {
+          "min": 172.79641723632812,
+          "max": 172.79641723632812
+        },
+        "final_net_speed_mm_s": {
+          "min": 0.1067410334944725,
+          "max": 0.1067410334944725
+        },
+        "final_mean_speed_mm_s": {
+          "min": 2.2214486598968506,
+          "max": 2.2214486598968506
+        },
+        "final_x_peak_to_peak_mm": {
+          "min": 0.7571680545806885,
+          "max": 0.7571680545806885
+        },
+        "final_y_peak_to_peak_mm": {
+          "min": 0.9817641973495483,
+          "max": 0.9817641973495483
+        },
+        "final_tilt_peak_to_peak_deg": {
+          "min": 0.4336989007811187,
+          "max": 0.4336989007811187
+        },
+        "operation_max_tilt_deg": {
+          "min": 16.554313128246903,
+          "max": 16.554313128246903
+        },
+        "attached_final_measurement_error_xy_mm": {
+          "min": 4.8987345695495605,
+          "max": 4.944281101226807
+        },
+        "attached_final_fusion_error_x_mm": {
+          "min": 2.2329823970794678,
+          "max": 2.2624878883361816
+        },
+        "final_pitch_error_x_mm": {
+          "min": 2.6938228607177734,
+          "max": 2.8173351287841797
+        },
+        "operation_mean_abs_command_x": {
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      {
+        "environment": "holdout_hard_narrow_contact",
+        "control_mode": "zero_command",
+        "trials": 3,
+        "head_retained": 3,
+        "detach_times_s": [],
+        "operation_final_x_signs": [
+          1,
+          -1,
+          1
+        ],
+        "startup_net_displacement_mm": {
+          "min": 4.438958168029785,
+          "max": 5.233031749725342
+        },
+        "startup_path_mm": {
+          "min": 42.77907943725586,
+          "max": 44.97532653808594
+        },
+        "operation_final_xy_mm": {
+          "min": 11.649055480957031,
+          "max": 13.236893653869629
+        },
+        "operation_path_mm": {
+          "min": 46.14666748046875,
+          "max": 49.488006591796875
+        },
+        "final_net_speed_mm_s": {
+          "min": 0.7557883858680725,
+          "max": 0.9030640721321106
+        },
+        "final_mean_speed_mm_s": {
+          "min": 1.5296828746795654,
+          "max": 1.6001427173614502
+        },
+        "final_x_peak_to_peak_mm": {
+          "min": 1.548288345336914,
+          "max": 1.8175983428955078
+        },
+        "final_y_peak_to_peak_mm": {
+          "min": 0.08419275283813477,
+          "max": 0.21012115478515625
+        },
+        "final_tilt_peak_to_peak_deg": {
+          "min": 0.38415732601711916,
+          "max": 0.4149240223770434
+        },
+        "operation_max_tilt_deg": {
+          "min": 8.212080217916908,
+          "max": 8.542551910697687
+        },
+        "attached_final_measurement_error_xy_mm": {
+          "min": 16.936113357543945,
+          "max": 18.85407066345215
+        },
+        "attached_final_fusion_error_x_mm": {
+          "min": -7.4393205642700195,
+          "max": 6.8635711669921875
+        },
+        "final_pitch_error_x_mm": {
+          "min": -18.76416015625,
+          "max": 15.128477096557617
+        },
+        "operation_mean_abs_command_x": {
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      {
+        "environment": "holdout_hard_narrow_contact",
+        "control_mode": "active_servo_hold",
+        "trials": 3,
+        "head_retained": 3,
+        "detach_times_s": [],
+        "operation_final_x_signs": [
+          1,
+          -1,
+          1
+        ],
+        "startup_net_displacement_mm": {
+          "min": 4.438958168029785,
+          "max": 5.233031749725342
+        },
+        "startup_path_mm": {
+          "min": 42.77907943725586,
+          "max": 44.97532653808594
+        },
+        "operation_final_xy_mm": {
+          "min": 11.597468376159668,
+          "max": 38.0700569152832
+        },
+        "operation_path_mm": {
+          "min": 170.12026977539062,
+          "max": 180.16259765625
+        },
+        "final_net_speed_mm_s": {
+          "min": 0.8475912809371948,
+          "max": 2.864838123321533
+        },
+        "final_mean_speed_mm_s": {
+          "min": 11.194684028625488,
+          "max": 12.738273620605469
+        },
+        "final_x_peak_to_peak_mm": {
+          "min": 5.213356018066406,
+          "max": 6.55820369720459
+        },
+        "final_y_peak_to_peak_mm": {
+          "min": 1.8405697345733643,
+          "max": 8.331096649169922
+        },
+        "final_tilt_peak_to_peak_deg": {
+          "min": 6.146722822215816,
+          "max": 6.894916689771479
+        },
+        "operation_max_tilt_deg": {
+          "min": 15.97353046503872,
+          "max": 16.81787457182772
+        },
+        "attached_final_measurement_error_xy_mm": {
+          "min": 2.638984203338623,
+          "max": 21.368751525878906
+        },
+        "attached_final_fusion_error_x_mm": {
+          "min": -31.961360931396484,
+          "max": 7.767879962921143
+        },
+        "final_pitch_error_x_mm": {
+          "min": -49.52500915527344,
+          "max": 20.449304580688477
+        },
+        "operation_mean_abs_command_x": {
+          "min": 0.03151909279059147,
+          "max": 0.032328553646572306
+        }
+      },
+      {
+        "environment": "holdout_high_rolling_resistance",
+        "control_mode": "control_off",
+        "trials": 3,
+        "head_retained": 3,
+        "detach_times_s": [],
+        "operation_final_x_signs": [
+          -1,
+          -1,
+          -1
+        ],
+        "startup_net_displacement_mm": {
+          "min": 0.6216207146644592,
+          "max": 0.6216207146644592
+        },
+        "startup_path_mm": {
+          "min": 0.6458053588867188,
+          "max": 0.6458053588867188
+        },
+        "operation_final_xy_mm": {
+          "min": 0.5476292371749878,
+          "max": 0.5476292371749878
+        },
+        "operation_path_mm": {
+          "min": 0.5537806153297424,
+          "max": 0.5537806153297424
+        },
+        "final_net_speed_mm_s": {
+          "min": 0.02174038253724575,
+          "max": 0.02174038253724575
+        },
+        "final_mean_speed_mm_s": {
+          "min": 0.02197718247771263,
+          "max": 0.02197718247771263
+        },
+        "final_x_peak_to_peak_mm": {
+          "min": 0.031170129776000977,
+          "max": 0.031170129776000977
+        },
+        "final_y_peak_to_peak_mm": {
+          "min": 0.030314922332763672,
+          "max": 0.030314922332763672
+        },
+        "final_tilt_peak_to_peak_deg": {
+          "min": 0.038324868280019686,
+          "max": 0.038324868280019686
+        },
+        "operation_max_tilt_deg": {
+          "min": 0.9489864235152168,
+          "max": 0.9489864235152168
+        },
+        "attached_final_measurement_error_xy_mm": {
+          "min": 0.5349580645561218,
+          "max": 0.558697521686554
+        },
+        "attached_final_fusion_error_x_mm": {
+          "min": -0.0008121132850646973,
+          "max": 0.10600845515727997
+        },
+        "final_pitch_error_x_mm": {
+          "min": -0.0425858199596405,
+          "max": 0.07614979147911072
+        },
+        "operation_mean_abs_command_x": {
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      {
+        "environment": "holdout_high_rolling_resistance",
+        "control_mode": "zero_command",
+        "trials": 3,
+        "head_retained": 3,
+        "detach_times_s": [],
+        "operation_final_x_signs": [
+          -1,
+          -1,
+          -1
+        ],
+        "startup_net_displacement_mm": {
+          "min": 0.6577645540237427,
+          "max": 1.1448538303375244
+        },
+        "startup_path_mm": {
+          "min": 0.9672371745109558,
+          "max": 1.5430428981781006
+        },
+        "operation_final_xy_mm": {
+          "min": 12.00182056427002,
+          "max": 12.09846019744873
+        },
+        "operation_path_mm": {
+          "min": 12.138436317443848,
+          "max": 12.313705444335938
+        },
+        "final_net_speed_mm_s": {
+          "min": 0.28469929099082947,
+          "max": 0.3107089698314667
+        },
+        "final_mean_speed_mm_s": {
+          "min": 0.2903884947299957,
+          "max": 0.312826931476593
+        },
+        "final_x_peak_to_peak_mm": {
+          "min": 0.5689573287963867,
+          "max": 0.6199817657470703
+        },
+        "final_y_peak_to_peak_mm": {
+          "min": 0.020504534244537354,
+          "max": 0.04749423265457153
+        },
+        "final_tilt_peak_to_peak_deg": {
+          "min": 0.04569450236086281,
+          "max": 0.07973446942451545
+        },
+        "operation_max_tilt_deg": {
+          "min": 3.8136594010962006,
+          "max": 3.816494101919819
+        },
+        "attached_final_measurement_error_xy_mm": {
+          "min": 2.8547909259796143,
+          "max": 3.1340060234069824
+        },
+        "attached_final_fusion_error_x_mm": {
+          "min": -4.07859992980957,
+          "max": -3.8429393768310547
+        },
+        "final_pitch_error_x_mm": {
+          "min": 7.098244667053223,
+          "max": 7.351240158081055
+        },
+        "operation_mean_abs_command_x": {
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      {
+        "environment": "holdout_high_rolling_resistance",
+        "control_mode": "active_servo_hold",
+        "trials": 3,
+        "head_retained": 3,
+        "detach_times_s": [],
+        "operation_final_x_signs": [
+          1,
+          -1,
+          -1
+        ],
+        "startup_net_displacement_mm": {
+          "min": 0.6577645540237427,
+          "max": 1.1448538303375244
+        },
+        "startup_path_mm": {
+          "min": 0.9672371745109558,
+          "max": 1.5430428981781006
+        },
+        "operation_final_xy_mm": {
+          "min": 0.9258715510368347,
+          "max": 1.5980488061904907
+        },
+        "operation_path_mm": {
+          "min": 12.729866027832031,
+          "max": 13.41166877746582
+        },
+        "final_net_speed_mm_s": {
+          "min": 0.6532488465309143,
+          "max": 0.7045559883117676
+        },
+        "final_mean_speed_mm_s": {
+          "min": 0.765772819519043,
+          "max": 0.8132120370864868
+        },
+        "final_x_peak_to_peak_mm": {
+          "min": 1.4045376777648926,
+          "max": 1.4633612632751465
+        },
+        "final_y_peak_to_peak_mm": {
+          "min": 0.046892523765563965,
+          "max": 0.3541102409362793
+        },
+        "final_tilt_peak_to_peak_deg": {
+          "min": 0.10093254817596198,
+          "max": 0.3213949229841453
+        },
+        "operation_max_tilt_deg": {
+          "min": 1.4619440298715065,
+          "max": 1.9209386264382489
+        },
+        "attached_final_measurement_error_xy_mm": {
+          "min": 0.8574898838996887,
+          "max": 1.568268060684204
+        },
+        "attached_final_fusion_error_x_mm": {
+          "min": -0.0711100697517395,
+          "max": 0.039109230041503906
+        },
+        "final_pitch_error_x_mm": {
+          "min": -0.4794195890426636,
+          "max": -0.018283307552337646
+        },
+        "operation_mean_abs_command_x": {
+          "min": 0.00457905584463045,
+          "max": 0.004920222467824771
+        }
+      }
+    ],
+    "settle_time_sensitivity_rows": [
+      {
+        "environment": "holdout_hard_narrow_contact",
+        "seed": 201,
+        "control_mode": "control_off",
+        "settle_time_s": 3.0,
+        "head_retained": false,
+        "first_detach_time_s": 15.865,
+        "startup_net_displacement_mm": 8.491548538208008,
+        "operation_final_x_mm": 18.060985565185547,
+        "operation_final_y_mm": -5.690813064575195,
+        "operation_final_xy_mm": 18.936328887939453,
+        "operation_path_mm": 173.7202911376953,
+        "final_net_speed_mm_s": 0.08166710287332535,
+        "final_mean_speed_mm_s": 1.2712576389312744,
+        "final_x_peak_to_peak_mm": 0.5080852508544922,
+        "final_y_peak_to_peak_mm": 0.5966870188713074,
+        "final_tilt_peak_to_peak_deg": 0.21685305279616207,
+        "operation_max_tilt_deg": 16.554313128246903,
+        "final_encoder_x_mm": 2.6940531730651855,
+        "final_encoder_y_mm": 0.0,
+        "final_measurement_error_xy_mm": 16.386821746826172,
+        "attached_final_measurement_error_xy_mm": 4.104437828063965,
+        "max_measurement_error_xy_mm": 5.253072261810303,
+        "final_fusion_x_mm": 19.030933380126953,
+        "final_fusion_error_x_mm": 0.9699478149414062,
+        "attached_final_fusion_error_x_mm": 1.7380468845367432,
+        "max_abs_fusion_error_x_mm": 2.082319736480713,
+        "final_pitch_x_mm": 20.30607032775879,
+        "final_pitch_error_x_mm": 2.245084762573242,
+        "max_abs_pitch_error_x_mm": 1.7436320781707764,
+        "final_estimated_roll_error_deg": 11.26404992945443,
+        "final_estimated_pitch_error_deg": 31.004817591152108,
+        "max_abs_estimated_roll_error_deg": 2.3795415911849274,
+        "max_abs_estimated_pitch_error_deg": 5.364468406414247,
+        "operation_mean_abs_command_x": 0.0,
+        "operation_zero_command_fraction": 1.0,
+        "operation_max_abs_duty": 0.5320420265197754,
+        "final_mean_abs_duty": 0.21478171646595,
+        "startup_path_mm": 25.545917510986328
+      },
+      {
+        "environment": "holdout_high_rolling_resistance",
+        "seed": 201,
+        "control_mode": "control_off",
+        "settle_time_s": 3.0,
+        "head_retained": true,
+        "first_detach_time_s": null,
+        "startup_net_displacement_mm": 0.40353795886039734,
+        "operation_final_x_mm": -0.2935156524181366,
+        "operation_final_y_mm": 0.41977420449256897,
+        "operation_final_xy_mm": 0.5122126936912537,
+        "operation_path_mm": 0.5199369192123413,
+        "final_net_speed_mm_s": 0.022092407569289207,
+        "final_mean_speed_mm_s": 0.020664727315306664,
+        "final_x_peak_to_peak_mm": 0.03553515672683716,
+        "final_y_peak_to_peak_mm": 0.026259303092956543,
+        "final_tilt_peak_to_peak_deg": 0.03677723145548173,
+        "operation_max_tilt_deg": 0.9898224843468146,
+        "final_encoder_x_mm": 0.0186447836458683,
+        "final_encoder_y_mm": 0.0,
+        "final_measurement_error_xy_mm": 0.5231199860572815,
+        "attached_final_measurement_error_xy_mm": 0.5231199860572815,
+        "max_measurement_error_xy_mm": 0.5231199860572815,
+        "final_fusion_x_mm": -0.2623482346534729,
+        "final_fusion_error_x_mm": 0.031167417764663696,
+        "attached_final_fusion_error_x_mm": 0.031167417764663696,
+        "max_abs_fusion_error_x_mm": 0.1522570699453354,
+        "final_pitch_x_mm": -0.33366233110427856,
+        "final_pitch_error_x_mm": -0.04014667868614197,
+        "max_abs_pitch_error_x_mm": 0.1115298718214035,
+        "final_estimated_roll_error_deg": -0.830777989152904,
+        "final_estimated_pitch_error_deg": -0.43398968044170494,
+        "max_abs_estimated_roll_error_deg": 0.8546813099402909,
+        "max_abs_estimated_pitch_error_deg": 0.4435191375257168,
+        "operation_mean_abs_command_x": 0.0,
+        "operation_zero_command_fraction": 1.0,
+        "operation_max_abs_duty": 0.4416103959083557,
+        "final_mean_abs_duty": 0.2184818536043167,
+        "startup_path_mm": 0.4054439067840576
+      }
+    ],
+    "cause_separation": {
+      "passive_model": "high-rolling control-off rows are sub-mm quiet, while hard narrow control-off rows creep/rock and detach; the same hard failure persists with a 3 s initial settle",
+      "measurement": "quiet high-rolling fusion x error is about 0.1 mm or less, but encoder/fusion/pitch errors grow to several mm or tens of mm during control-induced rocking; post-detached samples are excluded from attached-state maxima",
+      "control": "zero command is exactly zero externally yet stationary centering/LQR torque produces motion; active servo hold never emits zero and oscillates even when high-rolling fusion error is about 0.1 mm or less",
+      "conclusion": "no tested stop command creates a settled stationary baseline in both contact conditions"
+    },
+    "rows": [
+      {
+        "environment": "holdout_hard_narrow_contact",
+        "seed": 201,
+        "control_mode": "control_off",
+        "head_retained": false,
+        "first_detach_time_s": 18.065,
+        "startup_net_displacement_mm": 21.44761085510254,
+        "startup_path_mm": 37.4781379699707,
+        "operation_final_x_mm": 17.093320846557617,
+        "operation_final_y_mm": -5.397714138031006,
+        "operation_final_xy_mm": 17.925315856933594,
+        "operation_path_mm": 172.79641723632812,
+        "final_net_speed_mm_s": 0.1067410334944725,
+        "final_mean_speed_mm_s": 2.2214486598968506,
+        "final_x_peak_to_peak_mm": 0.7571680545806885,
+        "final_y_peak_to_peak_mm": 0.9817641973495483,
+        "final_tilt_peak_to_peak_deg": 0.4336989007811187,
+        "operation_max_tilt_deg": 16.554313128246903,
+        "final_encoder_x_mm": 2.624683141708374,
+        "final_encoder_y_mm": 0.0,
+        "final_measurement_error_xy_mm": 15.442693710327148,
+        "attached_final_measurement_error_xy_mm": 4.944281101226807,
+        "max_measurement_error_xy_mm": 6.0758819580078125,
+        "final_fusion_x_mm": 18.544174194335938,
+        "final_fusion_error_x_mm": 1.4508533477783203,
+        "attached_final_fusion_error_x_mm": 2.2329823970794678,
+        "max_abs_fusion_error_x_mm": 2.5133726596832275,
+        "final_pitch_x_mm": 19.78714370727539,
+        "final_pitch_error_x_mm": 2.6938228607177734,
+        "max_abs_pitch_error_x_mm": 2.166128396987915,
+        "final_estimated_roll_error_deg": 10.966755284312676,
+        "final_estimated_pitch_error_deg": 30.212181538935546,
+        "max_abs_estimated_roll_error_deg": 2.726351493195512,
+        "max_abs_estimated_pitch_error_deg": 5.953225802386132,
+        "operation_mean_abs_command_x": 0.0,
+        "operation_zero_command_fraction": 1.0,
+        "operation_max_abs_duty": 0.5338581204414368,
+        "final_mean_abs_duty": 0.1931716650724411
+      },
+      {
+        "environment": "holdout_hard_narrow_contact",
+        "seed": 201,
+        "control_mode": "zero_command",
+        "head_retained": true,
+        "first_detach_time_s": null,
+        "startup_net_displacement_mm": 5.137082576751709,
+        "startup_path_mm": 44.34580612182617,
+        "operation_final_x_mm": 12.597330093383789,
+        "operation_final_y_mm": 4.0648040771484375,
+        "operation_final_xy_mm": 13.236893653869629,
+        "operation_path_mm": 48.9900016784668,
+        "final_net_speed_mm_s": 0.7868295311927795,
+        "final_mean_speed_mm_s": 1.5630944967269897,
+        "final_x_peak_to_peak_mm": 1.5890083312988281,
+        "final_y_peak_to_peak_mm": 0.1275172233581543,
+        "final_tilt_peak_to_peak_deg": 0.40083290797170434,
+        "operation_max_tilt_deg": 8.542551910697687,
+        "final_encoder_x_mm": 29.054594039916992,
+        "final_encoder_y_mm": 0.0,
+        "final_measurement_error_xy_mm": 16.951818466186523,
+        "attached_final_measurement_error_xy_mm": 16.951818466186523,
+        "max_measurement_error_xy_mm": 16.973709106445312,
+        "final_fusion_x_mm": 19.460901260375977,
+        "final_fusion_error_x_mm": 6.8635711669921875,
+        "attached_final_fusion_error_x_mm": 6.8635711669921875,
+        "max_abs_fusion_error_x_mm": 6.8635711669921875,
+        "final_pitch_x_mm": -4.56955623626709,
+        "final_pitch_error_x_mm": -17.166885375976562,
+        "max_abs_pitch_error_x_mm": 17.466167449951172,
+        "final_estimated_roll_error_deg": -5.413155712744578,
+        "final_estimated_pitch_error_deg": -6.759608315417365,
+        "max_abs_estimated_roll_error_deg": 5.804979146472871,
+        "max_abs_estimated_pitch_error_deg": 7.475814555703998,
+        "operation_mean_abs_command_x": 0.0,
+        "operation_zero_command_fraction": 1.0,
+        "operation_max_abs_duty": 0.09509074687957764,
+        "final_mean_abs_duty": 0.009918997064232826
+      },
+      {
+        "environment": "holdout_high_rolling_resistance",
+        "seed": 201,
+        "control_mode": "control_off",
+        "head_retained": true,
+        "first_detach_time_s": null,
+        "startup_net_displacement_mm": 0.6216207146644592,
+        "startup_path_mm": 0.6458053588867188,
+        "operation_final_x_mm": -0.28573188185691833,
+        "operation_final_y_mm": 0.46717777848243713,
+        "operation_final_xy_mm": 0.5476292371749878,
+        "operation_path_mm": 0.5537806153297424,
+        "final_net_speed_mm_s": 0.02174038253724575,
+        "final_mean_speed_mm_s": 0.02197718247771263,
+        "final_x_peak_to_peak_mm": 0.031170129776000977,
+        "final_y_peak_to_peak_mm": 0.030314922332763672,
+        "final_tilt_peak_to_peak_deg": 0.038324868280019686,
+        "operation_max_tilt_deg": 0.9489864235152168,
+        "final_encoder_x_mm": 0.020679336041212082,
+        "final_encoder_y_mm": 0.0,
+        "final_measurement_error_xy_mm": 0.558697521686554,
+        "attached_final_measurement_error_xy_mm": 0.558697521686554,
+        "max_measurement_error_xy_mm": 0.558697521686554,
+        "final_fusion_x_mm": -0.25627821683883667,
+        "final_fusion_error_x_mm": 0.029453665018081665,
+        "attached_final_fusion_error_x_mm": 0.029453665018081665,
+        "max_abs_fusion_error_x_mm": 0.15077650547027588,
+        "final_pitch_x_mm": -0.32831770181655884,
+        "final_pitch_error_x_mm": -0.0425858199596405,
+        "max_abs_pitch_error_x_mm": 0.10908091068267822,
+        "final_estimated_roll_error_deg": -0.8935460857773447,
+        "final_estimated_pitch_error_deg": -0.42520577634267964,
+        "max_abs_estimated_roll_error_deg": 0.9126777800867787,
+        "max_abs_estimated_pitch_error_deg": 0.43470158957108873,
+        "operation_mean_abs_command_x": 0.0,
+        "operation_zero_command_fraction": 1.0,
+        "operation_max_abs_duty": 0.4400462210178375,
+        "final_mean_abs_duty": 0.21824891865253448
+      },
+      {
+        "environment": "holdout_high_rolling_resistance",
+        "seed": 201,
+        "control_mode": "zero_command",
+        "head_retained": true,
+        "first_detach_time_s": null,
+        "startup_net_displacement_mm": 0.6577645540237427,
+        "startup_path_mm": 0.9672371745109558,
+        "operation_final_x_mm": -11.998308181762695,
+        "operation_final_y_mm": 0.2903463840484619,
+        "operation_final_xy_mm": 12.00182056427002,
+        "operation_path_mm": 12.313705444335938,
+        "final_net_speed_mm_s": 0.3107089698314667,
+        "final_mean_speed_mm_s": 0.312826931476593,
+        "final_x_peak_to_peak_mm": 0.6199817657470703,
+        "final_y_peak_to_peak_mm": 0.04749423265457153,
+        "final_tilt_peak_to_peak_deg": 0.07973446942451545,
+        "operation_max_tilt_deg": 3.813755022534606,
+        "final_encoder_x_mm": -14.838295936584473,
+        "final_encoder_y_mm": 0.0,
+        "final_measurement_error_xy_mm": 2.8547909259796143,
+        "attached_final_measurement_error_xy_mm": 2.8547909259796143,
+        "max_measurement_error_xy_mm": 2.8547909259796143,
+        "final_fusion_x_mm": -15.9500093460083,
+        "final_fusion_error_x_mm": -3.9517011642456055,
+        "attached_final_fusion_error_x_mm": -3.9517011642456055,
+        "max_abs_fusion_error_x_mm": 3.954159736633301,
+        "final_pitch_x_mm": -4.900063514709473,
+        "final_pitch_error_x_mm": 7.098244667053223,
+        "max_abs_pitch_error_x_mm": 7.1044158935546875,
+        "final_estimated_roll_error_deg": -0.7451204480310446,
+        "final_estimated_pitch_error_deg": -7.424350142503729,
+        "max_abs_estimated_roll_error_deg": 0.898665126283233,
+        "max_abs_estimated_pitch_error_deg": 7.49097296103704,
+        "operation_mean_abs_command_x": 0.0,
+        "operation_zero_command_fraction": 1.0,
+        "operation_max_abs_duty": 0.019726475700736046,
+        "final_mean_abs_duty": 0.0032683322206139565
+      },
+      {
+        "environment": "holdout_hard_narrow_contact",
+        "seed": 601,
+        "control_mode": "control_off",
+        "head_retained": false,
+        "first_detach_time_s": 18.065,
+        "startup_net_displacement_mm": 21.44761085510254,
+        "startup_path_mm": 37.4781379699707,
+        "operation_final_x_mm": 17.093320846557617,
+        "operation_final_y_mm": -5.397714138031006,
+        "operation_final_xy_mm": 17.925315856933594,
+        "operation_path_mm": 172.79641723632812,
+        "final_net_speed_mm_s": 0.1067410334944725,
+        "final_mean_speed_mm_s": 2.2214486598968506,
+        "final_x_peak_to_peak_mm": 0.7571680545806885,
+        "final_y_peak_to_peak_mm": 0.9817641973495483,
+        "final_tilt_peak_to_peak_deg": 0.4336989007811187,
+        "operation_max_tilt_deg": 16.554313128246903,
+        "final_encoder_x_mm": 2.6414546966552734,
+        "final_encoder_y_mm": 0.0,
+        "final_measurement_error_xy_mm": 15.426980972290039,
+        "attached_final_measurement_error_xy_mm": 4.925750255584717,
+        "max_measurement_error_xy_mm": 6.0647077560424805,
+        "final_fusion_x_mm": 18.66023826599121,
+        "final_fusion_error_x_mm": 1.5669174194335938,
+        "attached_final_fusion_error_x_mm": 2.2391812801361084,
+        "max_abs_fusion_error_x_mm": 2.5429763793945312,
+        "final_pitch_x_mm": 19.910655975341797,
+        "final_pitch_error_x_mm": 2.8173351287841797,
+        "max_abs_pitch_error_x_mm": 2.2122507095336914,
+        "final_estimated_roll_error_deg": 10.986788167003105,
+        "final_estimated_pitch_error_deg": 30.306537122126464,
+        "max_abs_estimated_roll_error_deg": 2.6806133452293732,
+        "max_abs_estimated_pitch_error_deg": 5.921263944722806,
+        "operation_mean_abs_command_x": 0.0,
+        "operation_zero_command_fraction": 1.0,
+        "operation_max_abs_duty": 0.5312678813934326,
+        "final_mean_abs_duty": 0.19145812094211578
+      },
+      {
+        "environment": "holdout_hard_narrow_contact",
+        "seed": 601,
+        "control_mode": "zero_command",
+        "head_retained": true,
+        "first_detach_time_s": null,
+        "startup_net_displacement_mm": 4.438958168029785,
+        "startup_path_mm": 44.97532653808594,
+        "operation_final_x_mm": -10.879012107849121,
+        "operation_final_y_mm": -4.165043830871582,
+        "operation_final_xy_mm": 11.649055480957031,
+        "operation_path_mm": 49.488006591796875,
+        "final_net_speed_mm_s": 0.7557883858680725,
+        "final_mean_speed_mm_s": 1.5296828746795654,
+        "final_x_peak_to_peak_mm": 1.548288345336914,
+        "final_y_peak_to_peak_mm": 0.21012115478515625,
+        "final_tilt_peak_to_peak_deg": 0.4149240223770434,
+        "operation_max_tilt_deg": 8.212080217916908,
+        "final_encoder_x_mm": -27.29499053955078,
+        "final_encoder_y_mm": 0.0,
+        "final_measurement_error_xy_mm": 16.936113357543945,
+        "attached_final_measurement_error_xy_mm": 16.936113357543945,
+        "max_measurement_error_xy_mm": 16.936113357543945,
+        "final_fusion_x_mm": -18.31833267211914,
+        "final_fusion_error_x_mm": -7.4393205642700195,
+        "attached_final_fusion_error_x_mm": -7.4393205642700195,
+        "max_abs_fusion_error_x_mm": 7.689772605895996,
+        "final_pitch_x_mm": 4.249465465545654,
+        "final_pitch_error_x_mm": 15.128477096557617,
+        "max_abs_pitch_error_x_mm": 15.154719352722168,
+        "final_estimated_roll_error_deg": 4.902841770385832,
+        "final_estimated_pitch_error_deg": 6.08961644276966,
+        "max_abs_estimated_roll_error_deg": 6.719227753560663,
+        "max_abs_estimated_pitch_error_deg": 7.652770388013848,
+        "operation_mean_abs_command_x": 0.0,
+        "operation_zero_command_fraction": 1.0,
+        "operation_max_abs_duty": 0.09305404126644135,
+        "final_mean_abs_duty": 0.009956447407603264
+      },
+      {
+        "environment": "holdout_high_rolling_resistance",
+        "seed": 601,
+        "control_mode": "control_off",
+        "head_retained": true,
+        "first_detach_time_s": null,
+        "startup_net_displacement_mm": 0.6216207146644592,
+        "startup_path_mm": 0.6458053588867188,
+        "operation_final_x_mm": -0.28573188185691833,
+        "operation_final_y_mm": 0.46717777848243713,
+        "operation_final_xy_mm": 0.5476292371749878,
+        "operation_path_mm": 0.5537806153297424,
+        "final_net_speed_mm_s": 0.02174038253724575,
+        "final_mean_speed_mm_s": 0.02197718247771263,
+        "final_x_peak_to_peak_mm": 0.031170129776000977,
+        "final_y_peak_to_peak_mm": 0.030314922332763672,
+        "final_tilt_peak_to_peak_deg": 0.038324868280019686,
+        "operation_max_tilt_deg": 0.9489864235152168,
+        "final_encoder_x_mm": -0.006946551147848368,
+        "final_encoder_y_mm": 0.0,
+        "final_measurement_error_xy_mm": 0.5440371036529541,
+        "attached_final_measurement_error_xy_mm": 0.5440371036529541,
+        "max_measurement_error_xy_mm": 0.5440371036529541,
+        "final_fusion_x_mm": -0.17972342669963837,
+        "final_fusion_error_x_mm": 0.10600845515727997,
+        "attached_final_fusion_error_x_mm": 0.10600845515727997,
+        "max_abs_fusion_error_x_mm": 0.16156339645385742,
+        "final_pitch_x_mm": -0.20958209037780762,
+        "final_pitch_error_x_mm": 0.07614979147911072,
+        "max_abs_pitch_error_x_mm": 0.1443624347448349,
+        "final_estimated_roll_error_deg": -0.8758361153031016,
+        "final_estimated_pitch_error_deg": -0.33449850405149617,
+        "max_abs_estimated_roll_error_deg": 0.8969921155859031,
+        "max_abs_estimated_pitch_error_deg": 0.35099922659627325,
+        "operation_mean_abs_command_x": 0.0,
+        "operation_zero_command_fraction": 1.0,
+        "operation_max_abs_duty": 0.4399881958961487,
+        "final_mean_abs_duty": 0.21705113351345062
+      },
+      {
+        "environment": "holdout_high_rolling_resistance",
+        "seed": 601,
+        "control_mode": "zero_command",
+        "head_retained": true,
+        "first_detach_time_s": null,
+        "startup_net_displacement_mm": 0.7572000622749329,
+        "startup_path_mm": 1.1907217502593994,
+        "operation_final_x_mm": -12.075844764709473,
+        "operation_final_y_mm": 0.20990212261676788,
+        "operation_final_xy_mm": 12.077668190002441,
+        "operation_path_mm": 12.138436317443848,
+        "final_net_speed_mm_s": 0.3085719347000122,
+        "final_mean_speed_mm_s": 0.3114779591560364,
+        "final_x_peak_to_peak_mm": 0.6168041229248047,
+        "final_y_peak_to_peak_mm": 0.020504534244537354,
+        "final_tilt_peak_to_peak_deg": 0.04569450236086281,
+        "operation_max_tilt_deg": 3.816494101919819,
+        "final_encoder_x_mm": -14.981432914733887,
+        "final_encoder_y_mm": 0.0,
+        "final_measurement_error_xy_mm": 2.9131600856781006,
+        "attached_final_measurement_error_xy_mm": 2.9131600856781006,
+        "max_measurement_error_xy_mm": 2.9131600856781006,
+        "final_fusion_x_mm": -15.918784141540527,
+        "final_fusion_error_x_mm": -3.8429393768310547,
+        "attached_final_fusion_error_x_mm": -3.8429393768310547,
+        "max_abs_fusion_error_x_mm": 3.8606977462768555,
+        "final_pitch_x_mm": -4.724604606628418,
+        "final_pitch_error_x_mm": 7.351240158081055,
+        "max_abs_pitch_error_x_mm": 7.356423377990723,
+        "final_estimated_roll_error_deg": -0.6606588568676042,
+        "final_estimated_pitch_error_deg": -7.253432928189821,
+        "max_abs_estimated_roll_error_deg": 0.707372936388569,
+        "max_abs_estimated_pitch_error_deg": 7.328162371141481,
+        "operation_mean_abs_command_x": 0.0,
+        "operation_zero_command_fraction": 1.0,
+        "operation_max_abs_duty": 0.01908959075808525,
+        "final_mean_abs_duty": 0.0037439872976392508
+      },
+      {
+        "environment": "holdout_hard_narrow_contact",
+        "seed": 801,
+        "control_mode": "control_off",
+        "head_retained": false,
+        "first_detach_time_s": 18.065,
+        "startup_net_displacement_mm": 21.44761085510254,
+        "startup_path_mm": 37.4781379699707,
+        "operation_final_x_mm": 17.093320846557617,
+        "operation_final_y_mm": -5.397714138031006,
+        "operation_final_xy_mm": 17.925315856933594,
+        "operation_path_mm": 172.79641723632812,
+        "final_net_speed_mm_s": 0.1067410334944725,
+        "final_mean_speed_mm_s": 2.2214486598968506,
+        "final_x_peak_to_peak_mm": 0.7571680545806885,
+        "final_y_peak_to_peak_mm": 0.9817641973495483,
+        "final_tilt_peak_to_peak_deg": 0.4336989007811187,
+        "operation_max_tilt_deg": 16.554313128246903,
+        "final_encoder_x_mm": 2.5327351093292236,
+        "final_encoder_y_mm": 0.0,
+        "final_measurement_error_xy_mm": 15.528875350952148,
+        "attached_final_measurement_error_xy_mm": 4.8987345695495605,
+        "max_measurement_error_xy_mm": 6.048033714294434,
+        "final_fusion_x_mm": 18.486305236816406,
+        "final_fusion_error_x_mm": 1.392984390258789,
+        "attached_final_fusion_error_x_mm": 2.2624878883361816,
+        "max_abs_fusion_error_x_mm": 2.5502641201019287,
+        "final_pitch_x_mm": 19.806079864501953,
+        "final_pitch_error_x_mm": 2.712759017944336,
+        "max_abs_pitch_error_x_mm": 2.234879493713379,
+        "final_estimated_roll_error_deg": 10.950803650859307,
+        "final_estimated_pitch_error_deg": 30.226647824641113,
+        "max_abs_estimated_roll_error_deg": 2.7324121194944073,
+        "max_abs_estimated_pitch_error_deg": 5.9067962748820815,
+        "operation_mean_abs_command_x": 0.0,
+        "operation_zero_command_fraction": 1.0,
+        "operation_max_abs_duty": 0.5331593751907349,
+        "final_mean_abs_duty": 0.19335691630840302
+      },
+      {
+        "environment": "holdout_hard_narrow_contact",
+        "seed": 801,
+        "control_mode": "zero_command",
+        "head_retained": true,
+        "first_detach_time_s": null,
+        "startup_net_displacement_mm": 5.233031749725342,
+        "startup_path_mm": 42.77907943725586,
+        "operation_final_x_mm": 11.140364646911621,
+        "operation_final_y_mm": 4.072944641113281,
+        "operation_final_xy_mm": 11.861559867858887,
+        "operation_path_mm": 46.14666748046875,
+        "final_net_speed_mm_s": 0.9030640721321106,
+        "final_mean_speed_mm_s": 1.6001427173614502,
+        "final_x_peak_to_peak_mm": 1.8175983428955078,
+        "final_y_peak_to_peak_mm": 0.08419275283813477,
+        "final_tilt_peak_to_peak_deg": 0.38415732601711916,
+        "operation_max_tilt_deg": 8.507894411628973,
+        "final_encoder_x_mm": 29.54924964904785,
+        "final_encoder_y_mm": 0.0,
+        "final_measurement_error_xy_mm": 18.85407066345215,
+        "attached_final_measurement_error_xy_mm": 18.85407066345215,
+        "max_measurement_error_xy_mm": 19.100807189941406,
+        "final_fusion_x_mm": 17.31879997253418,
+        "final_fusion_error_x_mm": 6.178435325622559,
+        "attached_final_fusion_error_x_mm": 6.178435325622559,
+        "max_abs_fusion_error_x_mm": 6.482939720153809,
+        "final_pitch_x_mm": -7.623795032501221,
+        "final_pitch_error_x_mm": -18.76416015625,
+        "max_abs_pitch_error_x_mm": 18.915184020996094,
+        "final_estimated_roll_error_deg": -5.648825371757757,
+        "final_estimated_pitch_error_deg": -10.894939839313349,
+        "max_abs_estimated_roll_error_deg": 5.707076935857443,
+        "max_abs_estimated_pitch_error_deg": 11.688880966778227,
+        "operation_mean_abs_command_x": 0.0,
+        "operation_zero_command_fraction": 1.0,
+        "operation_max_abs_duty": 0.09476064890623093,
+        "final_mean_abs_duty": 0.010036853142082691
+      },
+      {
+        "environment": "holdout_high_rolling_resistance",
+        "seed": 801,
+        "control_mode": "control_off",
+        "head_retained": true,
+        "first_detach_time_s": null,
+        "startup_net_displacement_mm": 0.6216207146644592,
+        "startup_path_mm": 0.6458053588867188,
+        "operation_final_x_mm": -0.28573188185691833,
+        "operation_final_y_mm": 0.46717777848243713,
+        "operation_final_xy_mm": 0.5476292371749878,
+        "operation_path_mm": 0.5537806153297424,
+        "final_net_speed_mm_s": 0.02174038253724575,
+        "final_mean_speed_mm_s": 0.02197718247771263,
+        "final_x_peak_to_peak_mm": 0.031170129776000977,
+        "final_y_peak_to_peak_mm": 0.030314922332763672,
+        "final_tilt_peak_to_peak_deg": 0.038324868280019686,
+        "operation_max_tilt_deg": 0.9489864235152168,
+        "final_encoder_x_mm": -0.025107478722929955,
+        "final_encoder_y_mm": 0.0,
+        "final_measurement_error_xy_mm": 0.5349580645561218,
+        "attached_final_measurement_error_xy_mm": 0.5349580645561218,
+        "max_measurement_error_xy_mm": 0.5349580645561218,
+        "final_fusion_x_mm": -0.28654399514198303,
+        "final_fusion_error_x_mm": -0.0008121132850646973,
+        "attached_final_fusion_error_x_mm": -0.0008121132850646973,
+        "max_abs_fusion_error_x_mm": 0.12098969519138336,
+        "final_pitch_x_mm": -0.32063236832618713,
+        "final_pitch_error_x_mm": -0.0349004864692688,
+        "max_abs_pitch_error_x_mm": 0.11883625388145447,
+        "final_estimated_roll_error_deg": -0.9124860577011729,
+        "final_estimated_pitch_error_deg": -0.4193346294253365,
+        "max_abs_estimated_roll_error_deg": 0.9309784206073584,
+        "max_abs_estimated_pitch_error_deg": 0.4211479725978356,
+        "operation_mean_abs_command_x": 0.0,
+        "operation_zero_command_fraction": 1.0,
+        "operation_max_abs_duty": 0.4399658441543579,
+        "final_mean_abs_duty": 0.21732589602470398
+      },
+      {
+        "environment": "holdout_high_rolling_resistance",
+        "seed": 801,
+        "control_mode": "zero_command",
+        "head_retained": true,
+        "first_detach_time_s": null,
+        "startup_net_displacement_mm": 1.1448538303375244,
+        "startup_path_mm": 1.5430428981781006,
+        "operation_final_x_mm": -12.097440719604492,
+        "operation_final_y_mm": -0.1570851355791092,
+        "operation_final_xy_mm": 12.09846019744873,
+        "operation_path_mm": 12.245709419250488,
+        "final_net_speed_mm_s": 0.28469929099082947,
+        "final_mean_speed_mm_s": 0.2903884947299957,
+        "final_x_peak_to_peak_mm": 0.5689573287963867,
+        "final_y_peak_to_peak_mm": 0.044313132762908936,
+        "final_tilt_peak_to_peak_deg": 0.046272801503246974,
+        "operation_max_tilt_deg": 3.8136594010962006,
+        "final_encoder_x_mm": -15.227507591247559,
+        "final_encoder_y_mm": 0.0,
+        "final_measurement_error_xy_mm": 3.1340060234069824,
+        "attached_final_measurement_error_xy_mm": 3.1340060234069824,
+        "max_measurement_error_xy_mm": 3.135695457458496,
+        "final_fusion_x_mm": -16.176040649414062,
+        "final_fusion_error_x_mm": -4.07859992980957,
+        "attached_final_fusion_error_x_mm": -4.07859992980957,
+        "max_abs_fusion_error_x_mm": 4.07859992980957,
+        "final_pitch_x_mm": -4.797137260437012,
+        "final_pitch_error_x_mm": 7.3003034591674805,
+        "max_abs_pitch_error_x_mm": 7.326910495758057,
+        "final_estimated_roll_error_deg": -0.25146786203746996,
+        "final_estimated_pitch_error_deg": -7.275073989427838,
+        "max_abs_estimated_roll_error_deg": 0.6176150123270487,
+        "max_abs_estimated_pitch_error_deg": 7.290038972058651,
+        "operation_mean_abs_command_x": 0.0,
+        "operation_zero_command_fraction": 1.0,
+        "operation_max_abs_duty": 0.018519163131713867,
+        "final_mean_abs_duty": 0.0034250356256961823
+      },
+      {
+        "environment": "holdout_hard_narrow_contact",
+        "seed": 201,
+        "control_mode": "active_servo_hold",
+        "head_retained": true,
+        "first_detach_time_s": null,
+        "startup_net_displacement_mm": 5.137082576751709,
+        "startup_path_mm": 44.34580612182617,
+        "operation_final_x_mm": 37.342472076416016,
+        "operation_final_y_mm": 4.590716361999512,
+        "operation_final_xy_mm": 37.62359619140625,
+        "operation_path_mm": 177.52903747558594,
+        "final_net_speed_mm_s": 2.6815385818481445,
+        "final_mean_speed_mm_s": 12.738273620605469,
+        "final_x_peak_to_peak_mm": 5.2243194580078125,
+        "final_y_peak_to_peak_mm": 7.533459663391113,
+        "final_tilt_peak_to_peak_deg": 6.871890319128147,
+        "operation_max_tilt_deg": 16.81787457182772,
+        "final_encoder_x_mm": 16.47266387939453,
+        "final_encoder_y_mm": 0.0,
+        "final_measurement_error_xy_mm": 21.368751525878906,
+        "attached_final_measurement_error_xy_mm": 21.368751525878906,
+        "max_measurement_error_xy_mm": 22.37065315246582,
+        "final_fusion_x_mm": 5.381111145019531,
+        "final_fusion_error_x_mm": -31.961360931396484,
+        "attached_final_fusion_error_x_mm": -31.961360931396484,
+        "max_abs_fusion_error_x_mm": 37.212249755859375,
+        "final_pitch_x_mm": -9.392606735229492,
+        "final_pitch_error_x_mm": -46.735076904296875,
+        "max_abs_pitch_error_x_mm": 55.21885681152344,
+        "final_estimated_roll_error_deg": -6.803264798252371,
+        "final_estimated_pitch_error_deg": 0.4167341042358297,
+        "max_abs_estimated_roll_error_deg": 14.740572676589533,
+        "max_abs_estimated_pitch_error_deg": 15.723981356779397,
+        "operation_mean_abs_command_x": 0.032328553646572306,
+        "operation_zero_command_fraction": 0.0,
+        "operation_max_abs_duty": 0.13337111473083496,
+        "final_mean_abs_duty": 0.029945610091090202
+      },
+      {
+        "environment": "holdout_high_rolling_resistance",
+        "seed": 201,
+        "control_mode": "active_servo_hold",
+        "head_retained": true,
+        "first_detach_time_s": null,
+        "startup_net_displacement_mm": 0.6577645540237427,
+        "startup_path_mm": 0.9672371745109558,
+        "operation_final_x_mm": 0.5862095355987549,
+        "operation_final_y_mm": 0.9639841914176941,
+        "operation_final_xy_mm": 1.1282318830490112,
+        "operation_path_mm": 12.851325035095215,
+        "final_net_speed_mm_s": 0.7045559883117676,
+        "final_mean_speed_mm_s": 0.765772819519043,
+        "final_x_peak_to_peak_mm": 1.4633612632751465,
+        "final_y_peak_to_peak_mm": 0.046892523765563965,
+        "final_tilt_peak_to_peak_deg": 0.10093254817596198,
+        "operation_max_tilt_deg": 1.4619440298715065,
+        "final_encoder_x_mm": 0.5326133966445923,
+        "final_encoder_y_mm": 0.0,
+        "final_measurement_error_xy_mm": 0.965472936630249,
+        "attached_final_measurement_error_xy_mm": 0.965472936630249,
+        "max_measurement_error_xy_mm": 1.2217895984649658,
+        "final_fusion_x_mm": 0.5150994658470154,
+        "final_fusion_error_x_mm": -0.0711100697517395,
+        "attached_final_fusion_error_x_mm": -0.0711100697517395,
+        "max_abs_fusion_error_x_mm": 0.1909942626953125,
+        "final_pitch_x_mm": 0.10678994655609131,
+        "final_pitch_error_x_mm": -0.4794195890426636,
+        "max_abs_pitch_error_x_mm": 0.4935058057308197,
+        "final_estimated_roll_error_deg": -1.735845749780036,
+        "final_estimated_pitch_error_deg": 0.3008337831538426,
+        "max_abs_estimated_roll_error_deg": 1.741984823318762,
+        "max_abs_estimated_pitch_error_deg": 1.1717369653013834,
+        "operation_mean_abs_command_x": 0.004616937965710566,
+        "operation_zero_command_fraction": 0.0,
+        "operation_max_abs_duty": 0.01480791810899973,
+        "final_mean_abs_duty": 0.0020838240161538124
+      },
+      {
+        "environment": "holdout_hard_narrow_contact",
+        "seed": 601,
+        "control_mode": "active_servo_hold",
+        "head_retained": true,
+        "first_detach_time_s": null,
+        "startup_net_displacement_mm": 4.438958168029785,
+        "startup_path_mm": 44.97532653808594,
+        "operation_final_x_mm": -11.548418998718262,
+        "operation_final_y_mm": -1.065496802330017,
+        "operation_final_xy_mm": 11.597468376159668,
+        "operation_path_mm": 170.12026977539062,
+        "final_net_speed_mm_s": 0.8475912809371948,
+        "final_mean_speed_mm_s": 11.194684028625488,
+        "final_x_peak_to_peak_mm": 6.55820369720459,
+        "final_y_peak_to_peak_mm": 1.8405697345733643,
+        "final_tilt_peak_to_peak_deg": 6.146722822215816,
+        "operation_max_tilt_deg": 15.97353046503872,
+        "final_encoder_x_mm": -13.96274185180664,
+        "final_encoder_y_mm": 0.0,
+        "final_measurement_error_xy_mm": 2.638984203338623,
+        "attached_final_measurement_error_xy_mm": 2.638984203338623,
+        "max_measurement_error_xy_mm": 10.043668746948242,
+        "final_fusion_x_mm": -3.780539035797119,
+        "final_fusion_error_x_mm": 7.767879962921143,
+        "attached_final_fusion_error_x_mm": 7.767879962921143,
+        "max_abs_fusion_error_x_mm": 7.882233142852783,
+        "final_pitch_x_mm": 8.900885581970215,
+        "final_pitch_error_x_mm": 20.449304580688477,
+        "max_abs_pitch_error_x_mm": 22.87866973876953,
+        "final_estimated_roll_error_deg": 1.361761731026524,
+        "final_estimated_pitch_error_deg": 14.702913840419754,
+        "max_abs_estimated_roll_error_deg": 6.44415025614669,
+        "max_abs_estimated_pitch_error_deg": 24.273598916248137,
+        "operation_mean_abs_command_x": 0.03151909279059147,
+        "operation_zero_command_fraction": 0.0,
+        "operation_max_abs_duty": 0.10269773006439209,
+        "final_mean_abs_duty": 0.02562890201807022
+      },
+      {
+        "environment": "holdout_high_rolling_resistance",
+        "seed": 601,
+        "control_mode": "active_servo_hold",
+        "head_retained": true,
+        "first_detach_time_s": null,
+        "startup_net_displacement_mm": 0.7572000622749329,
+        "startup_path_mm": 1.1907217502593994,
+        "operation_final_x_mm": -0.6726806163787842,
+        "operation_final_y_mm": 1.4495725631713867,
+        "operation_final_xy_mm": 1.5980488061904907,
+        "operation_path_mm": 13.41166877746582,
+        "final_net_speed_mm_s": 0.6666786670684814,
+        "final_mean_speed_mm_s": 0.7997321486473083,
+        "final_x_peak_to_peak_mm": 1.4045376777648926,
+        "final_y_peak_to_peak_mm": 0.3541102409362793,
+        "final_tilt_peak_to_peak_deg": 0.3213949229841453,
+        "operation_max_tilt_deg": 1.9209386264382489,
+        "final_encoder_x_mm": -0.07417912036180496,
+        "final_encoder_y_mm": 0.0,
+        "final_measurement_error_xy_mm": 1.568268060684204,
+        "attached_final_measurement_error_xy_mm": 1.568268060684204,
+        "max_measurement_error_xy_mm": 1.568268060684204,
+        "final_fusion_x_mm": -0.6335713863372803,
+        "final_fusion_error_x_mm": 0.039109230041503906,
+        "attached_final_fusion_error_x_mm": 0.039109230041503906,
+        "max_abs_fusion_error_x_mm": 0.19911441206932068,
+        "final_pitch_x_mm": -0.6909639239311218,
+        "final_pitch_error_x_mm": -0.018283307552337646,
+        "max_abs_pitch_error_x_mm": 0.48119837045669556,
+        "final_estimated_roll_error_deg": -2.4821640078194918,
+        "final_estimated_pitch_error_deg": -0.9423074034796114,
+        "max_abs_estimated_roll_error_deg": 2.5029469325161284,
+        "max_abs_estimated_pitch_error_deg": 1.0987778413836722,
+        "operation_mean_abs_command_x": 0.004920222467824771,
+        "operation_zero_command_fraction": 0.0,
+        "operation_max_abs_duty": 0.014454411342740059,
+        "final_mean_abs_duty": 0.002715351525694132
+      },
+      {
+        "environment": "holdout_hard_narrow_contact",
+        "seed": 801,
+        "control_mode": "active_servo_hold",
+        "head_retained": true,
+        "first_detach_time_s": null,
+        "startup_net_displacement_mm": 5.233031749725342,
+        "startup_path_mm": 42.77907943725586,
+        "operation_final_x_mm": 37.975547790527344,
+        "operation_final_y_mm": 2.6808295249938965,
+        "operation_final_xy_mm": 38.0700569152832,
+        "operation_path_mm": 180.16259765625,
+        "final_net_speed_mm_s": 2.864838123321533,
+        "final_mean_speed_mm_s": 11.98668098449707,
+        "final_x_peak_to_peak_mm": 5.213356018066406,
+        "final_y_peak_to_peak_mm": 8.331096649169922,
+        "final_tilt_peak_to_peak_deg": 6.894916689771479,
+        "operation_max_tilt_deg": 16.461572298393857,
+        "final_encoder_x_mm": 19.967792510986328,
+        "final_encoder_y_mm": 0.0,
+        "final_measurement_error_xy_mm": 18.20621109008789,
+        "attached_final_measurement_error_xy_mm": 18.20621109008789,
+        "max_measurement_error_xy_mm": 19.951175689697266,
+        "final_fusion_x_mm": 6.3866143226623535,
+        "final_fusion_error_x_mm": -31.58893394470215,
+        "attached_final_fusion_error_x_mm": -31.58893394470215,
+        "max_abs_fusion_error_x_mm": 37.52410888671875,
+        "final_pitch_x_mm": -11.549461364746094,
+        "final_pitch_error_x_mm": -49.52500915527344,
+        "max_abs_pitch_error_x_mm": 58.32218933105469,
+        "final_estimated_roll_error_deg": -6.645231733270829,
+        "final_estimated_pitch_error_deg": -3.12353727733195,
+        "max_abs_estimated_roll_error_deg": 14.851568159509213,
+        "max_abs_estimated_pitch_error_deg": 19.252973120158842,
+        "operation_mean_abs_command_x": 0.032151871984696545,
+        "operation_zero_command_fraction": 0.0,
+        "operation_max_abs_duty": 0.12996330857276917,
+        "final_mean_abs_duty": 0.02791944332420826
+      },
+      {
+        "environment": "holdout_high_rolling_resistance",
+        "seed": 801,
+        "control_mode": "active_servo_hold",
+        "head_retained": true,
+        "first_detach_time_s": null,
+        "startup_net_displacement_mm": 1.1448538303375244,
+        "startup_path_mm": 1.5430428981781006,
+        "operation_final_x_mm": -0.5885247588157654,
+        "operation_final_y_mm": 0.714756429195404,
+        "operation_final_xy_mm": 0.9258715510368347,
+        "operation_path_mm": 12.729866027832031,
+        "final_net_speed_mm_s": 0.6532488465309143,
+        "final_mean_speed_mm_s": 0.8132120370864868,
+        "final_x_peak_to_peak_mm": 1.4467291831970215,
+        "final_y_peak_to_peak_mm": 0.1983964443206787,
+        "final_tilt_peak_to_peak_deg": 0.2041765585554629,
+        "operation_max_tilt_deg": 1.6558179817217304,
+        "final_encoder_x_mm": -0.11480315774679184,
+        "final_encoder_y_mm": 0.0,
+        "final_measurement_error_xy_mm": 0.8574898838996887,
+        "attached_final_measurement_error_xy_mm": 0.8574898838996887,
+        "max_measurement_error_xy_mm": 0.8574898838996887,
+        "final_fusion_x_mm": -0.6482693552970886,
+        "final_fusion_error_x_mm": -0.05974459648132324,
+        "attached_final_fusion_error_x_mm": -0.05974459648132324,
+        "max_abs_fusion_error_x_mm": 0.22570544481277466,
+        "final_pitch_x_mm": -0.6695179343223572,
+        "final_pitch_error_x_mm": -0.0809931755065918,
+        "max_abs_pitch_error_x_mm": 0.5168030858039856,
+        "final_estimated_roll_error_deg": -1.3964562824729052,
+        "final_estimated_pitch_error_deg": -0.8966378415940859,
+        "max_abs_estimated_roll_error_deg": 1.3998746544786163,
+        "max_abs_estimated_pitch_error_deg": 1.0392729235892864,
+        "operation_mean_abs_command_x": 0.00457905584463045,
+        "operation_zero_command_fraction": 0.0,
+        "operation_max_abs_duty": 0.015666628256440163,
+        "final_mean_abs_duty": 0.002458718838170171
+      }
+    ]
   }
 }
