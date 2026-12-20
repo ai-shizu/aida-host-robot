@@ -335,6 +335,12 @@ def initial_mechanisms(args: argparse.Namespace) -> list[np.ndarray]:
     return mechanisms[: args.initial_candidates]
 
 
+def acquisition_order(retention_probability: np.ndarray, predicted_score: np.ndarray) -> np.ndarray:
+    uncertainty = 1.0 - 2.0 * np.abs(retention_probability - 0.5)
+    acquisition = uncertainty - 0.004 * predicted_score
+    return np.argsort(-acquisition)
+
+
 def choose_active_batch(summaries: list[dict[str, Any]], evaluated: list[np.ndarray], args: argparse.Namespace) -> list[np.ndarray]:
     from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 
@@ -360,9 +366,7 @@ def choose_active_batch(summaries: list[dict[str, Any]], evaluated: list[np.ndar
     regressor = RandomForestRegressor(n_estimators=240, min_samples_leaf=1, random_state=args.random_seed + 1, n_jobs=1)
     regressor.fit(x, score_y)
     predicted_score = regressor.predict(pool)
-    uncertainty = np.abs(retention_probability - 0.5) * -1.0
-    acquisition = uncertainty - 0.004 * predicted_score
-    order = np.argsort(acquisition)
+    order = acquisition_order(retention_probability, predicted_score)
     evaluated_units = [
         (np.asarray(row, dtype=float) - MECHANISM_BOUNDS[:, 0]) / (MECHANISM_BOUNDS[:, 1] - MECHANISM_BOUNDS[:, 0])
         for row in evaluated
