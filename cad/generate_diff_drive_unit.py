@@ -679,23 +679,49 @@ def power_wire_allowances(p: DiffDriveParams):
 
 
 
-def tube_mesh_along_polyline(points, radius: float, sections: int = 12):
+def tube_mesh_along_polyline(points, radius: float, sections: int = 24):
     pts = [np.array(point, dtype=float) for point in points]
-    vertices = []
-    for index, point in enumerate(pts):
+    tangents = []
+    for index in range(len(pts)):
         if index == 0:
             tangent = pts[1] - pts[0]
         elif index == len(pts) - 1:
             tangent = pts[-1] - pts[-2]
         else:
             tangent = pts[index + 1] - pts[index - 1]
-        tangent = tangent / np.linalg.norm(tangent)
-        axis_u = np.cross(tangent, np.array([0.0, 0.0, 1.0]))
-        if np.linalg.norm(axis_u) < 1e-6:
-            axis_u = np.cross(tangent, np.array([0.0, 1.0, 0.0]))
-        axis_u = axis_u / np.linalg.norm(axis_u)
+        tangents.append(tangent / np.linalg.norm(tangent))
+
+    def perpendicular_axis(tangent):
+        candidates = [np.array([0.0, 0.0, 1.0]), np.array([0.0, 1.0, 0.0]), np.array([1.0, 0.0, 0.0])]
+        reference = min(candidates, key=lambda candidate: abs(float(np.dot(tangent, candidate))))
+        axis = np.cross(tangent, reference)
+        return axis / np.linalg.norm(axis)
+
+    frames = []
+    axis_u = perpendicular_axis(tangents[0])
+    for index, tangent in enumerate(tangents):
+        if index:
+            rotation_axis = np.cross(tangents[index - 1], tangent)
+            rotation_norm = np.linalg.norm(rotation_axis)
+            if rotation_norm > 1e-9:
+                rotation_axis = rotation_axis / rotation_norm
+                angle = math.atan2(rotation_norm, float(np.dot(tangents[index - 1], tangent)))
+                axis_u = (
+                    axis_u * math.cos(angle)
+                    + np.cross(rotation_axis, axis_u) * math.sin(angle)
+                    + rotation_axis * float(np.dot(rotation_axis, axis_u)) * (1.0 - math.cos(angle))
+                )
+            axis_u = axis_u - tangent * float(np.dot(axis_u, tangent))
+            if np.linalg.norm(axis_u) < 1e-8:
+                axis_u = perpendicular_axis(tangent)
+            else:
+                axis_u = axis_u / np.linalg.norm(axis_u)
         axis_v = np.cross(tangent, axis_u)
         axis_v = axis_v / np.linalg.norm(axis_v)
+        frames.append((axis_u, axis_v))
+
+    vertices = []
+    for point, (axis_u, axis_v) in zip(pts, frames, strict=True):
         for section in range(sections):
             angle = 2.0 * math.pi * section / sections
             vertices.append(point + radius * (math.cos(angle) * axis_u + math.sin(angle) * axis_v))
