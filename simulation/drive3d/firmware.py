@@ -77,6 +77,12 @@ class BodyControllerBridge:
         self._lib.aida_body_controller_destroy.argtypes = [ctypes.c_void_p]
         self._lib.aida_body_controller_reset.argtypes = [ctypes.c_void_p]
         self._lib.aida_body_controller_set_velocity.argtypes = [ctypes.c_void_p, ctypes.c_float, ctypes.c_float]
+        self._lib.aida_body_controller_set_velocity_yaw.argtypes = [
+            ctypes.c_void_p,
+            ctypes.c_float,
+            ctypes.c_float,
+            ctypes.c_float,
+        ]
         self._lib.aida_body_controller_start_motion.argtypes = [
             ctypes.c_void_p,
             ctypes.c_int,
@@ -154,6 +160,9 @@ class BodyControllerBridge:
 
     def set_velocity(self, x: float, y: float) -> None:
         self._lib.aida_body_controller_set_velocity(self._handle, x, y)
+
+    def set_velocity_yaw(self, x: float, y: float, yaw_rate_dps: float) -> None:
+        self._lib.aida_body_controller_set_velocity_yaw(self._handle, x, y, yaw_rate_dps)
 
     def start_motion(
         self,

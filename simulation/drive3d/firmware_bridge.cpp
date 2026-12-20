@@ -129,6 +129,10 @@ void aida_body_controller_set_velocity(void* handle, float x, float y) {
     asController(handle)->setVelocityCommand({x, y});
 }
 
+void aida_body_controller_set_velocity_yaw(void* handle, float x, float y, float yaw_rate_dps) {
+    asController(handle)->setVelocityCommand({x, y}, yaw_rate_dps);
+}
+
 int aida_body_controller_start_motion(
     void* handle,
     int action,

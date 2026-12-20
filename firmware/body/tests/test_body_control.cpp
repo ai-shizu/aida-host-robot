@@ -680,6 +680,28 @@ void test_velocity_refresh_preserves_reference_acceleration() {
 }
 
 
+
+void test_stop_during_primitive_resets_motion_reference() {
+    BodyController controller(withoutHeadRetentionStartup());
+    MotionCommand command;
+    command.action = RobotAction::Approach;
+    command.duration_ms = 1000;
+    command.intensity = 0.5f;
+    expect(controller.startMotion(command, 0), "approach starts");
+
+    ControlOutput output;
+    for (int step = 1; step <= 20; ++step) {
+        output = controller.update(makeFrame(step * 10000), 0.01f);
+    }
+    expect(norm(output.reference_velocity_m_s) > 0.0f, "approach builds a motion reference before stop");
+
+    controller.stopMotion();
+    controller.setVelocityCommand({0.0f, 0.0f});
+    output = controller.update(makeFrame(210000), 0.01f);
+    expect_near(norm(output.reference_velocity_m_s), 0.0f, 1e-6f, "stop during approach clears reference velocity");
+    expect_near(output.reference_position_m.x, output.estimated_position_m.x, 1e-5f, "stop during approach resets position reference");
+}
+
 void test_operation_limit_zero_disables_post_startup_caps() {
     BodyControllerConfig config;
     config.head_retention_startup_time_s = 0.0f;
@@ -716,6 +738,17 @@ void test_head_retention_centering_is_axis_gated() {
     BodyController stationary(config);
     const ControlOutput stationary_output = stationary.update(makeFrame(5000, {}, tilted), 0.005f);
     expect(std::fabs(stationary_output.target_wheel_speed_rad_s[0]) > 0.1f, "stationary tilt centers x axis");
+
+    BodyController yaw_tilted(config);
+    yaw_tilted.setVelocityCommand({0.0f, 0.0f}, 30.0f);
+    const ControlOutput yaw_tilted_output = yaw_tilted.update(makeFrame(5000, {}, tilted), 0.005f);
+    BodyController yaw_level(config);
+    yaw_level.setVelocityCommand({0.0f, 0.0f}, 30.0f);
+    const ControlOutput yaw_level_output = yaw_level.update(makeFrame(5000), 0.005f);
+    expect(
+        std::fabs(yaw_tilted_output.target_wheel_speed_rad_s[0] - yaw_level_output.target_wheel_speed_rad_s[0]) > 0.1f,
+        "yaw-only stop keeps x centering active"
+    );
 
     BodyController pure_y(config);
     pure_y.setVelocityCommand({0.0f, 1.0f});
@@ -999,6 +1032,45 @@ void test_turn_to_uses_configured_yaw_coupling() {
     expect_near(output.target_wheel_speed_rad_s[3], -expected_delta, 1e-5f, "turn_to y-negative wheel delta");
 }
 
+void test_manual_yaw_command_couples_differential_wheels() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.drive.layout = DriveLayout::Differential2;
+    BodyController controller(config);
+    controller.setVelocityCommand({0.2f, 0.0f});
+    ControlOutput output;
+    WheelArray<float> measured{};
+    for (int step = 1; step <= 50; ++step) {
+        output = controller.update(makeFrame(step * 10000, measured), 0.01f);
+        measured[0] = output.target_wheel_speed_rad_s[0] * 0.8f;
+        measured[1] = output.target_wheel_speed_rad_s[1] * 0.8f;
+    }
+    expect(output.reference_velocity_m_s.x > 0.0f, "translation command builds position reference before yaw-only stop");
+
+    controller.setVelocityCommand({0.0f, 0.0f}, 30.0f);
+    output = controller.update(makeFrame(510000), 0.01f);
+    expect_near(output.command.yaw_rate_dps, 30.0f, 1e-6f, "manual yaw command is exposed");
+    expect_near(output.reference_velocity_m_s.x, 0.0f, 1e-6f, "yaw-only stop clears translation reference velocity");
+    expect_near(output.reference_position_m.x, output.estimated_position_m.x, 1e-5f, "yaw-only stop resets translation position reference");
+    expect(output.target_wheel_speed_rad_s[0] < 0.0f, "positive manual yaw slows the left wheel");
+    expect(output.target_wheel_speed_rad_s[1] > 0.0f, "positive manual yaw drives the right wheel");
+    expect_near(output.target_wheel_speed_rad_s[2], 0.0f, 1e-7f, "manual yaw leaves unpopulated wheel slot stopped");
+    expect(output.command.active, "manual yaw counts as an active high-level command");
+
+    const float held_reference_x = output.reference_position_m.x;
+    WheelArray<float> forward_measurements{};
+    forward_measurements[0] = 5.0f;
+    forward_measurements[1] = 5.0f;
+    output = controller.update(makeFrame(520000, forward_measurements), 0.01f);
+    expect(output.estimated_position_m.x > held_reference_x + 1e-5f, "encoder motion moves the estimated position after the yaw-only stop");
+    controller.setVelocityCommand({0.0f, 0.0f}, 10.0f);
+    output = controller.update(makeFrame(530000), 0.01f);
+    expect_near(output.reference_position_m.x, held_reference_x, 1e-5f, "refreshing yaw-only commands does not move the stop reference");
+
+    controller.setVelocityCommand({0.0f, 0.0f});
+    output = controller.update(makeFrame(540000), 0.01f);
+    expect_near(output.command.yaw_rate_dps, 0.0f, 1e-6f, "zero velocity command clears manual yaw");
+}
+
 void test_wheel_bench_targets_single_wheel() {
     BodyController controller(withoutHeadRetentionStartup());
     expect(!controller.startWheelBench(4, 1.2f, 500), "wheel bench rejects invalid wheel");
@@ -1139,6 +1211,7 @@ int main() {
         run("head retention centering is axis gated", test_head_retention_centering_is_axis_gated);
         run("emergency stop zeroes motors until reset", test_emergency_stop_zeroes_motors_until_reset);
         run("velocity refresh preserves reference acceleration", test_velocity_refresh_preserves_reference_acceleration);
+        run("stop during primitive resets motion reference", test_stop_during_primitive_resets_motion_reference);
         run("operation limit zero disables post-startup caps", test_operation_limit_zero_disables_post_startup_caps);
         run("body controller uses configured wheel limits", test_body_controller_uses_configured_wheel_limits);
         run("body controller edge overrides manual motion", test_body_controller_edge_overrides_manual_motion);
@@ -1150,6 +1223,7 @@ int main() {
         run("body firmware wires hal to controller", test_body_firmware_wires_hal_to_controller);
         run("yaw bench commands differential wheel targets", test_yaw_bench_commands_differential_wheel_targets);
         run("turn_to uses configured yaw coupling", test_turn_to_uses_configured_yaw_coupling);
+        run("manual yaw command couples differential wheels", test_manual_yaw_command_couples_differential_wheels);
         run("wheel bench targets single wheel", test_wheel_bench_targets_single_wheel);
         run("wheel bench timeout does not backdrive wheel pair", test_wheel_bench_timeout_does_not_backdrive_wheel_pair);
         run("wheel bench does not resume after imu fault", test_wheel_bench_does_not_resume_after_imu_fault);

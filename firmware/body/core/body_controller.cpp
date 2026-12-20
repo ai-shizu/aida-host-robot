@@ -53,6 +53,7 @@ void BodyController::reset() {
         controller.reset();
     }
     manual_command_ = {};
+    manual_yaw_rate_dps_ = 0.0f;
     reference_position_m_ = {};
     reference_velocity_m_s_ = {};
     estimated_position_m_ = {};
@@ -77,13 +78,15 @@ void BodyController::reset() {
     control_elapsed_s_ = 0.0f;
 }
 
-void BodyController::setVelocityCommand(Vec2 normalized_velocity) {
-    if (emergency_stop_active_ && norm(normalized_velocity) >= 0.001f) {
+void BodyController::setVelocityCommand(Vec2 normalized_velocity, float yaw_rate_dps) {
+    if (emergency_stop_active_ && (norm(normalized_velocity) >= 0.001f || std::fabs(yaw_rate_dps) >= 0.001f)) {
         return;
     }
     wheel_bench_mode_ = WheelBenchMode::Inactive;
+    const bool translation_was_zero = norm(manual_command_) < 0.001f;
     manual_command_ = clamped(normalized_velocity, -1.0f, 1.0f);
-    if (norm(manual_command_) < 0.001f) {
+    manual_yaw_rate_dps_ = clamp(yaw_rate_dps, -config_.max_yaw_rate_dps, config_.max_yaw_rate_dps);
+    if (norm(manual_command_) < 0.001f && !translation_was_zero) {
         reference_position_m_ = estimated_position_m_;
         reference_velocity_m_s_ = {};
     }
@@ -119,6 +122,7 @@ bool BodyController::startYawBench(float wheel_delta_rad_s, std::uint32_t durati
     primitives_.stop();
     primitive_anchor_valid_ = false;
     manual_command_ = {};
+    manual_yaw_rate_dps_ = 0.0f;
     reference_position_m_ = estimated_position_m_;
     reference_velocity_m_s_ = {};
     wheel_bench_mode_ = WheelBenchMode::Yaw;
@@ -144,6 +148,7 @@ bool BodyController::startWheelBench(std::size_t wheel_index, float wheel_speed_
     primitives_.stop();
     primitive_anchor_valid_ = false;
     manual_command_ = {};
+    manual_yaw_rate_dps_ = 0.0f;
     reference_position_m_ = estimated_position_m_;
     reference_velocity_m_s_ = {};
     wheel_bench_mode_ = WheelBenchMode::SingleWheel;
@@ -159,14 +164,20 @@ bool BodyController::startWheelBench(std::size_t wheel_index, float wheel_speed_
 }
 
 void BodyController::stopMotion() {
+    const bool primitive_was_active = primitives_.active();
     primitives_.stop();
     primitive_anchor_valid_ = false;
     wheel_bench_mode_ = WheelBenchMode::Inactive;
+    if (primitive_was_active) {
+        reference_position_m_ = estimated_position_m_;
+        reference_velocity_m_s_ = {};
+    }
 }
 
 void BodyController::emergencyStop() {
     stopMotion();
     manual_command_ = {};
+    manual_yaw_rate_dps_ = 0.0f;
     torque_nm_ = {};
     head_retention_centering_enabled_ = false;
     emergency_stop_active_ = true;
@@ -219,6 +230,7 @@ ControlOutput BodyController::makeFaultOutput(const CommandStatus& command_statu
     reference_velocity_m_s_ = {};
     torque_nm_ = {};
     manual_command_ = {};
+    manual_yaw_rate_dps_ = 0.0f;
     primitives_.stop();
     wheel_bench_mode_ = WheelBenchMode::Inactive;
     for (WheelVelocityController& controller : wheel_controllers_) {
@@ -416,7 +428,7 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     tof_status_ = tof_safety_.update(frame.tof, dt_s);
 
     Vec2 desired_normalized = manual_command_;
-    float yaw_rate_dps = 0.0f;
+    float yaw_rate_dps = manual_yaw_rate_dps_;
     const PrimitiveOutput primitive = primitives_.sample(frame.timestamp_us);
     if (primitive.active) {
         desired_normalized = primitive.normalized_velocity;
@@ -529,7 +541,8 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
     }
 
     const float velocity_correction = layoutTranslationalInputCoefficient(config_.drive.layout) * config_.actuator_time_constant_s;
-    const bool stationary_centering = head_retention_centering_enabled_ && (head_retention_startup || high_level_command_zero);
+    const bool translation_command_zero = norm(desired_normalized) < 0.001f;
+    const bool stationary_centering = head_retention_centering_enabled_ && (head_retention_startup || translation_command_zero);
     const float x_centering_scale = stationary_centering || (head_retention_centering_enabled_ && std::fabs(desired_normalized.x) > 0.001f) ? 1.0f : 0.0f;
     const float y_centering_scale = stationary_centering ? 1.0f : 0.0f;
     const float tilt_damping_scale = safety_override ? 0.0f : 1.0f;

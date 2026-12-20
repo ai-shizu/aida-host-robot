@@ -14,6 +14,7 @@ import mujoco
 import numpy as np
 
 from .config import Drive3DParameters, magnet_gap_force_scale
+from .control import ControlObservation, VelocityCommandPolicy
 from .firmware import BodyControllerBridge
 from .mjcf import generate_mjcf, wheel_geometry
 from .smooth_inner import register_smooth_inner_surface_collisions, smooth_shell_clearance_metrics
@@ -51,6 +52,17 @@ def rotation_error_roll_pitch(matrix: np.ndarray) -> tuple[float, float]:
     return roll, pitch
 
 
+def normalized_command_yaw_dps(command: tuple[float, ...]) -> float:
+    return float(command[2]) if len(command) > 2 else 0.0
+
+
+def set_controller_velocity_command(controller: Any, command: tuple[float, ...]) -> None:
+    if len(command) > 2:
+        controller.set_velocity_yaw(command[0], command[1], normalized_command_yaw_dps(command))
+    else:
+        controller.set_velocity(command[0], command[1])
+
+
 _GPU_SCAN_CACHE: dict[int, Any] = {}
 
 
@@ -77,11 +89,18 @@ class Drive3DLog:
     shell_velocity_xy_m_s: list[np.ndarray] = field(default_factory=list)
     roll_pitch_rad: list[np.ndarray] = field(default_factory=list)
     wheel_speed_rad_s: list[np.ndarray] = field(default_factory=list)
+    imu_accel_m_s2: list[np.ndarray] = field(default_factory=list)
+    imu_gyro_rad_s: list[np.ndarray] = field(default_factory=list)
+    command_normalized_xy: list[np.ndarray] = field(default_factory=list)
+    command_yaw_rate_dps: list[float] = field(default_factory=list)
     motor_duty: list[np.ndarray] = field(default_factory=list)
     target_wheel_speed_rad_s: list[np.ndarray] = field(default_factory=list)
     controller_torque_nm: list[np.ndarray] = field(default_factory=list)
+    estimated_roll_pitch_rad: list[np.ndarray] = field(default_factory=list)
     reference_xy_m: list[np.ndarray] = field(default_factory=list)
     reference_velocity_xy_m_s: list[np.ndarray] = field(default_factory=list)
+    estimated_xy_m: list[np.ndarray] = field(default_factory=list)
+    estimated_velocity_xy_m_s: list[np.ndarray] = field(default_factory=list)
     slip_severity: list[float] = field(default_factory=list)
     drive_state: list[float] = field(default_factory=list)
     head_lateral_m: list[float] = field(default_factory=list)
@@ -100,6 +119,9 @@ class Drive3DLog:
         shell_velocity_xy: np.ndarray,
         roll_pitch: np.ndarray,
         wheel_speed: np.ndarray,
+        accel: np.ndarray,
+        gyro: np.ndarray,
+        command_xy: tuple[float, ...],
         control_output: np.ndarray,
         head_lateral: float,
         head_gap: float,
@@ -115,11 +137,18 @@ class Drive3DLog:
         self.shell_velocity_xy_m_s.append(shell_velocity_xy.copy())
         self.roll_pitch_rad.append(roll_pitch.copy())
         self.wheel_speed_rad_s.append(wheel_speed.copy())
+        self.imu_accel_m_s2.append(accel.copy())
+        self.imu_gyro_rad_s.append(gyro.copy())
+        self.command_normalized_xy.append(np.asarray(command_xy[:2], dtype=float))
+        self.command_yaw_rate_dps.append(float(command_xy[2]) if len(command_xy) > 2 else 0.0)
         self.motor_duty.append(control_output[4:8].copy())
         self.target_wheel_speed_rad_s.append(control_output[0:4].copy())
         self.reference_xy_m.append(control_output[8:10].copy())
         self.reference_velocity_xy_m_s.append(control_output[10:12].copy())
+        self.estimated_xy_m.append(control_output[12:14].copy())
+        self.estimated_velocity_xy_m_s.append(control_output[14:16].copy())
         self.controller_torque_nm.append(control_output[16:18].copy())
+        self.estimated_roll_pitch_rad.append(control_output[18:20].copy())
         self.slip_severity.append(float(control_output[20]))
         self.drive_state.append(float(control_output[21]))
         self.head_lateral_m.append(float(head_lateral))
@@ -140,11 +169,18 @@ class Drive3DLog:
             "shell_velocity_xy_m_s": np.asarray(self.shell_velocity_xy_m_s),
             "roll_pitch_rad": np.asarray(self.roll_pitch_rad),
             "wheel_speed_rad_s": np.asarray(self.wheel_speed_rad_s),
+            "imu_accel_m_s2": np.asarray(self.imu_accel_m_s2),
+            "imu_gyro_rad_s": np.asarray(self.imu_gyro_rad_s),
+            "command_normalized_xy": np.asarray(self.command_normalized_xy),
+            "command_yaw_rate_dps": np.asarray(self.command_yaw_rate_dps),
             "motor_duty": np.asarray(self.motor_duty),
             "target_wheel_speed_rad_s": np.asarray(self.target_wheel_speed_rad_s),
             "controller_torque_nm": np.asarray(self.controller_torque_nm),
+            "estimated_roll_pitch_rad": np.asarray(self.estimated_roll_pitch_rad),
             "reference_xy_m": np.asarray(self.reference_xy_m),
             "reference_velocity_xy_m_s": np.asarray(self.reference_velocity_xy_m_s),
+            "estimated_xy_m": np.asarray(self.estimated_xy_m),
+            "estimated_velocity_xy_m_s": np.asarray(self.estimated_velocity_xy_m_s),
             "slip_severity": np.asarray(self.slip_severity),
             "drive_state": np.asarray(self.drive_state),
             "head_lateral_m": np.asarray(self.head_lateral_m),
@@ -490,17 +526,18 @@ class Drive3DSimulator:
         self,
         duration_s: float,
         *,
-        velocity_command_xy: tuple[float, float] = (0.0, 0.0),
+        velocity_command_xy: tuple[float, ...] = (0.0, 0.0),
         command_change_time_s: float | None = None,
-        command_after_xy: tuple[float, float] = (0.0, 0.0),
-    ) -> tuple[Drive3DLog, dict[str, float | bool | str]]:
+        command_after_xy: tuple[float, ...] = (0.0, 0.0),
+        velocity_command_policy: VelocityCommandPolicy | None = None,
+    ) -> tuple[Drive3DLog, dict[str, float | bool | str | None]]:
         log = Drive3DLog()
         self.reset()
         # Let preload, bead contacts, and the magnetic head find a static contact
         # state before enabling the firmware.  This removes the artificial
         # encoder transient that would otherwise be interpreted as motion.
         settle_steps = int(round(self.params.settle_time_s / self.params.control_dt_s))
-        zero_input = np.zeros(self.params.wheel_count)
+        zero_input = np.zeros(self.model.nu)
         for _ in range(settle_steps):
             qpos, _qvel = self.state()
             shell_xyz, chassis_xyz, head_xyz = self.body_positions(qpos)
@@ -540,8 +577,13 @@ class Drive3DSimulator:
             drive_layout=self.params.drive_layout,
         ) as controller:
             controller.reset()
-            controller.set_velocity(*velocity_command_xy)
+            initial_command_xy = velocity_command_xy
+            if velocity_command_policy is not None:
+                initial_command_xy = velocity_command_policy.command(0.0, None)
+            set_controller_velocity_command(controller, initial_command_xy)
+            last_command_xy = initial_command_xy
             command_changed = False
+            control_output = None
             steps = int(round(duration_s / self.params.control_dt_s))
             for step in range(steps + 1):
                 t = step * self.params.control_dt_s
@@ -559,8 +601,27 @@ class Drive3DSimulator:
                     _head_quat,
                 )
                 accel, gyro, imu_valid, wheel_speed = self.sensor_sample(qpos, qvel)
-                if command_change_time_s is not None and not command_changed and t >= command_change_time_s:
-                    controller.set_velocity(*command_after_xy)
+                if velocity_command_policy is not None:
+                    observation = None
+                    if step and control_output is not None:
+                        observation = ControlObservation(
+                            estimated_x_m=float(control_output[12]),
+                            estimated_vx_m_s=float(control_output[14]),
+                            estimated_pitch_rad=float(control_output[19]),
+                            reference_x_m=float(control_output[8]),
+                            shell_x_m=float(shell_xyz[0]),
+                            shell_vx_m_s=float(shell_velocity_xy[0]),
+                            estimated_roll_rad=float(control_output[18]),
+                            imu_yaw_rate_rad_s=float(gyro[2]),
+                            imu_pitch_rate_rad_s=float(gyro[1]),
+                        )
+                    next_command_xy = velocity_command_policy.command(t, observation)
+                    if next_command_xy != last_command_xy:
+                        set_controller_velocity_command(controller, next_command_xy)
+                        last_command_xy = next_command_xy
+                elif command_change_time_s is not None and not command_changed and t >= command_change_time_s:
+                    set_controller_velocity_command(controller, command_after_xy)
+                    last_command_xy = command_after_xy
                     command_changed = True
                 control_output = controller.update(
                     int(round(t * 1_000_000.0)),
@@ -580,6 +641,9 @@ class Drive3DSimulator:
                     shell_velocity_xy,
                     roll_pitch,
                     wheel_speed,
+                    accel,
+                    gyro,
+                    last_command_xy,
                     control_output,
                     lateral,
                     gap,
@@ -591,22 +655,27 @@ class Drive3DSimulator:
                 if step == steps:
                     break
 
-                duties = np.asarray(control_output[4 : 4 + self.params.wheel_count], dtype=float)
-                target_wheel_speed = duties * self.params.motor_rated_speed_rad_s * self.params.motor_torque_scale
-                alpha = min(1.0, self.params.control_dt_s / max(self.params.motor_time_constant_s, 1e-5))
-                self.motor_speed_state_rad_s += alpha * (target_wheel_speed - self.motor_speed_state_rad_s)
-                if control_output[26] > 0.5:
-                    # BodyFirmware writes the motor driver brake input instead
-                    # of relying on the PID output to unwind through its normal
-                    # motor time constant.
-                    self.motor_speed_state_rad_s[:] = 0.0
-                traction, _force_magnitudes, _direction = self.traction_state(
-                    qpos,
-                    qvel,
-                    self.motor_speed_state_rad_s,
-                )
+                if self.params.wheel_motor_actuators_enabled:
+                    duties = np.asarray(control_output[4 : 4 + self.params.wheel_count], dtype=float)
+                    target_wheel_speed = duties * self.params.motor_rated_speed_rad_s * self.params.motor_torque_scale
+                    alpha = min(1.0, self.params.control_dt_s / max(self.params.motor_time_constant_s, 1e-5))
+                    self.motor_speed_state_rad_s += alpha * (target_wheel_speed - self.motor_speed_state_rad_s)
+                    if control_output[26] > 0.5:
+                        # BodyFirmware writes the motor driver brake input instead
+                        # of relying on the PID output to unwind through its normal
+                        # motor time constant.
+                        self.motor_speed_state_rad_s[:] = 0.0
+                    traction, _force_magnitudes, _direction = self.traction_state(
+                        qpos,
+                        qvel,
+                        self.motor_speed_state_rad_s,
+                    )
+                    control_input = self.motor_speed_state_rad_s.copy()
+                else:
+                    traction = None
+                    control_input = np.zeros(self.model.nu)
                 self.step_physics(
-                    self.motor_speed_state_rad_s.copy(),
+                    control_input,
                     force_head,
                     force_chassis,
                     torque_chassis,
@@ -617,6 +686,8 @@ class Drive3DSimulator:
         metrics = evaluate_log(log, self.params)
         metrics["wall_time_s"] = time.perf_counter() - start_wall
         metrics["backend"] = "mjx-cuda" if self.use_gpu else "mujoco-cpu"
+        if velocity_command_policy is not None:
+            metrics.update(velocity_command_policy.metrics())
         return log, metrics
 
 
