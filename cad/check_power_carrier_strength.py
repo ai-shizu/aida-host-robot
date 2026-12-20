@@ -89,7 +89,20 @@ def main():
     pilot_diameter = mounting["pilot_hole_diameter_mm"]
     screw_engagement = mounting["screw_engagement_mm"]
 
-    total_mass_g = sum(MASS_BUDGET_G.values())
+    mass_budget_g = dict(MASS_BUDGET_G)
+    if mounting.get("power_carrier_layout") == "dual_d30_rotated_validation":
+        mass_budget_g.pop("pcb32_73_carrier_58x24x1p2")
+        mass_budget_g.pop("d30v30f5")
+        mass_budget_g.pop("d24v22f6")
+        mass_budget_g = {
+            "pcb32_73_carrier_59p5x24x1p2": round(3.1 * 59.5 / 58.0, 2),
+            "d30v30f5_logic": 3.3,
+            "d30v30f5_servo": 3.3,
+            "drv8833": 1.0,
+            "pin_headers_solder_wires_allowance": 5.3,
+        }
+
+    total_mass_g = sum(mass_budget_g.values())
     mass_kg = total_mass_g / 1000.0
     static_load_n = mass_kg * 9.80665
     shock_load_n = static_load_n * DESIGN_SHOCK_G
@@ -158,6 +171,12 @@ def main():
     required_vertical_component = 0.5
     nominal_3d_after_linear_error = math.sqrt(horizontal_margin_after_error**2 + nominal_vertical_component**2)
 
+    insulation_incoming_inspection = (
+        "pin-header standoff, screw-head height, solder variation, and per-screw conductive protrusion"
+        if mounting.get("power_carrier_layout") == "dual_d30_rotated_validation"
+        else "pin-header standoff, screw-head height, solder variation, and the undimensioned second-GND land"
+    )
+
     result = {
         "decision_shape": {
             "question": "Can the PR #68 power-carrier bosses and insulation be accepted before purchase?",
@@ -166,7 +185,7 @@ def main():
             "unclosed_before_print": "thread-forming torque, boss cracking, stripping torque, creep-driven preload loss, vibration, and drop resistance are not measurable from CAD",
         },
         "sources": SOURCES,
-        "mass_budget_g": {**MASS_BUDGET_G, "total_upper_bound": round(total_mass_g, 2)},
+        "mass_budget_g": {**mass_budget_g, "total_upper_bound": round(total_mass_g, 2)},
         "load_case": {
             "design_shock_g": DESIGN_SHOCK_G,
             "static_load_n": round(static_load_n, 3),
@@ -216,9 +235,9 @@ def main():
             "implemented_terminal_edge_margin_after_linear_error_mm": round(terminal_edge_margin - total_position_error, 3),
             "implemented_terminal_nominal_edge_margin_mm": terminal_edge_margin,
             "nominal_vertical_air_gap_to_module_bottom_mm": mounting["screw_head_to_module_bottom_gap_mm"],
-            "second_gnd_rule": "leave the land empty; no pin, solder, jumper, or added carrier hole; measure land outer diameter before assembly",
+            "second_gnd_rule": ("not present in the dual-D30 validation layout" if mounting.get("power_carrier_layout") == "dual_d30_rotated_validation" else "leave the land empty; no pin, solder, jumper, or added carrier hole; measure land outer diameter before assembly"),
             "continuity_acceptance": "before first power, every screw must measure open to 5V, 6V, GND, and signal nodes on a DMM high-resistance range; 5V-GND and 6V-GND must not be shorted",
-            "assessment": f"not closed before purchase: official STEP nominal geometry gives about {nominal_3d_after_linear_error:.2f} mm 3D separation using the screening horizontal value and allows {nominal_vertical_component - required_vertical_component:.3f} mm of vertical dimension loss under the position-independent vertical acceptance rule, but pin-header standoff, screw-head height, solder variation, and the undimensioned second-GND land require incoming inspection",
+            "assessment": f"not closed before purchase: official STEP nominal geometry gives about {nominal_3d_after_linear_error:.2f} mm 3D separation using the screening horizontal value and allows {nominal_vertical_component - required_vertical_component:.3f} mm of vertical dimension loss under the position-independent vertical acceptance rule, but {insulation_incoming_inspection} require incoming inspection",
         },
         "required_print_conditions": [
             "PETG lower chassis, 60 percent or higher infill",
@@ -230,7 +249,7 @@ def main():
         "required_physical_acceptance_tests": [
             "printed coupon or first article: no cracking, whitening, delamination, or stripping after seating plus the selected torque increment",
             "measure insertion and stripping torque and apply the 1.2ME/0.5MU window before final assembly",
-            "proof-check thread retention; 20 N axial per screw on a sacrificial coupon covers the 7.36 N full-assembly 50 g load with margin",
+            f"proof-check thread retention; 20 N axial per screw on a sacrificial coupon covers the {shock_load_n:.2f} N full-assembly 50 g load with margin",
             "vibration/rolling and drop tests on the assembled unit",
             "DMM continuity/insulation checks before first power",
         ],
