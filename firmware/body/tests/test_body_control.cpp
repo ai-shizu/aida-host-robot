@@ -1023,8 +1023,18 @@ void test_manual_yaw_command_couples_differential_wheels() {
     expect_near(output.target_wheel_speed_rad_s[2], 0.0f, 1e-7f, "manual yaw leaves unpopulated wheel slot stopped");
     expect(output.command.active, "manual yaw counts as an active high-level command");
 
+    const float held_reference_x = output.reference_position_m.x;
+    WheelArray<float> forward_measurements{};
+    forward_measurements[0] = 5.0f;
+    forward_measurements[1] = 5.0f;
+    output = controller.update(makeFrame(520000, forward_measurements), 0.01f);
+    expect(output.estimated_position_m.x > held_reference_x + 1e-5f, "encoder motion moves the estimated position after the yaw-only stop");
+    controller.setVelocityCommand({0.0f, 0.0f}, 10.0f);
+    output = controller.update(makeFrame(530000), 0.01f);
+    expect_near(output.reference_position_m.x, held_reference_x, 1e-5f, "refreshing yaw-only commands does not move the stop reference");
+
     controller.setVelocityCommand({0.0f, 0.0f});
-    output = controller.update(makeFrame(10000), 0.01f);
+    output = controller.update(makeFrame(540000), 0.01f);
     expect_near(output.command.yaw_rate_dps, 0.0f, 1e-6f, "zero velocity command clears manual yaw");
 }
 
