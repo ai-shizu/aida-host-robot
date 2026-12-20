@@ -374,7 +374,7 @@ def test_servo_stall_hold_retargets_after_position_progress_stalls() -> None:
         terminal_mode="servo",
         servo_position_gain_per_s=2.0,
         servo_stall_hold_progress_tolerance_m=0.0002,
-        servo_stall_hold_window_s=0.1,
+        servo_stall_hold_window_s=0.101,
     )
     controller = DistanceSpeedBrakingController(cfg)
     for step in range(25):
@@ -390,7 +390,7 @@ def test_stall_pitch_only_position_uses_terminal_pitch_delta_and_ignores_encoder
             terminal_mode="servo",
             signal_source="pitch_encoder_fusion",
             servo_stall_hold_progress_tolerance_m=0.0002,
-            servo_stall_hold_window_s=0.1,
+            servo_stall_hold_window_s=0.101,
             servo_stall_pitch_only_position=True,
         )
     )

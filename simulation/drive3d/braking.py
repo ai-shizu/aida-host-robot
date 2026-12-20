@@ -218,10 +218,6 @@ class DistanceSpeedBrakingController:
             return
         self._stall_samples.append((float(time_s), float(directed_displacement_m)))
         window_s = self.config.servo_stall_hold_window_s
-        while self._stall_samples and time_s - self._stall_samples[0][0] > window_s:
-            self._stall_samples.popleft()
-        if not self._stall_samples:
-            return
         oldest_time_s, oldest_displacement_m = self._stall_samples[0]
         if (
             time_s - oldest_time_s >= window_s - 1e-9
@@ -233,6 +229,9 @@ class DistanceSpeedBrakingController:
             else:
                 self.hold_target_here()
             self._stall_hold_time_s = float(time_s)
+            return
+        while self._stall_samples and time_s - self._stall_samples[0][0] > window_s:
+            self._stall_samples.popleft()
 
     def command(self, time_s: float, observation: ControlObservation | None) -> tuple[float, ...]:
         if time_s < self.config.operation_start_time_s or observation is None:
