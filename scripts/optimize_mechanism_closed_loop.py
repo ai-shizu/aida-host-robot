@@ -142,7 +142,7 @@ def make_closed_spec(
     seed: int,
 ) -> ClosedLoopTrialSpec:
     return ClosedLoopTrialSpec(
-        braking_mode="distance_speed",
+        braking_mode=args.braking_mode,
         environment=environment,
         direction=direction,
         seed=seed,
@@ -374,7 +374,7 @@ def screen(args: argparse.Namespace, control: dict[str, float]) -> dict[str, Any
         "protocol": {
             "surface": "beads",
             "backend": "mujoco-cpu",
-            "braking_mode": "distance_speed encoder odometry",
+            "braking_mode": args.braking_mode,
             "startup_time_s": args.startup_time_s,
             "operation_duration_s": args.operation_duration_s,
             "target_displacement_mm": args.target_displacement_mm,
@@ -493,6 +493,7 @@ def main() -> int:
     parser.add_argument("--smooth-validation", action="store_true")
     parser.add_argument("--candidate-design-id", type=int, default=None)
     parser.add_argument("--validation-labels", nargs="+", default=None)
+    parser.add_argument("--braking-mode", choices=["distance_speed", "distance_speed_shell_truth"], default="distance_speed")
     args = parser.parse_args()
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
