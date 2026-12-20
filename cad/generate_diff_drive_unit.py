@@ -775,7 +775,7 @@ def power_wire_harness_plan(p: DiffDriveParams):
         return None
     first = paths[0]
     return {
-        "id": "awg24_flat_ribbon_kapton_upward_service_loop",
+        "id": "awg24_flat_ribbon_kapton_side_service_loop",
         "validation_only": True,
         "wire_count": len(paths),
         "wire_type": "AWG24 silicone wire, conservative 1.6 mm outer diameter",
@@ -787,7 +787,7 @@ def power_wire_harness_plan(p: DiffDriveParams):
         "wire_centerline_y_mm": round(first["points"][0][1], 3),
         "route_scope": "from the D30 terminal edge through the validation-carrier-controlled service loop to the x=+38.41 centerline (x=+39.21 outer surface), y=-24.00 battery-side transition channel; connections beyond that channel remain outside this carrier validation",
         "path": [
-            "straight +x to x=+31.21",
+            "straight +x to x=+30.41 centerline",
             "90 degree inward bend in the x-y plane at 8 mm centerline radius, ending at x=+38.41 centerline",
             "straight +y to the y=-24.00 battery-side transition channel",
         ],
