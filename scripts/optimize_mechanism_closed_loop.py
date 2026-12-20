@@ -58,8 +58,10 @@ def control_values_equal(left: dict[str, float], right: dict[str, float]) -> boo
     return left.keys() == right.keys() and all(np.isclose(float(left[key]), float(right[key])) for key in left)
 
 
-def fixed_control_for_run(candidates_json: Path, screen_payload: dict[str, Any] | None = None) -> dict[str, float]:
-    control = fixed_control_values(candidates_json)
+def fixed_control_for_run(candidates_json: Path | None, screen_payload: dict[str, Any] | None = None) -> dict[str, float]:
+    if screen_payload is not None and candidates_json is None:
+        return dict(screen_payload["fixed_control"])
+    control = fixed_control_values(candidates_json or DEFAULT_CANDIDATES_JSON)
     if screen_payload is not None and not control_values_equal(control, screen_payload["fixed_control"]):
         raise ValueError("candidates-json control values do not match the saved screen")
     return control
@@ -291,11 +293,11 @@ def trial_specs_for(
     ]
 
 
-def screen(args: argparse.Namespace, control: dict[str, float]) -> dict[str, Any]:
+def screen(args: argparse.Namespace, control: dict[str, float], candidates_json: Path) -> dict[str, Any]:
     from sklearn.ensemble import RandomForestRegressor
 
     rng = np.random.default_rng(args.random_seed)
-    candidate19_full = candidate19_original_design(args.candidates_json)
+    candidate19_full = candidate19_original_design(candidates_json)
     candidate19_mechanism = np.asarray(mechanism_tuple(candidate19_full), dtype=float)
     seed_mechanisms = [
         CURRENT_MECHANISM.copy(),
@@ -493,7 +495,7 @@ def validate(args: argparse.Namespace, control: dict[str, float], screen_payload
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--candidates-json", type=Path, default=DEFAULT_CANDIDATES_JSON)
+    parser.add_argument("--candidates-json", type=Path, default=None)
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--validation-jobs", type=int, default=2)
     parser.add_argument("--initial-candidates", type=int, default=12)
@@ -523,7 +525,8 @@ def main() -> int:
         control = fixed_control_for_run(args.candidates_json, payload["screen"])
     else:
         control = fixed_control_for_run(args.candidates_json)
-        payload["screen"] = screen(args, control)
+        candidates_json = args.candidates_json or DEFAULT_CANDIDATES_JSON
+        payload["screen"] = screen(args, control, candidates_json)
         screen_path.write_text(json.dumps(payload["screen"], indent=2, ensure_ascii=False) + "\n")
     if args.validate or args.smooth_validation:
         payload["validation"] = validate(args, control, payload["screen"])
