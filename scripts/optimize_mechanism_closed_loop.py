@@ -412,6 +412,12 @@ def validation_designs(screen_payload: dict[str, Any], control: dict[str, float]
 
 def validate(args: argparse.Namespace, control: dict[str, float], screen_payload: dict[str, Any]) -> dict[str, Any]:
     selected = validation_designs(screen_payload, control, args.candidate_design_id)
+    if args.validation_labels is not None:
+        wanted = set(args.validation_labels)
+        missing = sorted(wanted - {label for label, _design in selected})
+        if missing:
+            raise ValueError(f"validation labels not selected: {missing}")
+        selected = [(label, design) for label, design in selected if label in wanted]
     payload: dict[str, Any] = {"selected_configurations": {label: design for label, design in selected}}
     for validation_kind, environments, surface, use_gpu in (
         ("holdout_beads", HOLDOUT_ENVIRONMENTS, "beads", False),
@@ -486,6 +492,7 @@ def main() -> int:
     parser.add_argument("--validate", action="store_true")
     parser.add_argument("--smooth-validation", action="store_true")
     parser.add_argument("--candidate-design-id", type=int, default=None)
+    parser.add_argument("--validation-labels", nargs="+", default=None)
     args = parser.parse_args()
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
