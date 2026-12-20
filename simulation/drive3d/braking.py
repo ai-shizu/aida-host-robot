@@ -227,15 +227,15 @@ class DistanceSpeedBrakingController:
         remaining_m = self.config.target_displacement_m - directed_displacement_m
 
         if self.config.terminal_mode == "servo":
+            lateral_yaw_scale = 1.0
+            if self.config.lateral_terminal_fade_distance_m > 0.0:
+                lateral_yaw_scale = min(1.0, abs(remaining_m) / self.config.lateral_terminal_fade_distance_m)
             if (
                 self._arrival_time_s is not None
                 and time_s < self._arrival_time_s + self.config.servo_zero_hold_duration_s
             ):
                 self._last_command_zero = True
-                return self._with_lateral_yaw((0.0, 0.0), observation)
-            lateral_yaw_scale = 1.0
-            if self.config.lateral_terminal_fade_distance_m > 0.0:
-                lateral_yaw_scale = min(1.0, abs(remaining_m) / self.config.lateral_terminal_fade_distance_m)
+                return self._with_lateral_yaw((0.0, 0.0), observation, lateral_yaw_scale)
             position_gain_scale = 1.0
             if self.config.servo_terminal_gain_fade_distance_m > 0.0:
                 gain_fraction = min(1.0, abs(remaining_m) / self.config.servo_terminal_gain_fade_distance_m)
