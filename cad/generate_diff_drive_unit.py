@@ -684,6 +684,8 @@ def power_carrier_mounting_checks(p: DiffDriveParams):
         "pin_header_standoff_mm": p.power_carrier_pin_header_standoff,
         "screw_head_to_module_bottom_gap_mm": round(p.power_carrier_pin_header_standoff - p.power_carrier_screw_head_height, 2),
         "screw_radial_clearance_mm": round((p.power_carrier_screw_clearance - 2.0) / 2.0, 2),
+        "power_carrier_boss_height_mm": p.power_carrier_boss_height,
+        "pilot_hole_diameter_mm": p.electronics_screw_pilot,
         "screw_engagement_mm": round(screw_engagement, 2),
         "screw_end_clearance_mm": round(pilot_depth_from_carrier_inner - screw_engagement, 2),
         "lower_boss_diameter_mm": p.power_carrier_lower_boss_diameter,
@@ -741,7 +743,9 @@ def power_carrier_mounting_checks(p: DiffDriveParams):
             "D24V22F6第2GNDの空きランド外径は公式寸法図に無く、外縁間の厳密な3D距離は組立前に実測する。",
             "ピンヘッダのピン長・樹脂厚公差・ねじ頭高さ・印刷ボス位置は初号機で実測する。",
             "車輪を1回転させた下側ボスとの実測最小隙間が1.5mm以上であることを組立後に確認する。",
-            "実部品での締結トルク・振動・落下・半田付け試験は未実施である。",
+            "実部品での挿入/ストリップトルク・振動・落下・半田付け試験は未実施である。",
+            "下側φ4mmボスはM2標準ボス外径5mmを下回るため、印刷クーポンまたは初号機で割れ・白化・層間剥離と20N引抜耐力を確認する。",
+            "PETG60%以上だけでなく3層以上の壁でボス環状部が密に印刷されることをスライスプレビューで確認する。",
         ],
     }
     checks["min_tire_surface_clearance_mm"] = min(wheel["tire_surface_clearance_mm"] for row in rows for wheel in row["wheel"])
@@ -935,10 +939,10 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams):
             f'<text x="410" y="{y_header_bottom + 12}" font-size="11">キャリア 1.20mm</text>',
             f'<text x="410" y="{y_carrier_bottom + 27}" font-size="11">印刷ボス: ねじ込み6.8mm、ねじ先余裕2.7mm</text>',
             '<text x="45" y="472" font-size="10" fill="#555">半田範囲: 固定前=キャリア裏面の全半田・配線・切り詰め / 固定後=モジュール外面27パッドのみ。</text>',
-            '<text x="45" y="488" font-size="10" fill="#555">組立: 車輪圧入後に空キャリア固定。外面半田は上部フレーム・電池・作業側半球なし、コテ先Ø3×15mmで到達。</text>',
+            '<text x="45" y="488" font-size="10" fill="#555">組立: ボスへM2ハンドタップでねじ山を切り、車輪圧入後に空キャリア固定。外面半田は上部フレーム・電池・半球なし。</text>',
             '<text x="45" y="504" font-size="10" fill="#555">配線: D30は+z、F6は-z。F6の10mm余裕はx=9.5〜21mm、外側2mm以内またはキャリア側へ寄せた扁平束。</text>',
             f'<text x="45" y="520" font-size="10" fill="#555">公差: タイヤ公称{checks["min_tire_surface_clearance_mm"]:.2f}mm、1.5mmへの誤差余裕{checks["tire_tolerance"]["available_error_budget_mm"]:.2f}mm。位置ずれ+径誤差+車輪振れの合計で管理。</text>',
-            '<text x="45" y="536" font-size="10" fill="#555">保証: 組立後に車輪1回転で実測最小隙間≧1.5mm。下側2ボスφ4.0mm、不足時は再印刷/修正。</text>',
+            '<text x="45" y="536" font-size="10" fill="#555">保証: 車輪1回転で実測隙間≧1.5mm。ボスは3層以上の壁で密にし、割れ・白化・ねじ山崩壊があれば不採用。</text>',
             "</svg>",
         ]
     )
@@ -1699,6 +1703,10 @@ MAX98357A用は左右タワーと前後の低いタイレールからなる直�
 
 タイヤ隙間1.5mmに対する製作誤差・車輪振れの合計許容量は{power_mounting['tire_tolerance']['available_error_budget_mm']:.2f}mmである。例として、ボス中心のタイヤ方向位置ずれ0.15mm、ボス半径の印刷誤差0.10mm、車輪半径振れ0.25mmなら合計0.50mmで0.12mm残る。ただし寸法分担は目安であり、保証は組立後に車輪を1回転させた実測最小隙間が1.5mm以上であることで行う。不足する場合は無理に組まず、ボス位置・径・車輪振れを実測して再印刷または修正する。
 
+強度の購入前計算は `cad/check_power_carrier_strength.py`、結果は `cad/output/power_carrier_strength_check.json` とする。キャリア・3モジュール・ヘッダ・配線の質量を上限15gとし、50gの衝撃スクリーニング荷重7.36Nを2本分担すると、下側φ4mmボスの曲げ容量はPETG印刷の保守許容応力10MPaでも9.42N、余裕2.56倍である。1本が全荷重を受ける感度計算でも1.28倍である。M2ねじ山の保守引抜容量は5MPa仮定で143N、摩擦保持に必要な軸力12.3Nに対し十分大きい。これらは密に印刷され、ねじ山が正しく切られた条件の計算値であり、落下強度を実測保証するものではない。
+
+ねじ込み強度は計算だけでは閉じない。M2×8低頭ねじはプラスチック用セルフタップではなくメートル並目の全ねじ機械ねじなので、φ1.6mmパイロットをM2×0.4の標準タップ下穴として使い、最終組立前にPETGへM2ハンドタップでねじ山を切る。タップが無い場合の直接ねじ込みは未検証の初号機実験であり、採用手順にはしない。樹脂ボスの標準外径はM2の2.5倍=5mmだが、下側ボスはタイヤ回避のため4mmである。したがって下側2個は印刷クーポンまたは初号機で、割れ・白化・層間剥離・ねじ山崩壊がないことを確認する。締結トルクはCovestro/Toray系の樹脂ねじ設計どおり挿入トルクMEとストリップトルクMUを実測し、MA>=1.2MEかつMA<=0.5MUの範囲へ置く。電動ドライバは使わない。PETG60%以上に加え、少なくとも3層の壁を指定し、スライスプレビューでφ4mmボスの約1.2mm環状壁が疎インフィルではなく密に充填されることを確認する。
+
 絶縁確認円は各ねじ中心から半径{power_mounting['insulation_radius_mm']:.1f}mmである。ねじ頭半径2.0mmへ0.5mmの絶縁余裕を足した円であり、この円内へ通電する銅箔・はんだ・部品端子を入れない。最寄りの**実装端子**中心距離は{power_mounting['min_terminal_center_distance_mm']:.2f}mmなので、パッドとはんだを含む導電部半径が{power_mounting['max_conductive_radius_for_0p5mm_gap_mm']:.2f}mm以下なら幾何上0.5mmを確保できる。φ1.02mm穴周辺の導電部を半径{power_mounting['assumed_terminal_copper_pad_radius_mm']:.1f}mmと見積もると、ねじ頭外縁からの最小水平隙間は{power_mounting['min_terminal_pad_edge_clearance_mm']:.2f}mmである。孤立した未使用銅箔がねじへ触れても電気ノードを作らないよう、その周辺格子穴は配線・ジャンパ・半田へ使わない。絶縁ワッシャや追加スペーサは使わない。
 
 D24V22F6の第2GNDは**ピン挿入・はんだ付け禁止、空きのまま**とする。公式STEPではこの穴中心が基板ローカル(x,y)=(1.27,11.938)mmで、キャリア相対では(x,z)=(+10.16,+4.318)mmとなる。これは最寄り格子行z=+3.81mmから0.508mmずれるため、PCB32-73格子へピン実装できない。第2GNDを除く実装端子の最小中心距離は5.08mmである。空きランドと右内ねじ頭の水平中心距離は4.572mm、公称上下隙間は1.44mmだが、ランド外径は公式寸法図に無く公式STEPでも銅箔外縁を分離できないため、厳密な外縁間3D距離は組立前実測とする。ランド外半径rなら距離は `sqrt(max(0,4.572-2.0-r)^2+1.44^2)` mmで見積もり、r<2.572mmなら水平投影でも重ならない。
@@ -1707,8 +1715,8 @@ D24V22F6の第2GNDは**ピン挿入・はんだ付け禁止、空きのまま**�
 
 1. PCB32-73を規定の格子位相で切断し、4個のM2穴を先に加工する。切断面をやすり、穴全周の銅箔残渣とバリを除去し、中心線を残して格子位相を確認する。
 2. ピンヘッダとD30V30F5/DRV8833/D24V22F6を位置合わせ治具として仮差しし、**キャリア裏面だけ**を半田付けする。D24V22F6の第2GND位置は連続ヘッダならピンを事前に抜き、ピン・はんだ・ジャンパ・キャリア追加穴を作らない。ピン先はキャリア裏面から2mm以内へ切り詰める。
-3. キャリアを載せる前に、裸の下部シャーシへモーターを入れて両車輪を軸へ圧入する。キャリア固定後に車輪を外側から圧入すると挿入経路がキャリアへ重なるため、この順序を変えない。
-4. モジュールを外し、空キャリアを車輪の外側へ通して4本のM2×8低頭ねじで印刷ボスへ固定する。六角穴対辺1.3mmなので1.3mm六角レンチを使う。この時点ではねじ頭と工具へ完全にアクセスできる。ねじ込み代は約{power_mounting['screw_engagement_mm']:.1f}mm、ねじ先余裕は約{power_mounting['screw_end_clearance_mm']:.1f}mmで底付きしない。車輪外面とキャリア内面の公称隙間は{power_mounting['wheel_installation_order']['wheel_to_carrier_inner_gap_mm']:.1f}mm、モーター軸端とキャリア内面の公称隙間は{power_mounting['wheel_installation_order']['shaft_to_carrier_inner_gap_mm']:.1f}mmである。
+3. 印刷ボスのφ1.6mmパイロットへM2ハンドタップでねじ山を切り、切りくずを完全に除去する。その後、裸の下部シャーシへモーターを入れて両車輪を軸へ圧入する。キャリア固定後に車輪を外側から圧入すると挿入経路がキャリアへ重なるため、この順序を変えない。
+4. モジュールを外し、空キャリアを車輪の外側へ通して4本のM2×8低頭ねじで固定する。六角穴対辺1.3mmなので1.3mm六角レンチを使い、電動ドライバは使わない。この時点ではねじ頭と工具へ完全にアクセスできる。ねじ込み代は約{power_mounting['screw_engagement_mm']:.1f}mm、ねじ先余裕は約{power_mounting['screw_end_clearance_mm']:.1f}mmで底付きしない。車輪外面とキャリア内面の公称隙間は{power_mounting['wheel_installation_order']['wheel_to_carrier_inner_gap_mm']:.1f}mm、モーター軸端とキャリア内面の公称隙間は{power_mounting['wheel_installation_order']['shaft_to_carrier_inner_gap_mm']:.1f}mmである。
 5. モジュールを固定済みピンへ差し戻し、外向きに露出したモジュール外面のパッドを半田付けする。最終締付・半田後、初回通電前に各ねじと5V/6V/GND/信号の非導通、5V-GNDと6V-GNDの非短絡を測る。キャリア固定後にキャリア裏面へアクセスする必要はない。車輪・モーターは外向きコテ先円筒より内側へ{power_mounting['wheel_installation_order']['soldering_plane_separation_mm']:.2f}mm以上離れるため装着済みでよいが、少なくとも作業側半球は外す。上部フレームと電池はまだ載せない。閉殻後の再半田は工具アクセス条件に含めない。
 
 固定前にモジュールを完全実装するとねじ頭と六角ドライバの両方がヘッダ/基板で遮られるため採用しない。逆に先に空キャリアだけを固定すると裏面半田はできないが、上記の分割半田順では不要である。固定後はねじ頭がモジュールで遮られるため、キャリア取り外しにはモジュールの半田除去が必要な永久実装条件とする。高さ方向はヘッダ樹脂{power_mounting['pin_header_standoff_mm']:.2f}mmの中にねじ頭{power_mounting['screw_head_height_mm']:.2f}mmが入り、モジュール下面まで公称{power_mounting['screw_head_to_module_bottom_gap_mm']:.2f}mmの空気隙間が残る。
@@ -1728,7 +1736,7 @@ D30V30F5の端子出口は+z、D24V22F6は-zである。D30V30F5の5端子列は
 | 部品 | 数量 | 推奨印刷条件 |
 |---|---:|---|
 | `aida_diff_upper_frame` | 1 | PETG、40%以上、組立向き（デッキを下、タワーを上）で印刷。6800ZZポケット肩は周囲支持の短いブリッジだが、必要なら内部だけ細いサポートを入れる |
-| `aida_diff_lower_chassis` | 1 | PETG、60%以上。ホイールアーチ下面とバラストポケット上部に細めサポート |
+| `aida_diff_lower_chassis` | 1 | PETG、60%以上、3層以上の壁。電源ボス環状部が疎インフィルにならないことをスライスプレビューで確認。ホイールアーチ下面とバラストポケット上部に細めサポート |
 | `aida_diff_mast_servo_shaft` | 1 | PETG、60%以上。Ø9.9軸を立て、太いブリム付きで印刷。真円度は全周実測する |
 | `aida_diff_mast_horn_coupler` | 1 | PETG、60%以上。ホーンポケットを上にするため組立向きから180°反転し、太いブリム付きで立てる。フラット面とφ3横穴をリーマで整える |
 | `aida_diff_mast_cap_m15x3` | 1 | PETG、40%以上。磁石ポケットを上、キャップソケット側を下にして印刷。ソケット橋渡しが悪ければ内部だけサポート |

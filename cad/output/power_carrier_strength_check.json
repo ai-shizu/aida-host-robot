@@ -1,0 +1,158 @@
+{
+  "decision_shape": {
+    "question": "Can the PR #68 power-carrier bosses and insulation be accepted before purchase?",
+    "calculated_result": "operational strength passes the conservative 50 g sizing case if threads are formed cleanly and the annular boss is printed densely",
+    "purchase_blocker": false,
+    "unclosed_before_print": "thread-forming torque, boss cracking, stripping torque, creep-driven preload loss, vibration, and drop resistance are not measurable from CAD"
+  },
+  "sources": {
+    "toray_boss_rules": "https://www.plastics.toray/technical/torelina/tec_027.html",
+    "covestro_torque_rules": "https://www.covestro.com/media/1663/69d5352a9a59500c91d9fc69c4317aba5603951d4a9e7bdb7a35a9089e399d7e.pdf",
+    "prusament_petg_tds": "https://prusament.com/wp-content/uploads/2022/10/PETG_Prusament_TDS_2021_10_EN.pdf",
+    "sunco_misumi_screw": "https://jp.misumi-ec.com/vona2/detail/221303783818/?HissuCode=CSHELH-SUS-M2-8",
+    "m2_thread_dimensions": "https://docs.encycam.com/en/reference/threads/m2x0-4"
+  },
+  "mass_budget_g": {
+    "pcb32_73_carrier_58x24x1p2": 3.1,
+    "d30v30f5": 3.3,
+    "d24v22f6": 2.3,
+    "drv8833": 1.0,
+    "pin_headers_solder_wires_allowance": 5.3,
+    "total_upper_bound": 15.0
+  },
+  "load_case": {
+    "design_shock_g": 50.0,
+    "static_load_n": 0.147,
+    "shock_load_n": 7.355,
+    "load_direction": "normal gravity and rolling inertia act mainly in the carrier x-z plane, transverse to the y-axis screws; screw tension is mainly assembly preload and unusual impact/handling load",
+    "load_share_interpretation": "two-screw share is the design check; single-screw values are a sensitivity case, not a predicted load distribution"
+  },
+  "fastener_compatibility": {
+    "screw_type": "metric coarse full-thread machine screw, not a plastic-specific thread-forming screw",
+    "direct_drive_assessment": "not closed by calculation: published plastic-fastening guidance favors cutting-notched or higher-pitch plastic screws and requires measured insertion/stripping torque",
+    "recommended_assembly": "use the printed 1.6 mm pilot as the standard M2x0.4 tap-drill hole and hand-tap the PETG before first screw insertion; the 9.5 mm blind pilot gives room for a 6.8 mm screw engagement, but confirm the actual tap chamfer and reach",
+    "additional_part_required": false,
+    "additional_tool_recommended": "M2 hand tap; if unavailable, direct screw insertion is only a first-article experiment and is not a validated assembly method"
+  },
+  "thread": {
+    "pilot_diameter_mm": 1.6,
+    "m2_tap_drill_note": "1.6 mm is the standard M2x0.4 cutting-tap drill and gives about 77 percent thread engagement",
+    "engagement_length_mm": 6.8,
+    "conservative_thread_shear_area_mm2": 28.62,
+    "pullout_capacity_at_5mpa_n": 143.11,
+    "required_friction_clamp_per_screw_two_screw_share_n": 12.26,
+    "friction_clamp_margin_at_5mpa": 11.67,
+    "torque_rule": "measure insertion torque ME and stripping torque MU on printed material; choose tightening torque MA with MA >= 1.2*ME and MA <= 0.5*MU"
+  },
+  "bosses": [
+    {
+      "boss": "lower",
+      "outer_diameter_mm": 4.0,
+      "pilot_wall_mm": 1.2,
+      "section": {
+        "bending_inertia_mm4": 12.245,
+        "section_modulus_mm3": 6.122,
+        "shear_area_mm2": 10.556
+      },
+      "bending_capacity_at_10mpa_n": 9.42,
+      "bending_capacity_at_20mpa_n": 18.84,
+      "root_shear_capacity_at_10mpa_n": 105.56,
+      "margin_two_screw_share_at_50g_10mpa": 2.56,
+      "margin_single_screw_at_50g_10mpa": 1.28
+    },
+    {
+      "boss": "upper",
+      "outer_diameter_mm": 5.0,
+      "pilot_wall_mm": 1.7,
+      "section": {
+        "bending_inertia_mm4": 30.358,
+        "section_modulus_mm3": 12.143,
+        "shear_area_mm2": 17.624
+      },
+      "bending_capacity_at_10mpa_n": 18.68,
+      "bending_capacity_at_20mpa_n": 37.36,
+      "root_shear_capacity_at_10mpa_n": 176.24,
+      "margin_two_screw_share_at_50g_10mpa": 5.08,
+      "margin_single_screw_at_50g_10mpa": 2.54
+    }
+  ],
+  "boss_design_rule_comparison": {
+    "toray_standard_boss_outer_diameter": "2.5 x nominal screw diameter = 5.0 mm for M2",
+    "toray_standard_depth": "2.5 x nominal screw diameter = 5.0 mm for M2",
+    "upper_boss_diameter_mm": 5.0,
+    "lower_boss_diameter_mm": 4.0,
+    "screw_engagement_mm": 6.8,
+    "assessment": "upper bosses meet the rule-of-thumb diameter; lower bosses are 2.0 x M2 because of tire clearance, so assembly cracking must be closed by a printed coupon or first-article torque test"
+  },
+  "hoop_stress_sensitivity": [
+    {
+      "boss": "lower",
+      "assumed_radial_expansion_mm": 0.01,
+      "pressure_mpa": 14.44,
+      "inner_hoop_stress_mpa": 19.94,
+      "interlayer_reference_mpa": 18.0,
+      "meaning": "elastic sensitivity only; actual threaded assembly depends on cutting, yielding, print fusion, and torque"
+    },
+    {
+      "boss": "lower",
+      "assumed_radial_expansion_mm": 0.02,
+      "pressure_mpa": 28.89,
+      "inner_hoop_stress_mpa": 39.89,
+      "interlayer_reference_mpa": 18.0,
+      "meaning": "elastic sensitivity only; actual threaded assembly depends on cutting, yielding, print fusion, and torque"
+    },
+    {
+      "boss": "upper",
+      "assumed_radial_expansion_mm": 0.01,
+      "pressure_mpa": 15.84,
+      "inner_hoop_stress_mpa": 19.46,
+      "interlayer_reference_mpa": 18.0,
+      "meaning": "elastic sensitivity only; actual threaded assembly depends on cutting, yielding, print fusion, and torque"
+    },
+    {
+      "boss": "upper",
+      "assumed_radial_expansion_mm": 0.02,
+      "pressure_mpa": 31.68,
+      "inner_hoop_stress_mpa": 38.91,
+      "interlayer_reference_mpa": 18.0,
+      "meaning": "elastic sensitivity only; actual threaded assembly depends on cutting, yielding, print fusion, and torque"
+    }
+  ],
+  "insulation": {
+    "position_error_budget_mm": {
+      "screw_radial_clearance_in_carrier": 0.25,
+      "boss_position_acceptance_limit": 0.1,
+      "carrier_drill_center_error_allowance": 0.1,
+      "pin_and_header_float_allowance": 0.06
+    },
+    "total_linear_error_budget_mm": 0.51,
+    "d30_underside_nominal_horizontal_margin_mm": 0.697,
+    "d30_underside_margin_after_linear_error_mm": 0.187,
+    "implemented_terminal_edge_margin_after_linear_error_mm": 1.67,
+    "implemented_terminal_nominal_edge_margin_mm": 2.18,
+    "nominal_vertical_air_gap_to_module_bottom_mm": 1.44,
+    "second_gnd_rule": "leave the land empty; no pin, solder, jumper, or added carrier hole; measure land outer diameter before assembly",
+    "continuity_acceptance": "before first power, every screw must measure open to 5V, 6V, GND, and signal nodes on a DMM high-resistance range; 5V-GND and 6V-GND must not be shorted",
+    "assessment": "passes the nominal and linearly stacked geometric tolerance check, but solder height and the undimensioned second-GND land remain incoming-inspection items"
+  },
+  "required_print_conditions": [
+    "PETG lower chassis, 60 percent or higher infill",
+    "at least 3 wall loops, and inspect the slice so the approximately 1.2 mm annular lower boss wall is solid rather than sparse infill",
+    "measure the printed pilot and ream it to the intended M2 tap-drill diameter if the horizontal printed hole is small or oval",
+    "no power driver on the M2 screws",
+    "hand-tap the M2 threads before final assembly unless a sacrificial direct-drive coupon proves the lower-risk insertion/stripping torque window"
+  ],
+  "required_physical_acceptance_tests": [
+    "printed coupon or first article: no cracking, whitening, delamination, or stripping after seating plus the selected torque increment",
+    "measure insertion and stripping torque and apply the 1.2ME/0.5MU window before final assembly",
+    "proof-check thread retention; 20 N axial per screw on a sacrificial coupon covers the 7.36 N full-assembly 50 g load with margin",
+    "vibration/rolling and drop tests on the assembled unit",
+    "DMM continuity/insulation checks before first power"
+  ],
+  "pass": {
+    "calculated_operational_strength": true,
+    "insulation_geometry_after_linear_error": true,
+    "assembly_torque_closed_by_calculation": false,
+    "physical_validation_complete": false
+  }
+}

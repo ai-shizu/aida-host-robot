@@ -5976,6 +5976,8 @@
     "pin_header_standoff_mm": 2.54,
     "screw_head_to_module_bottom_gap_mm": 1.44,
     "screw_radial_clearance_mm": 0.25,
+    "power_carrier_boss_height_mm": 6.5,
+    "pilot_hole_diameter_mm": 1.6,
     "screw_engagement_mm": 6.8,
     "screw_end_clearance_mm": 2.7,
     "lower_boss_diameter_mm": 4.0,
@@ -6175,7 +6177,9 @@
       "D24V22F6第2GNDの空きランド外径は公式寸法図に無く、外縁間の厳密な3D距離は組立前に実測する。",
       "ピンヘッダのピン長・樹脂厚公差・ねじ頭高さ・印刷ボス位置は初号機で実測する。",
       "車輪を1回転させた下側ボスとの実測最小隙間が1.5mm以上であることを組立後に確認する。",
-      "実部品での締結トルク・振動・落下・半田付け試験は未実施である。"
+      "実部品での挿入/ストリップトルク・振動・落下・半田付け試験は未実施である。",
+      "下側φ4mmボスはM2標準ボス外径5mmを下回るため、印刷クーポンまたは初号機で割れ・白化・層間剥離と20N引抜耐力を確認する。",
+      "PETG60%以上だけでなく3層以上の壁でボス環状部が密に印刷されることをスライスプレビューで確認する。"
     ],
     "min_tire_surface_clearance_mm": 2.12,
     "min_expanded_arch_root_margin_mm": 0.62,
