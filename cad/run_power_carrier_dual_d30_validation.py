@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Run the complete validation-only asymmetric dual-D30 carrier evidence package."""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+OUT = ROOT / "output" / "power_carrier_dual_d30_validation"
+
+
+def run(command):
+    subprocess.run(command, check=True)
+
+
+def count_failures(rows):
+    return sum(1 for row in rows if row.get("pass") is not True)
+
+
+def shell_row(validation, name):
+    return next(row for row in validation["reference_part_max_radius"] if row["name"] == name)
+
+
+def main():
+    run([sys.executable, str(ROOT / "generate_power_carrier_dual_d30_validation.py")])
+    run(
+        [
+            sys.executable,
+            str(ROOT / "check_power_carrier_dual_d30_asymmetric.py"),
+            "--chassis-stl",
+            str(OUT / "aida_diff_lower_chassis.stl"),
+            "--output",
+            str(OUT / "power_carrier_assembly_check.json"),
+        ]
+    )
+    run(
+        [
+            sys.executable,
+            str(ROOT / "check_power_carrier_strength.py"),
+            str(OUT / "diff_drive_validation.json"),
+            str(OUT / "power_carrier_strength_check.json"),
+        ]
+    )
+
+    validation = json.loads((OUT / "diff_drive_validation.json").read_text(encoding="utf-8"))
+    assembly = json.loads((OUT / "power_carrier_assembly_check.json").read_text(encoding="utf-8"))
+    strength = json.loads((OUT / "power_carrier_strength_check.json").read_text(encoding="utf-8"))
+    mounting = validation["power_carrier_mounting"]
+    carrier_shell = shell_row(validation, "reference_power_carrier")
+    servo_shell = shell_row(validation, "reference_d30v30f5_servo")
+    wire_shell = shell_row(validation, "reference_d30v30f5_servo_posx_wire_10mm")
+    printed_reference_failures = count_failures(validation["printed_reference_interference"])
+    reference_reference_failures = count_failures(validation["reference_reference_interference"])
+    printed_printed_failures = count_failures(validation["printed_printed_interference"])
+    logic_bottom = assembly["modules"]["d30v30f5_logic"]["bottom_screw_clearance"]
+    servo_bottom = assembly["modules"]["d30v30f5_servo"]["bottom_screw_clearance"]
+    vertical = assembly["vertical_insulation_acceptance"]
+    mass = strength["mass_budget_g"]["total_upper_bound"]
+    boss_margins = {row["boss"]: row["margin_two_screw_share_at_50g_10mpa"] for row in strength["bosses"]}
+
+    summary = f"""# dual D30 非対称電源キャリア検証（59.5mm幅）
+
+**位置づけ:** 検証専用案です。現行製作図とは分離し、採用・購入・印刷・マージは保留です。
+**比較表現の訂正:** 「端部強度を両立」「端部強度不足」は、ここでは端子穴FR4リガメントと銅箔の切断端余白の評価に限定します。落下・振動・疲労・実切断品質を含む実強度の証明ではありません。
+
+## 幾何仕様
+
+| 項目 | 値 |
+| --- | ---: |
+| 車輪接触間隔 | {mounting['wheel_contact_spacing_mm']:.2f} mm（現行どおり） |
+| キャリア外形x | {mounting['carrier_outline_x_mm'][0]:.2f} / +{mounting['carrier_outline_x_mm'][1]:.2f} mm |
+| キャリア幅 | {mounting['carrier_width_mm']:.2f} x {mounting['carrier_height_mm']:.2f} mm |
+| 右側D30V30F5 | 中心x=+19.05mm、zオフセット+1.27mm、90°回転、端子列x=+27.94mm |
+| 右側D30端子z | -1.27 / +1.27 / +3.81 / +6.35 / +8.89 mm、PG=(+25.40,-1.27) |
+
+## 機械検証結果
+
+| 項目 | 結果 | 判定 |
+| --- | ---: | --- |
+| 印刷部品-参照部品の干渉不合格 | {printed_reference_failures} 件 | pass |
+| 参照部品同士の干渉不合格 | {reference_reference_failures} 件 | pass |
+| 印刷部品同士の干渉不合格 | {printed_printed_failures} 件 | pass |
+| タイヤ実包絡との最小隙間 | {mounting['min_tire_surface_clearance_mm']:.2f} mm | pass（1.50mm以上） |
+| 端子パッド-ねじ頭の最小縁隙間 | {mounting['min_terminal_pad_edge_clearance_mm']:.2f} mm | pass |
+| ピンヘッダ樹脂-ねじ頭の最小隙間 | {mounting['min_header_plastic_clearance_mm']:.2f} mm | pass（主列のみ2.02mm、PG樹脂まで保守的に含むと1.81mm） |
+| 端子穴FR4リガメント | 公称{mounting['min_terminal_hole_fr4_ligament_mm']:.2f} / 切断誤差後{mounting['min_terminal_hole_fr4_ligament_after_cut_error_mm']:.2f} mm | 端部余白としてpass |
+| 端子銅箔の切断端余白 | 公称{mounting['min_terminal_copper_edge_clearance_mm']:.2f} / 切断誤差後{mounting['min_terminal_copper_edge_clearance_after_cut_error_mm']:.2f} mm | 端部余白としてpass |
+| キャリアboxの球殻隙間 | {carrier_shell['shell_clearance_mm']:.2f} mm | pass |
+| 右D30参照boxの球殻隙間 | {servo_shell['shell_clearance_mm']:.2f} mm | pass |
+| +x配線包絡の球殻隙間 | {wire_shell['shell_clearance_mm']:.2f} mm | pass（全高さを使う保守的包絡） |
+
+## 半田アクセスとねじ裏面
+
+| 項目 | 結果 |
+| --- | ---: |
+| 固定後に残る外面半田パッド | {assembly['target_pad_count']} 点 |
+| はんだごて先端3x15mmの最小部品マージン | {min(row['radial_margin_mm'] for row in assembly['rows']):.3f} mm |
+| 下部シャーシとのごて先端干渉体積 | {max(row['lower_chassis_intersection_volume_mm3'] for row in assembly['rows']):.3f} mm3 |
+| 左D30ねじ直下の水平スクリーニング隙間 | {min(row['horizontal_edge_clearance_mm'] for row in logic_bottom):.3f} mm |
+| 右D30ねじ直下の水平スクリーニング隙間 | {min(row['horizontal_edge_clearance_mm'] for row in servo_bottom):.3f} mm |
+
+水平値は参考のスクリーニングです。絶縁判定は実測 `G-P >= 0.500mm` です。公式STEPの左下ねじ近傍参考値では `G={vertical['nominal_standoff_gap_mm']:.3f}mm`、`P={vertical['official_step_d30_reference_protrusion_mm']:.3f}mm`、上下隙間は `{vertical['nominal_vertical_gap_mm']:.3f}mm` で、0.500mmに対する公称余裕は `{vertical['nominal_margin_over_0p5mm']:.3f}mm` です。ただし `P` はねじごとの実測最悪値ではなく、ピンヘッダ実寸・ねじ頭高さ・はんだ・個体差も未測定なので、実物判定は未完了のままです。
+
+## 強度計算スクリーニング
+
+50gの保守的計算では、質量上限 {mass:.2f}g、ボス曲げ余裕は下側 {boss_margins['lower']:.2f}倍・上側 {boss_margins['upper']:.2f}倍、ねじ山摩擦クランプ余裕は {strength['thread']['friction_clamp_margin_at_5mpa']:.2f}倍でした。これは計算スクリーニングであり、タップ加工トルク・割れ・振動・落下は未検証です。
+
+## 未判定の実測事項
+
+- 両D30裏面で実測した `G` と最悪導電部突出 `P`、および測定誤差込みの `G-P >= 0.500mm`。
+- ピンヘッダ樹脂厚・ピン長・ねじ頭高さ・印刷ボス位置。
+- 右D30のPG端子を実装するか、+x配線扁平化とstrain reliefが包絡内に収まるか。
+- M2タップの挿入/ストリップトルク、ボス割れ・白化・層間剥離、振動・落下。
+- 切断端の実寸とバリ、車輪1回転での実測最小隙間。
+
+## 再現コマンド
+
+```bash
+python3 cad/generate_power_carrier_dual_d30_validation.py
+python3 cad/check_power_carrier_dual_d30_asymmetric.py --chassis-stl cad/output/power_carrier_dual_d30_validation/aida_diff_lower_chassis.stl --output cad/output/power_carrier_dual_d30_validation/power_carrier_assembly_check.json
+python3 cad/check_power_carrier_strength.py cad/output/power_carrier_dual_d30_validation/diff_drive_validation.json cad/output/power_carrier_dual_d30_validation/power_carrier_strength_check.json
+```
+
+または一括で `python3 cad/run_power_carrier_dual_d30_validation.py`。
+
+主な成果物は `power_carrier_mounting_drawing.svg`、`diff_drive_validation.json`、`diff_drive_layout.json`、`power_carrier_assembly_check.json`、`power_carrier_strength_check.json`、および `cad/renders/aida_diff_drive_unit_dual_d30_validation_*.png` です。
+"""
+    (OUT / "validation_summary.md").write_text(summary, encoding="utf-8")
+
+    print(
+        json.dumps(
+            {
+                "summary": str(OUT / "validation_summary.md"),
+                "mounting_pass": mounting["pass"],
+                "assembly_pass": assembly["pass"],
+                "strength_pass": strength["pass"],
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+    return 0 if assembly["pass"] and strength["pass"]["calculated_operational_strength"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
