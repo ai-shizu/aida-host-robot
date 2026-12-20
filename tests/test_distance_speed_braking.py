@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
 import simulation.drive3d.runtime as drive3d_runtime
+from scripts.compare_closed_loop_braking import ActiveHoldAfterPolicy, ZeroHoldAfterPolicy
 from simulation.drive3d.braking import DistanceSpeedBrakingConfig, DistanceSpeedBrakingController
 from simulation.drive3d.config import DEFAULT_PARAMETERS
 from simulation.drive3d.control import ControlObservation
@@ -348,6 +350,46 @@ def test_servo_zero_hold_latches_only_for_the_configured_duration() -> None:
     assert controller.command(10.1, observation(0.2296, 0.0)) == (0.0, 0.0)
     assert controller.command(10.4, observation(0.2296, 0.010)) == (0.0, 0.0)
     assert controller.command(10.7, observation(0.2296, 0.010)) != (0.0, 0.0)
+
+
+def test_zero_hold_after_policy_switches_to_zero_at_the_configured_time() -> None:
+    controller = DistanceSpeedBrakingController(config())
+    policy = ZeroHoldAfterPolicy(controller, 18.5)
+    assert policy.command(10.0, observation(0.2, 0.0)) != (0.0, 0.0, 0.0)
+    assert policy.command(18.5, observation(0.2, 0.0)) == (0.0, 0.0, 0.0)
+
+
+def test_active_hold_after_policy_retargets_the_servo_to_the_current_position() -> None:
+    controller = DistanceSpeedBrakingController(config())
+    policy = ActiveHoldAfterPolicy(controller, 18.5)
+    policy.command(10.0, observation(0.2, 0.0))
+    assert controller.metrics()["hold_target_displacement_mm"] is None
+    policy.command(18.5, observation(0.2, 0.0))
+    assert controller.metrics()["hold_target_displacement_mm"] == 0.0
+
+
+def test_servo_stall_hold_retargets_after_position_progress_stalls() -> None:
+    cfg = replace(
+        config(),
+        terminal_mode="servo",
+        servo_position_gain_per_s=2.0,
+        servo_stall_hold_progress_tolerance_m=0.0002,
+        servo_stall_hold_window_s=0.1,
+    )
+    controller = DistanceSpeedBrakingController(cfg)
+    for step in range(25):
+        controller.command(10.0 + step * 0.005, observation(0.2, 0.0))
+    assert controller.metrics()["stall_hold_time_s"] is not None
+    assert controller.metrics()["hold_target_displacement_mm"] is not None
+
+
+def test_servo_active_hold_does_not_zero_even_inside_the_arrival_band() -> None:
+    controller = DistanceSpeedBrakingController(replace(config(), terminal_mode="servo", servo_position_gain_per_s=2.0))
+    controller.command(10.0, observation(0.2, 0.0))
+    controller.hold_target_here()
+    command = controller.command(10.005, observation(0.2, 0.0))
+    assert command != (0.0, 0.0)
+    assert controller.metrics()["zero_command_episode_count"] == 0
 
 
 def test_reference_aware_mode_reverses_reference_when_position_error_is_saturated() -> None:

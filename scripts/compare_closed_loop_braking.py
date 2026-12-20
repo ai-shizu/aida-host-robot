@@ -78,6 +78,10 @@ class ClosedLoopTrialSpec:
     lateral_terminal_fade_distance_m: float = 0.0
     servo_terminal_gyro_velocity_coefficient_m_per_rad: float = 0.0
     servo_terminal_gyro_rate_time_constant_s: float = 0.01
+    zero_hold_after_s: float = 0.0
+    active_hold_after_s: float = 0.0
+    servo_stall_hold_progress_tolerance_m: float = 0.0
+    servo_stall_hold_window_s: float = 2.0
 
 
 def candidate19_control_only_design(candidates_json: Path) -> dict[str, float]:
@@ -126,6 +130,44 @@ def target_errors(
         )
         result["encoder_target_error_at_head_loss_mm"] = float(np.linalg.norm(estimate_at_loss_xy_m - target_xy_m) * 1000.0)
     return result
+
+
+class ZeroHoldAfterPolicy:
+    """Diagnostic policy that follows another policy, then commands zero once."""
+
+    def __init__(self, inner: DistanceSpeedBrakingController, hold_time_s: float) -> None:
+        self.inner = inner
+        self.hold_time_s = hold_time_s
+
+    def command(self, time_s: float, observation: Any) -> tuple[float, ...]:
+        if time_s >= self.hold_time_s:
+            return (0.0, 0.0, 0.0)
+        return self.inner.command(time_s, observation)
+
+    def metrics(self) -> dict[str, float | bool | str | None]:
+        metrics = self.inner.metrics()
+        metrics["zero_hold_after_s"] = self.hold_time_s
+        return metrics
+
+
+class ActiveHoldAfterPolicy:
+    """Diagnostic policy that keeps servoing around the position held at a fixed time."""
+
+    def __init__(self, inner: DistanceSpeedBrakingController, hold_time_s: float) -> None:
+        self.inner = inner
+        self.hold_time_s = hold_time_s
+        self._hold_armed = False
+
+    def command(self, time_s: float, observation: Any) -> tuple[float, ...]:
+        if time_s >= self.hold_time_s and not self._hold_armed:
+            self.inner.hold_target_here()
+            self._hold_armed = True
+        return self.inner.command(time_s, observation)
+
+    def metrics(self) -> dict[str, float | bool | str | None]:
+        metrics = self.inner.metrics()
+        metrics["active_hold_after_s"] = self.hold_time_s
+        return metrics
 
 
 def policy_for(
@@ -177,6 +219,8 @@ def policy_for(
             lateral_terminal_fade_distance_m=spec.lateral_terminal_fade_distance_m,
             servo_terminal_gyro_velocity_coefficient_m_per_rad=spec.servo_terminal_gyro_velocity_coefficient_m_per_rad,
             servo_terminal_gyro_rate_time_constant_s=spec.servo_terminal_gyro_rate_time_constant_s,
+            servo_stall_hold_progress_tolerance_m=spec.servo_stall_hold_progress_tolerance_m,
+            servo_stall_hold_window_s=spec.servo_stall_hold_window_s,
         )
     )
 
@@ -224,6 +268,10 @@ def run_closed_loop_trial(spec: ClosedLoopTrialSpec) -> dict[str, Any]:
         if spec.braking_mode != "fixed_time"
         else None
     )
+    if policy is not None and spec.zero_hold_after_s > 0.0:
+        policy = ZeroHoldAfterPolicy(policy, spec.zero_hold_after_s)
+    if policy is not None and spec.active_hold_after_s > 0.0:
+        policy = ActiveHoldAfterPolicy(policy, spec.active_hold_after_s)
     started = time.perf_counter()
     simulator = Drive3DSimulator(params, use_gpu=spec.use_gpu, seed=spec.seed)
     log, metrics = simulator.run(
@@ -277,6 +325,11 @@ def run_closed_loop_trial(spec: ClosedLoopTrialSpec) -> dict[str, Any]:
         "speed_at_stop_command_m_s",
         "final_speed_while_attached_m_s",
         "final_mean_speed_m_s",
+        "zero_command_episode_count",
+        "hold_target_displacement_mm",
+        "stall_hold_time_s",
+        "active_hold_after_s",
+        "zero_hold_after_s",
         "max_abs_command_yaw_rate_dps",
         "final_mean_abs_command_yaw_rate_dps",
         "final_net_speed_mm_s",
@@ -361,6 +414,10 @@ def trial_specs(args: argparse.Namespace, design: dict[str, float]) -> list[Clos
             lateral_terminal_fade_distance_m=args.lateral_terminal_fade_mm / 1000.0,
             servo_terminal_gyro_velocity_coefficient_m_per_rad=args.servo_terminal_gyro_velocity_coefficient_mm_per_rad / 1000.0,
             servo_terminal_gyro_rate_time_constant_s=args.servo_terminal_gyro_rate_time_constant_s,
+            zero_hold_after_s=args.zero_hold_after_s,
+            active_hold_after_s=args.active_hold_after_s,
+            servo_stall_hold_progress_tolerance_m=args.servo_stall_hold_progress_tolerance_mm / 1000.0,
+            servo_stall_hold_window_s=args.servo_stall_hold_window_s,
         )
         for environment in environments
         for mode in args.braking_modes
@@ -475,6 +532,10 @@ def main() -> int:
     parser.add_argument("--directions", nargs="+", choices=["forward", "reverse"], default=["forward", "reverse"])
     parser.add_argument("--startup-time-s", type=float, default=10.0)
     parser.add_argument("--operation-duration-s", type=float, default=8.5)
+    parser.add_argument("--zero-hold-after-s", type=float, default=0.0)
+    parser.add_argument("--active-hold-after-s", type=float, default=0.0)
+    parser.add_argument("--servo-stall-hold-progress-tolerance-mm", type=float, default=0.0)
+    parser.add_argument("--servo-stall-hold-window-s", type=float, default=2.0)
     parser.add_argument("--drive-before-stop-s", type=float, default=3.5)
     parser.add_argument("--target-displacement-mm", type=float, default=30.0)
     parser.add_argument("--save-artifacts", action="store_true")
@@ -556,6 +617,10 @@ def main() -> int:
             "seed_offset": args.seed_offset,
             "startup_time_s": args.startup_time_s,
             "operation_duration_s": args.operation_duration_s,
+            "zero_hold_after_s": args.zero_hold_after_s,
+            "active_hold_after_s": args.active_hold_after_s,
+            "servo_stall_hold_progress_tolerance_mm": args.servo_stall_hold_progress_tolerance_mm,
+            "servo_stall_hold_window_s": args.servo_stall_hold_window_s,
             "drive_before_stop_s": args.drive_before_stop_s,
             "target_displacement_mm": args.target_displacement_mm,
             "candidate_json": str(args.candidates_json.relative_to(ROOT)) if args.candidates_json.is_relative_to(ROOT) else str(args.candidates_json),
