@@ -31,13 +31,23 @@ def geom_id(model: mujoco.MjModel, name: str) -> int:
     return mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, name)
 
 
-def capsule_pitch_onset_deg(params, samples_per_edge: int = 120) -> float:
-    """Continuous-sphere analytical first contact angle for the flat capsule top."""
+def capsule_pitch_onset_deg(
+    params,
+    samples_per_edge: int = 120,
+    *,
+    length_delta_m: float = 0.0,
+    width_delta_m: float = 0.0,
+    top_offset_m: float = 0.0,
+) -> float:
+    """Continuous-sphere analytical first contact angle for the flat capsule top.
+
+    Positive ``top_offset_m`` moves the cap top outward toward the shell.
+    """
     spec = params.magnet_spec
     inner_radius_mm = params.inner_radius_m * 1000.0
-    length_mm = spec.cap_length_m * 1000.0
-    width_mm = spec.cap_width_m * 1000.0
-    top_z_mm = spec.cap_top_above_sphere_center_m * 1000.0
+    length_mm = (spec.cap_length_m + length_delta_m) * 1000.0
+    width_mm = (spec.cap_width_m + width_delta_m) * 1000.0
+    top_z_mm = (spec.cap_top_above_sphere_center_m + top_offset_m) * 1000.0
     pivot_z_mm = -params.active_chassis_com_below_center_m * 1000.0
     radius_mm = width_mm / 2.0
     center_half_x_mm = (length_mm - width_mm) / 2.0
