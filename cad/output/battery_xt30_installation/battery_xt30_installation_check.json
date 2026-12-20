@@ -1,0 +1,598 @@
+{
+  "units": "mm",
+  "verification_only": true,
+  "overall_status": "battery-side installation is not accepted as implementable in the unchanged PR #73 input volume",
+  "base_validation_branch": "PR #73 at e7b6e4e, compared against PR #68 and PR #58 requirements",
+  "mesh_boolean_classification": {
+    "nonzero_mesh_noise_limit_mm3": 0.001,
+    "rule": "volumes below the limit are reported as nonzero mesh-scale intersections, never as collision-free; zero boolean volume is reported only as no detected overlap in the nominal mesh"
+  },
+  "input_connection": {
+    "reserved_volume_mm": {
+      "x": 8.0,
+      "y": 35.0,
+      "z": 11.0
+    },
+    "xt30u_mated_pair_envelope_mm": {
+      "length": 20.1,
+      "width": 10.2,
+      "thickness": 5.6
+    },
+    "xt30u_envelope_note": "20.1 mm mated length is the PR #73 design value; individual public housings are M 13.7 x 5.6 x 10.2 and F 12.4 x 5.6 x 10.2",
+    "ilf18_public_facts": {
+      "total_length_mm": 300.0,
+      "wire": "AWG18 / 0.75 sq",
+      "fuse_included_a": 5.0,
+      "max_current_a": 7.5,
+      "body_dimensions": "not published by Marintec or Monotaro"
+    },
+    "ideal_zero_clearance_packaging_limits": {
+      "collinear_with_xt30_along_35mm_y_axis": {
+        "max_fuse_body_length_mm": 14.9,
+        "max_fuse_cross_section_mm": [
+          8.0,
+          11.0
+        ],
+        "note": "ignores splice length, wire bend radius, strain relief, tolerance, and retention"
+      },
+      "stacked_above_xt30_inside_same_volume": {
+        "max_fuse_thickness_mm": 0.8,
+        "max_other_cross_dimension_mm": 8.0,
+        "max_fuse_length_mm": 35.0,
+        "note": "uses the only XT30 orientation that fits x=8 mm; ignores wire exits and retention"
+      },
+      "side_by_side_in_x_inside_same_volume": {
+        "max_fuse_thickness_mm": 2.4,
+        "note": "the XT30 thickness already occupies 5.6 of the 8 mm x width; this is not a useful implementation allowance by itself"
+      }
+    },
+    "verification_result": "not implementable as specified: the public XT30 envelope can be oriented in the empty volume, but the decisive ILF-18 body envelope and termination/bend/retention allowances are unpublished or absent"
+  },
+  "spatial_probes": {
+    "reserved_input_volume_pr73": {
+      "size_mm": [
+        8.0,
+        35.0,
+        11.0
+      ],
+      "center_mm": [
+        48.0,
+        0.5,
+        -32.5
+      ],
+      "meaning": "PR #73 reserved empty input-service volume",
+      "nonzero_intersection_count": 0,
+      "nonzero_below_mesh_noise_limit_count": 0,
+      "unknown_boolean_count": 0,
+      "shell_clearance_mm": 5.627,
+      "claim_limit": "a zero boolean intersection is only absence of overlap in the tessellated nominal model, not proof of physical clearance or installability"
+    },
+    "vertical_extension_probe_not_a_design": {
+      "size_mm": [
+        8.0,
+        35.0,
+        17.0
+      ],
+      "center_mm": [
+        48.0,
+        0.5,
+        -29.5
+      ],
+      "meaning": "collision probe only; use would be a design change and does not provide retention",
+      "nonzero_intersection_count": 0,
+      "nonzero_below_mesh_noise_limit_count": 0,
+      "unknown_boolean_count": 0,
+      "shell_clearance_mm": 5.627,
+      "claim_limit": "a zero boolean intersection is only absence of overlap in the tessellated nominal model, not proof of physical clearance or installability"
+    }
+  },
+  "layout_cross_checks": {
+    "dual_harness_reference": {
+      "id": "awg24_four_wire_kapton_service_routes",
+      "wire_count": 4,
+      "input_service_volume_status": "the volume is collision-free in nominal CAD; exact fuse holder/body selection remains a component validation item"
+    },
+    "pr68_current_has_modeled_power_harness": false
+  },
+  "servo_scope_boundary": {
+    "status": "servo power/signal routing beyond the splices is outside this ticket and is checked by the separate servo-routing owner",
+    "correction_to_initial_pr_revision": "the initial revision of this verification incorrectly presented a speculative servo route as collision-free; that claim is withdrawn",
+    "cross_check_discrepancies_noticed": [
+      "the other owner reported OUT/upper-frame overlap up to 0.00025 mm3; that is nonzero even though below this script's former 0.001 mm3 pass threshold",
+      "the other owner reported only about 0.1 mm nominal clearance to the M3 frame screw, so absence of a boolean overlap would not mean installable clearance",
+      "the other owner reported about 0.004 mm3 +x signal/carrier-end overlap versus 0.003 mm3 here; both are the same mesh-scale order and neither proves physical contact or clearance without tolerance analysis",
+      "the other owner's final report gives the reference 3 mm diameter x 20 mm 220 ohm envelope only 0.700 mm centerline distance from the +y M3 screw, about 0.8 mm radial interference"
+    ]
+  },
+  "power_distribution_gaps": {
+    "common_to_pr68_and_pr73": [
+      "Keystone 1047 solder-lug orientation, exact pack +/- exit points, series-link routing, and lug strain relief are not fixed in CAD",
+      "the AWG18 XT30 robot-side bus feed and branch to DRV8833/logic regulator are not modeled; the PR #73 AWG24 wires cannot be accepted as the main XT30-to-power-carrier feed required by PR #58",
+      "no positive retention or vibration validation exists for the ILF fuse, XT30 pair, splices, or excess/shortened harness wire",
+      "XT30U-M/F gender assignment to pack and robot sides is not fixed in the design documents",
+      "ILF-18 is 300 mm overall, but cut lengths, splice locations, and heat-shrink/strain-relief geometry are not defined",
+      "combined motor, servo, logic, and audio start/stall current has not been compared with the 5 A fuse time-current behavior"
+    ],
+    "pr73_dual_d30_specific": [
+      "the input service volume is only an empty-space reservation; public dimensions are insufficient to accept the ILF-18 plus XT30U installation inside it",
+      "the modeled AWG24 input pair ends in the service volume, but the battery-side mating half of the connection is absent"
+    ],
+    "pr68_current_5v_6v_specific": [
+      "no battery input service volume is modeled at all",
+      "no end-to-end fused XT30 battery-input implementation is modeled at all"
+    ]
+  },
+  "measured_acceptance_conditions": [
+    "measure the ILF-18 body maximum length and x/z cross-section including caps and strain relief; inside the unchanged PR #73 volume it must satisfy either body length <=14.9 mm with cross-section <=8x11 mm, stacked thickness <=0.8 mm, or side-by-side thickness <=2.4 mm before adding splice, bend, tolerance, and retention allowances",
+    "measure actual AWG18 insulation outer diameter, minimum bend radius, strip length, solder overlap, and heat-shrink length for both ILF leads and XT30 cups",
+    "measure Keystone 1047 solder-lug positions after choosing holder orientation, then verify series-link and pack-exit wire paths against the printed tray",
+    "measure combined motor, servo, logic, and audio start/stall current and compare it with the 5 A fuse time-current curve",
+    "measure closed-shell vibration retention and contact resistance for the fuse, XT30 pair, splices, and wire bundle"
+  ],
+  "collision_rows": [
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "lower_chassis",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "upper_frame",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_wheel_left",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_motor_left",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_wheel_right",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_motor_right",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_battery_box",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_yaw_servo_body",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_yaw_servo_output",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_yaw_servo_horn",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_body_speaker_lf_k2828b112a",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_audio_amp_dev14809",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_d30v30f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_d30v30f5_servo",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_d30v30f5_servo_route_awg24_gnd_servo_power_injection_splice",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_d30v30f5_servo_route_awg24_out_servo_power_injection_splice",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "reserved_input_volume_pr73",
+      "obstacle": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "lower_chassis",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "upper_frame",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_wheel_left",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_motor_left",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_wheel_right",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_motor_right",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_battery_box",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_yaw_servo_body",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_yaw_servo_output",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_yaw_servo_horn",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_body_speaker_lf_k2828b112a",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_audio_amp_dev14809",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_esp32_carrier",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_esp32_s3_devkitc",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_power_carrier",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_drv8833",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_d30v30f5_logic",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_d30v30f5_servo",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_d30v30f5_servo_route_awg24_gnd_servo_power_injection_splice",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_d30v30f5_servo_route_awg24_out_servo_power_injection_splice",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    },
+    {
+      "candidate": "vertical_extension_probe_not_a_design",
+      "obstacle": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "status": "no_boolean_intersection_in_nominal_mesh",
+      "pass": true
+    }
+  ],
+  "collision_or_meshscale_failure_count": 0,
+  "unknown_collision_count": 0
+}
