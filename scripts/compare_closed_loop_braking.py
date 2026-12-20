@@ -455,6 +455,7 @@ def main() -> int:
             "production_input_velocity": "encoder odometry velocity or a filtered finite difference of the fused position; never simulator ground truth in production rows",
             "diagnostic_input": "shell_truth rows use simulator shell pose and velocity only to separate sensor error from control error",
             "continuous_profile_speed_m_s": "min(operation speed limit, sqrt(2 * operation acceleration limit * remaining distance))",
+            "continuous_overspeed_correction": "subtract positive speed error from the profile speed and clamp to the operation speed limit; the command may reverse sign to brake instead of using a zero command",
             "servo_speed_m_s": "position gain times remaining distance minus velocity damping times directed speed, clamped to the operation speed limit",
             "normalized_command_mapping": "control speed divided by the body controller full-scale normalized speed of 0.2 m/s; the fixed-time baseline keeps the original saturated 0.5 command",
             "arrival_behavior": "nonzero control modes zero inside a 0.5 mm position tolerance only when the speed estimate is within the configured tolerance, then resume correction if the estimate drifts back outside it",
