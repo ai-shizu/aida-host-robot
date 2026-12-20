@@ -224,6 +224,7 @@ def main():
                 "the other owner reported OUT/upper-frame overlap up to 0.00025 mm3; that is nonzero even though below this script's former 0.001 mm3 pass threshold",
                 "the other owner reported only about 0.1 mm nominal clearance to the M3 frame screw, so absence of a boolean overlap would not mean installable clearance",
                 "the other owner reported about 0.004 mm3 +x signal/carrier-end overlap versus 0.003 mm3 here; both are the same mesh-scale order and neither proves physical contact or clearance without tolerance analysis",
+                "the other owner's final report gives the reference 3 mm diameter x 20 mm 220 ohm envelope only 0.700 mm centerline distance from the +y M3 screw, about 0.8 mm radial interference",
             ],
         },
         "power_distribution_gaps": {
