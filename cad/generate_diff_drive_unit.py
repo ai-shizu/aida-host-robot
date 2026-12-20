@@ -1201,7 +1201,7 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
                 [
                     '<text x="45" y="556" font-size="10" fill="#555">右配線寸法: x=+29.21〜+39.21、z=-3.27〜+10.89、y=-38.84〜-32.70。zは最外端子±2mm。</text>',
                     '<text x="45" y="572" font-size="10" fill="#555">固定: x=+29.2〜+30.5で扁平化し、x=+39.21までに折返し/再固定。車輪側3mm隙間へ入れない。</text>',
-                    '<text x="45" y="588" font-size="10" fill="#555">公差区分: 公称球殻隙間3.29mm。球殻実内径/シーム、タイヤ圧縮/振れ、モジュール傾き、線径と固定強度は実測。</text>',
+                    '<text x="45" y="588" font-size="10" fill="#555">公差区分: 公称球殻隙間3.29mm。球殻実内径/シーム、タイヤ圧縮/振れ、モジュール傾き、線径・固定強度・折返し後経路は実測。</text>',
                 ]
                 if is_dual_d30
                 else []

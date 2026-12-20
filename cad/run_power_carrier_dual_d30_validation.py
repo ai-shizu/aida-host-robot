@@ -100,7 +100,7 @@ def main():
 | 端子銅箔の切断端余白 | 公称{mounting['min_terminal_copper_edge_clearance_mm']:.2f} / 切断誤差後{mounting['min_terminal_copper_edge_clearance_after_cut_error_mm']:.2f} mm | 端部余白としてpass |
 | キャリアboxの球殻隙間 | {carrier_shell['shell_clearance_mm']:.2f} mm | pass |
 | 右D30参照boxの球殻隙間 | {servo_shell['shell_clearance_mm']:.2f} mm | pass |
-| +x配線包絡の球殻隙間 | {wire_shell['shell_clearance_mm']:.2f} mm | pass（全高さを使う保守的包絡） |
+| +x配線包絡の球殻隙間 | {wire_shell['shell_clearance_mm']:.2f} mm | pass（端子z±2mm・外側2mmまで覆う拘束包絡） |
 
 ## 右配線の寸法条件と公差区分
 
@@ -114,9 +114,9 @@ x,zはキャリア基準、yは球中心基準です。次はCAD/図面で拘束
 | 固定位置 | x=+{routing['first_flattening_zone_x_mm'][0]:.2f}〜+{routing['first_flattening_zone_x_mm'][1]:.2f}mmで扁平化し、x=+{routing['turn_or_second_fix_before_x_mm']:.2f}mmまでに折返すか再固定する |
 | 禁止領域 | キャリア投影内では、キャリア内面と車輪の車輪側3mm隙間へ配線を入れない |
 
-この包絡の公称球殻隙間は {wire_shell['shell_clearance_mm']:.2f}mm です。最悪角付近では、x外向き・y外向き・z下向きそれぞれ1mmの追加ずれで、隙間はおよそ {routing['clearance_loss_sensitivity_mm_per_mm']['x_outward']:.2f}/{routing['clearance_loss_sensitivity_mm_per_mm']['y_outward']:.2f}/{routing['clearance_loss_sensitivity_mm_per_mm']['z_downward']:.2f}mm 減ります。3方向へ各0.5mm同時に悪化する例では残り約 {combined_half_mm_clearance:.2f}mm です。したがって未測定誤差を除く公称半径方向余裕は、非接触だけなら {routing['unmeasured_radial_error_budget_mm']['zero_contact']:.2f}mm、1mmの設計隙間を残すなら {routing['unmeasured_radial_error_budget_mm']['retain_1mm_clearance']:.2f}mm です。
+この包絡の公称球殻隙間は {wire_shell['shell_clearance_mm']:.2f}mm です。最悪角付近では、x外向き・y外向き・z下向きそれぞれ1mmの追加ずれで、隙間はおよそ {routing['clearance_loss_sensitivity_mm_per_mm']['x_outward']:.2f}/{routing['clearance_loss_sensitivity_mm_per_mm']['y_outward']:.2f}/{routing['clearance_loss_sensitivity_mm_per_mm']['z_downward']:.2f}mm 減ります。3方向へ各0.5mm同時に悪化する例では残り約 {combined_half_mm_clearance:.2f}mm です。したがって包絡を満たしたとき、球殻・シャーシ位置などの未測定誤差へ使える公称半径方向余裕は、非接触だけなら {routing['unmeasured_radial_error_budget_mm']['zero_contact']:.2f}mm、1mmの設計隙間を残すなら {routing['unmeasured_radial_error_budget_mm']['retain_1mm_clearance']:.2f}mm です。
 
-CADだけでは決められず実測が必要な部分は、球殻の実内径・真球度・半球シーム/接着段差、タイヤ半径・圧縮・振れが作るシャーシ位置、ピンヘッダ/はんだ/モジュール傾き、実線径・被覆曲げ半径、固定具の保持強度です。固定方法そのもの（テープ、結束、治具）はまだ選定していません。
+CADだけでは決められず実測が必要な部分は、球殻の実内径・真球度・半球シーム/接着段差、タイヤ半径・圧縮・振れが作るシャーシ位置、ピンヘッダ/はんだ/モジュール傾き、実線径・被覆曲げ半径、固定具の保持強度、x=+39.21mmまでの折返し後の具体的な戻り経路と他部品との干渉です。固定方法そのもの（テープ、結束、治具）はまだ選定していません。
 
 ## 半田アクセスとねじ裏面
 
