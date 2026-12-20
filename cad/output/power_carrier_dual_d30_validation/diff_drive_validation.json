@@ -917,10 +917,10 @@
     },
     {
       "name": "reference_d30v30f5_servo_posx_wire_10mm",
-      "max_radius_mm": 71.58,
-      "shell_clearance_mm": 0.92,
-      "min_z_mm": -46.12,
-      "max_z_mm": -28.34,
+      "max_radius_mm": 69.21,
+      "shell_clearance_mm": 3.29,
+      "min_z_mm": -41.77,
+      "max_z_mm": -27.61,
       "inside_inner_shell": true
     },
     {

@@ -195,42 +195,42 @@
     ],
     "terminal_holes_carrier_relative": [
       {
-        "name": "D30V30F5 edge",
+        "name": "D30V30F5 logic edge",
         "xz_mm": [
           -25.4,
           8.89
         ]
       },
       {
-        "name": "D30V30F5 edge",
+        "name": "D30V30F5 logic edge",
         "xz_mm": [
           -22.86,
           8.89
         ]
       },
       {
-        "name": "D30V30F5 edge",
+        "name": "D30V30F5 logic edge",
         "xz_mm": [
           -20.32,
           8.89
         ]
       },
       {
-        "name": "D30V30F5 edge",
+        "name": "D30V30F5 logic edge",
         "xz_mm": [
           -17.78,
           8.89
         ]
       },
       {
-        "name": "D30V30F5 edge",
+        "name": "D30V30F5 logic edge",
         "xz_mm": [
           -15.24,
           8.89
         ]
       },
       {
-        "name": "D30V30F5 PG",
+        "name": "D30V30F5 logic PG",
         "xz_mm": [
           -15.24,
           6.35
@@ -349,38 +349,45 @@
         ]
       },
       {
-        "name": "D24V22F6 edge",
+        "name": "D30V30F5 servo edge",
         "xz_mm": [
-          10.16,
-          -6.35
+          27.94,
+          -1.27
         ]
       },
       {
-        "name": "D24V22F6 edge",
+        "name": "D30V30F5 servo edge",
         "xz_mm": [
-          12.7,
-          -6.35
+          27.94,
+          1.27
         ]
       },
       {
-        "name": "D24V22F6 edge",
+        "name": "D30V30F5 servo edge",
         "xz_mm": [
-          15.24,
-          -6.35
+          27.94,
+          3.81
         ]
       },
       {
-        "name": "D24V22F6 edge",
+        "name": "D30V30F5 servo edge",
         "xz_mm": [
-          17.78,
-          -6.35
+          27.94,
+          6.35
         ]
       },
       {
-        "name": "D24V22F6 edge",
+        "name": "D30V30F5 servo edge",
         "xz_mm": [
-          20.32,
-          -6.35
+          27.94,
+          8.89
+        ]
+      },
+      {
+        "name": "D30V30F5 servo PG",
+        "xz_mm": [
+          25.4,
+          -1.27
         ]
       }
     ],
@@ -403,15 +410,52 @@
         "name": "d30v30f5_servo_posx_wire_10mm",
         "size": [
           10.0,
-          3.0,
-          17.78
+          6.140000000000001,
+          14.16
         ],
         "center": [
           34.21,
-          -36.7,
-          -37.23
+          -35.77,
+          -34.69
         ],
-        "constraint": "Rotated D30V30F5 servo wiring exits only toward +x as a flat bundle; outward protrusion past the module solder plane is limited to 2 mm and inward routing may use the carrier gap."
+        "constraint": "Rotated D30V30F5 servo wiring exits only toward +x as a flat bundle; the envelope covers the full union of the inward carrier gap and outward protrusion to 2 mm past the module solder plane, with z spread limited to 2 mm beyond the outermost terminals.",
+        "routing_limits": {
+          "x_range_carrier_relative_mm": [
+            29.21,
+            39.21
+          ],
+          "z_range_carrier_relative_mm": [
+            -3.27,
+            10.89
+          ],
+          "y_range_global_mm": [
+            -38.84,
+            -32.7
+          ],
+          "terminal_z_margin_mm": 2.0,
+          "outward_protrusion_from_solder_plane_mm": 2.0,
+          "first_flattening_zone_x_mm": [
+            29.21,
+            30.5
+          ],
+          "turn_or_second_fix_before_x_mm": 39.21,
+          "forbidden_volume": "inside the carrier footprint, do not route the bundle into the wheel-side gap inward of the carrier",
+          "nominal_worst_corner_global_mm": [
+            39.21,
+            -38.84,
+            -41.77
+          ],
+          "nominal_shell_clearance_mm": 3.285,
+          "clearance_loss_sensitivity_mm_per_mm": {
+            "x_outward": 0.566,
+            "y_outward": 0.561,
+            "z_downward": 0.603
+          },
+          "unmeasured_radial_error_budget_mm": {
+            "zero_contact": 3.285,
+            "retain_1mm_clearance": 2.285
+          }
+        }
       }
     ],
     "checks": {
