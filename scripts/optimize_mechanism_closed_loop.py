@@ -83,18 +83,23 @@ def normalized_mechanism(design: np.ndarray) -> np.ndarray:
     return (np.asarray(design, dtype=float) - MECHANISM_BOUNDS[:, 0]) / span
 
 
+def _metric_float(metrics: dict[str, Any], key: str, default: float) -> float:
+    value = metrics.get(key)
+    return default if value is None else float(value)
+
+
 def mechanism_score(row: dict[str, Any], simulation_end_time_s: float) -> dict[str, float | bool]:
     metrics = row["metrics"]
     finite = bool(metrics.get("finite", False))
     startup_retained = bool(metrics.get("startup_retained", False))
     head_retained = bool(metrics.get("head_retained", False))
-    final_error = float(metrics.get("ground_truth_final_target_error_mm") or 100.0)
+    final_error = _metric_float(metrics, "ground_truth_final_target_error_mm", 100.0)
     raw_final_error = final_error
     if not head_retained:
         final_error = max(final_error, 30.0)
-    end_drift = float(metrics.get("final_net_speed_mm_s") or 20.0)
-    max_tilt = float(metrics.get("operation_max_tilt_deg") or 90.0)
-    max_head_lateral = float(metrics.get("operation_max_head_lateral_mm") or 100.0)
+    end_drift = _metric_float(metrics, "final_net_speed_mm_s", 20.0)
+    max_tilt = _metric_float(metrics, "operation_max_tilt_deg", 90.0)
+    max_head_lateral = _metric_float(metrics, "operation_max_head_lateral_mm", 100.0)
     arrival_time = metrics.get("arrival_stop_command_time_s")
     arrival_commanded = bool(row.get("arrival_commanded")) and arrival_time is not None
 

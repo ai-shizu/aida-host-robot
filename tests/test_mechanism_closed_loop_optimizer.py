@@ -98,3 +98,9 @@ def test_mechanism_score_marks_clean_zero_stop() -> None:
     scored = mechanism_score(row, 18.5)
     assert scored["clean_zero_stop"] is True
     assert scored["accurate_positioning"] is True
+
+    zeroed = dict(row)
+    zeroed["metrics"] = dict(row["metrics"], ground_truth_final_target_error_mm=0.0, final_net_speed_mm_s=0.0)
+    zero_scored = mechanism_score(zeroed, 18.5)
+    assert zero_scored["final_target_error_mm"] == pytest.approx(0.0)
+    assert zero_scored["end_drift_mm_s"] == pytest.approx(0.0)
