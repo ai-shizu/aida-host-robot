@@ -677,6 +677,157 @@ def power_wire_allowances(p: DiffDriveParams):
     return allowances
 
 
+
+
+def tube_mesh_along_polyline(points, radius: float, sections: int = 12):
+    pts = [np.array(point, dtype=float) for point in points]
+    vertices = []
+    for index, point in enumerate(pts):
+        if index == 0:
+            tangent = pts[1] - pts[0]
+        elif index == len(pts) - 1:
+            tangent = pts[-1] - pts[-2]
+        else:
+            tangent = pts[index + 1] - pts[index - 1]
+        tangent = tangent / np.linalg.norm(tangent)
+        axis_u = np.cross(tangent, np.array([0.0, 0.0, 1.0]))
+        if np.linalg.norm(axis_u) < 1e-6:
+            axis_u = np.cross(tangent, np.array([0.0, 1.0, 0.0]))
+        axis_u = axis_u / np.linalg.norm(axis_u)
+        axis_v = np.cross(tangent, axis_u)
+        axis_v = axis_v / np.linalg.norm(axis_v)
+        for section in range(sections):
+            angle = 2.0 * math.pi * section / sections
+            vertices.append(point + radius * (math.cos(angle) * axis_u + math.sin(angle) * axis_v))
+    faces = []
+    for index in range(len(pts) - 1):
+        for section in range(sections):
+            a = index * sections + section
+            b = index * sections + (section + 1) % sections
+            c = (index + 1) * sections + (section + 1) % sections
+            d = (index + 1) * sections + section
+            faces.extend(([a, b, c], [a, c, d]))
+    start_center = len(vertices)
+    vertices.append(pts[0])
+    end_center = len(vertices)
+    vertices.append(pts[-1])
+    last_ring = (len(pts) - 1) * sections
+    for section in range(sections):
+        faces.append([start_center, (section + 1) % sections, section])
+        faces.append([end_center, last_ring + section, last_ring + (section + 1) % sections])
+    mesh = trimesh.Trimesh(np.array(vertices), np.array(faces), process=True)
+    if not mesh.is_watertight or not mesh.is_volume:
+        raise ValueError("wire route sweep is not a closed volume")
+    return mesh
+
+
+def arc_xy_inward_points(start, radius: float, terminal_z: float, steps: int = 18):
+    x0, y0, _ = start
+    center_y = y0 + radius
+    return [
+        (
+            x0 + radius * math.cos(-math.pi / 2.0 + (math.pi / 2.0) * index / steps),
+            center_y + radius * math.sin(-math.pi / 2.0 + (math.pi / 2.0) * index / steps),
+            terminal_z,
+        )
+        for index in range(1, steps + 1)
+    ]
+
+
+def power_wire_harness_paths(p: DiffDriveParams):
+    if p.power_carrier_layout != POWER_CARRIER_LAYOUT_DUAL_D30:
+        return []
+    entries = {entry["name"]: entry for entry in diff_electronics_layout(p)}
+    carrier = entries["power_carrier"]
+    carrier_outer_y = carrier["center"][1] - carrier["size"][1] / 2.0
+    solder_plane_y = carrier_outer_y - p.power_carrier_pin_header_standoff - 1.6
+    wire_od = 1.6
+    wire_radius = wire_od / 2.0
+    wire_center_y = solder_plane_y - wire_radius
+    bend_radius = 5.0 * wire_od
+    module_outer_x = 29.21
+    bend_start_x = module_outer_x + 1.2
+    transition_y = -24.0
+    paths = []
+    for index, terminal_carrier_z in enumerate((-1.27, 1.27, 3.81, 6.35, 8.89), start=1):
+        terminal_global_z = p.power_carrier_center_z + terminal_carrier_z
+        start = (module_outer_x, wire_center_y, terminal_global_z)
+        bend_start = (bend_start_x, wire_center_y, terminal_global_z)
+        arc = arc_xy_inward_points(bend_start, bend_radius, terminal_global_z)
+        bend_end = arc[-1]
+        transition = (bend_end[0], transition_y, terminal_global_z)
+        paths.append(
+            {
+                "name": f"d30v30f5_servo_route_awg24_w{index}",
+                "terminal_carrier_z_mm": terminal_carrier_z,
+                "wire_outer_diameter_mm": wire_od,
+                "bend_radius_mm": bend_radius,
+                "points": [start, bend_start] + arc + [transition],
+                "key_waypoints_global_mm": [[round(value, 3) for value in point] for point in (start, bend_start, bend_end, transition)],
+            }
+        )
+    return paths
+
+
+def power_wire_harness_plan(p: DiffDriveParams):
+    paths = power_wire_harness_paths(p)
+    if not paths:
+        return None
+    first = paths[0]
+    return {
+        "id": "awg24_flat_ribbon_kapton_upward_service_loop",
+        "validation_only": True,
+        "wire_count": len(paths),
+        "wire_type": "AWG24 silicone wire, conservative 1.6 mm outer diameter",
+        "wire_outer_diameter_mm": first["wire_outer_diameter_mm"],
+        "minimum_centerline_bend_radius_mm": first["bend_radius_mm"],
+        "bend_radius_to_od_ratio": 5.0,
+        "pg_terminal": "no external PG wire; populate and solder the PG pin for mechanical retention, but leave its carrier pad otherwise unconnected",
+        "ribbon_order": "flat side-by-side in terminal z order; no twisting",
+        "wire_centerline_y_mm": round(first["points"][0][1], 3),
+        "route_scope": "from the D30 terminal edge through the validation-carrier-controlled service loop to the x=+38.41 centerline (x=+39.21 outer surface), y=-24.00 battery-side transition channel; connections beyond that channel remain outside this carrier validation",
+        "path": [
+            "straight +x to x=+31.21",
+            "90 degree inward bend in the x-y plane at 8 mm centerline radius, ending at x=+38.41 centerline",
+            "straight +y to the y=-24.00 battery-side transition channel",
+        ],
+        "anchor": {
+            "method": "15 mm wide Kapton tape wrapped twice around the flat ribbon and the exposed right edge of the D30 board",
+            "contact_zone_x_mm": [28.7, 30.0],
+            "coverage_z_carrier_relative_mm": [-3.69, 11.31],
+            "conservative_envelope": {
+                "size_mm": [1.3, 3.8, 15.0],
+                "center_global_mm": [29.35, -36.9, p.power_carrier_center_z + 3.81],
+            },
+            "strength_status": "undetermined until tape adhesion, wire insulation, and vibration retention are measured",
+        },
+        "wires": [{key: value for key, value in wire.items() if key != "points"} for wire in paths],
+    }
+
+
+def make_power_wire_harness_meshes(p: DiffDriveParams):
+    paths = power_wire_harness_paths(p)
+    meshes = []
+    for wire in paths:
+        meshes.append((f"reference_{wire['name']}", tube_mesh_along_polyline(wire["points"], wire["wire_outer_diameter_mm"] / 2.0)))
+    if paths:
+        anchor = power_wire_harness_plan(p)["anchor"]["conservative_envelope"]
+        tape = trimesh.creation.box(anchor["size_mm"])
+        tape.apply_translation(anchor["center_global_mm"])
+        meshes.append(("reference_d30v30f5_servo_kapton_anchor", tape))
+    return meshes
+
+
+def power_wire_harness_intentional_contact(name_a: str, name_b: str):
+    anchor = "reference_d30v30f5_servo_kapton_anchor"
+    wire_prefix = "reference_d30v30f5_servo_route_awg24_"
+    if {name_a, name_b} in ({anchor, "reference_d30v30f5_servo"}, {anchor, "reference_power_carrier"}):
+        return "Kapton anchor intentionally bears on the module edge/carrier edge as the strain-relief contact surface"
+    if anchor in (name_a, name_b) and (name_a.startswith(wire_prefix) or name_b.startswith(wire_prefix)):
+        return "Kapton anchor intentionally wraps the wire ribbon"
+    return None
+
+
 def power_carrier_header_rects(p: DiffDriveParams | None = None):
     is_dual_d30 = p is not None and p.power_carrier_layout == POWER_CARRIER_LAYOUT_DUAL_D30
     rects = [
@@ -1200,9 +1351,9 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
             '<text x="45" y="536" font-size="10" fill="#555">保証: 車輪1回転で実測隙間≧1.5mm。ボスは3層以上の壁で密にし、割れ・白化・ねじ山崩壊があれば不採用。</text>',
             *(
                 [
-                    '<text x="45" y="556" font-size="10" fill="#555">右配線寸法: x=+29.21〜+39.21、z=-3.27〜+10.89、y=-38.84〜-32.70。zは最外端子±2mm。</text>',
-                    '<text x="45" y="572" font-size="10" fill="#555">固定: x=+29.2〜+30.5で扁平化し、x=+39.21までに折返し/再固定。車輪側3mm隙間へ入れない。</text>',
-                    '<text x="45" y="588" font-size="10" fill="#555">公差区分: 公称球殻隙間3.29mm。球殻実内径/シーム、タイヤ圧縮/振れ、モジュール傾き、線径・固定強度・折返し後経路は実測。</text>',
+                    '<text x="45" y="556" font-size="10" fill="#555">右配線: AWG24×5（OD1.6）、PG外部線なし。扁平リボン、中心線y=-37.64、最小曲げR8。</text>',
+                    '<text x="45" y="572" font-size="10" fill="#555">固定: x28.7〜30.0でKapton2巻き。経路: +x→R8内側→y=-24電池側面チャネル。車輪側3mm隙間禁止。</text>',
+                    '<text x="45" y="588" font-size="10" fill="#555">検証端: x中心38.41/y-24。球殻・シーム・タイヤ・傾き・線径・接着強度と上位経路は実測/別設計。</text>',
                 ]
                 if is_dual_d30
                 else []
@@ -1598,9 +1749,12 @@ def make_diff_reference_meshes(p: DiffDriveParams):
         meshes.append((f"reference_power_carrier_m2x8_head_{label}", head))
 
     for allowance in power_wire_allowances(p):
+        if p.power_carrier_layout == POWER_CARRIER_LAYOUT_DUAL_D30 and allowance["name"] == "d30v30f5_servo_posx_wire_10mm":
+            continue
         wire = trimesh.creation.box(allowance["size"])
         wire.apply_translation(allowance["center"])
         meshes.append((f"reference_{allowance['name']}", wire))
+    meshes.extend(make_power_wire_harness_meshes(p))
 
     # Model the four production frame fasteners as purchased hardware.  The
     # flat-head screw uses the ISO-ish 90 degree head cone and the nut is a
@@ -1663,14 +1817,17 @@ def validate_reference_interferences(reference):
                 volume = 0.0 if intersection is None or intersection.bounds is None else max(0.0, float(intersection.volume))
             except Exception:
                 volume = None
-            checks.append(
-                {
-                    "reference_a": name_a,
-                    "reference_b": name_b,
-                    "intersection_volume_mm3": None if volume is None else round(volume, 3),
-                    "pass": None if volume is None else volume < 0.5,
-                }
-            )
+            row = {
+                "reference_a": name_a,
+                "reference_b": name_b,
+                "intersection_volume_mm3": None if volume is None else round(volume, 3),
+                "pass": None if volume is None else volume < 0.5,
+            }
+            intentional = power_wire_harness_intentional_contact(name_a, name_b)
+            if intentional is not None:
+                row["intentional"] = intentional
+                row["pass"] = volume is not None
+            checks.append(row)
     return checks
 
 
@@ -2147,6 +2304,7 @@ def main(p: DiffDriveParams = P, output_dir: Path = OUT, write_notes: bool = Tru
                 {"name": name, "xz_mm": [x, z]} for name, x, z in power_carrier_terminal_holes(p)
             ],
             "wire_allowances": power_wire_allowances(p),
+            "wire_harness_plan": power_wire_harness_plan(p),
             "checks": power_carrier_mounting_checks(p),
             "generated_boss_mesh": power_boss_validation,
         },

@@ -50,9 +50,21 @@ def main():
     mounting = validation["power_carrier_mounting"]
     carrier_shell = shell_row(validation, "reference_power_carrier")
     servo_shell = shell_row(validation, "reference_d30v30f5_servo")
-    wire_shell = shell_row(validation, "reference_d30v30f5_servo_posx_wire_10mm")
     wire_allowance = next(row for row in layout["power_carrier_mounting"]["wire_allowances"] if row["name"] == "d30v30f5_servo_posx_wire_10mm")
     routing = wire_allowance["routing_limits"]
+    harness = layout["power_carrier_mounting"]["wire_harness_plan"]
+    harness_shell_rows = [
+        row
+        for row in validation["reference_part_max_radius"]
+        if row["name"].startswith("reference_d30v30f5_servo_route_awg24_") or row["name"] == "reference_d30v30f5_servo_kapton_anchor"
+    ]
+    harness_shell_clearance = min(row["shell_clearance_mm"] for row in harness_shell_rows)
+    wire_strip = assembly["wire_exit_strip_check"]
+    wire_strip_min_margin = min(row["margin_after_0p2mm_placement_allowance_mm"] for row in wire_strip["rows"])
+    carrier_center_z = next(row for row in layout["electronics"] if row["name"] == "power_carrier")["center"][2]
+    first_transition = harness["wires"][0]["key_waypoints_global_mm"][-1]
+    last_transition = harness["wires"][-1]["key_waypoints_global_mm"][-1]
+    transition_z_carrier = [first_transition[2] - carrier_center_z, last_transition[2] - carrier_center_z]
     worst_x, worst_y, worst_z = routing["nominal_worst_corner_global_mm"]
 
     def wire_shell_clearance(dx=0.0, dy=0.0, dz=0.0):
@@ -100,23 +112,41 @@ def main():
 | 端子銅箔の切断端余白 | 公称{mounting['min_terminal_copper_edge_clearance_mm']:.2f} / 切断誤差後{mounting['min_terminal_copper_edge_clearance_after_cut_error_mm']:.2f} mm | 端部余白としてpass |
 | キャリアboxの球殻隙間 | {carrier_shell['shell_clearance_mm']:.2f} mm | pass |
 | 右D30参照boxの球殻隙間 | {servo_shell['shell_clearance_mm']:.2f} mm | pass |
-| +x配線包絡の球殻隙間 | {wire_shell['shell_clearance_mm']:.2f} mm | pass（端子z±2mm・外側2mmまで覆う拘束包絡） |
+| +x許容包絡の球殻隙間 | {routing['nominal_shell_clearance_mm']:.2f} mm | pass（端子z±2mm・外側2mmまで覆う上限包絡） |
+| 選定配線経路の最小球殻隙間 | {harness_shell_clearance:.2f} mm | pass（AWG24 swept volumeとKapton包絡） |
 
-## 右配線の寸法条件と公差区分
+## 右配線の選定案と全経路検証
 
-x,zはキャリア基準、yは球中心基準です。次はCAD/図面で拘束し、組立後に寸法検査できる条件です。
+選定案は1つに絞り、**AWG24シリコン線5本（保守外径1.6mm）を端子z順の扁平リボンとし、PG外部線は引かない**構成です。線は+xへ出たあとx-y平面で内側へ曲げ、電池側面の外側チャネルへ戻します。最小中心線曲げ半径は8mm（外径の5倍）です。
+
+| 項目 | 選定条件 |
+| --- | --- |
+| 線種・本数 | AWG24シリコン線5本、保守外径1.6mm、扁平リボン、撚らない |
+| PG端子 | 外部配線なし。機械保持のためピン挿入・半田し、キャリアパッドは他へ接続しない |
+| 固定方法 | 幅15mm Kaptonテープをx=28.7〜30.0mmで、扁平リボンとD30右端露出部へ2巻きする |
+| 初期位置 | 中心線y=-37.64mm。外表面はy=-38.44mmで、許容下限-38.84mmへ0.40mm残る |
+| +x部 | モジュール端x=+29.21mmから中心線x=+30.41mmまで直線 |
+| 折返し曲げ | R8で90°内側向き。中心線x=+38.41mm、外表面x=+39.21mmを超えない |
+| 検証範囲端 | x中心38.41mm、y=-24.00mm、z={transition_z_carrier[0]:+.2f}〜{transition_z_carrier[1]:+.2f}mm（キャリア基準）の遷移チャネル |
+
+この遷移チャネルでは、線外表面と電池側面y=-21mmの間に2.20mmの公称隙間があります。各線は端子z位置を保った水平経路なので、扁平リボン同士の公称隙間は0.94mmです。ここから電池端回りまたは上方ファンアウトへ入る接続は検証用台座の範囲外として残します。
+
+機械検証では、5本の線を外径1.6mmのsweep solid、Kapton固定を保守boxとしてモデル化しました。基板端までの1.27mmはメーカーSTEP投影で確認し、0.2mmの位置ずれ許容後でも最小部品余裕は {wire_strip_min_margin:.3f}mm でpassです。全経路を含む印刷部品/参照部品・参照部品同士の干渉不合格は0件で、Kaptonと線/モジュール端の接触だけを意図した接触として分離しています。選定経路とKapton包絡の最小球殻隙間は {harness_shell_clearance:.2f}mm です。
+
+### 許容包絡と公差区分
+
+上記の選定経路に加え、ずれてはいけない上限包絡も残します。x,zはキャリア基準、yは球中心基準です。
 
 | 項目 | 寸法条件 |
 | --- | --- |
-| +x曲げ包絡 | x=+{routing['x_range_carrier_relative_mm'][0]:.2f}〜+{routing['x_range_carrier_relative_mm'][1]:.2f}mm（モジュール端から10mm） |
-| z方向許容 | z={routing['z_range_carrier_relative_mm'][0]:+.2f}〜{routing['z_range_carrier_relative_mm'][1]:+.2f}mm（最外端子範囲へ±{routing['terminal_z_margin_mm']:.1f}mm） |
+| +x曲げ包絡 | x=+{routing['x_range_carrier_relative_mm'][0]:.2f}〜+{routing['x_range_carrier_relative_mm'][1]:.2f}mm（モジュール端から10mm、外表面限界） |
+| +x部z方向許容 | z={routing['z_range_carrier_relative_mm'][0]:+.2f}〜{routing['z_range_carrier_relative_mm'][1]:+.2f}mm（最外端子範囲へ±{routing['terminal_z_margin_mm']:.1f}mm） |
 | y方向許容 | y={routing['y_range_global_mm'][0]:.2f}〜{routing['y_range_global_mm'][1]:.2f}mm（はんだ面外側{routing['outward_protrusion_from_solder_plane_mm']:.1f}mmからキャリア外面まで） |
-| 固定位置 | x=+{routing['first_flattening_zone_x_mm'][0]:.2f}〜+{routing['first_flattening_zone_x_mm'][1]:.2f}mmで扁平化し、x=+{routing['turn_or_second_fix_before_x_mm']:.2f}mmまでに折返すか再固定する |
-| 禁止領域 | キャリア投影内では、キャリア内面と車輪の車輪側3mm隙間へ配線を入れない |
+| 固定位置 | x=28.7〜30.0mmのKapton固定。車輪側3mm隙間へ入れない |
 
-この包絡の公称球殻隙間は {wire_shell['shell_clearance_mm']:.2f}mm です。最悪角付近では、x外向き・y外向き・z下向きそれぞれ1mmの追加ずれで、隙間はおよそ {routing['clearance_loss_sensitivity_mm_per_mm']['x_outward']:.2f}/{routing['clearance_loss_sensitivity_mm_per_mm']['y_outward']:.2f}/{routing['clearance_loss_sensitivity_mm_per_mm']['z_downward']:.2f}mm 減ります。3方向へ各0.5mm同時に悪化する例では残り約 {combined_half_mm_clearance:.2f}mm です。したがって包絡を満たしたとき、球殻・シャーシ位置などの未測定誤差へ使える公称半径方向余裕は、非接触だけなら {routing['unmeasured_radial_error_budget_mm']['zero_contact']:.2f}mm、1mmの設計隙間を残すなら {routing['unmeasured_radial_error_budget_mm']['retain_1mm_clearance']:.2f}mm です。
+この許容包絡の公称球殻隙間は {routing['nominal_shell_clearance_mm']:.2f}mm です。最悪角付近では、x外向き・y外向き・z下向きそれぞれ1mmの追加ずれで、隙間はおよそ {routing['clearance_loss_sensitivity_mm_per_mm']['x_outward']:.2f}/{routing['clearance_loss_sensitivity_mm_per_mm']['y_outward']:.2f}/{routing['clearance_loss_sensitivity_mm_per_mm']['z_downward']:.2f}mm 減ります。3方向へ各0.5mm同時に悪化する例では残り約 {combined_half_mm_clearance:.2f}mm です。したがって包絡を満たしたとき、球殻・シャーシ位置などの未測定誤差へ使える公称半径方向余裕は、非接触だけなら {routing['unmeasured_radial_error_budget_mm']['zero_contact']:.2f}mm、1mmの設計隙間を残すなら {routing['unmeasured_radial_error_budget_mm']['retain_1mm_clearance']:.2f}mm です。
 
-CADだけでは決められず実測が必要な部分は、球殻の実内径・真球度・半球シーム/接着段差、タイヤ半径・圧縮・振れが作るシャーシ位置、ピンヘッダ/はんだ/モジュール傾き、実線径・被覆曲げ半径、固定具の保持強度、x=+39.21mmまでの折返し後の具体的な戻り経路と他部品との干渉です。固定方法そのもの（テープ、結束、治具）はまだ選定していません。
+CADだけでは決められず実測または別設計が必要な部分は、球殻の実内径・真球度・半球シーム/接着段差、タイヤ半径・圧縮・振れが作るシャーシ位置、ピンヘッダ/はんだ/モジュール傾き・位置ずれ、実線径・被覆曲げ半径・AWG24の電流発熱、Kapton接着と振動保持、端子パッド周りの実装はんだ形状、遷移チャネルより先の電池端回り/上方ファンアウトと既存上部配線との接続です。現行図面と発注条件は変えません。
 
 ## 半田アクセスとねじ裏面
 
@@ -138,7 +168,7 @@ CADだけでは決められず実測が必要な部分は、球殻の実内径�
 
 - 両D30裏面で実測した `G` と最悪導電部突出 `P`、および測定誤差込みの `G-P >= 0.500mm`。
 - ピンヘッダ樹脂厚・ピン長・ねじ頭高さ・印刷ボス位置。
-- 右D30のPG端子を実装するか、+x配線扁平化とstrain reliefが包絡内に収まるか。
+- 右D30配線の実線径・Kapton保持・端子まわり実装形状、および遷移チャネルより先の接続。
 - M2タップの挿入/ストリップトルク、ボス割れ・白化・層間剥離、振動・落下。
 - 切断端の実寸とバリ、車輪1回転での実測最小隙間。
 

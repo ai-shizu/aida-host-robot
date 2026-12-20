@@ -125,6 +125,30 @@ def tip_start_position(spec, pad, offset):
     return np.array([carrier_x, y, z], dtype=float)
 
 
+def wire_exit_strip_rows(spec, triangles_xy):
+    rows = []
+    wire_radius = 0.8
+    placement_allowance = 0.2
+    for pad in spec["pads"][:5]:
+        distances = []
+        for step in range(14):
+            local_y = pad[1] * step / 13.0
+            distance, _ = exact_distance(triangles_xy, (pad[0], local_y), wire_radius + placement_allowance)
+            distances.append(distance)
+        min_distance = min(distances)
+        rows.append(
+            {
+                "pad_module_local_xy_mm": [round(pad[0], 3), round(pad[1], 3)],
+                "path": "straight from the pad to the adjacent board edge in local -y, then +x in the carrier frame",
+                "min_component_center_distance_mm": round(min_distance, 3),
+                "margin_past_wire_radius_mm": round(min_distance - wire_radius, 3),
+                "margin_after_0p2mm_placement_allowance_mm": round(min_distance - wire_radius - placement_allowance, 3),
+                "pass": min_distance >= wire_radius + placement_allowance,
+            }
+        )
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, default=None)
@@ -147,6 +171,8 @@ def main():
                 mesh_cache[type_key] = load_mesh(download_step(MODULE_TYPE_DATA[type_key]["url"], tempdir))
             vertices, triangles = mesh_cache[type_key]
             triangles_xy = obstacle_triangles(vertices, triangles, spec["board_top_mm"])
+            if module_name == "d30v30f5_servo":
+                servo_triangles_xy = triangles_xy
             underside_xy = underside_triangles(vertices, triangles)
             rows = []
             for pad in spec["pads"]:
@@ -189,6 +215,9 @@ def main():
                 "min_radial_margin_mm": round(min(row["radial_margin_mm"] for row in rows), 3),
                 "bottom_screw_clearance": bottom_rows,
             }
+
+    servo_strip_rows = wire_exit_strip_rows(MODULE_INSTANCES["d30v30f5_servo"], servo_triangles_xy)
+    wire_strip_pass = all(row["pass"] for row in servo_strip_rows)
 
     pin_circumradius = SQUARE_PIN_WIDTH_MM / math.sqrt(2.0)
     adjacent_pin_clearance = PIN_PITCH_MM - MAX_CENTER_OFFSET_MM - pin_circumradius - TIP_RADIUS_MM
@@ -235,6 +264,14 @@ def main():
             "nominal_margin_over_0p5mm": round(vertical_gap - 0.5, 3),
             "measured_status": "undetermined; pin-header standoff, screw-head height, solder, and assembly variation are not measured",
         },
+        "wire_exit_strip_check": {
+            "wire_outer_diameter_mm": 1.6,
+            "wire_radius_mm": 0.8,
+            "placement_allowance_mm": 0.2,
+            "minimum_centerline_bend_radius_mm": 8.0,
+            "rows": servo_strip_rows,
+            "pass": wire_strip_pass,
+        },
         "target_pad_count": len(all_rows),
         "adjacent_pin_check": {
             "pitch_mm": PIN_PITCH_MM,
@@ -246,6 +283,7 @@ def main():
         "rows": all_rows,
         "pass": all(row["pass"] for row in all_rows)
         and adjacent_pin_clearance > 0.0
+        and wire_strip_pass
         and all(row["pass"] for row in bottom_rows_all),
     }
     text = json.dumps(result, indent=2, ensure_ascii=False)
