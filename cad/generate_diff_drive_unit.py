@@ -1343,7 +1343,7 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
             ),
             '<text x="45" y="488" font-size="10" fill="#555">組立: ボスへM2ハンドタップでねじ山を切り、車輪圧入後に空キャリア固定。外面半田は上部フレーム・電池・半球なし。</text>',
             (
-                '<text x="45" y="504" font-size="10" fill="#555">配線: 左D30は+z、右D30は+x。右D30の10mm曲げ余裕は扁平束で外側2mm以内またはキャリア側隙間。</text>'
+                '<text x="45" y="504" font-size="10" fill="#555">配線: 左D30は+z、右D30は+x。右D30は扁平リボンで外側2mm以内、車輪側隙間へ入れない。</text>'
                 if is_dual_d30
                 else '<text x="45" y="504" font-size="10" fill="#555">配線: D30は+z、F6は-z。F6の10mm余裕はx=9.5〜21mm、外側2mm以内またはキャリア側へ寄せた扁平束。</text>'
             ),
@@ -1353,7 +1353,7 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
                 [
                     '<text x="45" y="556" font-size="10" fill="#555">右配線: AWG24×5（OD1.6）、PG外部線なし。扁平リボン、中心線y=-37.64、最小曲げR8。</text>',
                     '<text x="45" y="572" font-size="10" fill="#555">固定: x28.7〜30.0でKapton2巻き。経路: +x→R8内側→y=-24電池側面チャネル。車輪側3mm隙間禁止。</text>',
-                    '<text x="45" y="588" font-size="10" fill="#555">検証端: x中心38.41/y-24。球殻・シーム・タイヤ・傾き・線径・接着強度と上位経路は実測/別設計。</text>',
+                    '<text x="45" y="588" font-size="10" fill="#555">検証端: x中心38.41/y-24。球殻・シーム・タイヤ・傾き・線径・接着強度と遷移後経路は実測/別設計。</text>',
                 ]
                 if is_dual_d30
                 else []
