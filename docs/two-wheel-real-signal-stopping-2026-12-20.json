@@ -1,6 +1,6 @@
 {
   "purpose": "Real-signal estimation and stopping-control validation for the fixed 50 mm drive",
-  "signal_boundary": "production rows use encoder odometry or its empirical fusion with firmware pitch; shell truth is diagnostic only",
+  "signal_boundary": "production rows use encoder odometry or its empirical fusion with firmware pitch, plus complementary attitude and gyro rate for stabilization; shell truth is diagnostic only",
   "fusion_calibration": {
     "model": "shell_x_delta = encoder_coefficient * encoder_x_delta + pitch_coefficient * sphere_radius * pitch_delta",
     "encoder_coefficient": 0.8004938960075378,
@@ -1583,7 +1583,804 @@
   "limitations": [
     "fusion coefficients are empirical and were fitted using simulator shell truth; real-machine deployment needs measured shell displacement for calibration",
     "pitch is a maneuver-relative signal and cannot encode absolute position after the internal mass recenters",
-    "the x-only controller cannot observe or correct lateral shell drift",
-    "centering_x_gain_scale is a simulation sensitivity parameter, not a firmware default change"
-  ]
+    "centering_x_gain_scale is a simulation sensitivity parameter, not a firmware default change",
+    "attitude-based lateral steering is maneuver-relative and does not provide absolute lateral position",
+    "terminal rocking remains contact-dependent; no tested fixed control gain settles high rolling while preserving hard narrow head retention"
+  ],
+  "stabilization_trials": [
+    {
+      "variant": "fused servo, no stabilization",
+      "seed_offset": 200,
+      "environment": "hard_narrow_contact",
+      "direction": "forward",
+      "run": "holdout_hard_narrow_contact_servo_fusion_forward",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 25.832571029663086,
+        "ground_truth_final_target_error_mm": 8.23419895343008,
+        "operation_dy_mm": -7.101729869842529,
+        "final_mean_speed_m_s": 0.0006245219265110791,
+        "final_net_speed_mm_s": 0.16562359035015106,
+        "operation_max_head_lateral_mm": 10.338597205541708,
+        "max_abs_reference_gap_mm": 59.38171222805977,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "fused servo, no stabilization",
+      "seed_offset": 200,
+      "environment": "hard_narrow_contact",
+      "direction": "reverse",
+      "run": "holdout_hard_narrow_contact_servo_fusion_reverse",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.861034393310547,
+        "ground_truth_final_target_error_mm": 7.917534952908525,
+        "operation_dy_mm": 7.268717288970947,
+        "final_mean_speed_m_s": 0.0003437110281083733,
+        "final_net_speed_mm_s": 0.2115529626607895,
+        "operation_max_head_lateral_mm": 12.012116333693394,
+        "max_abs_reference_gap_mm": 62.476472929120064,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "fused servo, no stabilization",
+      "seed_offset": 200,
+      "environment": "high_rolling_resistance",
+      "direction": "forward",
+      "run": "holdout_high_rolling_resistance_servo_fusion_forward",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.273937225341797,
+        "ground_truth_final_target_error_mm": 3.9665627998147914,
+        "operation_dy_mm": -1.3601770401000977,
+        "final_mean_speed_m_s": 0.0028746253810822964,
+        "final_net_speed_mm_s": 0.058866772800683975,
+        "operation_max_head_lateral_mm": 13.124765061879458,
+        "max_abs_reference_gap_mm": 20.10834775865078,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "fused servo, no stabilization",
+      "seed_offset": 200,
+      "environment": "high_rolling_resistance",
+      "direction": "reverse",
+      "run": "holdout_high_rolling_resistance_servo_fusion_reverse",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.443151473999023,
+        "ground_truth_final_target_error_mm": 3.5582398273935025,
+        "operation_dy_mm": 0.09950500726699829,
+        "final_mean_speed_m_s": 0.003071832237765193,
+        "final_net_speed_mm_s": 0.10608673840761185,
+        "operation_max_head_lateral_mm": 13.588690416479022,
+        "max_abs_reference_gap_mm": 19.803078845143318,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "attitude yaw steering",
+      "seed_offset": 200,
+      "environment": "hard_narrow_contact",
+      "direction": "forward",
+      "run": "holdout_hard_narrow_contact_servo_fusion_forward",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.246047973632812,
+        "ground_truth_final_target_error_mm": 3.7609075582476352,
+        "operation_dy_mm": -0.2286348044872284,
+        "final_mean_speed_m_s": 0.0013550223084166646,
+        "final_net_speed_mm_s": 0.6681966781616211,
+        "operation_max_head_lateral_mm": 10.710226585462852,
+        "max_abs_command_yaw_rate_dps": 8.0,
+        "final_mean_abs_command_yaw_rate_dps": 2.587767109668237,
+        "max_abs_reference_gap_mm": 61.46376579999924,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "attitude yaw steering",
+      "seed_offset": 200,
+      "environment": "hard_narrow_contact",
+      "direction": "reverse",
+      "run": "holdout_hard_narrow_contact_servo_fusion_reverse",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 27.456768035888672,
+        "ground_truth_final_target_error_mm": 2.711134614383297,
+        "operation_dy_mm": -0.9392662644386292,
+        "final_mean_speed_m_s": 0.0011862176470458508,
+        "final_net_speed_mm_s": 0.7035708427429199,
+        "operation_max_head_lateral_mm": 12.154675277160663,
+        "max_abs_command_yaw_rate_dps": 8.0,
+        "final_mean_abs_command_yaw_rate_dps": 2.6404110387035438,
+        "max_abs_reference_gap_mm": 64.70308266580105,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "attitude yaw steering",
+      "seed_offset": 200,
+      "environment": "high_rolling_resistance",
+      "direction": "forward",
+      "run": "holdout_high_rolling_resistance_servo_fusion_forward",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.362075805664062,
+        "ground_truth_final_target_error_mm": 3.6422403027586965,
+        "operation_dy_mm": -0.177274689078331,
+        "final_mean_speed_m_s": 0.002172114560380578,
+        "final_net_speed_mm_s": 0.04361020401120186,
+        "operation_max_head_lateral_mm": 13.090270548565966,
+        "max_abs_command_yaw_rate_dps": 4.3449388036572,
+        "final_mean_abs_command_yaw_rate_dps": 0.44338968972705906,
+        "max_abs_reference_gap_mm": 28.11558172106743,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "attitude yaw steering",
+      "seed_offset": 200,
+      "environment": "high_rolling_resistance",
+      "direction": "reverse",
+      "run": "holdout_high_rolling_resistance_servo_fusion_reverse",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.681232452392578,
+        "ground_truth_final_target_error_mm": 3.3995898239766715,
+        "operation_dy_mm": -0.7368838787078857,
+        "final_mean_speed_m_s": 0.0025181174278259277,
+        "final_net_speed_mm_s": 0.11304612457752228,
+        "operation_max_head_lateral_mm": 13.652118066726432,
+        "max_abs_command_yaw_rate_dps": 3.610088580214221,
+        "final_mean_abs_command_yaw_rate_dps": 0.13720869888037476,
+        "max_abs_reference_gap_mm": 29.366757720708847,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "terminal gyro damping",
+      "seed_offset": 200,
+      "environment": "hard_narrow_contact",
+      "direction": "forward",
+      "run": "holdout_hard_narrow_contact_servo_fusion_forward",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 25.814849853515625,
+        "ground_truth_final_target_error_mm": 8.233378826508236,
+        "operation_dy_mm": -7.090348720550537,
+        "final_mean_speed_m_s": 0.0006028026691637933,
+        "final_net_speed_mm_s": 0.15167714655399323,
+        "operation_max_head_lateral_mm": 10.303768374791693,
+        "max_abs_command_yaw_rate_dps": 0.0,
+        "final_mean_abs_command_yaw_rate_dps": 0.0,
+        "max_abs_reference_gap_mm": 59.28425118327141,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "terminal gyro damping",
+      "seed_offset": 200,
+      "environment": "hard_narrow_contact",
+      "direction": "reverse",
+      "run": "holdout_hard_narrow_contact_servo_fusion_reverse",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.860172271728516,
+        "ground_truth_final_target_error_mm": 7.928937759573689,
+        "operation_dy_mm": 7.280764579772949,
+        "final_mean_speed_m_s": 0.00037080812035128474,
+        "final_net_speed_mm_s": 0.1993284672498703,
+        "operation_max_head_lateral_mm": 12.015215925256548,
+        "max_abs_command_yaw_rate_dps": 0.0,
+        "final_mean_abs_command_yaw_rate_dps": 0.0,
+        "max_abs_reference_gap_mm": 62.45886906981468,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "terminal gyro damping",
+      "seed_offset": 200,
+      "environment": "high_rolling_resistance",
+      "direction": "forward",
+      "run": "holdout_high_rolling_resistance_servo_fusion_forward",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.6383056640625,
+        "ground_truth_final_target_error_mm": 3.656812702474435,
+        "operation_dy_mm": -1.4391958713531494,
+        "final_mean_speed_m_s": 0.002264545299112797,
+        "final_net_speed_mm_s": 0.062308840453624725,
+        "operation_max_head_lateral_mm": 13.443226221026709,
+        "max_abs_command_yaw_rate_dps": 0.0,
+        "final_mean_abs_command_yaw_rate_dps": 0.0,
+        "max_abs_reference_gap_mm": 26.1783879250288,
+        "zero_command_episode_count": 1,
+        "path_after_stop_while_attached_mm": 2.024970769882202
+      }
+    },
+    {
+      "variant": "terminal gyro damping",
+      "seed_offset": 200,
+      "environment": "high_rolling_resistance",
+      "direction": "reverse",
+      "run": "holdout_high_rolling_resistance_servo_fusion_reverse",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.87103843688965,
+        "ground_truth_final_target_error_mm": 3.1415768575068173,
+        "operation_dy_mm": 0.28125739097595215,
+        "final_mean_speed_m_s": 0.0024637370370328426,
+        "final_net_speed_mm_s": 0.07152515649795532,
+        "operation_max_head_lateral_mm": 13.843290864757902,
+        "max_abs_command_yaw_rate_dps": 0.0,
+        "final_mean_abs_command_yaw_rate_dps": 0.0,
+        "max_abs_reference_gap_mm": 29.227769002318382,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "x tilt damping 0.75x",
+      "seed_offset": 200,
+      "environment": "hard_narrow_contact",
+      "direction": "forward",
+      "run": "holdout_hard_narrow_contact_servo_fusion_forward",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.061410903930664,
+        "ground_truth_final_target_error_mm": 4.887645973031663,
+        "operation_dy_mm": -2.8942344188690186,
+        "final_mean_speed_m_s": 0.001339536625891924,
+        "final_net_speed_mm_s": 0.4089217782020569,
+        "operation_max_head_lateral_mm": 15.399928966295494,
+        "max_abs_command_yaw_rate_dps": 0.0,
+        "final_mean_abs_command_yaw_rate_dps": 0.0,
+        "max_abs_reference_gap_mm": 68.94266325980425,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "x tilt damping 0.75x",
+      "seed_offset": 200,
+      "environment": "hard_narrow_contact",
+      "direction": "reverse",
+      "run": "holdout_hard_narrow_contact_servo_fusion_reverse",
+      "metrics": {
+        "head_retained": false,
+        "ground_truth_final_directed_displacement_mm": 9.324224472045898,
+        "ground_truth_final_target_error_mm": 20.97630236695477,
+        "operation_dy_mm": -3.5380184650421143,
+        "final_mean_speed_m_s": 0.034638386219739914,
+        "final_net_speed_mm_s": 8.504862785339355,
+        "operation_max_head_lateral_mm": 126.10195598728569,
+        "max_abs_command_yaw_rate_dps": 0.0,
+        "final_mean_abs_command_yaw_rate_dps": 0.0,
+        "max_abs_reference_gap_mm": 70.12634444981813,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "x tilt damping 0.75x",
+      "seed_offset": 200,
+      "environment": "high_rolling_resistance",
+      "direction": "forward",
+      "run": "holdout_high_rolling_resistance_servo_fusion_forward",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 25.503864288330078,
+        "ground_truth_final_target_error_mm": 4.705169009822011,
+        "operation_dy_mm": -1.3868601322174072,
+        "final_mean_speed_m_s": 0.0016698786057531834,
+        "final_net_speed_mm_s": 0.0737663134932518,
+        "operation_max_head_lateral_mm": 13.029055111007525,
+        "max_abs_command_yaw_rate_dps": 0.0,
+        "final_mean_abs_command_yaw_rate_dps": 0.0,
+        "max_abs_reference_gap_mm": 29.06203642487526,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "x tilt damping 0.75x",
+      "seed_offset": 200,
+      "environment": "high_rolling_resistance",
+      "direction": "reverse",
+      "run": "holdout_high_rolling_resistance_servo_fusion_reverse",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 25.581865310668945,
+        "ground_truth_final_target_error_mm": 4.47458761763882,
+        "operation_dy_mm": 0.7085296511650085,
+        "final_mean_speed_m_s": 0.001686093513853848,
+        "final_net_speed_mm_s": 0.10851467400789261,
+        "operation_max_head_lateral_mm": 13.208411156568797,
+        "max_abs_command_yaw_rate_dps": 0.0,
+        "final_mean_abs_command_yaw_rate_dps": 0.0,
+        "max_abs_reference_gap_mm": 29.630571603775024,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "x tilt damping 0.5x",
+      "seed_offset": 200,
+      "environment": "hard_narrow_contact",
+      "direction": "forward",
+      "run": "holdout_hard_narrow_contact_servo_fusion_forward",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.043270111083984,
+        "ground_truth_final_target_error_mm": 5.1458359879692654,
+        "operation_dy_mm": -3.2899718284606934,
+        "final_mean_speed_m_s": 0.00913417898118496,
+        "final_net_speed_mm_s": 0.5743877291679382,
+        "operation_max_head_lateral_mm": 15.476973199546816,
+        "max_abs_command_yaw_rate_dps": 0.0,
+        "final_mean_abs_command_yaw_rate_dps": 0.0,
+        "max_abs_reference_gap_mm": 64.95355255901814,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "x tilt damping 0.5x",
+      "seed_offset": 200,
+      "environment": "hard_narrow_contact",
+      "direction": "reverse",
+      "run": "holdout_hard_narrow_contact_servo_fusion_reverse",
+      "metrics": {
+        "head_retained": false,
+        "ground_truth_final_directed_displacement_mm": 20.64157485961914,
+        "ground_truth_final_target_error_mm": 10.000966582679172,
+        "operation_dy_mm": 3.526926040649414,
+        "final_mean_speed_m_s": 0.04423227906227112,
+        "final_net_speed_mm_s": 7.017681121826172,
+        "operation_max_head_lateral_mm": 117.94666963706418,
+        "max_abs_command_yaw_rate_dps": 0.0,
+        "final_mean_abs_command_yaw_rate_dps": 0.0,
+        "max_abs_reference_gap_mm": 51.262522116303444,
+        "zero_command_episode_count": 1
+      }
+    },
+    {
+      "variant": "x tilt damping 0.5x",
+      "seed_offset": 200,
+      "environment": "high_rolling_resistance",
+      "direction": "forward",
+      "run": "holdout_high_rolling_resistance_servo_fusion_forward",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 25.681528091430664,
+        "ground_truth_final_target_error_mm": 4.57918931354745,
+        "operation_dy_mm": -1.5230786800384521,
+        "final_mean_speed_m_s": 0.00020048761507496238,
+        "final_net_speed_mm_s": 0.09111113101243973,
+        "operation_max_head_lateral_mm": 12.849224263129177,
+        "max_abs_command_yaw_rate_dps": 0.0,
+        "final_mean_abs_command_yaw_rate_dps": 0.0,
+        "max_abs_reference_gap_mm": 28.381258249282837,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "x tilt damping 0.5x",
+      "seed_offset": 200,
+      "environment": "high_rolling_resistance",
+      "direction": "reverse",
+      "run": "holdout_high_rolling_resistance_servo_fusion_reverse",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 25.739696502685547,
+        "ground_truth_final_target_error_mm": 4.347922730621159,
+        "operation_dy_mm": 0.8684704303741455,
+        "final_mean_speed_m_s": 0.00024107794160954654,
+        "final_net_speed_mm_s": 0.06143086031079292,
+        "operation_max_head_lateral_mm": 13.06028516455389,
+        "max_abs_command_yaw_rate_dps": 0.0,
+        "final_mean_abs_command_yaw_rate_dps": 0.0,
+        "max_abs_reference_gap_mm": 29.083529487252235,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "x tilt damping 0.5x + terminal gyro damping",
+      "seed_offset": 200,
+      "environment": "hard_narrow_contact",
+      "direction": "forward",
+      "run": "holdout_hard_narrow_contact_servo_fusion_forward",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.611608505249023,
+        "ground_truth_final_target_error_mm": 4.739423797394414,
+        "operation_dy_mm": -3.313751220703125,
+        "final_mean_speed_m_s": 0.0050936853513121605,
+        "final_net_speed_mm_s": 0.3228780925273895,
+        "operation_max_head_lateral_mm": 15.204874053769148,
+        "max_abs_command_yaw_rate_dps": 0.0,
+        "final_mean_abs_command_yaw_rate_dps": 0.0,
+        "max_abs_reference_gap_mm": 64.81834966689348,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "x tilt damping 0.5x + terminal gyro damping",
+      "seed_offset": 200,
+      "environment": "hard_narrow_contact",
+      "direction": "reverse",
+      "run": "holdout_hard_narrow_contact_servo_fusion_reverse",
+      "metrics": {
+        "head_retained": false,
+        "ground_truth_final_directed_displacement_mm": 22.151521682739258,
+        "ground_truth_final_target_error_mm": 8.099744169837901,
+        "operation_dy_mm": 2.001812696456909,
+        "final_mean_speed_m_s": 0.0319950208067894,
+        "final_net_speed_mm_s": 7.977898120880127,
+        "operation_max_head_lateral_mm": 122.14405971705752,
+        "max_abs_command_yaw_rate_dps": 0.0,
+        "final_mean_abs_command_yaw_rate_dps": 0.0,
+        "max_abs_reference_gap_mm": 27.019141241908073,
+        "zero_command_episode_count": 1,
+        "path_after_stop_while_attached_mm": 33.14265441894531
+      }
+    },
+    {
+      "variant": "x tilt damping 0.5x + terminal gyro damping",
+      "seed_offset": 200,
+      "environment": "high_rolling_resistance",
+      "direction": "forward",
+      "run": "holdout_high_rolling_resistance_servo_fusion_forward",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 25.586233139038086,
+        "ground_truth_final_target_error_mm": 4.661685994552012,
+        "operation_dy_mm": -1.4999910593032837,
+        "final_mean_speed_m_s": 0.0003729468153323978,
+        "final_net_speed_mm_s": 0.0757693201303482,
+        "operation_max_head_lateral_mm": 12.966419229565915,
+        "max_abs_command_yaw_rate_dps": 0.0,
+        "final_mean_abs_command_yaw_rate_dps": 0.0,
+        "max_abs_reference_gap_mm": 28.345417231321335,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "x tilt damping 0.5x + terminal gyro damping",
+      "seed_offset": 200,
+      "environment": "high_rolling_resistance",
+      "direction": "reverse",
+      "run": "holdout_high_rolling_resistance_servo_fusion_reverse",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 25.70502281188965,
+        "ground_truth_final_target_error_mm": 4.377991107464939,
+        "operation_dy_mm": 0.8485142588615417,
+        "final_mean_speed_m_s": 0.00016534568567294627,
+        "final_net_speed_mm_s": 0.07402621954679489,
+        "operation_max_head_lateral_mm": 13.091253284632913,
+        "max_abs_command_yaw_rate_dps": 0.0,
+        "final_mean_abs_command_yaw_rate_dps": 0.0,
+        "max_abs_reference_gap_mm": 28.932305052876472,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "fused servo, no stabilization",
+      "seed_offset": 600,
+      "environment": "hard_narrow_contact",
+      "direction": "forward",
+      "run": "holdout_hard_narrow_contact_servo_fusion_forward",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 25.782386779785156,
+        "ground_truth_final_target_error_mm": 5.268374253784383,
+        "operation_dy_mm": -3.157136917114258,
+        "final_mean_speed_m_s": 0.0006542080664075911,
+        "final_net_speed_mm_s": 0.35851311683654785,
+        "operation_max_head_lateral_mm": 15.613042242147285,
+        "max_abs_reference_gap_mm": 71.02113030850887,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "fused servo, no stabilization",
+      "seed_offset": 600,
+      "environment": "hard_narrow_contact",
+      "direction": "reverse",
+      "run": "holdout_hard_narrow_contact_servo_fusion_reverse",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.146326065063477,
+        "ground_truth_final_target_error_mm": 8.20597503655537,
+        "operation_dy_mm": 7.24480676651001,
+        "final_mean_speed_m_s": 0.0005119947600178421,
+        "final_net_speed_mm_s": 0.1726696938276291,
+        "operation_max_head_lateral_mm": 10.951697892899565,
+        "max_abs_reference_gap_mm": 60.697099193930626,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "fused servo, no stabilization",
+      "seed_offset": 600,
+      "environment": "high_rolling_resistance",
+      "direction": "forward",
+      "run": "holdout_high_rolling_resistance_servo_fusion_forward",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.347919464111328,
+        "ground_truth_final_target_error_mm": 3.94203577696931,
+        "operation_dy_mm": -1.4839001893997192,
+        "final_mean_speed_m_s": 0.003090257290750742,
+        "final_net_speed_mm_s": 0.018025647848844528,
+        "operation_max_head_lateral_mm": 13.02568417134571,
+        "max_abs_reference_gap_mm": 19.314782693982124,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "fused servo, no stabilization",
+      "seed_offset": 600,
+      "environment": "high_rolling_resistance",
+      "direction": "reverse",
+      "run": "holdout_high_rolling_resistance_servo_fusion_reverse",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.644567489624023,
+        "ground_truth_final_target_error_mm": 3.357759721011096,
+        "operation_dy_mm": -0.1249796450138092,
+        "final_mean_speed_m_s": 0.0033894383814185858,
+        "final_net_speed_mm_s": 0.1325465887784958,
+        "operation_max_head_lateral_mm": 13.534571666382876,
+        "max_abs_reference_gap_mm": 20.19771747291088,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "attitude yaw steering",
+      "seed_offset": 600,
+      "environment": "hard_narrow_contact",
+      "direction": "forward",
+      "run": "holdout_hard_narrow_contact_servo_fusion_forward",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.314245223999023,
+        "ground_truth_final_target_error_mm": 4.408159904525235,
+        "operation_dy_mm": 2.4180753231048584,
+        "final_mean_speed_m_s": 0.000589085160754621,
+        "final_net_speed_mm_s": 0.3810061514377594,
+        "operation_max_head_lateral_mm": 15.618900539956021,
+        "max_abs_command_yaw_rate_dps": 4.980890856114597,
+        "final_mean_abs_command_yaw_rate_dps": 1.6577744820930755,
+        "max_abs_reference_gap_mm": 72.19499116763473,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "attitude yaw steering",
+      "seed_offset": 600,
+      "environment": "hard_narrow_contact",
+      "direction": "reverse",
+      "run": "holdout_hard_narrow_contact_servo_fusion_reverse",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.747352600097656,
+        "ground_truth_final_target_error_mm": 3.307269765698842,
+        "operation_dy_mm": -0.5986010432243347,
+        "final_mean_speed_m_s": 0.0009297491633333266,
+        "final_net_speed_mm_s": 0.5515768527984619,
+        "operation_max_head_lateral_mm": 10.815053833908207,
+        "max_abs_command_yaw_rate_dps": 9.114980731476328,
+        "final_mean_abs_command_yaw_rate_dps": 2.4759577485355067,
+        "max_abs_reference_gap_mm": 61.25415116548538,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "attitude yaw steering",
+      "seed_offset": 600,
+      "environment": "high_rolling_resistance",
+      "direction": "forward",
+      "run": "holdout_high_rolling_resistance_servo_fusion_forward",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.2039852142334,
+        "ground_truth_final_target_error_mm": 3.8655585288733443,
+        "operation_dy_mm": 0.7299371361732483,
+        "final_mean_speed_m_s": 0.002248459029942751,
+        "final_net_speed_mm_s": 0.1303100883960724,
+        "operation_max_head_lateral_mm": 13.035666275084669,
+        "max_abs_command_yaw_rate_dps": 3.445079255848393,
+        "final_mean_abs_command_yaw_rate_dps": 0.802668664836034,
+        "max_abs_reference_gap_mm": 28.253089636564255,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "attitude yaw steering",
+      "seed_offset": 600,
+      "environment": "high_rolling_resistance",
+      "direction": "reverse",
+      "run": "holdout_high_rolling_resistance_servo_fusion_reverse",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.566686630249023,
+        "ground_truth_final_target_error_mm": 3.565793634193733,
+        "operation_dy_mm": -0.9629330039024353,
+        "final_mean_speed_m_s": 0.0028177788481116295,
+        "final_net_speed_mm_s": 0.10053025186061859,
+        "operation_max_head_lateral_mm": 13.601525381473179,
+        "max_abs_command_yaw_rate_dps": 2.0664210800208873,
+        "final_mean_abs_command_yaw_rate_dps": 0.18818115416075215,
+        "max_abs_reference_gap_mm": 29.438098892569542,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "attitude yaw steering",
+      "seed_offset": 800,
+      "environment": "hard_narrow_contact",
+      "direction": "forward",
+      "run": "holdout_hard_narrow_contact_servo_fusion_forward",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 27.392492294311523,
+        "ground_truth_final_target_error_mm": 3.222246828588888,
+        "operation_dy_mm": 1.8930860757827759,
+        "final_mean_speed_m_s": 0.002564732450991869,
+        "final_net_speed_mm_s": 1.0982189178466797,
+        "operation_max_head_lateral_mm": 11.90142063184488,
+        "max_abs_command_yaw_rate_dps": 13.300645346570857,
+        "final_mean_abs_command_yaw_rate_dps": 3.7794348563683395,
+        "max_abs_reference_gap_mm": 64.47914242744446,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "attitude yaw steering",
+      "seed_offset": 800,
+      "environment": "hard_narrow_contact",
+      "direction": "reverse",
+      "run": "holdout_hard_narrow_contact_servo_fusion_reverse",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.227996826171875,
+        "ground_truth_final_target_error_mm": 3.8736141720329873,
+        "operation_dy_mm": -0.8814106583595276,
+        "final_mean_speed_m_s": 0.0014635500265285373,
+        "final_net_speed_mm_s": 0.6684008836746216,
+        "operation_max_head_lateral_mm": 11.085672888730286,
+        "max_abs_command_yaw_rate_dps": 9.815672561165206,
+        "final_mean_abs_command_yaw_rate_dps": 2.622597452449232,
+        "max_abs_reference_gap_mm": 62.17573955655098,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "attitude yaw steering",
+      "seed_offset": 800,
+      "environment": "high_rolling_resistance",
+      "direction": "forward",
+      "run": "holdout_high_rolling_resistance_servo_fusion_forward",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.30895233154297,
+        "ground_truth_final_target_error_mm": 3.740377085313496,
+        "operation_dy_mm": 0.605462372303009,
+        "final_mean_speed_m_s": 0.0022652929183095694,
+        "final_net_speed_mm_s": 0.14827419817447662,
+        "operation_max_head_lateral_mm": 13.14745509676663,
+        "max_abs_command_yaw_rate_dps": 3.615746386873879,
+        "final_mean_abs_command_yaw_rate_dps": 0.9000515701042153,
+        "max_abs_reference_gap_mm": 28.055472299456596,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "attitude yaw steering",
+      "seed_offset": 800,
+      "environment": "high_rolling_resistance",
+      "direction": "reverse",
+      "run": "holdout_high_rolling_resistance_servo_fusion_reverse",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.683053970336914,
+        "ground_truth_final_target_error_mm": 3.4421983586587386,
+        "operation_dy_mm": -0.9201111197471619,
+        "final_mean_speed_m_s": 0.0021573523990809917,
+        "final_net_speed_mm_s": 0.1056804284453392,
+        "operation_max_head_lateral_mm": 13.569997604210108,
+        "max_abs_command_yaw_rate_dps": 2.2192814454416436,
+        "final_mean_abs_command_yaw_rate_dps": 0.07013281893953839,
+        "max_abs_reference_gap_mm": 29.456188902258873,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "fused servo, no stabilization",
+      "seed_offset": 800,
+      "environment": "hard_narrow_contact",
+      "direction": "forward",
+      "run": "holdout_hard_narrow_contact_servo_fusion_forward",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 27.097732543945312,
+        "ground_truth_final_target_error_mm": 7.5219633148553315,
+        "operation_dy_mm": -6.939507961273193,
+        "final_mean_speed_m_s": 0.00164614652749151,
+        "final_net_speed_mm_s": 0.1718980222940445,
+        "operation_max_head_lateral_mm": 11.522970522003357,
+        "max_abs_command_yaw_rate_dps": 0.0,
+        "final_mean_abs_command_yaw_rate_dps": 0.0,
+        "max_abs_reference_gap_mm": 62.18782067298889,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "fused servo, no stabilization",
+      "seed_offset": 800,
+      "environment": "hard_narrow_contact",
+      "direction": "reverse",
+      "run": "holdout_hard_narrow_contact_servo_fusion_reverse",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 25.853593826293945,
+        "ground_truth_final_target_error_mm": 8.18444220178919,
+        "operation_dy_mm": 7.056373119354248,
+        "final_mean_speed_m_s": 0.0004851011326536536,
+        "final_net_speed_mm_s": 0.21867018938064575,
+        "operation_max_head_lateral_mm": 11.109651870638332,
+        "max_abs_command_yaw_rate_dps": 0.0,
+        "final_mean_abs_command_yaw_rate_dps": 0.0,
+        "max_abs_reference_gap_mm": 60.67507900297642,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "fused servo, no stabilization",
+      "seed_offset": 800,
+      "environment": "high_rolling_resistance",
+      "direction": "forward",
+      "run": "holdout_high_rolling_resistance_servo_fusion_forward",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.414657592773438,
+        "ground_truth_final_target_error_mm": 4.038158703615417,
+        "operation_dy_mm": -1.8579670190811157,
+        "final_mean_speed_m_s": 0.0024729811120778322,
+        "final_net_speed_mm_s": 0.07520153373479843,
+        "operation_max_head_lateral_mm": 13.109188266378897,
+        "max_abs_command_yaw_rate_dps": 0.0,
+        "final_mean_abs_command_yaw_rate_dps": 0.0,
+        "max_abs_reference_gap_mm": 27.345290407538414,
+        "zero_command_episode_count": 0
+      }
+    },
+    {
+      "variant": "fused servo, no stabilization",
+      "seed_offset": 800,
+      "environment": "high_rolling_resistance",
+      "direction": "reverse",
+      "run": "holdout_high_rolling_resistance_servo_fusion_reverse",
+      "metrics": {
+        "head_retained": true,
+        "ground_truth_final_directed_displacement_mm": 26.748340606689453,
+        "ground_truth_final_target_error_mm": 3.2631398278493147,
+        "operation_dy_mm": 0.27348223328590393,
+        "final_mean_speed_m_s": 0.0023090129252523184,
+        "final_net_speed_mm_s": 0.20117934048175812,
+        "operation_max_head_lateral_mm": 13.589921383886642,
+        "max_abs_command_yaw_rate_dps": 0.0,
+        "final_mean_abs_command_yaw_rate_dps": 0.0,
+        "max_abs_reference_gap_mm": 29.430951923131943,
+        "zero_command_episode_count": 0
+      }
+    }
+  ],
+  "stabilization_terminal_interpretation": {
+    "gyro_pitch_correlation_terminal": "0.88-0.95 in unstabilized holdout rows",
+    "velocity_per_pitch_rate_m_per_rad": {
+      "hard_narrow_contact": "0.077-0.083",
+      "high_rolling_resistance": "about 0.022"
+    },
+    "conclusion": "attitude yaw steering reduces lateral drift but fixed terminal gains do not robustly settle both contact conditions; x tilt damping reductions that quiet high rolling destabilize hard narrow reverse"
+  }
 }

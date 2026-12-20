@@ -8,15 +8,16 @@ The fixed 50 mm drive is still not validated for a robust accurate stop in every
 
 The control-only lever with the largest measured effect is the x-axis head-retention centering gain.  In shell-truth diagnostics, halving that simulation parameter while using a position-plus-velocity servo improved high-rolling-resistance final planar error to 0.9-1.7 mm with the head retained in both directions.  Hard narrow contact improved to about 3.5 mm remaining along x, but lateral drift of about 7 mm dominated the planar error.  This is not a firmware default change and not hardware evidence; it is a simulation sensitivity result.
 
-The most robust real-signal variant measured here is the encoder-plus-pitch fused servo in the centering-0.5 sensitivity model: it retained the head in all eight holdout trials across seed offsets 200 and 600.  It still does not prove accurate stopping: high-rolling motion keeps bounded jitter, and hard narrow planar error remains dominated by lateral drift.
+The most robust real-signal variant measured here is the encoder-plus-pitch fused servo in the centering-0.5 sensitivity model, with attitude-feedback yaw steering added for lateral drift.  The unstabilized fused servo retained the head in all 12 holdout trials across seed offsets 200, 600, and 800, and the steering correction also retained the head in all 12 corresponding trials while reducing hard narrow lateral drift from about 7 mm to about 1-2 mm.  It still does not prove accurate or settled stopping: directed x travel remains short of 30 mm, and terminal motion persists.  Lowering x tilt damping suppresses high-rolling jitter but destabilizes hard narrow reverse motion and loses the head, so no single tested constant setting is robust across the unseen contact conditions.
 
 ## Real-machine signal boundary
 
 The production-facing controller never uses MuJoCo shell pose or shell velocity.  It uses only signals that exist inside the body firmware:
 
 - wheel-encoder odometry position and velocity;
-- complementary-filter body pitch;
-- normalized velocity commands sent by the outer behavior.
+- complementary-filter body roll and pitch;
+- raw gyro yaw and pitch rates;
+- normalized velocity and yaw-rate commands sent by the outer behavior.
 
 Shell pose and shell velocity appear only in `shell_truth` diagnostic rows.  The current ESP32 `STATUS` telemetry prints wheel speeds, raw IMU, tilt, reference velocity, and estimated velocity, but it does not print estimated or reference positions.  Those positions exist in `ControlOutput`; exposing them would be telemetry work, not evidence needed by this simulation.  Strictly, the fused controller is therefore not deployable through the present telemetry unchanged: either position telemetry must be exposed or the outer behavior must reconstruct odometry from the streamed wheel speeds.
 
@@ -45,7 +46,8 @@ The corresponding finite-difference velocity is much less reliable: RMSE is 2.75
 3. **Continuous distance profiles can lose authority through reference runaway.** Once the reference position runs up to 145 mm ahead of encoder odometry, the LQR virtual torque remains saturated and further reductions of the outer speed command do not reliably reduce actuator effort.
 4. **X centering directly opposes translation.** The speed cascade adds `0.1 m/s/rad * tilt` while x movement is commanded.  At an 11 degree tilt this is about 19 mm/s opposite the translation direction, comparable to the entire 26 mm/s operation speed limit.  Raising the outer servo gain therefore increases tilt and head risk instead of solving the stall.
 5. **The operation torque cap is not the main bottleneck.** Scaling candidate-19's virtual torque cap by 1.25, 1.5, and 2.0 changed hard narrow forward travel only from about 15 mm to 16, 17, and 18 mm.  Head retention remained in those rows, but the increase did not reach the target.
-6. **Hard narrow contact has lateral drift; roll makes it observable, but the tested control cannot correct it.** Even when x travel reaches 26.6 mm of the 30 mm target, lateral drift of about 7 mm produces most of the planar final error.  A simple maneuver-relative estimate `y ≈ -0.075 * roll` matches shell y with 0.60-0.64 mm RMSE in hard narrow holdout motion and 0.17-0.23 mm RMSE in high-rolling holdout motion.  That is a real-machine attitude signal, but the tested controller commands only x velocity; correcting y with a differential drive requires a separate yaw/2D behavior.
+6. **Hard narrow contact has lateral drift; roll and pitch make it observable.** Even when x travel reaches 26.6 mm of the 30 mm target, lateral drift of about 7 mm produces most of the planar final error.  During the straight maneuver a yaw-rotated combination of complementary-filter roll and pitch recovers the maneuver-relative lateral tilt; shell y follows `-0.075 * lateral_tilt` closely in the tested rows.  This is a real-machine attitude signal, not shell position truth, but it is only a short-maneuver relative observable.
+7. **Terminal rocking is contact-dependent, not just sensor noise.** In the unstabilized last two seconds, gyro pitch rate correlates with shell x velocity at 0.88-0.95, but the fitted velocity/pitch-rate ratio is about 0.077-0.083 m/rad in hard narrow contact versus about 0.022 m/rad in high rolling resistance.  A fixed gyro feedback gain therefore cannot represent the same physical damping in both conditions.  Reducing the firmware x tilt-damping sensitivity makes high-rolling motion much quieter, yet hard narrow reverse develops a growing pitch/velocity oscillation and detaches the head.
 
 ## Diagnostic control comparison
 
@@ -77,16 +79,50 @@ The final validation compares fixed time, encoder-only servo, fused-signal servo
 | speed-gated continuous, encoder+pitch fusion, center 0.5 | 2/2 | 8.0/7.8 | 1.1/0.3 | 2/2 | 3.2/2.8 | 4.3/4.7 |
 | no-zero continuous, encoder+pitch fusion, center 0.5 | 2/2 | 8.0/7.8 | 1.1/0.3 | 2/2 | 3.0/2.5 | 3.1/4.2 |
 
+## Lateral steering and terminal rocking comparison
+
+The stabilization comparison keeps the same fixed 50 mm mechanism, centering-0.5 simulation sensitivity, encoder-plus-pitch fused input, servo gain 2.0, and velocity damping 0.5.  The lateral correction uses only attitude and gyro signals: integrate gyro z during the maneuver, rotate the measured roll/pitch deltas back into the maneuver frame, and convert lateral tilt into a capped yaw-rate command.  The yaw correction fades out inside 2 mm of the target; because the tested rows stop short of that region, terminal yaw feedback often remains active and is part of the measured cost.  It does not use shell y or shell lateral velocity.
+
+Seed-200 holdout rows:
+
+| variant | hard head | hard error f/r [mm] | hard lateral f/r [mm] | hard mean speed f/r [mm/s] | high-rolling head | high error f/r [mm] | high lateral f/r [mm] | high mean speed f/r [mm/s] |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| fused servo, no stabilization | 2/2 | 8.2/7.9 | -7.1/+7.3 | 0.62/0.34 | 2/2 | 4.0/3.6 | -1.4/+0.1 | 2.87/3.07 |
+| + attitude yaw steering, 150 dps/rad, 2 mm fade | 2/2 | 3.8/2.7 | -0.2/-0.9 | 1.36/1.19 | 2/2 | 3.6/3.4 | -0.2/-0.7 | 2.17/2.52 |
+| + terminal gyro damping, 25 mm/rad, no yaw steering | 2/2 | 8.2/7.9 | -7.1/+7.3 | 0.60/0.37 | 2/2 | 3.7/3.1 | -1.4/+0.3 | 2.26/2.46 |
+| x tilt damping 0.75x, no yaw steering | 1/2 | 4.9/21.0 | -2.9/-3.5 | 1.34/34.64 | 2/2 | 4.7/4.5 | -1.4/+0.7 | 1.67/1.69 |
+| x tilt damping 0.5x, no yaw steering | 1/2 | 5.1/10.0 | -3.3/+3.5 | 9.13/44.23 | 2/2 | 4.6/4.3 | -1.5/+0.9 | 0.20/0.24 |
+| x tilt damping 0.5x + terminal gyro damping | 1/2 | 4.7/8.1 | -3.3/+2.0 | 5.09/32.00 | 2/2 | 4.7/4.4 | -1.5/+0.8 | 0.37/0.17 |
+
+Attitude yaw steering is a real improvement in lateral placement: hard narrow planar error falls from about 8 mm to 2.7-3.8 mm, with the head retained in both directions.  It does not solve x travel or settling.  Directed shell x travel remains 26.2-27.5 mm in hard narrow contact and 26.4-26.7 mm in high rolling resistance, so even the best planar rows are short of the 30 mm target.  In the last 0.5 s the shell still moves: hard narrow net speed is about 0.67/0.70 mm/s, while high-rolling mean speed remains 2.17/2.52 mm/s.
+
+The remaining x error has different dominant causes by contact condition.  In hard narrow rows both the controller's fused displacement and shell truth stop near 26 mm while the firmware reference gap grows to 60-72 mm, so actuator/centering stall dominates.  In high-rolling rows the controller's fused displacement reaches about 29 mm while shell truth is only 26.2-26.7 mm, so the empirical fusion residual dominates.  This split is why neither a higher outer gain nor a single refit of the fusion coefficients is a robust fix.
+
+The terminal-rocking experiments are a negative result, not a tuning omission.  High-rolling jitter decreases monotonically as x tilt damping is reduced, but hard narrow reverse becomes self-excited at 0.75x and loses the head; at 0.5x the same failure remains even when terminal gyro damping is added.  The original 1.0x damping is therefore not merely a conservative noise source in this model: it is also what keeps the hard narrow contact row attached.  A contact-independent constant gain does not produce both quiet high-rolling stopping and hard-contact head retention in these tests.
+
 ## Seed sensitivity check
 
-A second noise-seed spot check at offset 600 compared the two real-signal fusion controllers.  The fused servo retained the head in all four additional trials: hard narrow planar error was 5.3/8.2 mm with final mean speed 0.65/0.51 mm/s, and high-rolling planar error was 3.9/3.4 mm with final mean speed 3.09/3.39 mm/s.  Its directed shell travel stayed short of the 30 mm target (25.8-26.6 mm), so this is robust bounded motion in these rows, not accurate arrival.
+A second noise-seed spot check at offset 600 compared the two real-signal fusion controllers.  The unstabilized fused servo retained the head in all four additional trials: hard narrow planar error was 5.3/8.2 mm with final mean speed 0.65/0.51 mm/s, and high-rolling planar error was 3.9/3.4 mm with final mean speed 3.09/3.39 mm/s.  Its directed shell travel stayed short of the 30 mm target (25.8-26.6 mm), so this is robust bounded motion in these rows, not accurate arrival.
 
-The older pre-review continuous profile also detached in the seed-600 hard narrow forward spot check, but that row used the incorrect overspeed correction and is not treated as evidence for the current controller.  The current continuous profile is rejected already by the seed-200 zero-command failure above; the seed-600 sensitivity claim is therefore limited to the fused servo.
+The attitude-steered variant was then repeated at seed offsets 600 and 800, with an additional unstabilized seed-800 baseline.  Each cell is one trial per contact direction, so this is reproducibility evidence rather than a statistical proof.
+
+| rows | hard head | hard error f/r [mm] | hard lateral f/r [mm] | hard mean speed f/r [mm/s] | high-rolling head | high error f/r [mm] | high lateral f/r [mm] | high mean speed f/r [mm/s] |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| unstabilized, seed 200 | 2/2 | 8.2/7.9 | -7.1/+7.3 | 0.62/0.34 | 2/2 | 4.0/3.6 | -1.4/+0.1 | 2.87/3.07 |
+| attitude yaw steering, seed 200 | 2/2 | 3.8/2.7 | -0.2/-0.9 | 1.36/1.19 | 2/2 | 3.6/3.4 | -0.2/-0.7 | 2.17/2.52 |
+| unstabilized, seed 600 | 2/2 | 5.3/8.2 | -3.2/+7.2 | 0.65/0.51 | 2/2 | 3.9/3.4 | -1.5/-0.1 | 3.09/3.39 |
+| attitude yaw steering, seed 600 | 2/2 | 4.4/3.3 | +2.4/-0.6 | 0.59/0.93 | 2/2 | 3.9/3.6 | +0.7/-1.0 | 2.25/2.82 |
+| unstabilized, seed 800 | 2/2 | 7.5/8.2 | -6.9/+7.1 | 1.65/0.49 | 2/2 | 4.0/3.3 | -1.9/+0.3 | 2.47/2.31 |
+| attitude yaw steering, seed 800 | 2/2 | 3.2/3.9 | +1.9/-0.9 | 2.56/1.46 | 2/2 | 3.7/3.4 | +0.6/-0.9 | 2.27/2.16 |
+
+Across these spot checks the steered controller retained the head in 12/12 trials.  It consistently reduced hard narrow lateral magnitude and planar error, although seed 600 forward slightly overcorrected to +2.4 mm lateral.  Directed shell x travel stayed 26.2-27.5 mm, so the target was still short by 2.5-3.8 mm before lateral error.  No steered row reached a zero-command stop.  Terminal motion therefore means motion in the last 0.5 s of the nominal maneuver: high-rolling mean speed remained 2.16-2.82 mm/s, and hard narrow mean speed reached 2.56 mm/s in the seed-800 forward row.  The lateral correction is reproducible in these rows; settled stopping is not.
+
+The older pre-review continuous profile also detached in the seed-600 hard narrow forward spot check, but that row used the incorrect overspeed correction and is not treated as evidence for the current controller.  The current continuous profile is rejected already by the seed-200 zero-command failure above; the seed sensitivity claim is therefore limited to the fused servo.
 
 ## Interpretation
 
-- The improvement is real but incomplete.  Fusing encoder odometry with pitch is a useful short-maneuver estimator, and centering reduction removes a large artificial opposing speed term.
-- Accurate planar stopping is still not proven.  High-rolling motion oscillates at several mm/s even when its final position is close, and hard narrow planar error is dominated by lateral drift.  Even after the overspeed-braking fix, the speed-gated continuous profile commanded zero when shell-truth speed was 5.4/7.1 mm/s in high rolling resistance; post-zero attached path was 19.9/21.7 mm.
+- The improvement is real but incomplete.  Fusing encoder odometry with pitch is a useful short-maneuver estimator, centering reduction removes a large artificial opposing speed term, and attitude-feedback yaw steering reproducibly reduces lateral drift in the tested rows.
+- Accurate settled stopping is still not proven.  Even the steered rows stop 2.5-3.8 mm short along x before lateral error, high-rolling motion oscillates at several mm/s, and hard narrow terminal motion is not consistently reduced.  Even after the overspeed-braking fix, the speed-gated continuous profile commanded zero when shell-truth speed was 5.4/7.1 mm/s in high rolling resistance; post-zero attached path was 19.9/21.7 mm.
 - A stronger magnetic coupling may create control margin for reduced centering, but this report does not validate or request any CAD, purchase, print, or firmware-default change.  It gives no basis to lift the purchase hold: even the best real-signal control rows still either oscillate or retain several millimetres of planar error.
 - The next real-machine measurement should record encoder odometry, complementary body pitch/roll, target wheel speeds, raw IMU, and shell displacement simultaneously during short 30 mm translations.  Without that measurement, the fusion coefficients and the centering tradeoff remain simulation hypotheses.
 
@@ -136,6 +172,21 @@ CUDA_VISIBLE_DEVICES=0 .venv/bin/python scripts/compare_closed_loop_braking.py \
   --centering-x-gain-scale 0.5 \
   --zero-speed-tolerance-mm-s 0.0
 ```
+
+Run the seed-200 stabilization comparison.  The terminal ablations change exactly one additional flag group: `--servo-terminal-damping-fade-mm 5.0 --servo-terminal-gyro-velocity-coefficient-mm-per-rad 25` for gyro damping, or `--tilt-damping-x-gain-scale 0.75` / `0.5` for the tilt-damping sensitivity rows.
+
+```bash
+CUDA_VISIBLE_DEVICES=0 .venv/bin/python scripts/compare_closed_loop_braking.py \
+  --output-dir /tmp/aida-stab-yaw150fade \
+  --gpu --surface smooth --jobs 4 --seed-offset 200 --save-artifacts \
+  --braking-modes servo_fusion \
+  --servo-position-gain-per-s 2.0 --servo-velocity-damping 0.5 \
+  --centering-x-gain-scale 0.5 \
+  --lateral-roll-to-yaw-gain-dps-per-rad 150 \
+  --lateral-terminal-fade-mm 2.0
+```
+
+Run the unstabilized and attitude-steered seed reproducibility checks by repeating the same command with `--seed-offset 600` or `--seed-offset 800`; omit the two lateral flags for the unstabilized seed-800 baseline.
 
 Run the seed-600 sensitivity spot check:
 
