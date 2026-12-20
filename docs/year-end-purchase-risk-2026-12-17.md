@@ -81,7 +81,7 @@ T4最終結果が実測用に購入可とした6品のうち、駆動輪¥812は
 | 品目 | 発注数 | 表小計 | 現時点の購入先と在庫/納期 |
 |---|---:|---:|---|
 | Pololu Wheel 32×7mm Pair White | 1組=2個 | ¥812 | [スイッチサイエンス](https://www.switch-science.com/products/1786)。タイヤ荷重-変位、接触斑、タイヤ/アクリル摩擦、床転がり抵抗の実測に使う。スイッチサイエンス在庫12（12/17確認）。 |
-| ネオジム磁石 N35 φ15×3mm MNT0578 | 0 | ¥0（参考4個¥440） | [マグテック](https://www.magtec.co.jp/shop/products/detail/12754)。法線力、横剛性、角度依存性の実測に必要でも、ページHTMLはstock_find=falseで「在庫がありません」modalが開き、PR #72でも磁気条件が未判定なので購入保留。同等仕様候補は[マグファインND0037](https://www.magfine.com/products/detail/4671)（N35・φ15×3・軸方向・NiCuNi12µm・D/H公差±0.1mm・直販在庫2,324）だが、MNT0578の寸法公差とメッキ積層が公開情報で未確認のため完全一致は未確定で発注0のまま。ND0037は現行φ15.4mmポケットにCAD上入るが、保守上限φ15.124×3.124mmと接着層0.3mmでは0.124mm突出するため、中心出し・造形後穴寸法・接着厚・球殻実隙間を確認するまで採用と印刷も保留。 |
+| ネオジム磁石 N35 φ15×3mm MNT0578 | 0 | ¥0（参考4個¥440） | [マグテック](https://www.magtec.co.jp/shop/products/detail/12754)。法線力、横剛性、角度依存性の実測に必要でも、ページHTMLはstock_find=falseで「在庫がありません」modalが開き、PR #72でも磁気条件が未判定なので購入保留。同等仕様候補は[マグファインND0037](https://www.magfine.com/products/detail/4671)（N35・φ15×3・軸方向・NiCuNi12µm・D/H公差±0.1mm・直販在庫2,324）だが、MNT0578の寸法公差とメッキ積層が公開情報で未確認のため完全一致は未確定で発注0のまま。ND0037は現行φ15.4mmポケットにCAD上入るが、保守上限φ15.124×3.124mmと接着層0.3mmでは0.124mm突出するため、球殻隙間は設計値で中心0.803mm/内側縁最小0.350mm、最厚+接着0.3mmで中心0.679mm/内側縁0.226mm、ポケット間壁1.1mm/外周壁1.3mm。中心出し・造形後穴寸法・接着厚・実機非接触と壁強度を確認するまで採用と印刷も保留。 |
 | X-raypad Jade Speed Mouse Skates Universal 0.8mm PTFE Dots φ6.5mm 40個入 | 1 | ¥980 | [fumoshop](https://www.fumoshop.com/products/x-raypad-mouse-skates-jade-uni-dots-08)。マストキャップ実接触荷重配分と頭部滑り摩擦の実測に使う。fumoshop在庫あり（12/17確認）。 |
 
 ### 年内優先の経路判断
