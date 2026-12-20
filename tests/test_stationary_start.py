@@ -104,3 +104,12 @@ def test_stationary_metrics_separate_motion_and_measurement_error() -> None:
     assert detached_metrics["final_measurement_error_xy_mm"] == pytest.approx(np.sqrt(9.0**2 + 11.0**2))
     assert detached_metrics["max_measurement_error_xy_mm"] == pytest.approx(np.sqrt(0.2**2 + 0.1**2))
     assert detached_metrics["attached_final_measurement_error_xy_mm"] == pytest.approx(np.sqrt(0.2**2 + 0.1**2))
+
+    early_detached_arrays = dict(arrays)
+    early_detached_arrays["head_detached"] = np.array([False, True, True, True, True])
+    early_detached_metrics = stationary_metrics(early_detached_arrays, 2.0)
+    assert early_detached_metrics["max_measurement_error_xy_mm"] is None
+    assert early_detached_metrics["max_abs_fusion_error_x_mm"] is None
+    assert early_detached_metrics["max_abs_pitch_error_x_mm"] is None
+    assert early_detached_metrics["max_abs_estimated_roll_error_deg"] is None
+    assert early_detached_metrics["attached_final_measurement_error_xy_mm"] == pytest.approx(0.0)

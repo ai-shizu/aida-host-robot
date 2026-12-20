@@ -113,6 +113,12 @@ def _window_peak_to_peak(values: np.ndarray) -> float:
     return float(np.max(values) - np.min(values))
 
 
+def _max_or_none(values: np.ndarray) -> float | None:
+    if values.size == 0:
+        return None
+    return float(np.max(values))
+
+
 def stationary_metrics(
     arrays: dict[str, np.ndarray],
     startup_time_s: float,
@@ -189,7 +195,7 @@ def stationary_metrics(
         "final_encoder_y_mm": float(encoder_rel_mm[-1, 1]),
         "final_encoder_xy_mm": float(np.linalg.norm(encoder_rel_mm[-1])),
         "final_measurement_error_xy_mm": float(np.linalg.norm(measurement_rel_mm[-1])),
-        "max_measurement_error_xy_mm": float(np.max(np.linalg.norm(measurement_rel_mm[start : attached_end + 1], axis=1))),
+        "max_measurement_error_xy_mm": _max_or_none(np.linalg.norm(measurement_rel_mm[start : attached_end + 1], axis=1)),
         "attached_final_xy_mm": float(np.linalg.norm(shell_rel_mm[attached_end])),
         "attached_final_measurement_error_xy_mm": float(np.linalg.norm(measurement_rel_mm[attached_end])),
         "attached_final_tilt_deg": float(tilt_deg[attached_end]),
@@ -197,14 +203,14 @@ def stationary_metrics(
         "final_fusion_x_mm": float(fusion_x_rel_mm[-1]),
         "final_fusion_error_x_mm": float(fusion_error_mm[-1]),
         "attached_final_fusion_error_x_mm": float(fusion_error_mm[attached_end]),
-        "max_abs_fusion_error_x_mm": float(np.max(np.abs(fusion_error_mm[start : attached_end + 1]))),
+        "max_abs_fusion_error_x_mm": _max_or_none(np.abs(fusion_error_mm[start : attached_end + 1])),
         "final_pitch_x_mm": float(pitch_x_rel_mm[-1]),
         "final_pitch_error_x_mm": float(pitch_error_mm[-1]),
-        "max_abs_pitch_error_x_mm": float(np.max(np.abs(pitch_error_mm[start : attached_end + 1]))),
+        "max_abs_pitch_error_x_mm": _max_or_none(np.abs(pitch_error_mm[start : attached_end + 1])),
         "final_estimated_roll_error_deg": float(attitude_error_deg[-1, 0]),
         "final_estimated_pitch_error_deg": float(attitude_error_deg[-1, 1]),
-        "max_abs_estimated_roll_error_deg": float(np.max(np.abs(attitude_error_deg[start : attached_end + 1, 0]))),
-        "max_abs_estimated_pitch_error_deg": float(np.max(np.abs(attitude_error_deg[start : attached_end + 1, 1]))),
+        "max_abs_estimated_roll_error_deg": _max_or_none(np.abs(attitude_error_deg[start : attached_end + 1, 0])),
+        "max_abs_estimated_pitch_error_deg": _max_or_none(np.abs(attitude_error_deg[start : attached_end + 1, 1])),
         "operation_mean_abs_command_x": float(np.mean(np.abs(command_x[op]))),
         "final_mean_command_x": float(np.mean(command_x[final_window])),
         "operation_zero_command_fraction": float(np.mean(np.abs(command_x[op]) < 1e-9)),
