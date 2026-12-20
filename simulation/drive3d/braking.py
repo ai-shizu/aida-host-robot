@@ -29,6 +29,7 @@ class DistanceSpeedBrakingConfig:
     reference_gap_time_constant_s: float = 0.2
     zero_reference_gap_tolerance_m: float = 0.001
     zero_speed_tolerance_m_s: float = 0.002
+    servo_zero_hold_duration_s: float = 0.0
     servo_position_gain_per_s: float = 0.8
     servo_velocity_damping: float = 0.5
     servo_terminal_damping_fade_distance_m: float = 0.0
@@ -89,6 +90,8 @@ class DistanceSpeedBrakingConfig:
             raise ValueError("zero_reference_gap_tolerance_m must be non-negative")
         if self.zero_speed_tolerance_m_s < 0.0:
             raise ValueError("zero_speed_tolerance_m_s must be non-negative")
+        if self.servo_zero_hold_duration_s < 0.0:
+            raise ValueError("servo_zero_hold_duration_s must be non-negative")
         if self.normalized_command_full_scale_speed_m_s <= 0.0:
             raise ValueError("normalized_command_full_scale_speed_m_s must be positive")
 
@@ -224,6 +227,12 @@ class DistanceSpeedBrakingController:
         remaining_m = self.config.target_displacement_m - directed_displacement_m
 
         if self.config.terminal_mode == "servo":
+            if (
+                self._arrival_time_s is not None
+                and time_s < self._arrival_time_s + self.config.servo_zero_hold_duration_s
+            ):
+                self._last_command_zero = True
+                return self._with_lateral_yaw((0.0, 0.0), observation)
             lateral_yaw_scale = 1.0
             if self.config.lateral_terminal_fade_distance_m > 0.0:
                 lateral_yaw_scale = min(1.0, abs(remaining_m) / self.config.lateral_terminal_fade_distance_m)
