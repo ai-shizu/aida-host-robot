@@ -124,14 +124,6 @@ Nominal operation tilt in the dynamic trials is far above these first-contact an
 - beads: wheel_friction 0.46, contact_time_constant_s 0.15, tire_compression_m 0.15, tire_contact_half_width_m 0.15, rolling_friction 0.06, cap_interface_friction 0.03. This is an inferred screening sensitivity, not a causal measurement.
 - smooth: not estimable because the randomized outcomes did not contain both classes.
 
-## Cross-surface interpretation
-
-- Smooth nominal and high wheel-friction probes fully retained the head in both directions, so the CPU bead high-friction startup failures should not be read as physical acceptance failures.
-- The 1.8 mm tire contact half-width remains a mechanism risk in smooth contact: both directions detached around the stop command, one early enough to fail drive retention.
-- The 0.05 s internal contact time constant is the clearest cross-surface failure, detaching during startup even with smooth contact.
-- Maximum tire compression and the narrow-but-compressed `mc13` interaction case fully retained the head in smooth contact, making effective preload/contact-patch measurement the highest-value physical measurement.
-- Low mast-cap friction was secondary in these probes: drive retention survived, but one smooth low-friction trial detached shortly after the stop command.
-
 ## Limits
 
 - Overall rates are screening fractions over deliberately extreme one-at-a-time and random cases, not tolerance-weighted production failure probabilities.

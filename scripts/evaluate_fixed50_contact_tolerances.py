@@ -408,14 +408,6 @@ def combined_markdown(payloads: dict[str, dict[str, Any]]) -> str:
         lines.append(f"- {surface}: {rendered}. This is an inferred screening sensitivity, not a causal measurement.")
     lines.extend([
         "",
-        "## Cross-surface interpretation",
-        "",
-        "- Smooth nominal and high wheel-friction probes fully retained the head in both directions, so the CPU bead high-friction startup failures should not be read as physical acceptance failures.",
-        "- The 1.8 mm tire contact half-width remains a mechanism risk in smooth contact: both directions detached around the stop command, one early enough to fail drive retention.",
-        "- The 0.05 s internal contact time constant is the clearest cross-surface failure, detaching during startup even with smooth contact.",
-        "- Maximum tire compression and the narrow-but-compressed `mc13` interaction case fully retained the head in smooth contact, making effective preload/contact-patch measurement the highest-value physical measurement.",
-        "- Low mast-cap friction was secondary in these probes: drive retention survived, but one smooth low-friction trial detached shortly after the stop command.",
-        "",
         "## Limits",
         "",
         "- Overall rates are screening fractions over deliberately extreme one-at-a-time and random cases, not tolerance-weighted production failure probabilities.",
