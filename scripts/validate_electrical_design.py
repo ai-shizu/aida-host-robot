@@ -635,7 +635,7 @@ def validate_order_checklist(text: str) -> None:
         fail(f"battery-side implementation hold rows missing: {battery_rows}")
     battery_reference_total = 0
     for cells in battery_rows:
-        match = re.search(r"参考単価¥([\d,]+)", cells[6])
+        match = re.search(r"参考単価\s*¥([\d,]+)", cells[6])
         if match is None:
             fail(f"battery-side hold reference price missing: {cells[1]}")
         battery_reference_total += int(match.group(1).replace(",", ""))
