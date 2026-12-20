@@ -2467,7 +2467,13 @@
       "zero_command_episode_count": null,
       "stall_hold_time_s": null,
       "hold_target_displacement_mm": null,
-      "arrival_stop_command_time_s": null
+      "arrival_stop_command_time_s": null,
+      "post_hold_path_mm": 47.589988708496094,
+      "post_hold_net_displacement_mm": 32.11868667602539,
+      "post_hold_final_speed_mm_s": 3.331404644995928,
+      "post_hold_mean_speed_mm_s": 4.760150332003832,
+      "post_hold_max_speed_mm_s": 15.759048983454704,
+      "post_hold_stop_performance_evaluable": true
     },
     {
       "source": "zero_command_after_18_5s_seed200",
@@ -2484,7 +2490,13 @@
       "zero_command_episode_count": null,
       "stall_hold_time_s": null,
       "hold_target_displacement_mm": null,
-      "arrival_stop_command_time_s": null
+      "arrival_stop_command_time_s": null,
+      "post_hold_path_mm": 34.63322067260742,
+      "post_hold_net_displacement_mm": 27.595735549926758,
+      "post_hold_final_speed_mm_s": 2.0564328879117966,
+      "post_hold_mean_speed_mm_s": 3.4639614168554544,
+      "post_hold_max_speed_mm_s": 13.9157734811306,
+      "post_hold_stop_performance_evaluable": true
     },
     {
       "source": "zero_command_after_18_5s_seed200",
@@ -2501,7 +2513,13 @@
       "zero_command_episode_count": null,
       "stall_hold_time_s": null,
       "hold_target_displacement_mm": null,
-      "arrival_stop_command_time_s": null
+      "arrival_stop_command_time_s": null,
+      "post_hold_path_mm": 8.841374397277832,
+      "post_hold_net_displacement_mm": 8.396294593811035,
+      "post_hold_final_speed_mm_s": 0.07430132245644927,
+      "post_hold_mean_speed_mm_s": 0.8852005703374743,
+      "post_hold_max_speed_mm_s": 5.272215697914362,
+      "post_hold_stop_performance_evaluable": true
     },
     {
       "source": "zero_command_after_18_5s_seed200",
@@ -2518,7 +2536,13 @@
       "zero_command_episode_count": null,
       "stall_hold_time_s": null,
       "hold_target_displacement_mm": null,
-      "arrival_stop_command_time_s": null
+      "arrival_stop_command_time_s": null,
+      "post_hold_path_mm": 9.813738822937012,
+      "post_hold_net_displacement_mm": 9.49355697631836,
+      "post_hold_final_speed_mm_s": 0.07068699778756127,
+      "post_hold_mean_speed_mm_s": 0.9819631231948733,
+      "post_hold_max_speed_mm_s": 5.128381308168173,
+      "post_hold_stop_performance_evaluable": true
     },
     {
       "source": "active_position_hold_after_18_5s_seed200",
@@ -2535,7 +2559,13 @@
       "zero_command_episode_count": null,
       "stall_hold_time_s": null,
       "hold_target_displacement_mm": null,
-      "arrival_stop_command_time_s": null
+      "arrival_stop_command_time_s": null,
+      "post_hold_path_mm": 15.014493942260742,
+      "post_hold_net_displacement_mm": 0.9527363181114197,
+      "post_hold_final_speed_mm_s": 0.5026997532695532,
+      "post_hold_mean_speed_mm_s": 1.5016364632174373,
+      "post_hold_max_speed_mm_s": 7.19703221693635,
+      "post_hold_stop_performance_evaluable": true
     },
     {
       "source": "active_position_hold_after_18_5s_seed200",
@@ -2552,7 +2582,13 @@
       "zero_command_episode_count": null,
       "stall_hold_time_s": null,
       "hold_target_displacement_mm": null,
-      "arrival_stop_command_time_s": null
+      "arrival_stop_command_time_s": null,
+      "post_hold_path_mm": 12.10805892944336,
+      "post_hold_net_displacement_mm": 0.6292369365692139,
+      "post_hold_final_speed_mm_s": 0.37318633985705674,
+      "post_hold_mean_speed_mm_s": 1.21043692342937,
+      "post_hold_max_speed_mm_s": 7.739735767245293,
+      "post_hold_stop_performance_evaluable": true
     },
     {
       "source": "active_position_hold_after_18_5s_seed200",
@@ -2569,7 +2605,13 @@
       "zero_command_episode_count": null,
       "stall_hold_time_s": null,
       "hold_target_displacement_mm": null,
-      "arrival_stop_command_time_s": null
+      "arrival_stop_command_time_s": null,
+      "post_hold_path_mm": 19.941543579101562,
+      "post_hold_net_displacement_mm": 2.148498058319092,
+      "post_hold_final_speed_mm_s": 2.421401673927903,
+      "post_hold_mean_speed_mm_s": 1.9873559940606356,
+      "post_hold_max_speed_mm_s": 6.1469306237995625,
+      "post_hold_stop_performance_evaluable": true
     },
     {
       "source": "active_position_hold_after_18_5s_seed200",
@@ -2586,7 +2628,13 @@
       "zero_command_episode_count": null,
       "stall_hold_time_s": null,
       "hold_target_displacement_mm": null,
-      "arrival_stop_command_time_s": null
+      "arrival_stop_command_time_s": null,
+      "post_hold_path_mm": 18.339323043823242,
+      "post_hold_net_displacement_mm": 2.2304532527923584,
+      "post_hold_final_speed_mm_s": 0.19147273269481957,
+      "post_hold_mean_speed_mm_s": 1.828275853767991,
+      "post_hold_max_speed_mm_s": 6.668290123343468,
+      "post_hold_stop_performance_evaluable": true
     },
     {
       "source": "stall_retarget_hold_seed200",
@@ -3006,6 +3054,78 @@
         "sum": -0.12
       }
     },
-    "conclusion": "Head retention and bounded active holding can coexist in these rows, but no tested real-signal control row simultaneously achieves accurate 30 mm placement, head retention, and a settled stationary state. The stall-adaptive pitch-increment estimator improves some target errors but increases terminal oscillation, so it is rejected as a stopping solution."
+    "conclusion": "Head retention and bounded active holding can coexist in these rows, but no tested real-signal control row simultaneously achieves accurate 30 mm placement, head retention, and a settled stationary state. The stall-adaptive pitch-increment estimator improves some target errors but increases terminal oscillation, so it is rejected as a stopping solution.",
+    "hold_metric_recompute": {
+      "method": "recomputed operational_metrics from saved NPZ trajectories with the corrected fixed hold time of 18.5 s; physics was not rerun because the scoring fix does not change simulation behavior",
+      "conclusion_changed": false,
+      "zero_command_after_18_5s_seed200": {
+        "holdout_hard_narrow_contact/forward": {
+          "post_hold_path_mm": 47.589988708496094,
+          "post_hold_net_displacement_mm": 32.11868667602539,
+          "post_hold_final_speed_mm_s": 3.331404644995928,
+          "post_hold_mean_speed_mm_s": 4.760150332003832,
+          "post_hold_max_speed_mm_s": 15.759048983454704,
+          "post_hold_stop_performance_evaluable": true
+        },
+        "holdout_hard_narrow_contact/reverse": {
+          "post_hold_path_mm": 34.63322067260742,
+          "post_hold_net_displacement_mm": 27.595735549926758,
+          "post_hold_final_speed_mm_s": 2.0564328879117966,
+          "post_hold_mean_speed_mm_s": 3.4639614168554544,
+          "post_hold_max_speed_mm_s": 13.9157734811306,
+          "post_hold_stop_performance_evaluable": true
+        },
+        "holdout_high_rolling_resistance/forward": {
+          "post_hold_path_mm": 8.841374397277832,
+          "post_hold_net_displacement_mm": 8.396294593811035,
+          "post_hold_final_speed_mm_s": 0.07430132245644927,
+          "post_hold_mean_speed_mm_s": 0.8852005703374743,
+          "post_hold_max_speed_mm_s": 5.272215697914362,
+          "post_hold_stop_performance_evaluable": true
+        },
+        "holdout_high_rolling_resistance/reverse": {
+          "post_hold_path_mm": 9.813738822937012,
+          "post_hold_net_displacement_mm": 9.49355697631836,
+          "post_hold_final_speed_mm_s": 0.07068699778756127,
+          "post_hold_mean_speed_mm_s": 0.9819631231948733,
+          "post_hold_max_speed_mm_s": 5.128381308168173,
+          "post_hold_stop_performance_evaluable": true
+        }
+      },
+      "active_position_hold_after_18_5s_seed200": {
+        "holdout_hard_narrow_contact/forward": {
+          "post_hold_path_mm": 15.014493942260742,
+          "post_hold_net_displacement_mm": 0.9527363181114197,
+          "post_hold_final_speed_mm_s": 0.5026997532695532,
+          "post_hold_mean_speed_mm_s": 1.5016364632174373,
+          "post_hold_max_speed_mm_s": 7.19703221693635,
+          "post_hold_stop_performance_evaluable": true
+        },
+        "holdout_hard_narrow_contact/reverse": {
+          "post_hold_path_mm": 12.10805892944336,
+          "post_hold_net_displacement_mm": 0.6292369365692139,
+          "post_hold_final_speed_mm_s": 0.37318633985705674,
+          "post_hold_mean_speed_mm_s": 1.21043692342937,
+          "post_hold_max_speed_mm_s": 7.739735767245293,
+          "post_hold_stop_performance_evaluable": true
+        },
+        "holdout_high_rolling_resistance/forward": {
+          "post_hold_path_mm": 19.941543579101562,
+          "post_hold_net_displacement_mm": 2.148498058319092,
+          "post_hold_final_speed_mm_s": 2.421401673927903,
+          "post_hold_mean_speed_mm_s": 1.9873559940606356,
+          "post_hold_max_speed_mm_s": 6.1469306237995625,
+          "post_hold_stop_performance_evaluable": true
+        },
+        "holdout_high_rolling_resistance/reverse": {
+          "post_hold_path_mm": 18.339323043823242,
+          "post_hold_net_displacement_mm": 2.2304532527923584,
+          "post_hold_final_speed_mm_s": 0.19147273269481957,
+          "post_hold_mean_speed_mm_s": 1.828275853767991,
+          "post_hold_max_speed_mm_s": 6.668290123343468,
+          "post_hold_stop_performance_evaluable": true
+        }
+      }
+    }
   }
 }

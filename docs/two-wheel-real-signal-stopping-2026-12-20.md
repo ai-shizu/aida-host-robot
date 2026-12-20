@@ -140,11 +140,13 @@ The zero-command hold diagnostic commands exactly zero after 18.5 s.  It shows t
 | diagnostic | hard forward | hard reverse | high forward | high reverse |
 |---|---:|---:|---:|---:|
 | zero after 18.5 s, final target error [mm] | 35.50 | 29.34 | 11.99 | 12.91 |
-| zero after 18.5 s, final mean speed [mm/s] | 6.55 | 1.62 | 0.08 | 0.13 |
+| zero after 18.5 s, post-hold path / net [mm] | 47.59 / 32.12 | 34.63 / 27.60 | 8.84 / 8.40 | 9.81 / 9.49 |
+| zero after 18.5 s, post-hold mean / max speed [mm/s] | 4.76 / 15.76 | 3.46 / 13.92 | 0.89 / 5.27 | 0.98 / 5.13 |
 | active position hold after 18.5 s, final target error [mm] | 4.77 | 3.65 | 5.58 | 5.76 |
-| active position hold after 18.5 s, final mean speed [mm/s] | 0.63 | 0.38 | 1.50 | 0.37 |
+| active position hold after 18.5 s, post-hold path / net [mm] | 15.01 / 0.95 | 12.11 / 0.63 | 19.94 / 2.15 | 18.34 / 2.23 |
+| active position hold after 18.5 s, post-hold mean / max speed [mm/s] | 1.50 / 7.20 | 1.21 / 7.74 | 1.99 / 6.15 | 1.83 / 6.67 |
 
-All eight zero/active rows retained the head, but the zero rows move far backward while the internal mass recenters.  High-rolling zero rows eventually become almost stationary at the wrong position; hard rows remain in motion.  Active position hold avoids the hard-reverse catastrophe and bounds position, yet still leaves residual motion, especially high-rolling forward.  The immediate force-level cause is visible in the speed cascade: at 18.5 s in hard reverse, reference velocity -7.62 mm/s plus torque correction -4.03 mm/s is almost exactly cancelled by +11.70 mm/s of centering; hard forward has the same cancellation with opposite signs.  Reducing centering is not a free fix: the centering-0.2 hard-only counter-diagnostic detached in both directions (19.29 s forward, 21.28 s reverse).
+The post-hold rows above are recomputed from the saved trajectories with the corrected fixed 18.5 s hold time; the earlier scoring bug only omitted these stop-window metrics, so it does not change the target-error or head-retention conclusions.  All eight zero/active rows retained the head, but the zero rows move far backward while the internal mass recenters.  High-rolling zero rows eventually become almost stationary at the wrong position; hard rows remain in motion.  Active position hold avoids the hard-reverse catastrophe and bounds net displacement to 0.63-2.23 mm, yet it does so through 12.11-19.94 mm of post-hold path with several mm/s speed peaks, so it is bounded rocking rather than a settled stop.  The immediate force-level cause is visible in the speed cascade: at 18.5 s in hard reverse, reference velocity -7.62 mm/s plus torque correction -4.03 mm/s is almost exactly cancelled by +11.70 mm/s of centering; hard forward has the same cancellation with opposite signs.  Reducing centering is not a free fix: the centering-0.2 hard-only counter-diagnostic detached in both directions (19.29 s forward, 21.28 s reverse).
 
 Terminal observability explains why estimation gets worse exactly when stopping matters.  After 14 s in the extended rows, incremental encoder motion is weak or opposite to shell truth while pitch follows the rocking much better:
 
