@@ -58,14 +58,9 @@ def control_values_equal(left: dict[str, float], right: dict[str, float]) -> boo
     return left.keys() == right.keys() and all(np.isclose(float(left[key]), float(right[key])) for key in left)
 
 
-def fixed_control_for_run(candidates_json: Path | None, screen_payload: dict[str, Any] | None = None) -> dict[str, float]:
-    if screen_payload is None:
-        return fixed_control_values(candidates_json or DEFAULT_CANDIDATES_JSON)
-    screen_control = screen_payload["fixed_control"]
-    if candidates_json is None:
-        return dict(screen_control)
+def fixed_control_for_run(candidates_json: Path, screen_payload: dict[str, Any] | None = None) -> dict[str, float]:
     control = fixed_control_values(candidates_json)
-    if not control_values_equal(control, screen_control):
+    if screen_payload is not None and not control_values_equal(control, screen_payload["fixed_control"]):
         raise ValueError("candidates-json control values do not match the saved screen")
     return control
 
@@ -498,7 +493,7 @@ def validate(args: argparse.Namespace, control: dict[str, float], screen_payload
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--candidates-json", type=Path, default=None)
+    parser.add_argument("--candidates-json", type=Path, default=DEFAULT_CANDIDATES_JSON)
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--validation-jobs", type=int, default=2)
     parser.add_argument("--initial-candidates", type=int, default=12)

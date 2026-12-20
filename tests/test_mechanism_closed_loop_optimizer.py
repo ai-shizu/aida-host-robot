@@ -121,7 +121,7 @@ def test_skip_screen_control_must_match_saved_screen(tmp_path) -> None:
     path, original = _candidates_json(tmp_path)
     control = fixed_control_values(path)
     screen_payload = {"fixed_control": control}
-    assert fixed_control_for_run(None, screen_payload) == control
+    assert fixed_control_for_run(path, screen_payload) == control
 
     changed = dict(original, operation_acceleration_m_s2=0.99)
     changed_path = tmp_path / "changed-candidates.json"
