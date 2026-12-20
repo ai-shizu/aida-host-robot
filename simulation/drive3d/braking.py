@@ -213,6 +213,10 @@ class DistanceSpeedBrakingController:
         )
         speed_error_m_s = directed_speed_m_s - profile_speed_m_s
         corrected_speed_m_s = profile_speed_m_s - max(0.0, speed_error_m_s)
+        corrected_speed_m_s = max(
+            -self.config.cruise_speed_m_s,
+            min(self.config.cruise_speed_m_s, corrected_speed_m_s),
+        )
         if self.config.terminal_mode == "reference_aware":
             gap_error_m = self.config.reference_gap_target_m - directed_reference_gap_m
             corrected_speed_m_s += gap_error_m / self.config.reference_gap_time_constant_s

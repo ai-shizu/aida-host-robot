@@ -42,6 +42,7 @@ def test_distance_speed_profile_uses_estimated_remaining_distance_and_speed() ->
 
     braking = controller.command(10.2, observation(0.220, 0.050))[0]
     assert braking < 0.0
+    assert abs(braking) <= 0.13
     assert controller.metrics()["braking_uses_shell_ground_truth"] is False
 
 
