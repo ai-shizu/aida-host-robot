@@ -48,6 +48,70 @@
     "nominal_margin_over_0p5mm": 0.39,
     "measured_status": "undetermined; pin-header standoff, screw-head height, solder, and assembly variation are not measured"
   },
+  "wire_exit_strip_check": {
+    "wire_outer_diameter_mm": 1.6,
+    "wire_radius_mm": 0.8,
+    "placement_allowance_mm": 0.2,
+    "minimum_centerline_bend_radius_mm": 8.0,
+    "rows": [
+      {
+        "pad_module_local_xy_mm": [
+          6.35,
+          1.27
+        ],
+        "path": "straight from the pad to the adjacent board edge in local -y, then +x in the carrier frame",
+        "min_component_center_distance_mm": 3.083,
+        "margin_past_wire_radius_mm": 2.283,
+        "margin_after_0p2mm_placement_allowance_mm": 2.083,
+        "pass": true
+      },
+      {
+        "pad_module_local_xy_mm": [
+          8.89,
+          1.27
+        ],
+        "path": "straight from the pad to the adjacent board edge in local -y, then +x in the carrier frame",
+        "min_component_center_distance_mm": 2.148,
+        "margin_past_wire_radius_mm": 1.348,
+        "margin_after_0p2mm_placement_allowance_mm": 1.148,
+        "pass": true
+      },
+      {
+        "pad_module_local_xy_mm": [
+          11.43,
+          1.27
+        ],
+        "path": "straight from the pad to the adjacent board edge in local -y, then +x in the carrier frame",
+        "min_component_center_distance_mm": 2.147,
+        "margin_past_wire_radius_mm": 1.347,
+        "margin_after_0p2mm_placement_allowance_mm": 1.147,
+        "pass": true
+      },
+      {
+        "pad_module_local_xy_mm": [
+          13.97,
+          1.27
+        ],
+        "path": "straight from the pad to the adjacent board edge in local -y, then +x in the carrier frame",
+        "min_component_center_distance_mm": 1.812,
+        "margin_past_wire_radius_mm": 1.012,
+        "margin_after_0p2mm_placement_allowance_mm": 0.812,
+        "pass": true
+      },
+      {
+        "pad_module_local_xy_mm": [
+          16.51,
+          1.27
+        ],
+        "path": "straight from the pad to the adjacent board edge in local -y, then +x in the carrier frame",
+        "min_component_center_distance_mm": 1.738,
+        "margin_past_wire_radius_mm": 0.938,
+        "margin_after_0p2mm_placement_allowance_mm": 0.738,
+        "pass": true
+      }
+    ],
+    "pass": true
+  },
   "target_pad_count": 28,
   "adjacent_pin_check": {
     "pitch_mm": 2.54,

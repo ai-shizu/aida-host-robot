@@ -916,11 +916,51 @@
       "inside_inner_shell": true
     },
     {
-      "name": "reference_d30v30f5_servo_posx_wire_10mm",
-      "max_radius_mm": 69.21,
-      "shell_clearance_mm": 3.29,
-      "min_z_mm": -41.77,
-      "max_z_mm": -27.61,
+      "name": "reference_d30v30f5_servo_route_awg24_w1",
+      "max_radius_mm": 65.04,
+      "shell_clearance_mm": 7.46,
+      "min_z_mm": -40.57,
+      "max_z_mm": -38.97,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_d30v30f5_servo_route_awg24_w2",
+      "max_radius_mm": 63.51,
+      "shell_clearance_mm": 8.99,
+      "min_z_mm": -38.03,
+      "max_z_mm": -36.43,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_d30v30f5_servo_route_awg24_w3",
+      "max_radius_mm": 62.04,
+      "shell_clearance_mm": 10.46,
+      "min_z_mm": -35.49,
+      "max_z_mm": -33.89,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_d30v30f5_servo_route_awg24_w4",
+      "max_radius_mm": 60.63,
+      "shell_clearance_mm": 11.87,
+      "min_z_mm": -32.95,
+      "max_z_mm": -31.35,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_d30v30f5_servo_route_awg24_w5",
+      "max_radius_mm": 59.31,
+      "shell_clearance_mm": 13.19,
+      "min_z_mm": -30.41,
+      "max_z_mm": -28.81,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_d30v30f5_servo_kapton_anchor",
+      "max_radius_mm": 64.69,
+      "shell_clearance_mm": 7.81,
+      "min_z_mm": -42.19,
+      "max_z_mm": -27.19,
       "inside_inner_shell": true
     },
     {
@@ -1263,7 +1303,37 @@
     },
     {
       "printed_part": "frame",
-      "reference_part": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1479,7 +1549,37 @@
     },
     {
       "printed_part": "lower_chassis",
-      "reference_part": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1695,7 +1795,37 @@
     },
     {
       "printed_part": "mast_cap",
-      "reference_part": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1911,7 +2041,37 @@
     },
     {
       "printed_part": "mast_servo_shaft",
-      "reference_part": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2127,7 +2287,37 @@
     },
     {
       "printed_part": "mast_horn_coupler",
-      "reference_part": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2333,7 +2523,37 @@
     },
     {
       "reference_a": "reference_wheel_left",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2537,7 +2757,37 @@
     },
     {
       "reference_a": "reference_motor_left",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2729,7 +2979,37 @@
     },
     {
       "reference_a": "reference_wheel_right",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2921,7 +3201,37 @@
     },
     {
       "reference_a": "reference_motor_right",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3107,7 +3417,37 @@
     },
     {
       "reference_a": "reference_battery_box",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3287,7 +3627,37 @@
     },
     {
       "reference_a": "reference_yaw_servo_body",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3461,7 +3831,37 @@
     },
     {
       "reference_a": "reference_yaw_servo_output",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3629,7 +4029,37 @@
     },
     {
       "reference_a": "reference_yaw_servo_horn",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3791,7 +4221,37 @@
     },
     {
       "reference_a": "reference_mast_bearing_lower",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3947,7 +4407,37 @@
     },
     {
       "reference_a": "reference_mast_bearing_upper",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4097,7 +4587,37 @@
     },
     {
       "reference_a": "reference_body_speaker_lf_k2828b112a",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4241,7 +4761,37 @@
     },
     {
       "reference_a": "reference_audio_amp_dev14809",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4379,7 +4929,37 @@
     },
     {
       "reference_a": "reference_esp32_carrier",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4511,7 +5091,37 @@
     },
     {
       "reference_a": "reference_esp32_s3_devkitc",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4637,7 +5247,37 @@
     },
     {
       "reference_a": "reference_icm42688_imu",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4757,7 +5397,37 @@
     },
     {
       "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_30",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4871,7 +5541,37 @@
     },
     {
       "reference_a": "reference_vl53l4cd_150",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_150",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4979,7 +5679,37 @@
     },
     {
       "reference_a": "reference_vl53l4cd_300",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_vl53l4cd_300",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -5081,9 +5811,40 @@
     },
     {
       "reference_a": "reference_power_carrier",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
       "intersection_volume_mm3": 0.0,
       "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional": "Kapton anchor intentionally bears on the module edge/carrier edge as the strain-relief contact surface"
     },
     {
       "reference_a": "reference_power_carrier",
@@ -5177,7 +5938,37 @@
     },
     {
       "reference_a": "reference_drv8833",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -5267,7 +6058,37 @@
     },
     {
       "reference_a": "reference_d30v30f5_logic",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_logic",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_logic",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_logic",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_logic",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_logic",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -5351,9 +6172,40 @@
     },
     {
       "reference_a": "reference_d30v30f5_servo",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
       "intersection_volume_mm3": 0.0,
       "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
+      "intersection_volume_mm3": 25.429,
+      "pass": true,
+      "intentional": "Kapton anchor intentionally bears on the module edge/carrier edge as the strain-relief contact surface"
     },
     {
       "reference_a": "reference_d30v30f5_servo",
@@ -5429,7 +6281,37 @@
     },
     {
       "reference_a": "reference_power_carrier_m2x8_head_left_lower",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_lower",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_lower",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_lower",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_lower",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_lower",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -5501,7 +6383,37 @@
     },
     {
       "reference_a": "reference_power_carrier_m2x8_head_left_upper",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_upper",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_upper",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_upper",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_upper",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_left_upper",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -5567,7 +6479,37 @@
     },
     {
       "reference_a": "reference_power_carrier_m2x8_head_right_upper",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_upper",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_upper",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_upper",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_upper",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_upper",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -5627,7 +6569,37 @@
     },
     {
       "reference_a": "reference_power_carrier_m2x8_head_right_lower",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_lower",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_lower",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_lower",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_lower",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier_m2x8_head_right_lower",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -5681,7 +6653,37 @@
     },
     {
       "reference_a": "reference_d30v30f5_posz_wire_10mm",
-      "reference_b": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w1",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_posz_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_posz_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_posz_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_posz_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_posz_wire_10mm",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -5734,49 +6736,384 @@
       "pass": true
     },
     {
-      "reference_a": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w1",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w2",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w1",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w1",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w1",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w1",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
+      "intersection_volume_mm3": 1.517,
+      "pass": true,
+      "intentional": "Kapton anchor intentionally wraps the wire ribbon"
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w1",
       "reference_b": "reference_frame_m3x10_screw_-13_-12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w1",
       "reference_b": "reference_frame_m3_nut_-13_-12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w1",
       "reference_b": "reference_frame_m3x10_screw_-13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w1",
       "reference_b": "reference_frame_m3_nut_-13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w1",
       "reference_b": "reference_frame_m3x10_screw_+13_-12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w1",
       "reference_b": "reference_frame_m3_nut_+13_-12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w1",
       "reference_b": "reference_frame_m3x10_screw_+13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d30v30f5_servo_posx_wire_10mm",
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w1",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w2",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w3",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w2",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w2",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w2",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
+      "intersection_volume_mm3": 1.517,
+      "pass": true,
+      "intentional": "Kapton anchor intentionally wraps the wire ribbon"
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w2",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w2",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w2",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w2",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w2",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w2",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w2",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w2",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w3",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w4",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w3",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w3",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
+      "intersection_volume_mm3": 1.517,
+      "pass": true,
+      "intentional": "Kapton anchor intentionally wraps the wire ribbon"
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w3",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w3",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w3",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w3",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w3",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w3",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w3",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w3",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w4",
+      "reference_b": "reference_d30v30f5_servo_route_awg24_w5",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w4",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
+      "intersection_volume_mm3": 1.517,
+      "pass": true,
+      "intentional": "Kapton anchor intentionally wraps the wire ribbon"
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w4",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w4",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w4",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w4",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w4",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w4",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w4",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w4",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w5",
+      "reference_b": "reference_d30v30f5_servo_kapton_anchor",
+      "intersection_volume_mm3": 1.517,
+      "pass": true,
+      "intentional": "Kapton anchor intentionally wraps the wire ribbon"
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w5",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w5",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w5",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w5",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w5",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w5",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w5",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_route_awg24_w5",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_kapton_anchor",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_kapton_anchor",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_kapton_anchor",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_kapton_anchor",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_kapton_anchor",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_kapton_anchor",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_kapton_anchor",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_servo_kapton_anchor",
       "reference_b": "reference_frame_m3_nut_+13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
