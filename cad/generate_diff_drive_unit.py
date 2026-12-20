@@ -793,7 +793,18 @@ def power_wire_harness_plan(p: DiffDriveParams):
         ],
         "anchor": {
             "method": "15 mm wide Kapton tape wrapped twice around the flat ribbon and the exposed right edge of the D30 board",
+            "tape_width_mm": 15.0,
+            "tape_width_direction": "z; the 1.3 mm x range is the x-y loop projection, not the tape width",
+            "tape_thickness_max_mm": 0.07,
+            "wrap_count": 2,
+            "two_wrap_added_thickness_max_mm": 0.14,
+            "cut_length_mm": 35.0,
+            "adhesive_overlap_mm": 5.0,
+            "loop_envelope_perimeter_upper_mm": 10.2,
+            "required_tape_length_upper_mm": 25.4,
+            "cut_length_margin_mm": 9.6,
             "contact_zone_x_mm": [28.7, 30.0],
+            "loop_projection_y_mm": [-38.8, -35.0],
             "coverage_z_carrier_relative_mm": [-3.69, 11.31],
             "conservative_envelope": {
                 "size_mm": [1.3, 3.8, 15.0],
@@ -1192,7 +1203,7 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
             f'<text x="{x0 + 3:.1f}" y="{y0 + 13:.1f}" font-size="10" fill="{color}">{label}</text>',
         ]
 
-    canvas_height = 600 if is_dual_d30 else 540
+    canvas_height = 840 if is_dual_d30 else 540
     title = (
         "AIDA 電源キャリア PCB32-73 59.5×24 非対称検証図（dual D30・製作図ではない）"
         if is_dual_d30
@@ -1361,6 +1372,78 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
             "</svg>",
         ]
     )
+    if is_dual_d30:
+        extra = [
+            '<line x1="35" x2="885" y1="602" y2="602" stroke="#dddddd"/>',
+            '<text x="45" y="618" font-size="12" font-weight="bold">Kapton固定と折返し経路の再現寸法</text>',
+        ]
+
+        def tx(x):
+            return 55.0 + (x - 28.1) * 65.0
+
+        def ty(y):
+            return 635.0 + (-35.0 - y) * 30.0
+
+        board_x0, board_x1 = 28.2, 29.21
+        board_y0, board_y1 = -36.84, -35.24
+        wire_x0, wire_x1 = 29.21, 30.41
+        wire_y0, wire_y1 = -38.44, -36.84
+        tape_x0, tape_x1 = 28.7, 30.0
+        tape_y0, tape_y1 = -38.8, -35.0
+        extra.extend(
+            [
+                f'<rect x="{tx(board_x0):.1f}" y="{ty(board_y1):.1f}" width="{(board_x1 - board_x0) * 65.0:.1f}" height="{(board_y1 - board_y0) * 30.0:.1f}" fill="#b33791" fill-opacity="0.25" stroke="#b33791"/>',
+                f'<rect x="{tx(wire_x0):.1f}" y="{ty(wire_y1):.1f}" width="{(wire_x1 - wire_x0) * 65.0:.1f}" height="{(wire_y1 - wire_y0) * 30.0:.1f}" fill="#2277aa" fill-opacity="0.35" stroke="#2277aa"/>',
+                f'<rect x="{tx(tape_x0):.1f}" y="{ty(tape_y1):.1f}" width="{(tape_x1 - tape_x0) * 65.0:.1f}" height="{(tape_y1 - tape_y0) * 30.0:.1f}" fill="none" stroke="#ff7f0e" stroke-width="3" stroke-dasharray="5 3"/>',
+                f'<line x1="{tx(29.21):.1f}" x2="{tx(29.21):.1f}" y1="{ty(-39.0):.1f}" y2="{ty(-34.8):.1f}" stroke="#333" stroke-dasharray="2 2"/>',
+                '<text x="48" y="622" font-size="9" fill="#555">x-y断面（z方向へ幅15mm）</text>',
+                f'<text x="{tx(28.18):.1f}" y="{ty(-35.65):.1f}" font-size="8" fill="#b33791">D30端</text>',
+                f'<text x="{tx(29.1):.1f}" y="{ty(-38.55):.1f}" font-size="8" fill="#2277aa">AWG24束</text>',
+                f'<text x="{tx(28.75):.1f}" y="{ty(-34.75):.1f}" font-size="8" fill="#cc6600">Kapton2巻き包絡</text>',
+                '<text x="45" y="790" font-size="8" fill="#555">x=28.70〜30.00（1.30mm）はループ投影。幅15mmはz方向、厚≤0.07mm×2。</text>',
+            ]
+        )
+
+        def rx(x):
+            return 370.0 + (x - 29.0) * 10.0
+
+        def ry(y):
+            return 635.0 + (-21.0 - y) * 10.0
+
+        route_points = [(29.21, -37.64), (30.41, -37.64)]
+        for index in range(1, 25):
+            angle = -math.pi / 2.0 + (math.pi / 2.0) * index / 24.0
+            route_points.append((30.41 + 8.0 * math.cos(angle), -29.64 + 8.0 * math.sin(angle)))
+        route_points.append((38.41, -24.0))
+        polyline = " ".join(f"{rx(x):.1f},{ry(y):.1f}" for x, y in route_points)
+        extra.extend(
+            [
+                '<text x="345" y="622" font-size="9" fill="#555">x-y平面経路（5本はz方向に並ぶため投影は1本）</text>',
+                f'<line x1="345" x2="625" y1="{ry(-21.0):.1f}" y2="{ry(-21.0):.1f}" stroke="#6666aa" stroke-dasharray="4 3"/>',
+                f'<text x="500" y="{ry(-21.0) - 4:.1f}" font-size="8" fill="#6666aa">電池側面 y=-21</text>',
+                f'<polyline points="{polyline}" fill="none" stroke="#0088aa" stroke-width="2.5"/>',
+                f'<circle cx="{rx(29.21):.1f}" cy="{ry(-37.64):.1f}" r="3" fill="#0088aa"/>',
+                f'<circle cx="{rx(38.41):.1f}" cy="{ry(-24.0):.1f}" r="3" fill="#0088aa"/>',
+                f'<text x="{rx(28.65):.1f}" y="{ry(-37.0):.1f}" font-size="8" fill="#0088aa">D30端 x29.21</text>',
+                f'<text x="{rx(32.0):.1f}" y="{ry(-31.0):.1f}" font-size="8" fill="#0088aa">R8</text>',
+                f'<text x="{rx(35.5):.1f}" y="{ry(-23.0):.1f}" font-size="8" fill="#0088aa">検証端 y=-24.00</text>',
+                '<text x="345" y="825" font-size="8" fill="#555">中心線: +x直線→R8で内側90°→+y。中心x最大38.41、外表面x最大39.21。</text>',
+            ]
+        )
+        extra.extend(
+            [
+                '<text x="665" y="626" font-size="9" font-weight="bold">固定手順</text>',
+                '<text x="665" y="644" font-size="8" fill="#555">1. 5本を端子z順に扁平化</text>',
+                '<text x="665" y="660" font-size="8" fill="#555">2. 長さ35mmのKaptonをD30右端と束へ2巻き</text>',
+                '<text x="665" y="676" font-size="8" fill="#555">3. 端部5mm以上を貼合。z中心+3.81±0.5mm</text>',
+                '<text x="665" y="692" font-size="8" fill="#555">4. x30.0より先でR8折返しを開始</text>',
+                
+                '<text x="665" y="708" font-size="8" fill="#555">必要長25.4mm/切長35mm（余裕9.6mm）</text>',
+                '<text x="665" y="724" font-size="8" fill="#555">接着強度・実線径は実測判定</text>',
+            ]
+        )
+        svg[-1:-1] = extra
+
     path = output_path or OUT / "power_carrier_mounting_drawing.svg"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(svg), encoding="utf-8")
