@@ -117,9 +117,12 @@ def test_reference_aware_mode_zeroes_only_when_gap_and_speed_are_small() -> None
         )
     )
     controller.command(10.0, observation(0.2, 0.0))
+    large_gap = observation(0.23, 0.0)
+    object.__setattr__(large_gap, "reference_x_m", 0.33)
+    assert controller.command(10.1, large_gap)[0] != 0.0
     close = observation(0.23, 0.0)
     object.__setattr__(close, "reference_x_m", 0.2302)
-    assert controller.command(10.1, close) == (0.0, 0.0)
+    assert controller.command(10.2, close) == (0.0, 0.0)
 
 
 def test_trigger_hold_zeroes_once_predicted_stop_reaches_target() -> None:

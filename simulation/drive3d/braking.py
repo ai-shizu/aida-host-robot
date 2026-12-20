@@ -190,7 +190,11 @@ class DistanceSpeedBrakingController:
             self._max_profile_speed_m_s = max(self._max_profile_speed_m_s, self.config.cruise_speed_m_s)
             return self._cruise_command()
 
-        if abs(remaining_m) <= self.config.arrival_tolerance_m and abs(directed_speed_m_s) <= self.config.zero_speed_tolerance_m_s:
+        if (
+            self.config.terminal_mode != "reference_aware"
+            and abs(remaining_m) <= self.config.arrival_tolerance_m
+            and abs(directed_speed_m_s) <= self.config.zero_speed_tolerance_m_s
+        ):
             if self._arrival_time_s is None:
                 self._arrival_time_s = float(time_s)
                 self._arrival_estimated_remaining_m = float(remaining_m)
