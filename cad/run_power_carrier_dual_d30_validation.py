@@ -56,15 +56,29 @@ def main():
     harness_shell_rows = [
         row
         for row in validation["reference_part_max_radius"]
-        if row["name"].startswith("reference_d30v30f5_servo_route_awg24_") or row["name"] == "reference_d30v30f5_servo_kapton_anchor"
+        if row["name"].startswith("reference_d30v30f5_servo_route_awg24_") or row["name"] in {"reference_d30v30f5_servo_kapton_anchor", "reference_d30v30f5_input_power_service_volume"}
     ]
     harness_shell_clearance = min(row["shell_clearance_mm"] for row in harness_shell_rows)
+    input_service_shell = shell_row(validation, "reference_d30v30f5_input_power_service_volume")
+    servo_splice_shell_clearance = min(
+        row["shell_clearance_mm"]
+        for row in validation["reference_part_max_radius"]
+        if row["name"].endswith("_power_injection_splice")
+    )
     wire_strip = assembly["wire_exit_strip_check"]
     wire_strip_min_margin = min(row["margin_after_0p2mm_placement_allowance_mm"] for row in wire_strip["rows"])
-    carrier_center_z = next(row for row in layout["electronics"] if row["name"] == "power_carrier")["center"][2]
-    first_transition = harness["wires"][0]["key_waypoints_global_mm"][-1]
-    last_transition = harness["wires"][-1]["key_waypoints_global_mm"][-1]
-    transition_z_carrier = [first_transition[2] - carrier_center_z, last_transition[2] - carrier_center_z]
+    servo_loop = harness["servo_power_loop"]
+    destination_labels = {
+        "vin": "ヒューズ・XT30経由の2S正極サービス点",
+        "gnd_input": "2S負極/共通GNDサービス点",
+        "gnd_servo": "サーボ負極/共通GND接続点",
+        "out_servo": "HS-5065MG赤専用接続点",
+    }
+    wire_rows = "\n".join(
+        f"| {wire['key']} | z={wire['terminal_carrier_z_mm']:+.2f}mm | {destination_labels[wire['key']]} | "
+        f"x={wire['key_waypoints_global_mm'][-1][0]:+.2f}, y={wire['key_waypoints_global_mm'][-1][1]:+.2f}, z={wire['key_waypoints_global_mm'][-1][2]:+.2f}mm | {wire['centerline_length_mm']:.2f}mm |"
+        for wire in harness["wires"]
+    )
     worst_x, worst_y, worst_z = routing["nominal_worst_corner_global_mm"]
 
     def wire_shell_clearance(dx=0.0, dy=0.0, dz=0.0):
@@ -114,30 +128,40 @@ def main():
 | 右D30参照boxの球殻隙間 | {servo_shell['shell_clearance_mm']:.2f} mm | pass |
 | +x許容包絡の球殻隙間 | {routing['nominal_shell_clearance_mm']:.2f} mm | pass（端子z±2mm・外側2mmまで覆う上限包絡） |
 | 選定配線経路の最小球殻隙間 | {harness_shell_clearance:.2f} mm | pass（AWG24 swept volumeとKapton包絡） |
+| 入力接続予約volumeの球殻隙間 | {input_service_shell['shell_clearance_mm']:.2f} mm | pass（8x35x11mm） |
+| 伺服splice包絡の最小球殻隙間 | {servo_splice_shell_clearance:.2f} mm | pass（Ø3.5x15mm、2箇所） |
 
 ## 右配線の選定案と全経路検証
 
-選定案は1つに絞り、**AWG24シリコン線5本（保守外径1.6mm）を端子z順の扁平リボンとし、PG外部線は引かない**構成です。線は+xへ出たあとx-y平面で内側へ曲げ、電池側面の外側チャネルへ戻します。最小中心線曲げ半径は8mm（外径の5倍）です。
+選定案は、電気検証で確定した**外部配線4本**です。ENは基板上100kΩ pull-upで有効化されるため外部線を引かず、PGも開放です。以前の5本モデルはENを含む空間上の保守仮定であり、実配線案ではありません。
 
 | 項目 | 選定条件 |
 | --- | --- |
-| 線種・本数 | AWG24シリコン線5本、保守外径1.6mm、扁平リボン、撚らない |
-| PG端子 | 外部配線なし。機械保持のためピン挿入・半田し、キャリアパッドは他へ接続しない |
+| 線種・本数 | AWG24シリコン線4本、保守外径1.6mm、扁平リボン、撚らない |
+| 端子順 | VIN / GND / GND / OUT。ENとPGは外部配線なし |
 | 固定方法 | 幅15mm Kaptonテープ（z方向）で線束を2巻きし、両端をx=28.7〜30.0mmのD30右端へ貼付。厚≤0.07mm/層、貼合部は最大3層0.21mm、長さ35mm |
-| 初期位置 | 中心線y=-37.64mm。外表面はy=-38.44mmで、許容下限-38.84mmへ0.40mm残る |
-| +x部 | モジュール端x=+29.21mmから中心線x=+30.41mmまで直線 |
-| 折返し曲げ | R8で90°内側向き。中心線x=+38.41mm、外表面x=+39.21mmを超えない |
-| 検証範囲端 | x中心38.41mm、y=-24.00mm、z={transition_z_carrier[0]:+.2f}〜{transition_z_carrier[1]:+.2f}mm（キャリア基準）の遷移チャネル |
+| 共通初期位置 | 中心線y=-37.64mm。外表面はy=-38.44mmで、許容下限-38.84mmへ0.40mm残る |
+| 共通+x部 | モジュール端x=+29.21mmから中心線x=+38.00mmまで直線 |
+| 共通折返し | x-y平面でR8・90°内側向き。中心線はx=+46.00mm、y=-29.64mmへ移る |
+| 入力分岐 | VINと入力GNDはx=+46.00mmのまま+yへ進み、y=-4.00mmの電池入力サービス点へ届く |
+| サーボ分岐 | OUTはy=-29.64mmで即座に、サーボGNDはy=-26.70mmで、y-z平面R8の上昇へ入る。1.0mm直上げ後、x-z平面R8で内側へ曲がり、x=+30.00/+34.00mmへずらした伺服電源spliceへ届く |
+| 接続部品の扱い | ヒューズ/XT30はx44〜52・y=-17〜+18・z=-38〜-27mmの予約volume、伺服接続はØ3.5x15mmのずらしたsplice包絡で検証。ヒューズ本体形状は別途選定 |
 
-この遷移チャネルでは、線外表面と電池側面y=-21mmの間に2.20mmの公称隙間があります。各線は端子z位置を保った水平経路なので、扁平リボン同士の公称隙間は0.94mmです。ここから電池端回りまたは上方ファンアウトへ入る接続は検証用台座の範囲外として残します。
+| wire | 端子 | 接続先 | 検証端（global） | 中心線長 |
+| --- | --- | --- | --- | ---: |
+{wire_rows}
 
-x方向1.30mmはテープ幅ではなく、線束の2巻き部とD30右端へ貼る両端を含む占有投影です。テープは基板を貫通したり基板全体を閉じた環として囲んだりせず、線束への2巻きと端部貼付で固定します。幅15mmはz方向へ掛かるため干渉しません。占有包絡1.30x3.80mmの外周上限は10.2mmで、2巻き+5mm貼合でも必要長25.4mm、切り長35mmに9.6mm余ります。貼合部は最大3層0.21mmです。したがって図面どおりの巻き方は幾何的に再現可能です。実際の接着強度と作業性は実測です。
+レギュレータ側の伺服5V往復中心線長は OUT+GNDで{servo_loop['out_plus_gnd_centerline_length_mm']:.2f}mm、推定抵抗は約{servo_loop['regulator_harness_round_trip_resistance_ohm']:.4f}Ωです。HS-5065MG付属28AWG線を片道50mmへ切り詰める仮定を足すと、往復総抵抗は約{servo_loop['estimated_total_round_trip_resistance_ohm']:.4f}Ω、電圧降下は0.96A時約{servo_loop['estimated_total_voltage_drop_at_0p96a_mv']:.1f}mV、2A時約{servo_loop['estimated_total_voltage_drop_at_2a_mv']:.1f}mVです。160mmの付属線を切り詰めずに全長残す場合はさらに悪化し、60℃付近では約2割増えます。HS-5065MGの仕様動作範囲は3.5〜6.8Vで、4.8Vと6.0Vは速度・トルクの測定点です。したがって4.8Vは仕様下限ではなく性能上の設計目標として扱い、実負荷電圧・始動時電圧・トルク・発熱と付属線の実長は実測判定に残します。
 
-機械検証では、5本の線を外径1.6mmのsweep solid、Kapton固定を保守boxとしてモデル化しました。基板端までの1.27mmはメーカーSTEP投影で確認し、0.2mmの位置ずれ許容後でも最小部品余裕は {wire_strip_min_margin:.3f}mm でpassです。全経路を含む印刷部品/参照部品・参照部品同士の干渉不合格は0件で、Kaptonと線/モジュール端の接触だけを意図した接触として分離しています。選定経路とKapton包絡の最小球殻隙間は {harness_shell_clearance:.2f}mm です。
+接続部側は、入力に8x35x11mm（中心x=+48.00,y=+0.50,z=-32.50mm）の予約volumeを確保しました。XT30U mated pairの公称20.1x10.2x5.6mmはこのvolumeへ向きを変えて入りますが、ヒューズ本体・保持方法は未選定です。伺服側はØ3.5x15mmの熱収縮/splice包絡をGND x=+30.00mm、OUT x=+36.00mmへずらして配置し、2包絡同士も接触しないモデルにしています。
 
-### 許容包絡と公差区分
+x方向1.30mmはテープ幅ではなく、線束の2巻き部とD30右端へ貼る両端を含む占有投影です。テープは基板を貫通したり基板全体を閉じた環として囲んだりせず、線束への2巻きと端部貼付で固定します。幅15mmはz方向へ掛かるため端子間隔を巻き周長へ数えません。占有包絡1.30x3.80mmの外周上限は10.2mmで、2巻き+5mm貼合でも必要長25.4mm、切り長35mmに9.6mm余ります。貼合部は最大3層0.21mmです。実際の接着強度と作業性は実測です。
 
-上記の選定経路に加え、ずれてはいけない上限包絡も残します。x,zはキャリア基準、yは球中心基準です。
+機械検証では、4本の線を外径1.6mmのsweep solid、Kapton固定・入力接続予約volume・伺服spliceを保守box/包絡としてモデル化しました。線同士の最小中心距離は2.54mm、最小表面隙間は{harness['wire_spacing']['min_surface_clearance_mm']:.2f}mmです。基板端までの1.27mmはメーカーSTEP投影で確認し、0.2mmの位置ずれ許容後でも最小部品余裕は {wire_strip_min_margin:.3f}mm でpassです。全経路を含む印刷部品/参照部品・参照部品同士の干渉不合格は0件で、Kaptonと線/モジュール端の接触だけを意図した接触として分離しています。選定経路とKapton包絡の最小球殻隙間は {harness_shell_clearance:.2f}mm です。
+
+### 旧5本仮定の空間スクリーニング（実配線ではない）
+
+次の値はENを含む5本を+x側10mm以内へ収める旧仮定の上限包絡です。4本実配線はサーボ分岐のためこの包絡を外れます。実配線ではない空間スクリーニングとしてだけ使います。x,zはキャリア基準、yは球中心基準です。
 
 | 項目 | 寸法条件 |
 | --- | --- |
@@ -148,7 +172,7 @@ x方向1.30mmはテープ幅ではなく、線束の2巻き部とD30右端へ貼
 
 この許容包絡の公称球殻隙間は {routing['nominal_shell_clearance_mm']:.2f}mm です。最悪角付近では、x外向き・y外向き・z下向きそれぞれ1mmの追加ずれで、隙間はおよそ {routing['clearance_loss_sensitivity_mm_per_mm']['x_outward']:.2f}/{routing['clearance_loss_sensitivity_mm_per_mm']['y_outward']:.2f}/{routing['clearance_loss_sensitivity_mm_per_mm']['z_downward']:.2f}mm 減ります。3方向へ各0.5mm同時に悪化する例では残り約 {combined_half_mm_clearance:.2f}mm です。したがって包絡を満たしたとき、球殻・シャーシ位置などの未測定誤差へ使える公称半径方向余裕は、非接触だけなら {routing['unmeasured_radial_error_budget_mm']['zero_contact']:.2f}mm、1mmの設計隙間を残すなら {routing['unmeasured_radial_error_budget_mm']['retain_1mm_clearance']:.2f}mm です。
 
-CADだけでは決められず実測または別設計が必要な部分は、球殻の実内径・真球度・半球シーム/接着段差、タイヤ半径・圧縮・振れが作るシャーシ位置、ピンヘッダ/はんだ/モジュール傾き・位置ずれ、実線径・被覆曲げ半径・AWG24の電流発熱、Kapton接着と振動保持、端子パッド周りの実装はんだ形状、遷移チャネルより先の電池端回り/上方ファンアウトと既存上部配線との接続です。現行図面と発注条件は変えません。
+CADだけでは決められず実測または別設計が必要な部分は、球殻の実内径・真球度・半球シーム/接着段差、タイヤ半径・圧縮・振れが作るシャーシ位置、ピンヘッダ/はんだ/モジュール傾き・位置ずれ、実線径・被覆曲げ半径・AWG24の電流発熱、Kapton接着と振動保持、端子パッド周りの実装はんだ形状、接続サービス点に置くヒューズ/XT30・伺服power-injectionの実部品包絡、半田/収縮チューブ形状、および既存上部配線との取り回しです。現行図面と発注条件は変えません。
 
 ## 半田アクセスとねじ裏面
 
@@ -170,7 +194,7 @@ CADだけでは決められず実測または別設計が必要な部分は、�
 
 - 両D30裏面で実測した `G` と最悪導電部突出 `P`、および測定誤差込みの `G-P >= 0.500mm`。
 - ピンヘッダ樹脂厚・ピン長・ねじ頭高さ・印刷ボス位置。
-- 右D30配線の実線径・Kapton保持・端子まわり実装形状、および遷移チャネルより先の接続。
+- 右D30配線の実線径・Kapton保持・端子まわり実装形状、ヒューズ本体と保持方法、入力/伺服接続の実半田形状。
 - M2タップの挿入/ストリップトルク、ボス割れ・白化・層間剥離、振動・落下。
 - 切断端の実寸とバリ、車輪1回転での実測最小隙間。
 

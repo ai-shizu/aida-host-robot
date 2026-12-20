@@ -657,7 +657,7 @@ def power_wire_allowances(p: DiffDriveParams):
                 "name": "d30v30f5_servo_posx_wire_10mm",
                 "size": [10.0, wire_y_span, wire_z_span],
                 "center": [wire_center_x, wire_center_y, wire_center_z],
-                "constraint": "Rotated D30V30F5 servo wiring exits only toward +x as a flat bundle; the envelope covers the full union of the inward carrier gap and outward protrusion to 2 mm past the module solder plane, with z spread limited to 2 mm beyond the outermost terminals.",
+                "constraint": "Legacy five-wire spatial screen, not the implementation harness: rotated D30V30F5 servo wiring exits only toward +x as a flat bundle; the envelope covers the full union of the inward carrier gap and outward protrusion to 2 mm past the module solder plane, with z spread limited to 2 mm beyond the outermost terminals.",
                 "routing_limits": routing_limits,
             }
         )
@@ -734,6 +734,74 @@ def arc_xy_inward_points(start, radius: float, terminal_z: float, steps: int = 1
     ]
 
 
+def arc_yz_up_points(start, radius: float, steps: int = 24):
+    x, y0, z0 = start
+    center_z = z0 + radius
+    return [
+        (
+            x,
+            y0 + radius * math.cos(-math.pi / 2.0 + (math.pi / 2.0) * index / steps),
+            center_z + radius * math.sin(-math.pi / 2.0 + (math.pi / 2.0) * index / steps),
+        )
+        for index in range(1, steps + 1)
+    ]
+
+
+def arc_xz_inward_points(start, radius: float, steps: int = 24):
+    x0, y, z0 = start
+    center_x = x0 - radius
+    return [
+        (
+            center_x + radius * math.cos((math.pi / 2.0) * index / steps),
+            y,
+            z0 + radius * math.sin((math.pi / 2.0) * index / steps),
+        )
+        for index in range(1, steps + 1)
+    ]
+
+
+def append_path_point(points, point):
+    if not points or np.linalg.norm(np.array(point) - np.array(points[-1])) > 1e-6:
+        points.append(point)
+
+
+def polyline_length_mm(points):
+    return sum(float(np.linalg.norm(np.array(points[index + 1]) - np.array(points[index]))) for index in range(len(points) - 1))
+
+
+def sampled_polyline_points(points, step_mm: float = 0.25):
+    samples = []
+    for index in range(len(points) - 1):
+        a = np.array(points[index], dtype=float)
+        b = np.array(points[index + 1], dtype=float)
+        length = float(np.linalg.norm(b - a))
+        count = max(1, int(math.ceil(length / step_mm)))
+        for step in range(count):
+            samples.append(a + (b - a) * step / count)
+    samples.append(np.array(points[-1], dtype=float))
+    return np.array(samples)
+
+
+def wire_pair_spacing_rows(paths):
+    rows = []
+    samples = {wire["name"]: sampled_polyline_points(wire["points"]) for wire in paths}
+    for index, wire_a in enumerate(paths):
+        for wire_b in paths[index + 1 :]:
+            diff = samples[wire_a["name"]][:, None, :] - samples[wire_b["name"]][None, :, :]
+            center_distance = float(np.sqrt(np.min(np.sum(diff * diff, axis=2))))
+            outer_diameter = wire_a["wire_outer_diameter_mm"]
+            rows.append(
+                {
+                    "wire_a": wire_a["name"],
+                    "wire_b": wire_b["name"],
+                    "min_center_distance_mm": round(center_distance, 3),
+                    "min_surface_clearance_mm": round(center_distance - outer_diameter, 3),
+                    "pass": center_distance >= outer_diameter,
+                }
+            )
+    return rows
+
+
 def power_wire_harness_paths(p: DiffDriveParams):
     if p.power_carrier_layout != POWER_CARRIER_LAYOUT_DUAL_D30:
         return []
@@ -746,24 +814,90 @@ def power_wire_harness_paths(p: DiffDriveParams):
     wire_center_y = solder_plane_y - wire_radius
     bend_radius = 5.0 * wire_od
     module_outer_x = 29.21
-    bend_start_x = module_outer_x + 1.2
-    transition_y = -24.0
+    bend_start_x = 38.0
+    input_end_y = -4.0
+    servo_vertical_lift = 1.0
+    servo_gnd_turn_y = -26.7
+    specs = [
+        {
+            "key": "vin",
+            "terminal_carrier_z": 1.27,
+            "branch": "input",
+            "net": "VBAT2S+",
+            "destination": "2S positive service point after the fuse and XT30",
+        },
+        {
+            "key": "gnd_input",
+            "terminal_carrier_z": 3.81,
+            "branch": "input",
+            "net": "2S_GND/common GND",
+            "destination": "2S negative/common GND service point",
+        },
+        {
+            "key": "gnd_servo",
+            "terminal_carrier_z": 6.35,
+            "branch": "servo",
+            "net": "servo GND/common GND",
+            "destination": "servo negative/common GND power-injection service point",
+            "service_x": 30.0,
+        },
+        {
+            "key": "out_servo",
+            "terminal_carrier_z": 8.89,
+            "branch": "servo",
+            "net": "servo 5V OUT",
+            "destination": "HS-5065MG red-wire-only power-injection service point",
+            "service_x": 34.0,
+            "splice_center_x": 36.0,
+        },
+    ]
     paths = []
-    for index, terminal_carrier_z in enumerate((-1.27, 1.27, 3.81, 6.35, 8.89), start=1):
-        terminal_global_z = p.power_carrier_center_z + terminal_carrier_z
+    for spec in specs:
+        terminal_global_z = p.power_carrier_center_z + spec["terminal_carrier_z"]
         start = (module_outer_x, wire_center_y, terminal_global_z)
         bend_start = (bend_start_x, wire_center_y, terminal_global_z)
         arc = arc_xy_inward_points(bend_start, bend_radius, terminal_global_z)
         bend_end = arc[-1]
-        transition = (bend_end[0], transition_y, terminal_global_z)
+        points = [start, bend_start] + arc
+        waypoints = [start, bend_start, bend_end]
+        if spec["branch"] == "input":
+            end = (bend_end[0], input_end_y, terminal_global_z)
+            append_path_point(points, end)
+            waypoints.append(end)
+        else:
+            turn_y = servo_gnd_turn_y if spec["key"] == "gnd_servo" else bend_end[1]
+            up_start = (bend_end[0], turn_y, terminal_global_z)
+            append_path_point(points, up_start)
+            waypoints.append(up_start)
+            up_arc = arc_yz_up_points(up_start, bend_radius)
+            points.extend(up_arc)
+            up_end = up_arc[-1]
+            waypoints.append(up_end)
+            lift_end = (up_end[0], up_end[1], up_end[2] + servo_vertical_lift)
+            append_path_point(points, lift_end)
+            waypoints.append(lift_end)
+            inward_arc = arc_xz_inward_points(lift_end, bend_radius)
+            points.extend(inward_arc)
+            inward_end = inward_arc[-1]
+            waypoints.append(inward_end)
+            end = (spec["service_x"], inward_end[1], inward_end[2])
+            append_path_point(points, end)
+            waypoints.append(end)
+        name = f"d30v30f5_servo_route_awg24_{spec['key']}"
         paths.append(
             {
-                "name": f"d30v30f5_servo_route_awg24_w{index}",
-                "terminal_carrier_z_mm": terminal_carrier_z,
+                "name": name,
+                "key": spec["key"],
+                "terminal_carrier_z_mm": spec["terminal_carrier_z"],
+                "net": spec["net"],
+                "destination": spec["destination"],
+                "branch": spec["branch"],
+                "splice_center_x_mm": spec.get("splice_center_x", spec.get("service_x")),
                 "wire_outer_diameter_mm": wire_od,
                 "bend_radius_mm": bend_radius,
-                "points": [start, bend_start] + arc + [transition],
-                "key_waypoints_global_mm": [[round(value, 3) for value in point] for point in (start, bend_start, bend_end, transition)],
+                "centerline_length_mm": round(polyline_length_mm(points), 2),
+                "points": points,
+                "key_waypoints_global_mm": [[round(value, 3) for value in point] for point in waypoints],
             }
         )
     return paths
@@ -774,27 +908,79 @@ def power_wire_harness_plan(p: DiffDriveParams):
     if not paths:
         return None
     first = paths[0]
+    gnd_servo = next(wire for wire in paths if wire["net"] == "servo GND/common GND")
+    out_servo = next(wire for wire in paths if wire["net"] == "servo 5V OUT")
+    servo_loop_length_mm = gnd_servo["centerline_length_mm"] + out_servo["centerline_length_mm"]
+    servo_loop_resistance_ohm = 0.084 * servo_loop_length_mm / 1000.0
+    spacing_rows = wire_pair_spacing_rows(paths)
     return {
-        "id": "awg24_flat_ribbon_kapton_side_service_loop",
+        "id": "awg24_four_wire_kapton_service_routes",
         "validation_only": True,
         "wire_count": len(paths),
         "wire_type": "AWG24 silicone wire, conservative 1.6 mm outer diameter",
         "wire_outer_diameter_mm": first["wire_outer_diameter_mm"],
         "minimum_centerline_bend_radius_mm": first["bend_radius_mm"],
         "bend_radius_to_od_ratio": 5.0,
-        "pg_terminal": "no external PG wire; populate and solder the PG pin for mechanical retention, but leave its carrier pad otherwise unconnected",
-        "ribbon_order": "flat side-by-side in terminal z order; no twisting",
-        "wire_centerline_y_mm": round(first["points"][0][1], 3),
-        "route_scope": "from the D30 terminal edge through the validation-carrier-controlled service loop to the x=+38.41 centerline (x=+39.21 outer surface), y=-24.00 battery-side transition channel; connections beyond that channel remain outside this carrier validation",
-        "path": [
-            "straight +x to x=+30.41 centerline",
-            "90 degree inward bend in the x-y plane at 8 mm centerline radius, ending at x=+38.41 centerline",
-            "straight +y to the y=-24.00 battery-side transition channel",
+        "terminal_assignments": [
+            "carrier z=-1.27 EN: no external wire; enabled by the on-board 100 kΩ pull-up to VIN",
+            "carrier z=+1.27 VIN: fused XT30 2S positive",
+            "carrier z=+3.81 GND: 2S negative/common GND",
+            "carrier z=+6.35 GND: servo negative/common GND",
+            "carrier z=+8.89 OUT: HS-5065MG red wire only",
+            "PG: no external wire",
         ],
+        "superseded_space_model": "the earlier five-wire model was only a spatial worst-case assumption; EN is not part of the implementation harness",
+        "pg_terminal": "no external PG wire; populate and solder the PG pin for mechanical retention, but leave its carrier pad otherwise unconnected",
+        "ribbon_order": "four external wires in terminal z order, VIN/GND/GND/OUT; no twisting",
+        "wire_centerline_y_mm": round(first["points"][0][1], 3),
+        "route_scope": "complete validation-only mechanical centerlines and connection envelopes from the D30 terminals to explicitly defined battery-input and servo-power-injection service points; exact fuse/body selection, servo-lead routing, and solder shapes remain validation items",
+        "common_path": [
+            "straight +x from x=+29.21 to x=+38.00 centerline",
+            "90 degree inward bend in the x-y plane at 8 mm centerline radius, ending at x=+46.00, y=-29.64 centerline",
+        ],
+        "input_branch": "VIN and input GND continue straight +y at x=+46.00 to the y=-4.00 battery-input service point",
+        "servo_branch": "OUT turns upward immediately at y=-29.64; servo GND continues to y=-26.70. Each turns upward with R8 in y-z, rises another 1.0 mm, turns inward with R8 in x-z, then runs -x to staggered x=+30.00/+34.00 wire endpoints with splice envelopes centered at x=+30.00/+36.00",
+        "servo_power_loop": {
+            "out_plus_gnd_centerline_length_mm": round(servo_loop_length_mm, 2),
+            "awg24_resistance_ohm_per_m_per_conductor": 0.084,
+            "regulator_harness_round_trip_resistance_ohm": round(servo_loop_resistance_ohm, 4),
+            "regulator_harness_voltage_drop_at_0p96a_mv": round(1000.0 * servo_loop_resistance_ohm * 0.96, 1),
+            "regulator_harness_voltage_drop_at_2a_mv": round(1000.0 * servo_loop_resistance_ohm * 2.0, 1),
+            "attached_lead_planning_assumption": "HS-5065MG cable is cut to fit with 50 mm one-way red/GND leads; its 28 AWG resistance is estimated at 0.214 ohm/m per conductor and its exact routing length remains a measured validation item",
+            "attached_lead_round_trip_resistance_ohm": 0.0214,
+            "estimated_total_round_trip_resistance_ohm": round(servo_loop_resistance_ohm + 0.0214, 4),
+            "estimated_total_voltage_drop_at_0p96a_mv": round(1000.0 * (servo_loop_resistance_ohm + 0.0214) * 0.96, 1),
+            "estimated_total_voltage_drop_at_2a_mv": round(1000.0 * (servo_loop_resistance_ohm + 0.0214) * 2.0, 1),
+            "uncut_160mm_servo_cable_note": "if the full 160 mm attached cable is left in circuit, its red/GND round trip alone is about 0.0685 ohm before temperature correction",
+            "hot_temperature_note": "copper resistance near 60 °C is approximately 20% higher than the 20 °C estimate",
+            "hs5065mg_operating_range_v": [3.5, 6.8],
+            "hs5065mg_performance_measurement_points_v": [4.8, 6.0],
+            "status": "4.8 V is a performance/design target, not the operating lower limit; loaded servo voltage, starting voltage, torque, and heat remain measured validation items",
+        },
+        "wire_spacing": {
+            "min_surface_clearance_mm": min(row["min_surface_clearance_mm"] for row in spacing_rows),
+            "rows": spacing_rows,
+        },
+        "connection_envelopes": {
+            "input_service_volume": {
+                "purpose": "reserved space for the fused XT30 input connection and input splices",
+                "size_mm": [8.0, 35.0, 11.0],
+                "center_global_mm": [48.0, 0.5, -32.5],
+                "xt30u_mated_pair_dimensions_mm": [20.1, 10.2, 5.6],
+                "status": "the volume is collision-free in nominal CAD; exact fuse holder/body selection remains a component validation item",
+            },
+            "servo_power_injection_splices": {
+                "method": "staggered soldered power-injection joints with conservative 3.5 mm diameter x 15 mm heat-shrink envelopes",
+                "centers_global_mm": {
+                    "gnd_servo": [30.0, -18.7, -15.15],
+                    "out_servo": [36.0, -21.64, -12.61],
+                },
+            },
+        },
         "anchor": {
             "method": "15 mm wide Kapton tape wrapped twice around the flat ribbon, with both tape tails bonded to the exposed right edge of the D30 board; the tape does not pass through or encircle the PCB",
             "tape_width_mm": 15.0,
-            "tape_width_direction": "z; the 1.3 mm x range is the x-y loop projection, not the tape width",
+            "tape_width_direction": "z; the 1.3 mm x range is the x-y occupied projection, not the tape width",
             "tape_thickness_max_mm": 0.07,
             "wrap_count": 2,
             "two_wrap_added_thickness_mm": 0.14,
@@ -828,6 +1014,21 @@ def make_power_wire_harness_meshes(p: DiffDriveParams):
         tape = trimesh.creation.box(anchor["size_mm"])
         tape.apply_translation(anchor["center_global_mm"])
         meshes.append(("reference_d30v30f5_servo_kapton_anchor", tape))
+        input_volume_spec = power_wire_harness_plan(p)["connection_envelopes"]["input_service_volume"]
+        input_volume = trimesh.creation.box(input_volume_spec["size_mm"])
+        input_volume.apply_translation(input_volume_spec["center_global_mm"])
+        meshes.append(("reference_d30v30f5_input_power_service_volume", input_volume))
+        for wire in paths:
+            if wire["branch"] != "servo":
+                continue
+            end = wire["points"][-1]
+            splice_center_x = wire.get("splice_center_x_mm", end[0])
+            splice = tube_mesh_along_polyline(
+                [(splice_center_x - 7.5, end[1], end[2]), (splice_center_x + 7.5, end[1], end[2])],
+                1.75,
+                sections=16,
+            )
+            meshes.append((f"reference_{wire['name']}_power_injection_splice", splice))
     return meshes
 
 
@@ -838,6 +1039,17 @@ def power_wire_harness_intentional_contact(name_a: str, name_b: str):
         return "Kapton anchor intentionally bears on the module edge/carrier edge as the strain-relief contact surface"
     if anchor in (name_a, name_b) and (name_a.startswith(wire_prefix) or name_b.startswith(wire_prefix)):
         return "Kapton anchor intentionally wraps the wire ribbon"
+    splice_pairs = {
+        "reference_d30v30f5_servo_route_awg24_gnd_servo_power_injection_splice": "reference_d30v30f5_servo_route_awg24_gnd_servo",
+        "reference_d30v30f5_servo_route_awg24_out_servo_power_injection_splice": "reference_d30v30f5_servo_route_awg24_out_servo",
+    }
+    for splice, wire in splice_pairs.items():
+        if {name_a, name_b} == {splice, wire}:
+            return "power-injection splice intentionally surrounds the connecting wire"
+    input_volume = "reference_d30v30f5_input_power_service_volume"
+    input_wires = {"reference_d30v30f5_servo_route_awg24_vin", "reference_d30v30f5_servo_route_awg24_gnd_input"}
+    if input_volume in (name_a, name_b) and (name_a in input_wires or name_b in input_wires):
+        return "input service volume intentionally contains the input wire ends"
     return None
 
 
@@ -1364,9 +1576,9 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
             '<text x="45" y="536" font-size="10" fill="#555">保証: 車輪1回転で実測隙間≧1.5mm。ボスは3層以上の壁で密にし、割れ・白化・ねじ山崩壊があれば不採用。</text>',
             *(
                 [
-                    '<text x="45" y="556" font-size="10" fill="#555">右配線: AWG24×5（OD1.6）、PG外部線なし。扁平リボン、中心線y=-37.64、最小曲げR8。</text>',
-                    '<text x="45" y="572" font-size="10" fill="#555">固定: x28.7〜30.0でKapton2巻き。経路: +x→R8内側→y=-24電池側面チャネル。車輪側3mm隙間禁止。</text>',
-                    '<text x="45" y="588" font-size="10" fill="#555">検証端: x中心38.41/y-24。球殻・シーム・タイヤ・傾き・線径・接着強度と遷移後経路は実測/別設計。</text>',
+                    '<text x="45" y="556" font-size="10" fill="#555">右配線: AWG24×4（OD1.6）、EN/PG外部線なし。扁平リボン、中心線y=-37.64、最小曲げR8。</text>',
+                    '<text x="45" y="572" font-size="10" fill="#555">固定: x28.7〜30.0でKapton2巻き。経路: +x→R8内側→x46で入力/サーボ分岐。車輪側3mm隙間禁止。</text>',
+                    '<text x="45" y="588" font-size="10" fill="#555">接続端: 入力x46/y-4、伺服x30/y-18.7とx34/y-21.6。球殻・シーム・タイヤ・傾き・線径・接着強度と接続部品は実測/別設計。</text>',
                 ]
                 if is_dual_d30
                 else []
@@ -1408,41 +1620,55 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
         )
 
         def rx(x):
-            return 370.0 + (x - 29.0) * 10.0
+            return 360.0 + (x - 16.0) * 6.0
 
         def ry(y):
-            return 635.0 + (-21.0 - y) * 10.0
+            return 635.0 + (18.0 - y) * 3.0
 
-        route_points = [(29.21, -37.64), (30.41, -37.64)]
-        for index in range(1, 25):
-            angle = -math.pi / 2.0 + (math.pi / 2.0) * index / 24.0
-            route_points.append((30.41 + 8.0 * math.cos(angle), -29.64 + 8.0 * math.sin(angle)))
-        route_points.append((38.41, -24.0))
-        polyline = " ".join(f"{rx(x):.1f},{ry(y):.1f}" for x, y in route_points)
+        harness = {wire["key"]: wire for wire in power_wire_harness_paths(p)}
+
+        def projected_polyline(wire):
+            return " ".join(f"{rx(point[0]):.1f},{ry(point[1]):.1f}" for point in wire["points"])
+
+        input_projection = projected_polyline(harness["vin"])
+        servo_gnd_projection = projected_polyline(harness["gnd_servo"])
+        servo_out_projection = projected_polyline(harness["out_servo"])
+        input_end = harness["vin"]["points"][-1]
+        servo_gnd_end = harness["gnd_servo"]["points"][-1]
+        servo_out_end = harness["out_servo"]["points"][-1]
         extra.extend(
             [
-                '<text x="345" y="622" font-size="9" fill="#555">x-y平面経路（5本はz方向に並ぶため投影は1本）</text>',
+                '<text x="345" y="622" font-size="9" fill="#555">x-y平面経路（4本はz方向に並び、共通部は1本に重なる）</text>',
                 f'<line x1="345" x2="625" y1="{ry(-21.0):.1f}" y2="{ry(-21.0):.1f}" stroke="#6666aa" stroke-dasharray="4 3"/>',
                 f'<text x="500" y="{ry(-21.0) - 4:.1f}" font-size="8" fill="#6666aa">電池側面 y=-21</text>',
-                f'<polyline points="{polyline}" fill="none" stroke="#0088aa" stroke-width="2.5"/>',
+                f'<rect x="{rx(44.0):.1f}" y="{ry(18.0):.1f}" width="{(52.0 - 44.0) * 6.0:.1f}" height="{(18.0 - (-17.0)) * 3.0:.1f}" fill="#ffaa33" fill-opacity="0.08" stroke="#cc8800" stroke-dasharray="4 3"/>',
+                f'<text x="{rx(43.5):.1f}" y="{ry(15.5):.1f}" font-size="8" fill="#cc8800">入力接続予約 8x35x11</text>',
+                f'<polyline points="{input_projection}" fill="none" stroke="#0088aa" stroke-width="2.5"/>',
+                f'<polyline points="{servo_gnd_projection}" fill="none" stroke="#22aa55" stroke-width="2"/>',
+                f'<polyline points="{servo_out_projection}" fill="none" stroke="#cc4488" stroke-width="2"/>',
                 f'<circle cx="{rx(29.21):.1f}" cy="{ry(-37.64):.1f}" r="3" fill="#0088aa"/>',
-                f'<circle cx="{rx(38.41):.1f}" cy="{ry(-24.0):.1f}" r="3" fill="#0088aa"/>',
-                f'<text x="{rx(28.65):.1f}" y="{ry(-37.0):.1f}" font-size="8" fill="#0088aa">D30端 x29.21</text>',
-                f'<text x="{rx(32.0):.1f}" y="{ry(-31.0):.1f}" font-size="8" fill="#0088aa">R8</text>',
-                f'<text x="{rx(35.5):.1f}" y="{ry(-23.0):.1f}" font-size="8" fill="#0088aa">検証端 y=-24.00</text>',
-                '<text x="345" y="825" font-size="8" fill="#555">中心線: +x直線→R8で内側90°→+y。中心x最大38.41、外表面x最大39.21。</text>',
+                f'<circle cx="{rx(input_end[0]):.1f}" cy="{ry(input_end[1]):.1f}" r="3" fill="#0088aa"/>',
+                f'<circle cx="{rx(servo_gnd_end[0]):.1f}" cy="{ry(servo_gnd_end[1]):.1f}" r="3" fill="#22aa55"/>',
+                f'<circle cx="{rx(servo_out_end[0]):.1f}" cy="{ry(servo_out_end[1]):.1f}" r="3" fill="#cc4488"/>',
+                f'<text x="{rx(28.7):.1f}" y="{ry(-36.7):.1f}" font-size="8" fill="#0088aa">D30端 x29.21</text>',
+                f'<text x="{rx(41.0):.1f}" y="{ry(-32.2):.1f}" font-size="8" fill="#0088aa">共通R8</text>',
+                f'<text x="{rx(41.8):.1f}" y="{ry(-6.2):.1f}" font-size="8" fill="#0088aa">入力 x46/y-4</text>',
+                f'<text x="345" y="{ry(-17.0):.1f}" font-size="8" fill="#22aa55">伺服GND z-15.15</text>',
+                f'<text x="345" y="{ry(-20.1):.1f}" font-size="8" fill="#cc4488">OUT赤 z-12.61</text>',
+                '<text x="345" y="825" font-size="8" fill="#555">青: 入力2本、緑/赤: 伺服GND/OUT。上昇部はy-z、内側部はx-zのR8。</text>',
             ]
         )
         extra.extend(
             [
                 '<text x="665" y="626" font-size="9" font-weight="bold">固定手順</text>',
-                '<text x="665" y="644" font-size="8" fill="#555">1. 5本を端子z順に扁平化</text>',
+                '<text x="665" y="644" font-size="8" fill="#555">1. 4本（VIN/GND/GND/OUT）を端子z順に扁平化</text>',
                 '<text x="665" y="660" font-size="8" fill="#555">2. 長さ35mmのKaptonを線束へ2巻きし両端をD30右端へ貼付</text>',
                 '<text x="665" y="676" font-size="8" fill="#555">3. 端部5mm以上を基板/前層へ貼合。z中心+3.81±0.5mm</text>',
-                '<text x="665" y="692" font-size="8" fill="#555">4. x30.0より先でR8折返しを開始</text>',
+                '<text x="665" y="692" font-size="8" fill="#555">4. x38.0で共通R8折返し、x46で分岐</text>',
                 
-                '<text x="665" y="708" font-size="8" fill="#555">必要長25.4mm/切長35mm（余裕9.6mm）</text>',
-                '<text x="665" y="724" font-size="8" fill="#555">接着強度・実線径は実測判定</text>',
+                '<text x="665" y="708" font-size="8" fill="#555">5. 入力2本はx46/y-4、伺服2本は上昇後x30/x34へ</text>',
+                '<text x="665" y="724" font-size="8" fill="#555">必要長25.4mm/切長35mm（余裕9.6mm）</text>',
+                '<text x="665" y="740" font-size="8" fill="#555">接着強度・実線径は実測判定</text>',
             ]
         )
         svg[-1:-1] = extra
