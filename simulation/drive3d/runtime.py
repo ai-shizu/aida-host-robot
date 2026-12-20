@@ -313,7 +313,7 @@ class Drive3DSimulator:
             self.head_detached_latch = True
             force = 0.0
         normal_force = force * float(np.dot(force_direction, -chassis_z_axis))
-        normal_force = max(0.0, normal_force)
+        normal_force = max(0.0, normal_force) * self.params.magnet_normal_force_scale
         if lateral > 1e-9:
             lateral_direction = lateral_vector / lateral
             shear_force = float(
