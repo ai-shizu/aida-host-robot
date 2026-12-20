@@ -383,6 +383,27 @@ def test_servo_stall_hold_retargets_after_position_progress_stalls() -> None:
     assert controller.metrics()["hold_target_displacement_mm"] is not None
 
 
+def test_stall_pitch_only_position_uses_terminal_pitch_delta_and_ignores_encoder_drift() -> None:
+    controller = DistanceSpeedBrakingController(
+        replace(
+            config(),
+            terminal_mode="servo",
+            signal_source="pitch_encoder_fusion",
+            servo_stall_hold_progress_tolerance_m=0.0002,
+            servo_stall_hold_window_s=0.1,
+            servo_stall_pitch_only_position=True,
+        )
+    )
+    for step in range(25):
+        controller.command(10.0 + step * 0.005, observation(0.2, 0.0, pitch_rad=0.0))
+    assert controller.metrics()["stall_hold_time_s"] is not None
+    controller.command(10.2, observation(0.2, 0.0, pitch_rad=0.01))
+    pitch_only = controller.metrics()["controller_final_directed_displacement_mm"]
+    assert pitch_only == pytest.approx(0.75, abs=1e-6)
+    controller.command(10.205, observation(0.21, 0.0, pitch_rad=0.01))
+    assert controller.metrics()["controller_final_directed_displacement_mm"] == pytest.approx(pitch_only, abs=1e-6)
+
+
 def test_servo_active_hold_does_not_zero_even_inside_the_arrival_band() -> None:
     controller = DistanceSpeedBrakingController(replace(config(), terminal_mode="servo", servo_position_gain_per_s=2.0))
     controller.command(10.0, observation(0.2, 0.0))

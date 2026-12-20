@@ -82,6 +82,7 @@ class ClosedLoopTrialSpec:
     active_hold_after_s: float = 0.0
     servo_stall_hold_progress_tolerance_m: float = 0.0
     servo_stall_hold_window_s: float = 2.0
+    servo_stall_pitch_only_position: bool = False
 
 
 def candidate19_control_only_design(candidates_json: Path) -> dict[str, float]:
@@ -221,6 +222,7 @@ def policy_for(
             servo_terminal_gyro_rate_time_constant_s=spec.servo_terminal_gyro_rate_time_constant_s,
             servo_stall_hold_progress_tolerance_m=spec.servo_stall_hold_progress_tolerance_m,
             servo_stall_hold_window_s=spec.servo_stall_hold_window_s,
+            servo_stall_pitch_only_position=spec.servo_stall_pitch_only_position,
         )
     )
 
@@ -418,6 +420,7 @@ def trial_specs(args: argparse.Namespace, design: dict[str, float]) -> list[Clos
             active_hold_after_s=args.active_hold_after_s,
             servo_stall_hold_progress_tolerance_m=args.servo_stall_hold_progress_tolerance_mm / 1000.0,
             servo_stall_hold_window_s=args.servo_stall_hold_window_s,
+            servo_stall_pitch_only_position=args.servo_stall_pitch_only_position,
         )
         for environment in environments
         for mode in args.braking_modes
@@ -536,6 +539,7 @@ def main() -> int:
     parser.add_argument("--active-hold-after-s", type=float, default=0.0)
     parser.add_argument("--servo-stall-hold-progress-tolerance-mm", type=float, default=0.0)
     parser.add_argument("--servo-stall-hold-window-s", type=float, default=2.0)
+    parser.add_argument("--servo-stall-pitch-only-position", action="store_true")
     parser.add_argument("--drive-before-stop-s", type=float, default=3.5)
     parser.add_argument("--target-displacement-mm", type=float, default=30.0)
     parser.add_argument("--save-artifacts", action="store_true")
@@ -621,6 +625,7 @@ def main() -> int:
             "active_hold_after_s": args.active_hold_after_s,
             "servo_stall_hold_progress_tolerance_mm": args.servo_stall_hold_progress_tolerance_mm,
             "servo_stall_hold_window_s": args.servo_stall_hold_window_s,
+            "servo_stall_pitch_only_position": args.servo_stall_pitch_only_position,
             "drive_before_stop_s": args.drive_before_stop_s,
             "target_displacement_mm": args.target_displacement_mm,
             "candidate_json": str(args.candidates_json.relative_to(ROOT)) if args.candidates_json.is_relative_to(ROOT) else str(args.candidates_json),

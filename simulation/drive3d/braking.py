@@ -34,6 +34,7 @@ class DistanceSpeedBrakingConfig:
     servo_zero_speed_confirmation_window_s: float = 0.0
     servo_stall_hold_progress_tolerance_m: float = 0.0
     servo_stall_hold_window_s: float = 2.0
+    servo_stall_pitch_only_position: bool = False
     servo_position_gain_per_s: float = 0.8
     servo_velocity_damping: float = 0.5
     servo_terminal_damping_fade_distance_m: float = 0.0
@@ -143,6 +144,8 @@ class DistanceSpeedBrakingController:
         self._hold_target_displacement_m: float | None = None
         self._stall_samples: deque[tuple[float, float]] = deque()
         self._stall_hold_time_s: float | None = None
+        self._stall_pitch_only_base_measured_x_m: float | None = None
+        self._stall_pitch_only_base_pitch_rad: float | None = None
 
     def _cruise_command(self) -> tuple[float, float]:
         cruise_command = min(1.0, self.config.cruise_speed_m_s / self.config.normalized_command_full_scale_speed_m_s)
@@ -198,7 +201,13 @@ class DistanceSpeedBrakingController:
         if self._last_directed_displacement_m is not None:
             self._hold_target_displacement_m = self._last_directed_displacement_m
 
-    def _update_stall_hold(self, time_s: float, directed_displacement_m: float) -> None:
+    def _update_stall_hold(
+        self,
+        time_s: float,
+        directed_displacement_m: float,
+        measured_x_m: float,
+        pitch_rad: float,
+    ) -> None:
         if self.config.servo_stall_hold_progress_tolerance_m == 0.0 or self._hold_target_displacement_m is not None:
             return
         self._stall_samples.append((float(time_s), float(directed_displacement_m)))
@@ -212,7 +221,11 @@ class DistanceSpeedBrakingController:
             time_s - oldest_time_s >= window_s - 1e-9
             and abs(directed_displacement_m - oldest_displacement_m) <= self.config.servo_stall_hold_progress_tolerance_m
         ):
-            self.hold_target_here()
+            if self.config.servo_stall_pitch_only_position:
+                self._stall_pitch_only_base_measured_x_m = float(measured_x_m)
+                self._stall_pitch_only_base_pitch_rad = float(pitch_rad)
+            else:
+                self.hold_target_here()
             self._stall_hold_time_s = float(time_s)
 
     def command(self, time_s: float, observation: ControlObservation | None) -> tuple[float, ...]:
@@ -236,6 +249,10 @@ class DistanceSpeedBrakingController:
                 self.config.fusion_encoder_position_coefficient * encoder_delta_m
                 + self.config.fusion_pitch_position_coefficient * self.config.fusion_sphere_radius_m * pitch_delta_rad
             )
+            if self._stall_pitch_only_base_measured_x_m is not None:
+                measured_x_m = self._stall_pitch_only_base_measured_x_m + self.config.fusion_sphere_radius_m * (
+                    observation.estimated_pitch_rad - (self._stall_pitch_only_base_pitch_rad or 0.0)
+                )
             if self._fusion_last_time_s is not None and time_s > self._fusion_last_time_s:
                 dt_s = time_s - self._fusion_last_time_s
                 raw_velocity_m_s = (measured_x_m - self._fusion_last_x_m) / dt_s
@@ -273,7 +290,7 @@ class DistanceSpeedBrakingController:
         self._last_directed_displacement_m = float(directed_displacement_m)
         self._last_directed_speed_m_s = float(directed_speed_m_s)
         self._update_low_speed_timer(float(time_s))
-        self._update_stall_hold(float(time_s), directed_displacement_m)
+        self._update_stall_hold(float(time_s), directed_displacement_m, measured_x_m, observation.estimated_pitch_rad)
         directed_reference_gap_m = self.config.direction * (observation.reference_x_m - observation.estimated_x_m)
         self._max_abs_reference_gap_m = max(self._max_abs_reference_gap_m, abs(directed_reference_gap_m))
         self._final_abs_reference_gap_m = abs(directed_reference_gap_m)
