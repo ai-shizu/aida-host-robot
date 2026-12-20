@@ -477,9 +477,23 @@
       ],
       "anchor": {
         "method": "15 mm wide Kapton tape wrapped twice around the flat ribbon and the exposed right edge of the D30 board",
+        "tape_width_mm": 15.0,
+        "tape_width_direction": "z; the 1.3 mm x range is the x-y loop projection, not the tape width",
+        "tape_thickness_max_mm": 0.07,
+        "wrap_count": 2,
+        "two_wrap_added_thickness_max_mm": 0.14,
+        "cut_length_mm": 35.0,
+        "adhesive_overlap_mm": 5.0,
+        "loop_envelope_perimeter_upper_mm": 10.2,
+        "required_tape_length_upper_mm": 25.4,
+        "cut_length_margin_mm": 9.6,
         "contact_zone_x_mm": [
           28.7,
           30.0
+        ],
+        "loop_projection_y_mm": [
+          -38.8,
+          -35.0
         ],
         "coverage_z_carrier_relative_mm": [
           -3.69,

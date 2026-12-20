@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="0 0 900 600">
-<rect width="900" height="600" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="840" viewBox="0 0 900 840">
+<rect width="900" height="840" fill="white"/>
 <text x="35" y="24" font-size="17" font-weight="bold">AIDA 電源キャリア PCB32-73 59.5×24 非対称検証図（dual D30・製作図ではない）</text>
 <rect x="35.0" y="42.0" width="476.0" height="192.0" fill="#fafafa" stroke="#111" stroke-width="2"/>
 <line x1="35.0" x2="511.0" y1="138.0" y2="138.0" stroke="#999" stroke-dasharray="3 3"/>
@@ -328,4 +328,32 @@
 <text x="45" y="556" font-size="10" fill="#555">右配線: AWG24×5（OD1.6）、PG外部線なし。扁平リボン、中心線y=-37.64、最小曲げR8。</text>
 <text x="45" y="572" font-size="10" fill="#555">固定: x28.7〜30.0でKapton2巻き。経路: +x→R8内側→y=-24電池側面チャネル。車輪側3mm隙間禁止。</text>
 <text x="45" y="588" font-size="10" fill="#555">検証端: x中心38.41/y-24。球殻・シーム・タイヤ・傾き・線径・接着強度と遷移後経路は実測/別設計。</text>
+<line x1="35" x2="885" y1="602" y2="602" stroke="#dddddd"/>
+<text x="45" y="618" font-size="12" font-weight="bold">Kapton固定と折返し経路の再現寸法</text>
+<rect x="61.5" y="642.2" width="65.7" height="48.0" fill="#b33791" fill-opacity="0.25" stroke="#b33791"/>
+<rect x="127.1" y="690.2" width="78.0" height="48.0" fill="#2277aa" fill-opacity="0.35" stroke="#2277aa"/>
+<rect x="94.0" y="635.0" width="84.5" height="114.0" fill="none" stroke="#ff7f0e" stroke-width="3" stroke-dasharray="5 3"/>
+<line x1="127.1" x2="127.1" y1="755.0" y2="629.0" stroke="#333" stroke-dasharray="2 2"/>
+<text x="48" y="622" font-size="9" fill="#555">x-y断面（z方向へ幅15mm）</text>
+<text x="60.2" y="654.5" font-size="8" fill="#b33791">D30端</text>
+<text x="120.0" y="741.5" font-size="8" fill="#2277aa">AWG24束</text>
+<text x="97.2" y="627.5" font-size="8" fill="#cc6600">Kapton2巻き包絡</text>
+<text x="45" y="790" font-size="8" fill="#555">x=28.70〜30.00（1.30mm）はループ投影。幅15mmはz方向、厚≤0.07mm×2。</text>
+<text x="345" y="622" font-size="9" fill="#555">x-y平面経路（5本はz方向に並ぶため投影は1本）</text>
+<line x1="345" x2="625" y1="635.0" y2="635.0" stroke="#6666aa" stroke-dasharray="4 3"/>
+<text x="500" y="631.0" font-size="8" fill="#6666aa">電池側面 y=-21</text>
+<polyline points="372.1,801.4 384.1,801.4 389.3,801.2 394.5,800.7 399.7,799.9 404.8,798.7 409.8,797.2 414.7,795.3 419.5,793.1 424.1,790.7 428.5,787.9 432.8,784.9 436.8,781.5 440.7,778.0 444.2,774.1 447.6,770.1 450.6,765.8 453.4,761.4 455.8,756.8 458.0,752.0 459.9,747.1 461.4,742.1 462.6,737.0 463.4,731.8 463.9,726.6 464.1,721.4 464.1,665.0" fill="none" stroke="#0088aa" stroke-width="2.5"/>
+<circle cx="372.1" cy="801.4" r="3" fill="#0088aa"/>
+<circle cx="464.1" cy="665.0" r="3" fill="#0088aa"/>
+<text x="366.5" y="795.0" font-size="8" fill="#0088aa">D30端 x29.21</text>
+<text x="400.0" y="735.0" font-size="8" fill="#0088aa">R8</text>
+<text x="435.0" y="655.0" font-size="8" fill="#0088aa">検証端 y=-24.00</text>
+<text x="345" y="825" font-size="8" fill="#555">中心線: +x直線→R8で内側90°→+y。中心x最大38.41、外表面x最大39.21。</text>
+<text x="665" y="626" font-size="9" font-weight="bold">固定手順</text>
+<text x="665" y="644" font-size="8" fill="#555">1. 5本を端子z順に扁平化</text>
+<text x="665" y="660" font-size="8" fill="#555">2. 長さ35mmのKaptonをD30右端と束へ2巻き</text>
+<text x="665" y="676" font-size="8" fill="#555">3. 端部5mm以上を貼合。z中心+3.81±0.5mm</text>
+<text x="665" y="692" font-size="8" fill="#555">4. x30.0より先でR8折返しを開始</text>
+<text x="665" y="708" font-size="8" fill="#555">必要長25.4mm/切長35mm（余裕9.6mm）</text>
+<text x="665" y="724" font-size="8" fill="#555">接着強度・実線径は実測判定</text>
 </svg>
