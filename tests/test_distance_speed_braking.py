@@ -274,11 +274,9 @@ def test_servo_zero_requires_a_sustained_low_speed_window() -> None:
             servo_zero_speed_confirmation_window_s=0.3,
         )
     )
-    controller.command(10.0, observation(0.2, 0.0))
-    controller.command(10.1, observation(0.2296, 0.010))
-    assert controller.command(10.2, observation(0.2296, 0.0)) != (0.0, 0.0)
-    controller.command(10.4, observation(0.2296, 0.0))
-    assert controller.command(10.5, observation(0.2296, 0.0)) == (0.0, 0.0)
+    controller.command(10.0, observation(0.2, 0.010))
+    assert controller.command(10.4, observation(0.2296, 0.0)) != (0.0, 0.0)
+    assert controller.command(10.7, observation(0.2296, 0.0)) == (0.0, 0.0)
 
 
 def test_servo_zero_hold_latches_only_for_the_configured_duration() -> None:

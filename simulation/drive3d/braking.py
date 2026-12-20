@@ -172,8 +172,12 @@ class DistanceSpeedBrakingController:
         if self.config.servo_zero_speed_confirmation_window_s == 0.0:
             return abs(self._last_directed_speed_m_s or 0.0) <= self.config.zero_speed_tolerance_m_s
         cutoff_s = time_s - self.config.servo_zero_speed_confirmation_window_s
-        recent_speeds = [speed for stamp, speed in self._directed_speed_history if stamp >= cutoff_s]
-        return bool(recent_speeds) and max(abs(speed) for speed in recent_speeds) <= self.config.zero_speed_tolerance_m_s
+        recent = [(stamp, speed) for stamp, speed in self._directed_speed_history if stamp >= cutoff_s]
+        return (
+            bool(recent)
+            and min(stamp for stamp, _speed in recent) <= cutoff_s + 1e-9
+            and max(abs(speed) for _stamp, speed in recent) <= self.config.zero_speed_tolerance_m_s
+        )
 
     def command(self, time_s: float, observation: ControlObservation | None) -> tuple[float, ...]:
         if time_s < self.config.operation_start_time_s or observation is None:
