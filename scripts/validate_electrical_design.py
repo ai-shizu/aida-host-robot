@@ -111,17 +111,25 @@ def validate_purchase_totals(text: str) -> None:
     )
     if magnet_hold != 440:
         fail(f"magnet purchase hold {magnet_hold} != 440")
+    battery_hold = sum(
+        yen(cells[4]) * int(re.match(r"(\d+)", cells[2]).group(1))
+        for cells in all_rows
+        if cells[8] == "購入保留（電池側実装未確定）"
+    )
+    if battery_hold != 1084:
+        fail(f"battery-side implementation purchase hold {battery_hold} != 1084")
     for phrase in (
         "電源2行の購入保留（参考）: **約¥10,651**",
         "電源用M2×8 4本の購入保留（参考）: **約¥1,136**",
         "電源関連保留計（参考）: **約¥11,787**",
-        "電源購入保留を除く本番用見積額: **約¥56,166**",
-        "電源込み設計参考合計: **約¥77,186 + 送料**",
-        "56,166+9,233=65,399",
-        "65,399+10,651+1,136=77,186",
+        "電池側実装購入保留（設計参考）: **約¥1,084**",
+        "電源/電池側実装購入保留を除く本番用見積額: **約¥55,082**",
+        "電源・電池側実装込み設計参考合計: **約¥77,186 + 送料**",
+        "55,082+9,233=64,315",
+        "64,315+10,651+1,136+1,084=77,186",
         "価格基準の区別",
-        "国内調達先差額 **+¥9,068**",
-        "65,399+9,068=74,467",
+        "国内調達先差額 **+¥9,122**",
+        "64,315+9,122=73,437",
     ):
         if phrase not in text:
             fail(f"power purchase-hold split missing: {phrase}")
@@ -350,7 +358,7 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         "黒い帯電防止袋の中身は写真だけでは特定できない",
         "小物一式¥1,751は残す",
         "先行9品+実測追加購入7品¥21,239",
-        "追加本番用22行¥44,160",
+        "追加本番用20行¥43,076",
         "電源購入保留2行¥10,651",
         "プリンタ本体もPETG/LW-PLAも購入表へ入れない",
         "PR #66",
@@ -359,17 +367,17 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
     ]
     year_end_required = [
         "先行9品+実測追加購入7品 | **¥21,239**",
-        "追加本番用22行 | **¥44,160**",
-        "参考: 本番用見積額 | **¥56,166**",
+        "追加本番用20行 | **¥43,076**",
+        "参考: 本番用見積額 | **¥55,082**",
         "参考: 電源購入保留 | **¥10,651**",
         "設計参考の電源関連保留計は¥11,787",
         "参考: 実測関連計 | **¥9,233**",
-        "発注見積（設計表価格・電源/磁石保留除外） | **¥65,399**",
-        "国内調達候補（電源/磁石保留除外） | **¥74,467**",
-        "電源込み設計参考合計 | **¥77,186**",
-        "35行¥48,828+送料",
-        "残り13行¥25,639",
-        "48,828+9,035+16,604=74,467",
+        "発注見積（設計表価格・電源/磁石/電池側実装保留除外） | **¥64,315**",
+        "国内調達候補（電源/磁石/電池側実装保留除外） | **¥73,437**",
+        "電源・電池側実装込み設計参考合計 | **¥77,186**",
+        "34行¥48,568+送料",
+        "残り12行¥24,869",
+        "48,568+9,035+15,834=73,437",
         "T4最終結果",
         "PR #66",
         "PR #72",
@@ -388,7 +396,7 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         "5ピンヘッダ樹脂と右下M2ねじ頭が0.204mm干渉",
         "切断誤差込み最小0.06mm",
         "代替購入候補から外す",
-        "円建てで計算できる差額の合計は **+¥9,068**",
+        "円建てで計算できる差額の合計は **+¥9,122**",
         "発注許可ではない",
     ]
 
@@ -441,7 +449,7 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         return -amount if match.group(1) == "-" else amount
 
     detail_expectations = {
-        "### 追加本番用22行の現時点の購入先": (22, 44160),
+        "### 追加本番用20行の現時点の購入先": (20, 43076),
         "### 静的実測購入2品と磁石保留の現時点の購入先": (3, 1792),
         "### 実寸走行・停止実測用5品の現時点の購入先": (5, 7441),
     }
@@ -462,8 +470,8 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         detail_totals.append(sum(amounts))
 
     route_rows = table_rows(section(year_end_text, "### 年内優先の経路判断"), "部品")
-    if len(route_rows) != 6:
-        fail(f"year-end route row count mismatch: {len(route_rows)} != 6")
+    if len(route_rows) != 5:
+        fail(f"year-end route row count mismatch: {len(route_rows)} != 5")
     route_delta = 0
     for cells in route_rows:
         amount = signed_yen(cells[2]) if len(cells) == 4 else None
@@ -489,11 +497,15 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
     power_related_hold = 11787
     if advance + measurement_total != 21239:
         fail("year-end advance/measurement arithmetic mismatch")
-    if production_total != 56166 or order_estimate != 65399:
+    battery_hold = 1084
+    if production_total != 55082 or order_estimate != 64315:
         fail("year-end production/order arithmetic mismatch")
-    if order_estimate + power_related_hold != 77186:
-        fail("year-end power-inclusive reference arithmetic mismatch")
-    if detail_totals != [44160, 1792, 7441] or route_delta != 9068:
+    if order_estimate + power_related_hold + battery_hold != 77186:
+        fail("year-end power/battery-inclusive reference arithmetic mismatch")
+    battery_rows = table_rows(section(year_end_text, "### 電池側実装購入保留2行"), "品目")
+    if len(battery_rows) != 2 or sum(yen(cells[2]) for cells in battery_rows) != battery_hold or any(cells[1] != "0" for cells in battery_rows):
+        fail(f"year-end battery-side hold mismatch: {battery_rows}")
+    if detail_totals != [43076, 1792, 7441] or route_delta != 9122:
         fail(f"year-end detail/route totals mismatch: {detail_totals}, route {route_delta}")
     for phrase in purchase_required:
         if phrase not in purchase_text:
@@ -505,20 +517,20 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
 
 def validate_order_checklist(text: str) -> None:
     required = [
-        "設計表価格の発注見積: **¥65,399 + 送料**",
-        "国内調達先差額 **+¥9,068** を含まない設計参考",
-        "電源込み設計参考合計は **¥77,186 + 送料**",
-        "65,399+9,068=74,467",
-        "国内発送候補の円建て分（海外発送TMEと電源/磁石保留を除く）: **¥74,467 + 各店送料**",
-        "確実に購入できる範囲と判断した分: **¥48,828 + 各店送料**（35行）",
-        "残り13行¥25,639",
-        "48,828+9,035+16,604=74,467",
+        "設計表価格の発注見積: **¥64,315 + 送料**",
+        "国内調達先差額 **+¥9,122** を含まない設計参考",
+        "電源・電池側実装込み設計参考合計は **¥77,186 + 送料**",
+        "64,315+9,122=73,437",
+        "国内発送候補の円建て分（海外発送TMEと電源/磁石/電池側実装保留を除く）: **¥73,437 + 各店送料**",
+        "確実に購入できる範囲と判断した分: **¥48,568 + 各店送料**（34行）",
+        "残り12行¥24,869",
+        "48,568+9,035+15,834=73,437",
         "SUNCO 極薄NSローヘッド ステンレス M2×8 | 4個 | ¥1,136",
         "現在価格は1個¥284・通常出荷1日目・バラ最小1個",
         "設計参考はESP32用4本+電源用4本の計8本",
         "φ1.6mm下穴へM2×0.4ハンドタップ",
         "M2×10は不要",
-        "D30V30F5¥6,727とD24V22F6¥3,924は品質・電気仕様の候補だが、製作図確認前で購入保留2行¥10,651とし、¥74,467へ入れない",
+        "D30V30F5¥6,727とD24V22F6¥3,924は品質・電気仕様の候補だが、製作図確認前で購入保留2行¥10,651とし、¥73,437へ入れない",
         "PR #66により本番発注と印刷は保留",
         "PR #72未判定と欠品",
         "水平0.137mmは参考値",
@@ -551,8 +563,8 @@ def validate_order_checklist(text: str) -> None:
         if len(cells) != 7:
             fail(f"malformed order checklist row: expected 7 columns, got {len(cells)}")
         rows.append(cells)
-    if len(rows) != 48:
-        fail(f"order checklist row count {len(rows)} != 48")
+    if len(rows) != 46:
+        fail(f"order checklist row count {len(rows)} != 46")
     measurement_rows = [cells for cells in rows if cells[4] == "実測用（本番保留）"]
     if len(measurement_rows) != 6:
         fail(f"order checklist measurement row count {len(measurement_rows)} != 6")
@@ -562,11 +574,11 @@ def validate_order_checklist(text: str) -> None:
         return int(match.group(1).replace(",", "")) if match else None
 
     yen_rows = [amount for cells in rows if (amount := row_yen(cells)) is not None]
-    if sum(yen_rows) != 74467:
-        fail(f"order checklist yen subtotal {sum(yen_rows)} != 74467")
+    if sum(yen_rows) != 73437:
+        fail(f"order checklist yen subtotal {sum(yen_rows)} != 73437")
     shipping_expectations = {
-        "在庫/国内発送確認": (35, 48828),
-        "取寄/発送未確認": (10, 16408),
+        "在庫/国内発送確認": (34, 48568),
+        "取寄/発送未確認": (9, 15638),
         "発送元不明": (2, 9035),
         "入荷遅れ/年内未確定": (1, 196),
     }
@@ -590,7 +602,7 @@ def validate_order_checklist(text: str) -> None:
         vendor_totals[vendor] = vendor_totals.get(vendor, 0) + (row_yen(cells) or 0)
     expected_vendor_totals = {
         "Amazon": 17543,
-        "マルツ": 11579,
+        "マルツ": 11319,
         "千石電商": 5410,
         "秋月電子": 5485,
         "オヤイデ": 946,
@@ -603,18 +615,17 @@ def validate_order_checklist(text: str) -> None:
         "ねじナビ": 988,
         "ふもっふのおみせ": 980,
         "モノタロウ": 5133,
-        "マリンテック直販": 770,
         "ヨドバシ": 305,
     }
     if vendor_totals != expected_vendor_totals:
         fail(f"order checklist vendor totals mismatch: {vendor_totals}")
-    if sum(vendor_totals.values()) != 74467:
+    if sum(vendor_totals.values()) != 73437:
         fail("order checklist vendor totals do not sum to domestic candidate total")
     for line in text.splitlines():
         if not line.startswith("| — |"):
             continue
         cells = [cell.strip() for cell in line.strip("|").split("|")]
-        if len(cells) == 7 and any(part in cells[1] for part in ("D30V30F5", "D24V22F6", "D24V22F5", "MNT0578")):
+        if len(cells) == 7 and any(part in cells[1] for part in ("D30V30F5", "D24V22F6", "D24V22F5", "MNT0578", "XT30U", "ILF-18-5A")):
             if cells[2] != "0" or yen(cells[3]) != 0 or "参考単価" not in cells[6]:
                 fail(f"held/reference row is not zero-order with reference unit price: {cells[1]}")
     passed(f"order checklist rows={len(rows)} yen={sum(yen_rows)} measurement={measurement_total}")
