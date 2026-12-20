@@ -50,6 +50,12 @@ def test_distance_speed_profile_uses_estimated_remaining_distance_and_speed() ->
     assert reverse.command(10.1, observation(-0.220, -0.050))[0] > 0.0
 
 
+def test_distance_speed_brakes_fast_return_after_overshoot() -> None:
+    controller = DistanceSpeedBrakingController(config())
+    controller.command(10.0, observation(0.2, 0.0))
+    assert controller.command(10.1, observation(0.231, -0.020))[0] > 0.0
+
+
 def test_distance_speed_zeroes_arrival_in_both_directions() -> None:
     forward = DistanceSpeedBrakingController(config(1.0))
     assert forward.command(10.0, observation(0.2, 0.0))[0] == pytest.approx(0.13)
