@@ -21,10 +21,12 @@ def config(direction: float = 1.0) -> DistanceSpeedBrakingConfig:
     )
 
 
-def observation(x_m: float, vx_m_s: float, shell_x_m: float | None = None) -> ControlObservation:
+def observation(x_m: float, vx_m_s: float, shell_x_m: float | None = None, pitch_rad: float = 0.0) -> ControlObservation:
     return ControlObservation(
         estimated_x_m=x_m,
         estimated_vx_m_s=vx_m_s,
+        estimated_pitch_rad=pitch_rad,
+        reference_x_m=x_m,
         shell_x_m=x_m if shell_x_m is None else shell_x_m,
         shell_vx_m_s=vx_m_s,
     )
@@ -54,6 +56,111 @@ def test_distance_speed_zeroes_arrival_in_both_directions() -> None:
     assert reverse.command(10.0, observation(-0.2, 0.0))[0] == pytest.approx(-0.13)
     assert reverse.command(10.5, observation(-0.2296, -0.001)) == (0.0, 0.0)
     assert reverse.metrics()["arrival_estimated_remaining_mm"] == pytest.approx(0.4, abs=1e-5)
+
+
+def test_distance_speed_does_not_zero_arrival_while_still_moving_fast() -> None:
+    controller = DistanceSpeedBrakingController(config())
+    assert controller.command(10.0, observation(0.2, 0.0))[0] == pytest.approx(0.13)
+    assert controller.command(10.5, observation(0.2296, 0.006))[0] != 0.0
+    assert controller.metrics()["arrival_stop_command_time_s"] is None
+
+
+def test_servo_mode_uses_position_error_and_velocity_damping_without_reset() -> None:
+    controller = DistanceSpeedBrakingController(
+        DistanceSpeedBrakingConfig(
+            operation_start_time_s=10.0,
+            target_displacement_m=0.030,
+            direction=1.0,
+            cruise_speed_m_s=0.026,
+            braking_acceleration_m_s2=0.0267,
+            terminal_mode="servo",
+        )
+    )
+    controller.command(10.0, observation(0.2, 0.0))
+    command = controller.command(10.1, observation(0.22, 0.010))[0]
+    expected = (0.8 * 0.010 - 0.5 * 0.010) / 0.2
+    assert command == pytest.approx(expected)
+    assert command != 0.0
+
+
+def test_reference_aware_mode_reverses_reference_when_position_error_is_saturated() -> None:
+    controller = DistanceSpeedBrakingController(
+        DistanceSpeedBrakingConfig(
+            operation_start_time_s=10.0,
+            target_displacement_m=0.030,
+            direction=1.0,
+            cruise_speed_m_s=0.026,
+            braking_acceleration_m_s2=0.0267,
+            terminal_mode="reference_aware",
+        )
+    )
+    initial = observation(0.2, 0.0)
+    command = controller.command(10.0, initial)
+    assert command[0] == pytest.approx(0.13)
+
+    saturated = observation(0.2, 0.0)
+    object.__setattr__(saturated, "reference_x_m", 0.21)
+    assert controller.command(10.1, saturated)[0] < 0.0
+    assert controller.metrics()["max_abs_reference_gap_mm"] == pytest.approx(10.0)
+
+
+def test_reference_aware_mode_zeroes_only_when_gap_and_speed_are_small() -> None:
+    controller = DistanceSpeedBrakingController(
+        DistanceSpeedBrakingConfig(
+            operation_start_time_s=10.0,
+            target_displacement_m=0.030,
+            direction=1.0,
+            cruise_speed_m_s=0.026,
+            braking_acceleration_m_s2=0.0267,
+            terminal_mode="reference_aware",
+        )
+    )
+    controller.command(10.0, observation(0.2, 0.0))
+    close = observation(0.23, 0.0)
+    object.__setattr__(close, "reference_x_m", 0.2302)
+    assert controller.command(10.1, close) == (0.0, 0.0)
+
+
+def test_trigger_hold_zeroes_once_predicted_stop_reaches_target() -> None:
+    controller = DistanceSpeedBrakingController(
+        DistanceSpeedBrakingConfig(
+            operation_start_time_s=10.0,
+            target_displacement_m=0.030,
+            direction=1.0,
+            cruise_speed_m_s=0.026,
+            braking_acceleration_m_s2=0.0267,
+            terminal_mode="trigger_hold",
+        )
+    )
+    assert controller.command(10.0, observation(0.2, 0.0))[0] == pytest.approx(0.13)
+    assert controller.command(10.1, observation(0.229, 0.0))[0] == pytest.approx(0.13)
+    assert controller.command(10.2, observation(0.2295, 0.0)) == (0.0, 0.0)
+    assert controller.command(10.3, observation(0.227, 0.0)) == (0.0, 0.0)
+    assert controller.metrics()["zero_command_episode_count"] == 1
+
+
+def test_pitch_encoder_fusion_uses_real_signal_attitude_to_detect_arrival() -> None:
+    controller = DistanceSpeedBrakingController(
+        DistanceSpeedBrakingConfig(
+            operation_start_time_s=10.0,
+            target_displacement_m=0.030,
+            direction=1.0,
+            cruise_speed_m_s=0.026,
+            braking_acceleration_m_s2=0.0267,
+            signal_source="pitch_encoder_fusion",
+        )
+    )
+    assert controller.command(10.0, observation(0.2, 0.0, pitch_rad=0.02))[0] == pytest.approx(0.13)
+
+    pitch_rise_rad = 0.030 / (0.831 * 0.075)
+    command = (1.0, 0.0)
+    for step in range(1, 161):
+        time_s = 10.0 + step * 0.1
+        fraction = min(1.0, (time_s - 10.0) / 16.0)
+        command = controller.command(time_s, observation(0.2, 0.0, pitch_rad=0.02 + fraction * pitch_rise_rad))
+    assert command == (0.0, 0.0)
+    assert controller.metrics()["braking_signal_source"] == "pitch_encoder_fusion"
+    assert controller.metrics()["arrival_stop_command_time_s"] == pytest.approx(25.8)
 
 
 def test_distance_speed_config_rejects_invalid_values() -> None:
@@ -154,7 +261,8 @@ def test_markdown_report_preserves_zero_error() -> None:
             }
         ]
     )
-    assert "| 0.0 | 0.0 | n/a | 0.0 | 0.00 |" in report
+    assert "| unit | distance_speed | forward | yes | 11.00 | 0.0 | 0.0 |" in report
+    assert "| 0.0 | 0.00 | n/a |" in report
     assert "nan" not in report
 
 

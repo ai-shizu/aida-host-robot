@@ -20,6 +20,17 @@ class DistanceSpeedBrakingConfig:
     arrival_tolerance_m: float = 0.0005
     signal_source: str = "encoder_odometry"
     normalized_command_full_scale_speed_m_s: float = 0.2
+    fusion_encoder_position_coefficient: float = 0.8005
+    fusion_pitch_position_coefficient: float = 0.831
+    fusion_sphere_radius_m: float = 0.075
+    fusion_velocity_time_constant_s: float = 0.15
+    terminal_mode: str = "continuous_profile"
+    reference_gap_target_m: float = 0.0005
+    reference_gap_time_constant_s: float = 0.2
+    zero_reference_gap_tolerance_m: float = 0.001
+    zero_speed_tolerance_m_s: float = 0.002
+    servo_position_gain_per_s: float = 0.8
+    servo_velocity_damping: float = 0.5
 
     def __post_init__(self) -> None:
         if self.operation_start_time_s < 0.0:
@@ -34,8 +45,24 @@ class DistanceSpeedBrakingConfig:
             raise ValueError("braking_acceleration_m_s2 must be positive")
         if self.arrival_tolerance_m < 0.0:
             raise ValueError("arrival_tolerance_m must be non-negative")
-        if self.signal_source not in {"encoder_odometry", "shell_ground_truth"}:
-            raise ValueError("signal_source must be encoder_odometry or shell_ground_truth")
+        if self.signal_source not in {"encoder_odometry", "shell_ground_truth", "pitch_encoder_fusion"}:
+            raise ValueError("signal_source must be encoder_odometry, shell_ground_truth, or pitch_encoder_fusion")
+        if self.fusion_sphere_radius_m <= 0.0:
+            raise ValueError("fusion_sphere_radius_m must be positive")
+        if self.fusion_velocity_time_constant_s < 0.0:
+            raise ValueError("fusion_velocity_time_constant_s must be non-negative")
+        if self.terminal_mode not in {"continuous_profile", "trigger_hold", "reference_aware", "servo"}:
+            raise ValueError("terminal_mode must be continuous_profile, trigger_hold, reference_aware, or servo")
+        if self.servo_position_gain_per_s <= 0.0:
+            raise ValueError("servo_position_gain_per_s must be positive")
+        if self.servo_velocity_damping < 0.0:
+            raise ValueError("servo_velocity_damping must be non-negative")
+        if self.reference_gap_time_constant_s <= 0.0:
+            raise ValueError("reference_gap_time_constant_s must be positive")
+        if self.zero_reference_gap_tolerance_m < 0.0:
+            raise ValueError("zero_reference_gap_tolerance_m must be non-negative")
+        if self.zero_speed_tolerance_m_s < 0.0:
+            raise ValueError("zero_speed_tolerance_m_s must be non-negative")
         if self.normalized_command_full_scale_speed_m_s <= 0.0:
             raise ValueError("normalized_command_full_scale_speed_m_s must be positive")
 
@@ -58,6 +85,15 @@ class DistanceSpeedBrakingController:
         self._max_profile_speed_m_s = 0.0
         self._zero_command_count = 0
         self._last_command_zero = False
+        self._fusion_encoder_origin_m: float | None = None
+        self._fusion_pitch_origin_rad: float | None = None
+        self._fusion_last_time_s: float | None = None
+        self._fusion_last_x_m = 0.0
+        self._fusion_velocity_m_s = 0.0
+        self._max_abs_reference_gap_m = 0.0
+        self._final_abs_reference_gap_m: float | None = None
+        self._last_directed_displacement_m: float | None = None
+        self._last_directed_speed_m_s: float | None = None
 
     def _cruise_command(self) -> tuple[float, float]:
         cruise_command = min(1.0, self.config.cruise_speed_m_s / self.config.normalized_command_full_scale_speed_m_s)
@@ -70,6 +106,31 @@ class DistanceSpeedBrakingController:
         if self.config.signal_source == "shell_ground_truth":
             measured_x_m = observation.shell_x_m
             measured_vx_m_s = observation.shell_vx_m_s
+        elif self.config.signal_source == "pitch_encoder_fusion":
+            if self._fusion_encoder_origin_m is None:
+                self._fusion_encoder_origin_m = observation.estimated_x_m
+                self._fusion_pitch_origin_rad = observation.estimated_pitch_rad
+                self._fusion_last_time_s = float(time_s)
+                self._fusion_last_x_m = 0.0
+            encoder_delta_m = observation.estimated_x_m - self._fusion_encoder_origin_m
+            pitch_delta_rad = observation.estimated_pitch_rad - self._fusion_pitch_origin_rad
+            # The attitude estimator's pitch sign is opposite the simulator's shell-tilt
+            # convention; the positive coefficient below is empirical, not a geometry constant.
+            measured_x_m = (
+                self.config.fusion_encoder_position_coefficient * encoder_delta_m
+                + self.config.fusion_pitch_position_coefficient * self.config.fusion_sphere_radius_m * pitch_delta_rad
+            )
+            if self._fusion_last_time_s is not None and time_s > self._fusion_last_time_s:
+                dt_s = time_s - self._fusion_last_time_s
+                raw_velocity_m_s = (measured_x_m - self._fusion_last_x_m) / dt_s
+                if self.config.fusion_velocity_time_constant_s == 0.0:
+                    self._fusion_velocity_m_s = raw_velocity_m_s
+                else:
+                    blend = dt_s / (self.config.fusion_velocity_time_constant_s + dt_s)
+                    self._fusion_velocity_m_s += blend * (raw_velocity_m_s - self._fusion_velocity_m_s)
+            self._fusion_last_time_s = float(time_s)
+            self._fusion_last_x_m = measured_x_m
+            measured_vx_m_s = self._fusion_velocity_m_s
         else:
             measured_x_m = observation.estimated_x_m
             measured_vx_m_s = observation.estimated_vx_m_s
@@ -78,9 +139,57 @@ class DistanceSpeedBrakingController:
 
         directed_displacement_m = self.config.direction * (measured_x_m - self._origin_x_m)
         directed_speed_m_s = self.config.direction * measured_vx_m_s
+        self._last_directed_displacement_m = float(directed_displacement_m)
+        self._last_directed_speed_m_s = float(directed_speed_m_s)
+        directed_reference_gap_m = self.config.direction * (observation.reference_x_m - observation.estimated_x_m)
+        self._max_abs_reference_gap_m = max(self._max_abs_reference_gap_m, abs(directed_reference_gap_m))
+        self._final_abs_reference_gap_m = abs(directed_reference_gap_m)
         remaining_m = self.config.target_displacement_m - directed_displacement_m
 
-        if abs(remaining_m) <= self.config.arrival_tolerance_m:
+        if self.config.terminal_mode == "servo":
+            servo_speed_m_s = (
+                self.config.servo_position_gain_per_s * remaining_m
+                - self.config.servo_velocity_damping * directed_speed_m_s
+            )
+            servo_speed_m_s = max(
+                -self.config.cruise_speed_m_s,
+                min(self.config.cruise_speed_m_s, servo_speed_m_s),
+            )
+            if abs(remaining_m) <= self.config.arrival_tolerance_m and abs(directed_speed_m_s) <= self.config.zero_speed_tolerance_m_s:
+                if self._arrival_time_s is None:
+                    self._arrival_time_s = float(time_s)
+                    self._arrival_estimated_remaining_m = float(remaining_m)
+                    self._arrival_estimated_speed_m_s = float(directed_speed_m_s)
+                if not self._last_command_zero:
+                    self._zero_command_count += 1
+                self._last_command_zero = True
+                return (0.0, 0.0)
+            self._last_command_zero = False
+            self._max_profile_speed_m_s = max(self._max_profile_speed_m_s, abs(servo_speed_m_s))
+            command_magnitude = abs(servo_speed_m_s) / self.config.normalized_command_full_scale_speed_m_s
+            return (self.config.direction * math.copysign(command_magnitude, servo_speed_m_s), 0.0)
+
+        if self.config.terminal_mode == "trigger_hold":
+            if self._arrival_time_s is not None:
+                if not self._last_command_zero:
+                    self._zero_command_count += 1
+                self._last_command_zero = True
+                return (0.0, 0.0)
+            braking_distance_m = max(0.0, directed_speed_m_s) ** 2.0 / (2.0 * self.config.braking_acceleration_m_s2)
+            predicted_stop_displacement_m = directed_displacement_m + braking_distance_m
+            if predicted_stop_displacement_m >= self.config.target_displacement_m - self.config.arrival_tolerance_m:
+                self._arrival_time_s = float(time_s)
+                self._arrival_estimated_remaining_m = float(self.config.target_displacement_m - predicted_stop_displacement_m)
+                self._arrival_estimated_speed_m_s = float(directed_speed_m_s)
+                if not self._last_command_zero:
+                    self._zero_command_count += 1
+                self._last_command_zero = True
+                return (0.0, 0.0)
+            self._last_command_zero = False
+            self._max_profile_speed_m_s = max(self._max_profile_speed_m_s, self.config.cruise_speed_m_s)
+            return self._cruise_command()
+
+        if abs(remaining_m) <= self.config.arrival_tolerance_m and abs(directed_speed_m_s) <= self.config.zero_speed_tolerance_m_s:
             if self._arrival_time_s is None:
                 self._arrival_time_s = float(time_s)
                 self._arrival_estimated_remaining_m = float(remaining_m)
@@ -102,6 +211,27 @@ class DistanceSpeedBrakingController:
             corrected_speed_m_s = max(0.0, profile_speed_m_s - max(0.0, speed_error_m_s))
         else:
             corrected_speed_m_s = min(0.0, profile_speed_m_s - min(0.0, speed_error_m_s))
+        if self.config.terminal_mode == "reference_aware":
+            gap_error_m = self.config.reference_gap_target_m - directed_reference_gap_m
+            corrected_speed_m_s += gap_error_m / self.config.reference_gap_time_constant_s
+            corrected_speed_m_s = max(
+                -self.config.cruise_speed_m_s,
+                min(self.config.cruise_speed_m_s, corrected_speed_m_s),
+            )
+            if (
+                abs(remaining_m) <= self.config.arrival_tolerance_m
+                and abs(directed_speed_m_s) <= self.config.zero_speed_tolerance_m_s
+                and abs(directed_reference_gap_m) <= self.config.zero_reference_gap_tolerance_m
+            ):
+                if self._arrival_time_s is None:
+                    self._arrival_time_s = float(time_s)
+                    self._arrival_estimated_remaining_m = float(remaining_m)
+                    self._arrival_estimated_speed_m_s = float(directed_speed_m_s)
+                if not self._last_command_zero:
+                    self._zero_command_count += 1
+                self._last_command_zero = True
+                return (0.0, 0.0)
+
         command_magnitude = abs(corrected_speed_m_s) / self.config.normalized_command_full_scale_speed_m_s
         self._max_profile_speed_m_s = max(self._max_profile_speed_m_s, abs(profile_speed_m_s))
         if command_magnitude == 0.0:
@@ -114,19 +244,19 @@ class DistanceSpeedBrakingController:
 
     def metrics(self) -> dict[str, float | bool | str | None]:
         uses_shell_truth = self.config.signal_source == "shell_ground_truth"
-        position_signal = (
-            "simulator shell pose x (ground-truth diagnostic only)"
-            if uses_shell_truth
-            else "body_controller_estimated_position_m (encoder odometry; real-robot available, slip-sensitive)"
-        )
-        velocity_signal = (
-            "simulator shell x velocity (ground-truth diagnostic only)"
-            if uses_shell_truth
-            else "body_controller_estimated_velocity_m_s (encoder odometry; real-robot available, slip-sensitive)"
-        )
+        if uses_shell_truth:
+            position_signal = "simulator shell pose x (ground-truth diagnostic only)"
+            velocity_signal = "simulator shell x velocity (ground-truth diagnostic only)"
+        elif self.config.signal_source == "pitch_encoder_fusion":
+            position_signal = "fused body-controller encoder odometry and complementary-filter pitch (firmware-internal real-robot signals; empirical calibration surrogate)"
+            velocity_signal = "finite difference of fused position with first-order filtering (computed from firmware-internal real-robot signals)"
+        else:
+            position_signal = "body_controller_estimated_position_m (encoder odometry inside firmware; real-robot available internally, slip-sensitive)"
+            velocity_signal = "body_controller_estimated_velocity_m_s (encoder odometry inside firmware; real-robot available internally, slip-sensitive)"
         return {
-            "braking_mode": f"distance_speed_{self.config.signal_source}",
+            "braking_mode": f"{self.config.terminal_mode}_{self.config.signal_source}",
             "braking_signal_source": self.config.signal_source,
+            "braking_terminal_mode": self.config.terminal_mode,
             "braking_input_position_signal": position_signal,
             "braking_input_velocity_signal": velocity_signal,
             "braking_uses_shell_ground_truth": self.config.signal_source == "shell_ground_truth",
@@ -137,4 +267,12 @@ class DistanceSpeedBrakingController:
             "arrival_estimated_speed_m_s": self._arrival_estimated_speed_m_s,
             "max_braking_profile_speed_m_s": self._max_profile_speed_m_s,
             "zero_command_episode_count": self._zero_command_count,
+            "max_abs_reference_gap_mm": 1000.0 * self._max_abs_reference_gap_m,
+            "final_abs_reference_gap_mm": None
+            if self._final_abs_reference_gap_m is None
+            else 1000.0 * self._final_abs_reference_gap_m,
+            "controller_final_directed_displacement_mm": None
+            if self._last_directed_displacement_m is None
+            else 1000.0 * self._last_directed_displacement_m,
+            "controller_final_directed_speed_m_s": self._last_directed_speed_m_s,
         }

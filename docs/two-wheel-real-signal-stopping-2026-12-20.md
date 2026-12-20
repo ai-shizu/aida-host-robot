@@ -1,0 +1,131 @@
+# Real-signal estimation and stopping control on the fixed 50 mm drive
+
+2026-12-20
+
+## Verdict
+
+The fixed 50 mm drive is still not validated for a robust accurate stop in every tested unseen smooth-contact condition.  The failure is not primarily a missing remaining-distance calculation: it comes from the interaction of kinematically biased and slip-sensitive encoder odometry, firmware reference reset behavior, head-retention centering in the speed cascade, and lateral drift that the tested x-only differential-drive command cannot correct.
+
+The control-only lever with the largest measured effect is the x-axis head-retention centering gain.  In shell-truth diagnostics, halving that simulation parameter while using a position-plus-velocity servo improved high-rolling-resistance final planar error to 0.9-1.7 mm with the head retained in both directions.  Hard narrow contact improved to about 3.5 mm remaining along x, but lateral drift of about 7 mm dominated the planar error.  This is not a firmware default change and not hardware evidence; it is a simulation sensitivity result.
+
+## Real-machine signal boundary
+
+The production-facing controller never uses MuJoCo shell pose or shell velocity.  It uses only signals that exist inside the body firmware:
+
+- wheel-encoder odometry position and velocity;
+- complementary-filter pitch;
+- normalized velocity commands sent by the outer behavior.
+
+Shell pose and shell velocity appear only in `shell_truth` diagnostic rows.  The current ESP32 `STATUS` telemetry prints wheel speeds, raw IMU, tilt, reference velocity, and estimated velocity, but it does not print estimated or reference positions.  Those positions exist in `ControlOutput`; exposing them would be telemetry work, not evidence needed by this simulation.
+
+The fused x position is an empirical regression, not a geometric identity:
+
+```text
+x_fused = 0.8005 * encoder_x_delta + 0.831 * 0.075 * pitch_delta
+v_fused = first-order filtered finite difference of x_fused
+```
+
+The coefficients were fitted only on the two train contact cases (`train_nominal_contact`, `train_soft_low_traction`) using seed offset 400, then evaluated on the two holdout contact cases.  On the training trajectories the fit reduced position RMSE from 9.1 mm encoder-only to 0.92 mm fused; leave-one-trajectory-out coefficients stayed in narrow ranges (encoder 0.781-0.824, pitch 0.817-0.852).  Offline holdout validation against shell truth gives:
+
+| holdout trajectory | encoder RMSE [mm] | fused RMSE [mm] | encoder final minus truth [mm] | fused final minus truth [mm] |
+|---|---:|---:|---:|---:|
+| hard narrow forward | 12.06 | 1.05 | -13.62 | +1.09 |
+| hard narrow reverse | 12.18 | 0.55 | +14.10 | +0.28 |
+| high rolling forward | 3.47 | 1.70 | -2.44 | +2.50 |
+| high rolling reverse | 3.78 | 1.50 | +3.10 | -2.11 |
+
+The corresponding finite-difference velocity is much less reliable: RMSE is 2.75-2.81 mm/s in hard narrow contact and 2.93-2.96 mm/s in high rolling resistance, comparable to the 2 mm/s zero-speed gate.  Direct linear fusion of encoder velocity and gyro pitch rate was tested and rejected because its train-fit coefficients did not generalize to hard narrow holdout motion (7.7-7.9 mm/s RMSE).  The fusion is still a maneuver-specific calibration surrogate.  Pitch returns toward upright when the internal mass recenters, so pitch cannot provide absolute position after the motion is over.
+
+## Root causes found
+
+1. **Encoder odometry mixes shell translation with chassis pitch, then contact changes the gain.** The firmware integrates `differential_wheel_radius_m * mean(wheel_speed)`.  Those encoders measure wheel rotation relative to the pitching chassis, not shell rotation in the world, so chassis pitch enters the apparent translation even without tire slip.  In the centering-0.5 servo diagnostics, directed encoder travel differed from shell travel by about 12 mm in hard narrow contact, while the error was only 3-4 mm in high rolling resistance.  No single scale factor fits both.
+2. **Zeroing at the target is not a safe stop.** Even with shell-truth triggering, high-rolling trials commanded zero at about 26 mm and ended near 10 mm; hard narrow forward ended 36.6 mm from the target after post-zero motion.  The zero command resets the firmware position reference to encoder odometry and enables stationary centering while the internal mass is still tilted.
+3. **Continuous distance profiles can lose authority through reference runaway.** Once the reference position runs up to 145 mm ahead of encoder odometry, the LQR virtual torque remains saturated and further reductions of the outer speed command do not reliably reduce actuator effort.
+4. **X centering directly opposes translation.** The speed cascade adds `0.1 m/s/rad * tilt` while x movement is commanded.  At an 11 degree tilt this is about 19 mm/s opposite the translation direction, comparable to the entire 26 mm/s operation speed limit.  Raising the outer servo gain therefore increases tilt and head risk instead of solving the stall.
+5. **The operation torque cap is not the main bottleneck.** Scaling candidate-19's virtual torque cap by 1.25, 1.5, and 2.0 changed hard narrow forward travel only from about 15 mm to 16, 17, and 18 mm.  Head retention remained in those rows, but the increase did not reach the target.
+6. **Hard narrow contact has lateral drift; roll makes it observable, but the tested control cannot correct it.** Even when x travel reaches 26.6 mm of the 30 mm target, lateral drift of about 7 mm produces most of the planar final error.  A simple maneuver-relative estimate `y ≈ -0.075 * roll` matches shell y with 0.60-0.64 mm RMSE in hard narrow holdout motion and 0.17-0.23 mm RMSE in high-rolling holdout motion.  That is a real-machine attitude signal, but the tested controller commands only x velocity; correcting y with a differential drive requires a separate yaw/2D behavior.
+
+## Diagnostic control comparison
+
+All rows use candidate-19 operation speed and acceleration, fixed 50 mm geometry, smooth T4/MJX contact, seed offset 200, and both directions.  `center` is the multiplier applied to the simulation's x centering gain; the firmware default is unchanged.
+
+| controller diagnostic | center | head retained, hard | hard final planar error [mm] | hard final mean speed [mm/s] | head retained, high rolling | high final planar error [mm] | high final mean speed [mm/s] |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| servo gain 0.8 | 1.0 | 2/2 | 16.4, 19.0 | 2.7, 1.5 | 2/2 | 7.9, 7.7 | 3.2, 3.4 |
+| servo gain 2.0 | 1.0 | 2/2 | 10.0, 10.3 | 1.9, 0.9 | 2/2 | 4.1, 3.9 | 3.4, 3.3 |
+| servo gain 4.0 | 1.0 | 1/2 | 7.8, 22.5 | 1.8, 39.3 | 2/2 | 2.8, 2.2 | 3.5, 3.5 |
+| servo gain 2.0 | 0.5 | 2/2 | 8.0, 8.1 | 0.5, 0.3 | 2/2 | 1.7, 0.9 | 3.6, 3.5 |
+| servo gain 2.0 | 0.2 | 1/2 | 19.8, 7.4 | 64.0, 1.0 | 2/2 | 2.1, 1.9 | 3.4, 3.6 |
+| servo gain 2.0, velocity damping 1.0 | 0.5 | 2/2 | 7.8, 8.0 | 1.1, 1.0 | 2/2 | 2.2, 1.7 | 3.2, 3.6 |
+
+The centering-0.5 case is the best compromise measured here: it keeps the head in all four shell-truth holdout trials and substantially reduces position error.  Reducing centering further to 0.2 detached the head in hard narrow forward.  Increasing velocity damping did not settle the high-rolling oscillation.  Even when net end drift is below 0.2 mm/s, high-rolling mean speed remains about 3.5 mm/s because the shell oscillates instead of settling.
+
+## Final production-signal validation
+
+The final validation compares fixed time, encoder-only servo, fused-signal servo, and shell-truth diagnostic servo under the same centering-0.5 simulation setting.  It also retains the centering-1.0 candidate-19 fixed-time and continuous-profile rows from PR #67 as the original control-only baseline.  In that original baseline the fixed-time zero did not mean stopped: post-stop path while attached was 47.4/48.7 mm in hard narrow contact and 22.1/22.3 mm in high rolling resistance.  Because the improved servo rarely reaches a safe zero state, terminal motion below is reported as mean shell speed over the last 0.5 s rather than post-zero path.  Results are in `docs/two-wheel-real-signal-stopping-2026-12-20.json` and the generated table below.
+
+| control and input | hard head | hard error f/r [mm] | hard mean speed f/r [mm/s] | high-rolling head | high error f/r [mm] | high mean speed f/r [mm/s] |
+|---|---:|---:|---:|---:|---:|---:|
+| fixed time, encoder-independent, center 1.0 | 2/2 | 39.1/50.8 | 6.5/7.0 | 2/2 | 19.6/19.7 | 1.1/1.1 |
+| continuous profile, encoder, center 1.0 | 1/2 | 7.8/8.4 | 1.1/40.3 | 2/2 | 2.1/1.4 | 3.4/3.4 |
+| fixed time, encoder-independent, center 0.5 | 0/2 | 20.1/23.5 | 5.0/5.9 | 2/2 | 7.6/7.7 | 1.9/2.0 |
+| servo, encoder, center 0.5 | 0/2 | 9.2/9.7 | 4.4/4.8 | 2/2 | 2.8/3.0 | 3.3/3.4 |
+| servo, encoder+pitch fusion, center 0.5 | 2/2 | 8.2/7.9 | 0.6/0.3 | 2/2 | 4.0/3.6 | 2.9/3.1 |
+| servo, shell truth diagnostic, center 0.5 | 2/2 | 8.0/8.1 | 0.5/0.3 | 2/2 | 1.7/0.9 | 3.6/3.5 |
+| speed-gated continuous, encoder+pitch fusion, center 0.5 | 2/2 | 8.0/7.8 | 1.1/0.3 | 2/2 | 2.2/2.2 | 4.6/3.5 |
+| no-zero continuous, encoder+pitch fusion, center 0.5 | 2/2 | 8.0/7.8 | 1.1/0.3 | 2/2 | 3.5/2.0 | 4.3/5.6 |
+
+## Interpretation
+
+- The improvement is real but incomplete.  Fusing encoder odometry with pitch is a useful short-maneuver estimator, and centering reduction removes a large artificial opposing speed term.
+- Accurate planar stopping is still not proven.  High-rolling motion oscillates at several mm/s even when its final position is close, and hard narrow planar error is dominated by lateral drift.
+- A stronger magnetic coupling may create control margin for reduced centering, but this report does not validate or request any CAD, purchase, print, or firmware-default change.  It gives no basis to lift the purchase hold: even the best real-signal control rows still either oscillate or retain several millimetres of planar error.
+- The next real-machine measurement should record encoder odometry, complementary pitch, target wheel speeds, raw IMU, and shell displacement simultaneously during short 30 mm translations.  Without that measurement, the fusion coefficients and the centering tradeoff remain simulation hypotheses.
+
+## Reproduction
+
+Run the training trajectories and fit the fusion coefficients:
+
+```bash
+CUDA_VISIBLE_DEVICES=0 .venv/bin/python scripts/compare_closed_loop_braking.py \
+  --output-dir /tmp/aida-fusion-train \
+  --gpu --surface smooth --jobs 2 --seed-offset 400 --save-artifacts \
+  --environments train_nominal_contact train_soft_low_traction \
+  --braking-modes servo_shell_truth \
+  --servo-position-gain-per-s 2.0 --servo-velocity-damping 0.5 \
+  --centering-x-gain-scale 0.5
+
+.venv/bin/python scripts/calibrate_pitch_encoder_fusion.py \
+  /tmp/aida-fusion-train/runs/*trajectory.npz \
+  --output /tmp/aida-fusion-train/calibration.json
+```
+
+Run the holdout validation:
+
+```bash
+CUDA_VISIBLE_DEVICES=0 .venv/bin/python scripts/compare_closed_loop_braking.py \
+  --output-dir /tmp/aida-final-validation \
+  --gpu --surface smooth --jobs 2 --seed-offset 200 --save-artifacts \
+  --braking-modes fixed_time servo servo_fusion servo_shell_truth \
+  --servo-position-gain-per-s 2.0 --servo-velocity-damping 0.5 \
+  --centering-x-gain-scale 0.5
+```
+
+Run the continuous-profile comparisons with and without the speed-gated zero-arrival path:
+
+```bash
+CUDA_VISIBLE_DEVICES=0 .venv/bin/python scripts/compare_closed_loop_braking.py \
+  --output-dir /tmp/aida-continuous-fusion-gated \
+  --gpu --surface smooth --jobs 2 --seed-offset 200 --save-artifacts \
+  --braking-modes distance_speed_fusion \
+  --centering-x-gain-scale 0.5
+
+CUDA_VISIBLE_DEVICES=0 .venv/bin/python scripts/compare_closed_loop_braking.py \
+  --output-dir /tmp/aida-continuous-fusion-nozero \
+  --gpu --surface smooth --jobs 2 --seed-offset 200 --save-artifacts \
+  --braking-modes distance_speed_fusion \
+  --centering-x-gain-scale 0.5 \
+  --zero-speed-tolerance-mm-s 0.0
+```
+
+Per-run NPZ, XML, and plot artifacts are not committed.

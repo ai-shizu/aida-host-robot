@@ -12,6 +12,8 @@ class ControlObservation:
 
     estimated_x_m: float
     estimated_vx_m_s: float
+    estimated_pitch_rad: float
+    reference_x_m: float
     shell_x_m: float
     shell_vx_m_s: float
 

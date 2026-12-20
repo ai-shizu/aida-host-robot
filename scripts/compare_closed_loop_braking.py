@@ -9,7 +9,7 @@ import multiprocessing as mp
 import os
 import sys
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +26,7 @@ if str(ROOT) not in sys.path:
 from scripts.optimize_two_wheel_configuration import (  # noqa: E402
     DESIGN_NAMES,
     HOLDOUT_ENVIRONMENTS,
+    TRAIN_ENVIRONMENTS,
     EnvironmentSpec,
     TrialSpec,
     control_only_design,
@@ -54,6 +55,15 @@ class ClosedLoopTrialSpec:
     save_artifacts: bool
     output_dir: Path
     design: tuple[float, ...]
+    reference_gap_target_m: float = 0.0005
+    reference_gap_time_constant_s: float = 0.2
+    fusion_encoder_position_coefficient: float = 0.8005
+    fusion_pitch_position_coefficient: float = 0.831
+    servo_position_gain_per_s: float = 0.8
+    servo_velocity_damping: float = 0.5
+    zero_speed_tolerance_m_s: float = 0.002
+    operation_torque_scale: float = 1.0
+    centering_x_gain_scale: float = 1.0
 
 
 def candidate19_control_only_design(candidates_json: Path) -> dict[str, float]:
@@ -110,6 +120,20 @@ def policy_for(
     direction_sign: float,
     normalized_command_full_scale_speed_m_s: float,
 ) -> DistanceSpeedBrakingController:
+    if spec.braking_mode.endswith("shell_truth"):
+        signal_source = "shell_ground_truth"
+    elif spec.braking_mode.endswith("fusion"):
+        signal_source = "pitch_encoder_fusion"
+    else:
+        signal_source = "encoder_odometry"
+    if spec.braking_mode.startswith("trigger_hold"):
+        terminal_mode = "trigger_hold"
+    elif spec.braking_mode.startswith("reference_aware"):
+        terminal_mode = "reference_aware"
+    elif spec.braking_mode.startswith("servo"):
+        terminal_mode = "servo"
+    else:
+        terminal_mode = "continuous_profile"
     return DistanceSpeedBrakingController(
         DistanceSpeedBrakingConfig(
             operation_start_time_s=spec.startup_time_s,
@@ -117,8 +141,16 @@ def policy_for(
             direction=direction_sign,
             cruise_speed_m_s=design_values["operation_speed_m_s"],
             braking_acceleration_m_s2=design_values["operation_acceleration_m_s2"],
-            signal_source="shell_ground_truth" if spec.braking_mode.endswith("shell_truth") else "encoder_odometry",
+            signal_source=signal_source,
             normalized_command_full_scale_speed_m_s=normalized_command_full_scale_speed_m_s,
+            terminal_mode=terminal_mode,
+            reference_gap_target_m=spec.reference_gap_target_m,
+            reference_gap_time_constant_s=spec.reference_gap_time_constant_s,
+            fusion_encoder_position_coefficient=spec.fusion_encoder_position_coefficient,
+            fusion_pitch_position_coefficient=spec.fusion_pitch_position_coefficient,
+            servo_position_gain_per_s=spec.servo_position_gain_per_s,
+            servo_velocity_damping=spec.servo_velocity_damping,
+            zero_speed_tolerance_m_s=spec.zero_speed_tolerance_m_s,
         )
     )
 
@@ -126,6 +158,9 @@ def policy_for(
 def run_closed_loop_trial(spec: ClosedLoopTrialSpec) -> dict[str, Any]:
     direction_sign = 1.0 if spec.direction == "forward" else -1.0
     design = np.asarray(spec.design, dtype=float)
+    if spec.operation_torque_scale != 1.0:
+        design = design.copy()
+        design[DESIGN_NAMES.index("operation_torque_nm")] *= spec.operation_torque_scale
     design_values = {name: float(value) for name, value in zip(DESIGN_NAMES, design, strict=True)}
     optimizer_spec = TrialSpec(
         design_id=0,
@@ -142,6 +177,13 @@ def run_closed_loop_trial(spec: ClosedLoopTrialSpec) -> dict[str, Any]:
         target_displacement_mm=spec.target_displacement_mm,
     )
     params = parameters_for(design, spec.environment, optimizer_spec)
+    if spec.centering_x_gain_scale != 1.0:
+        params = replace(
+            params,
+            controller_head_retention_centering_x_gain_m_s_per_rad=(
+                params.controller_head_retention_centering_x_gain_m_s_per_rad * spec.centering_x_gain_scale
+            ),
+        )
     fixed_stop_time_s = spec.startup_time_s + spec.drive_before_stop_s
     velocity = (0.5 * direction_sign, 0.0)
     policy = (
@@ -208,6 +250,10 @@ def run_closed_loop_trial(spec: ClosedLoopTrialSpec) -> dict[str, Any]:
         "arrival_stop_command_time_s",
         "arrival_estimated_remaining_mm",
         "arrival_estimated_speed_m_s",
+        "controller_final_directed_displacement_mm",
+        "controller_final_directed_speed_m_s",
+        "max_abs_reference_gap_mm",
+        "final_abs_reference_gap_mm",
         "braking_input_position_signal",
         "braking_input_velocity_signal",
         "braking_signal_source",
@@ -233,7 +279,7 @@ def run_closed_loop_trial(spec: ClosedLoopTrialSpec) -> dict[str, Any]:
 
 
 def trial_specs(args: argparse.Namespace, design: dict[str, float]) -> list[ClosedLoopTrialSpec]:
-    environments = tuple(row for row in HOLDOUT_ENVIRONMENTS if row.key in args.environments)
+    environments = tuple(row for row in (*HOLDOUT_ENVIRONMENTS, *TRAIN_ENVIRONMENTS) if row.key in args.environments)
     if len(environments) != len(args.environments):
         missing = sorted(set(args.environments) - {row.key for row in environments})
         raise ValueError(f"unknown environments: {missing}")
@@ -253,6 +299,15 @@ def trial_specs(args: argparse.Namespace, design: dict[str, float]) -> list[Clos
             save_artifacts=args.save_artifacts,
             output_dir=args.output_dir,
             design=design_tuple,
+            reference_gap_target_m=args.reference_gap_target_mm / 1000.0,
+            reference_gap_time_constant_s=args.reference_gap_time_constant_s,
+            fusion_encoder_position_coefficient=args.fusion_encoder_coefficient,
+            fusion_pitch_position_coefficient=args.fusion_pitch_coefficient,
+            servo_position_gain_per_s=args.servo_position_gain_per_s,
+            servo_velocity_damping=args.servo_velocity_damping,
+            zero_speed_tolerance_m_s=args.zero_speed_tolerance_mm_s / 1000.0,
+            operation_torque_scale=args.operation_torque_scale,
+            centering_x_gain_scale=args.centering_x_gain_scale,
         )
         for environment in environments
         for mode in args.braking_modes
@@ -291,16 +346,16 @@ def markdown_report(rows: list[dict[str, Any]]) -> str:
     lines = [
         "# Closed-loop braking comparison on the fixed 50 mm drive",
         "",
-        "Ground truth is the MuJoCo shell pose. The production-facing distance-speed mode uses only the body controller's encoder-odometry position and velocity, which are available on the real robot and are slip-sensitive. Rows named distance_speed_shell_truth are diagnostics that measure the same control law with simulator-only pose and velocity.",
+        "Ground truth is the MuJoCo shell pose. Production-facing rows use encoder odometry or its empirical fusion with firmware pitch; rows ending in shell_truth are diagnostics that use simulator-only pose and velocity to separate sensing from control.",
         "",
-        "| contact condition | braking | direction | head retained | stop command [s] | final target error, truth [mm] | final target error, encoder [mm] | truth error at head loss [mm] | post-stop path [mm] | end drift [mm/s] |",
-        "|---|---|---:|---|---:|---:|---:|---:|---:|---:|",
+        "| contact condition | braking | direction | head retained | stop command [s] | final target error, truth [mm] | final target error, encoder [mm] | controller x [mm] | max reference gap [mm] | truth error at head loss [mm] | post-stop path [mm] | end drift [mm/s] | mean speed [mm/s] |",
+        "|---|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for row in rows:
         metrics = row["metrics"]
         end_speed = metrics.get("final_net_speed_mm_s")
         lines.append(
-            "| {environment} | {mode} | {direction} | {head} | {stop} | {truth:.1f} | {encoder:.1f} | {loss_error} | {path} | {speed} |".format(
+            "| {environment} | {mode} | {direction} | {head} | {stop} | {truth:.1f} | {encoder:.1f} | {controller_x} | {gap} | {loss_error} | {path} | {speed} | {mean_speed} |".format(
                 environment=row["environment"]["key"],
                 mode=row["braking_mode"],
                 direction=row["direction"],
@@ -314,6 +369,12 @@ def markdown_report(rows: list[dict[str, Any]]) -> str:
                 encoder=float("nan")
                 if metrics.get("encoder_final_target_error_mm") is None
                 else metrics["encoder_final_target_error_mm"],
+                controller_x="n/a"
+                if metrics.get("controller_final_directed_displacement_mm") is None
+                else f"{metrics['controller_final_directed_displacement_mm']:.1f}",
+                gap="n/a"
+                if metrics.get("max_abs_reference_gap_mm") is None
+                else f"{metrics['max_abs_reference_gap_mm']:.1f}",
                 loss_error="n/a"
                 if metrics.get("ground_truth_target_error_at_head_loss_mm") is None
                 else f"{metrics['ground_truth_target_error_at_head_loss_mm']:.1f}",
@@ -321,6 +382,9 @@ def markdown_report(rows: list[dict[str, Any]]) -> str:
                 if metrics.get("path_after_stop_while_attached_mm") is None
                 else f"{metrics['path_after_stop_while_attached_mm']:.1f}",
                 speed="n/a" if end_speed is None else f"{end_speed:.2f}",
+                mean_speed="n/a"
+                if metrics.get("final_mean_speed_m_s") is None
+                else f"{1000.0 * metrics['final_mean_speed_m_s']:.2f}",
             )
         )
     lines.append("")
@@ -338,7 +402,20 @@ def main() -> int:
     parser.add_argument(
         "--braking-modes",
         nargs="+",
-        choices=["fixed_time", "distance_speed", "distance_speed_shell_truth"],
+        choices=[
+            "fixed_time",
+            "distance_speed",
+            "distance_speed_shell_truth",
+            "distance_speed_fusion",
+            "trigger_hold",
+            "trigger_hold_shell_truth",
+            "trigger_hold_fusion",
+            "reference_aware_shell_truth",
+            "reference_aware_fusion",
+            "servo",
+            "servo_shell_truth",
+            "servo_fusion",
+        ],
         default=["fixed_time", "distance_speed"],
     )
     parser.add_argument("--seed-offset", type=int, default=200)
@@ -347,6 +424,15 @@ def main() -> int:
     parser.add_argument("--drive-before-stop-s", type=float, default=3.5)
     parser.add_argument("--target-displacement-mm", type=float, default=30.0)
     parser.add_argument("--save-artifacts", action="store_true")
+    parser.add_argument("--reference-gap-target-mm", type=float, default=0.5)
+    parser.add_argument("--reference-gap-time-constant-s", type=float, default=0.2)
+    parser.add_argument("--fusion-encoder-coefficient", type=float, default=0.8005)
+    parser.add_argument("--fusion-pitch-coefficient", type=float, default=0.831)
+    parser.add_argument("--servo-position-gain-per-s", type=float, default=0.8)
+    parser.add_argument("--servo-velocity-damping", type=float, default=0.5)
+    parser.add_argument("--zero-speed-tolerance-mm-s", type=float, default=2.0)
+    parser.add_argument("--operation-torque-scale", type=float, default=1.0)
+    parser.add_argument("--centering-x-gain-scale", type=float, default=1.0)
     args = parser.parse_args()
 
     if args.surface == "smooth" and not args.gpu:
@@ -365,15 +451,22 @@ def main() -> int:
         "purpose": "Determine whether the fixed 50 mm drive can stop at a 30 mm target without losing the head when braking uses remaining distance and speed instead of fixed time",
         "baseline": "original candidate-19 control-only settings on the fixed 50 mm mechanism, fixed-time zero command",
         "braking_law": {
-            "production_input_position": "body-controller encoder-odometry estimated x position, not simulator ground truth",
-            "production_input_velocity": "body-controller encoder-odometry estimated x velocity, not simulator ground truth",
-            "diagnostic_input": "distance_speed_shell_truth uses simulator shell pose and velocity only to separate sensor error from control error",
-            "profile_speed_m_s": "min(operation speed limit, sqrt(2 * operation acceleration limit * remaining distance))",
-            "normalized_command_mapping": "profile speed divided by the body controller full-scale normalized speed of 0.2 m/s; the fixed-time baseline keeps the original saturated 0.5 command",
-            "overspeed_correction": "subtract measured overspeed from the signed profile speed; commands may reverse sign when odometry overshoots the target",
-            "arrival_behavior": "zero command inside a 0.5 mm tolerance, then continuous closed-loop correction if odometry drifts back outside it",
+            "production_input_position": "body-controller encoder odometry, or its empirical fusion with complementary-filter pitch; never simulator ground truth in production rows",
+            "production_input_velocity": "encoder odometry velocity or a filtered finite difference of the fused position; never simulator ground truth in production rows",
+            "diagnostic_input": "shell_truth rows use simulator shell pose and velocity only to separate sensor error from control error",
+            "continuous_profile_speed_m_s": "min(operation speed limit, sqrt(2 * operation acceleration limit * remaining distance))",
+            "servo_speed_m_s": "position gain times remaining distance minus velocity damping times directed speed, clamped to the operation speed limit",
+            "normalized_command_mapping": "control speed divided by the body controller full-scale normalized speed of 0.2 m/s; the fixed-time baseline keeps the original saturated 0.5 command",
+            "arrival_behavior": "nonzero control modes zero inside a 0.5 mm position tolerance only when the speed estimate is within the configured tolerance, then resume correction if the estimate drifts back outside it",
+            "servo_position_gain_per_s": args.servo_position_gain_per_s,
+            "servo_velocity_damping": args.servo_velocity_damping,
+            "zero_speed_tolerance_mm_s": args.zero_speed_tolerance_mm_s,
+            "fusion_encoder_position_coefficient": args.fusion_encoder_coefficient,
+            "fusion_pitch_position_coefficient": args.fusion_pitch_coefficient,
+            "centering_x_gain_scale": args.centering_x_gain_scale,
+            "operation_torque_scale": args.operation_torque_scale,
         },
-        "contact_conditions": "holdout contact cases were not used to choose braking parameters; braking parameters come directly from candidate-19 operation acceleration and speed limits",
+        "contact_conditions": "holdout contact cases were not used to fit the fusion coefficients; the reported coefficients come from separate train contact trajectories when the calibrated defaults are used",
         "protocol": {
             "surface": args.surface,
             "gpu": args.gpu,

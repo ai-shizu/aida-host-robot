@@ -78,9 +78,13 @@ class Drive3DLog:
     shell_velocity_xy_m_s: list[np.ndarray] = field(default_factory=list)
     roll_pitch_rad: list[np.ndarray] = field(default_factory=list)
     wheel_speed_rad_s: list[np.ndarray] = field(default_factory=list)
+    imu_accel_m_s2: list[np.ndarray] = field(default_factory=list)
+    imu_gyro_rad_s: list[np.ndarray] = field(default_factory=list)
+    command_normalized_xy: list[np.ndarray] = field(default_factory=list)
     motor_duty: list[np.ndarray] = field(default_factory=list)
     target_wheel_speed_rad_s: list[np.ndarray] = field(default_factory=list)
     controller_torque_nm: list[np.ndarray] = field(default_factory=list)
+    estimated_roll_pitch_rad: list[np.ndarray] = field(default_factory=list)
     reference_xy_m: list[np.ndarray] = field(default_factory=list)
     reference_velocity_xy_m_s: list[np.ndarray] = field(default_factory=list)
     estimated_xy_m: list[np.ndarray] = field(default_factory=list)
@@ -103,6 +107,9 @@ class Drive3DLog:
         shell_velocity_xy: np.ndarray,
         roll_pitch: np.ndarray,
         wheel_speed: np.ndarray,
+        accel: np.ndarray,
+        gyro: np.ndarray,
+        command_xy: tuple[float, float],
         control_output: np.ndarray,
         head_lateral: float,
         head_gap: float,
@@ -118,6 +125,9 @@ class Drive3DLog:
         self.shell_velocity_xy_m_s.append(shell_velocity_xy.copy())
         self.roll_pitch_rad.append(roll_pitch.copy())
         self.wheel_speed_rad_s.append(wheel_speed.copy())
+        self.imu_accel_m_s2.append(accel.copy())
+        self.imu_gyro_rad_s.append(gyro.copy())
+        self.command_normalized_xy.append(np.asarray(command_xy, dtype=float))
         self.motor_duty.append(control_output[4:8].copy())
         self.target_wheel_speed_rad_s.append(control_output[0:4].copy())
         self.reference_xy_m.append(control_output[8:10].copy())
@@ -125,6 +135,7 @@ class Drive3DLog:
         self.estimated_xy_m.append(control_output[12:14].copy())
         self.estimated_velocity_xy_m_s.append(control_output[14:16].copy())
         self.controller_torque_nm.append(control_output[16:18].copy())
+        self.estimated_roll_pitch_rad.append(control_output[18:20].copy())
         self.slip_severity.append(float(control_output[20]))
         self.drive_state.append(float(control_output[21]))
         self.head_lateral_m.append(float(head_lateral))
@@ -145,9 +156,13 @@ class Drive3DLog:
             "shell_velocity_xy_m_s": np.asarray(self.shell_velocity_xy_m_s),
             "roll_pitch_rad": np.asarray(self.roll_pitch_rad),
             "wheel_speed_rad_s": np.asarray(self.wheel_speed_rad_s),
+            "imu_accel_m_s2": np.asarray(self.imu_accel_m_s2),
+            "imu_gyro_rad_s": np.asarray(self.imu_gyro_rad_s),
+            "command_normalized_xy": np.asarray(self.command_normalized_xy),
             "motor_duty": np.asarray(self.motor_duty),
             "target_wheel_speed_rad_s": np.asarray(self.target_wheel_speed_rad_s),
             "controller_torque_nm": np.asarray(self.controller_torque_nm),
+            "estimated_roll_pitch_rad": np.asarray(self.estimated_roll_pitch_rad),
             "reference_xy_m": np.asarray(self.reference_xy_m),
             "reference_velocity_xy_m_s": np.asarray(self.reference_velocity_xy_m_s),
             "estimated_xy_m": np.asarray(self.estimated_xy_m),
@@ -578,6 +593,8 @@ class Drive3DSimulator:
                         observation = ControlObservation(
                             estimated_x_m=float(control_output[12]),
                             estimated_vx_m_s=float(control_output[14]),
+                            estimated_pitch_rad=float(control_output[19]),
+                            reference_x_m=float(control_output[8]),
                             shell_x_m=float(shell_xyz[0]),
                             shell_vx_m_s=float(shell_velocity_xy[0]),
                         )
@@ -607,6 +624,9 @@ class Drive3DSimulator:
                     shell_velocity_xy,
                     roll_pitch,
                     wheel_speed,
+                    accel,
+                    gyro,
+                    last_command_xy,
                     control_output,
                     lateral,
                     gap,
