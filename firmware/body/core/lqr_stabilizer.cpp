@@ -12,10 +12,10 @@ float LqrStabilizer::axisTorqueNm(
     const float position_error = state.position_m - reference.position_m;
     const float velocity_error = state.velocity_m_s - reference.velocity_m_s;
     const float torque = -(
-        constants::kLqrPositionGain * gain_scale.position * position_error
-        + constants::kLqrVelocityGain * gain_scale.velocity * velocity_error
-        + constants::kLqrTiltGain * gain_scale.tilt * state.tilt_rad
-        + constants::kLqrTiltRateGain * gain_scale.tilt_rate * state.tilt_rate_rad_s
+        config_.position_gain * gain_scale.position * position_error
+        + config_.velocity_gain * gain_scale.velocity * velocity_error
+        + config_.tilt_gain * gain_scale.tilt * state.tilt_rad
+        + config_.tilt_rate_gain * gain_scale.tilt_rate * state.tilt_rate_rad_s
     );
     return clamp(torque, -config_.torque_limit_nm, config_.torque_limit_nm);
 }

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "attitude_estimator.h"
-#include "cross_drive_kinematics.h"
+#include "drive_kinematics.h"
 #include "lqr_stabilizer.h"
 #include "motion_primitives.h"
 #include "slip_monitor.h"
@@ -50,7 +50,7 @@ struct BodyControllerConfig {
     float y_tilt_rate_sign = 1.0f;
 
     AttitudeConfig attitude;
-    CrossDriveConfig drive;
+    DriveConfig drive;
     LqrConfig lqr;
     SlipConfig slip;
     TofSafetyConfig tof;
@@ -90,7 +90,7 @@ class BodyController {
 
     BodyControllerConfig config_;
     AttitudeEstimator attitude_;
-    CrossDriveKinematics kinematics_;
+    DriveKinematics kinematics_;
     LqrStabilizer stabilizer_;
     SlipMonitor slip_monitor_;
     TofSafety tof_safety_;

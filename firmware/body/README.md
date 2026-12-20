@@ -1,6 +1,6 @@
 # AIDA本体 ESP32制御ファームウェア
 
-BB-8式球体駆動の本体側制御です。対象はESP32-S3-DevKitC-1、クロス型4輪N20エンコーダ付きギアモーター、DRV8833×2、6軸IMU、VL53L4CD ToF×3です。BB-8再現を最優先に、静かで短い身体動作と転がり安定化の制御コアを実装します。現状のコマンド入力はUSBシリアルのbench interfaceで、サーバー判断層や頭部ファームウェアとの無線統合はまだ含まれていません。
+BB-8式球体駆動の本体側制御です。対象はESP32-S3-DevKitC-1、N20エンコーダ付きギアモーター、DRV8833、6軸IMU、VL53L4CD ToF×3です。駆動レイアウトはビルド時に選択でき、現行プロトタイプのクロス型4輪(`cross4`)と、量産候補の2輪差動台車(`differential2`、PR #34形状: 32mm車輪・50mmトレッド)を同じ制御コアでビルドできます。BB-8再現を最優先に、静かで短い身体動作と転がり安定化の制御コアを実装します。現状のコマンド入力はUSBシリアルのbench interfaceで、サーバー判断層や頭部ファームウェアとの無線統合はまだ含まれていません。
 
 ## 構成
 
@@ -17,7 +17,7 @@ Decoupled LQR ── simulationと同じ state order / gain / sign / torque satu
         │
 torque-to-velocity actuator map ── 速度制御カスケード用の補正速度
         │
-CrossDriveKinematics ── x輪対・y輪対の目標角速度
+DriveKinematics ── cross4: x/y輪対、differential2: 左右輪の目標角速度(横移動は配分しない)
         │
 WheelVelocityController×4 ── feedforward+PI、量子化を抑えたencoder速度filter、slew制限、75%初期PWM上限
         │
@@ -70,10 +70,13 @@ ESP32向けビルドはPlatformIOを使います。CIでも同じ`esp32-s3-devki
 
 ```sh
 cd firmware/body
-pio run
+pio run                                  # cross4 (現行プロトタイプ)
+pio run -e esp32-s3-devkitc-1-diff       # differential2 (量産候補2輪台車)
 pio run -t upload
 pio device monitor -b 115200
 ```
+
+`differential2`では車輪スロット0/1が左(+y)/右(-y)輪で、スロット2/3のモーター・エンコーダは初期化も駆動もしません。固定輪なので横方向(y)速度は配分できず、x前後進とyawだけを制御します。横へ動かす高水準振る舞いが必要な場合は、yawしてから前進する系列を上位層で組み立ててください。2輪ビルドでもテレメトリABIは4スロット固定で、未実装スロットは常に0です。
 
 USBシリアルのbenchコマンドは次の通りです。`VEL`の速度は-1〜1正規化、`YAWBENCH`と`WHEELBENCH`の速度はwheel rad/sです。ToF安全停止とfault stopはコマンドより優先されます。`VEL`はdeadman扱いで、1秒以内に同じ速度コマンドを再送しない限り自動停止します。エンコーダstallでfault stopした場合は、点検後の`RESET`でのみ明示リセットできます。`STOP`は走行を止め、`ESTOP`は車輪指令とモーターdutyをゼロへ落として`RESET`まで新しい走行コマンドを無効化します。どちらもstall latchは解除しません。
 

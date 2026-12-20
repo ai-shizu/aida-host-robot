@@ -108,7 +108,7 @@ def render_trajectory(
                     strip_center = wheel_center + axle * strip_offset
                     circle = (
                         strip_center[None, :]
-                        + params.wheel_radius_m
+                        + params.active_wheel_radius_m
                         * (
                             np.outer(np.cos(wheel_circle_angles), basis_u)
                             + np.outer(np.sin(wheel_circle_angles), basis_v)

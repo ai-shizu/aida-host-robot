@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
+from simulation.diff_drive_mass import DIFF_DRIVE_MASS
+
 
 @dataclass(frozen=True)
 class MagnetSpec:
@@ -78,8 +80,23 @@ class Drive3DParameters:
     keel_ballast_mass_kg: float = 0.0
     keel_ballast_center_below_chassis_origin_m: float = 0.03175
 
+    drive_layout: str = "cross4"
     wheel_radius_m: float = 0.01905
     wheel_half_width_m: float = 0.0117
+    differential_wheel_radius_m: float = 0.016
+    differential_wheel_half_width_m: float = 0.0035
+    differential_contact_half_track_m: float = 0.025
+    differential_wheel_x_offset_m: float = 0.0065
+    # CAD-derived mass properties of the PR #34/#48 differential cart
+    # (simulation/diff_drive_mass.py: design estimates, pre-purchase; lead
+    # ballast at 80% cavity fill).  Used only when drive_layout is
+    # "differential2"; cross4 keeps the shared legacy values above.
+    differential_chassis_mass_kg: float = DIFF_DRIVE_MASS.chassis_mass_kg
+    differential_chassis_com_below_center_m: float = DIFF_DRIVE_MASS.chassis_com_below_center_m
+    differential_wheel_mass_kg: float = DIFF_DRIVE_MASS.wheel_mass_kg
+    differential_chassis_inertia_x_kgm2: float = DIFF_DRIVE_MASS.chassis_inertia_com_x_kgm2
+    differential_chassis_inertia_y_kgm2: float = DIFF_DRIVE_MASS.chassis_inertia_com_y_kgm2
+    differential_chassis_inertia_z_kgm2: float = DIFF_DRIVE_MASS.chassis_inertia_com_z_kgm2
     contact_elevation_deg: float = -10.0
     wheel_preload_m: float = 0.0001
     wheel_friction: float = 0.03
@@ -173,7 +190,31 @@ class Drive3DParameters:
 
     @property
     def total_internal_mass_kg(self) -> float:
-        return self.chassis_mass_kg + 4.0 * self.wheel_mass_kg
+        return self.active_chassis_mass_kg + self.wheel_count * self.active_wheel_mass_kg
+
+    @property
+    def wheel_count(self) -> int:
+        return 2 if self.drive_layout == "differential2" else 4
+
+    @property
+    def active_wheel_radius_m(self) -> float:
+        return self.differential_wheel_radius_m if self.drive_layout == "differential2" else self.wheel_radius_m
+
+    @property
+    def active_wheel_half_width_m(self) -> float:
+        return self.differential_wheel_half_width_m if self.drive_layout == "differential2" else self.wheel_half_width_m
+
+    @property
+    def active_chassis_mass_kg(self) -> float:
+        return self.differential_chassis_mass_kg if self.drive_layout == "differential2" else self.chassis_mass_kg
+
+    @property
+    def active_chassis_com_below_center_m(self) -> float:
+        return self.differential_chassis_com_below_center_m if self.drive_layout == "differential2" else self.chassis_com_below_center_m
+
+    @property
+    def active_wheel_mass_kg(self) -> float:
+        return self.differential_wheel_mass_kg if self.drive_layout == "differential2" else self.wheel_mass_kg
 
     @property
     def magnet_spec(self) -> MagnetSpec:
@@ -184,7 +225,7 @@ class Drive3DParameters:
         return (
             self.magnet_spec.cap_top_above_sphere_center_m
             - self.mast_magnet_face_recess_m
-            + self.chassis_com_below_center_m
+            + self.active_chassis_com_below_center_m
         )
 
     @property

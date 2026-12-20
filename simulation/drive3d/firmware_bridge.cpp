@@ -37,9 +37,13 @@ void* aida_body_controller_create(
     float head_retention_release_time_s,
     float head_retention_operation_acceleration_limit_m_s2,
     float head_retention_operation_speed_limit_m_s,
-    float head_retention_operation_torque_limit_nm
+    float head_retention_operation_torque_limit_nm,
+    int drive_layout
 ) {
     aida::body::BodyControllerConfig config;
+    config.drive.layout = drive_layout == static_cast<int>(aida::body::DriveLayout::Differential2)
+        ? aida::body::DriveLayout::Differential2
+        : aida::body::DriveLayout::Cross4;
     config.max_speed_m_s = max_speed_m_s;
     config.normal_acceleration_m_s2 = normal_acceleration_m_s2;
     config.head_retention_startup_time_s = head_retention_startup_time_s;
@@ -77,9 +81,13 @@ void* aida_body_controller_create_without_encoder_stall_fault(
     float head_retention_release_time_s,
     float head_retention_operation_acceleration_limit_m_s2,
     float head_retention_operation_speed_limit_m_s,
-    float head_retention_operation_torque_limit_nm
+    float head_retention_operation_torque_limit_nm,
+    int drive_layout
 ) {
     aida::body::BodyControllerConfig config;
+    config.drive.layout = drive_layout == static_cast<int>(aida::body::DriveLayout::Differential2)
+        ? aida::body::DriveLayout::Differential2
+        : aida::body::DriveLayout::Cross4;
     config.max_speed_m_s = max_speed_m_s;
     config.normal_acceleration_m_s2 = normal_acceleration_m_s2;
     config.head_retention_startup_time_s = head_retention_startup_time_s;

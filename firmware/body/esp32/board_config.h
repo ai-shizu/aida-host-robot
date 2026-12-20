@@ -33,6 +33,13 @@ inline constexpr WheelArray<EncoderPins> kEncoderPins{{
 inline constexpr WheelArray<float> kMotorDirectionSign{1.0f, 1.0f, 1.0f, 1.0f};
 inline constexpr WheelArray<float> kEncoderDirectionSign{1.0f, 1.0f, 1.0f, 1.0f};
 
+#if defined(AIDA_DRIVE_LAYOUT_DIFFERENTIAL2)
+inline constexpr DriveLayout kDriveLayout = DriveLayout::Differential2;
+#else
+inline constexpr DriveLayout kDriveLayout = DriveLayout::Cross4;
+#endif
+inline constexpr std::size_t kActiveWheelCount = activeWheelCount(kDriveLayout);
+
 inline constexpr std::uint8_t kImuSckPin = 35;
 inline constexpr std::uint8_t kImuMisoPin = 37;
 inline constexpr std::uint8_t kImuMosiPin = 36;

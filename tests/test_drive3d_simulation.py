@@ -74,6 +74,104 @@ def test_wheel_allocation_hinge_and_encoder_signs_match_drive_axes() -> None:
     assert wheel_speed[3] > 0.0
 
 
+def test_differential2_model_loads_with_pr34_geometry() -> None:
+    params = DEFAULT_PARAMETERS.with_overrides(drive_layout="differential2")
+    model = mujoco.MjModel.from_xml_string(generate_mjcf(params))
+    assert model.nbody == 6
+    assert model.nu == 2
+    wheels = wheel_geometry(params)
+    assert len(wheels) == 2
+    assert np.isclose(float(wheels[0]["position"][1]), 0.025)
+    assert np.isclose(float(wheels[1]["position"][1]), -0.025)
+    assert np.isclose(float(wheels[0]["position"][0]), 0.0065)
+    assert np.isclose(float(wheels[1]["position"][0]), -0.0065)
+    assert np.allclose(wheels[0]["axle"], -wheels[1]["axle"])
+    assert np.isclose(params.active_wheel_radius_m, 0.016)
+    # Both wheels touch the lower inner shell, unlike the cross layout's
+    # near-equatorial contact elevation.
+    assert wheels[0]["sphere_relative"][2] < -0.05
+
+
+def test_differential2_traction_rolls_forward_and_steers_in_yaw() -> None:
+    params = DEFAULT_PARAMETERS.with_overrides(drive_layout="differential2", encoder_noise_rad_s=0.0)
+    simulator = Drive3DSimulator(params, seed=7)
+    simulator.reset()
+    qpos = np.array(simulator.data.qpos, copy=True)
+    qvel = np.zeros(simulator.model.nv)
+
+    forward_traction, forward_torque, _ = simulator.traction_state(qpos, qvel, np.array([1.0, 1.0]))
+    assert np.all(forward_torque > 0.0)
+    assert forward_traction[4] > 0.0  # positive torque about +y rolls the sphere toward +x
+    assert abs(forward_traction[3]) < 1e-12
+    assert abs(forward_traction[11]) < 1e-9  # symmetric drive produces no yaw torque
+
+    yaw_traction, yaw_torque, _ = simulator.traction_state(qpos, qvel, np.array([-1.0, 1.0]))
+    assert yaw_torque[0] < 0.0 < yaw_torque[1]
+    assert yaw_traction[11] > 0.0  # right wheel faster than left steers the cart toward +yaw
+    assert abs(yaw_traction[4]) < 1e-9  # pure yaw produces no net forward torque
+
+    shell_qvel = qvel.copy()
+    shell_qvel[simulator.qveladr["shell"]] = 0.1
+    _accel, _gyro, _imu_valid, wheel_speed = simulator.sensor_sample(qpos, shell_qvel)
+    assert wheel_speed[0] > 0.0
+    assert wheel_speed[1] > 0.0
+    assert wheel_speed[2] == 0.0
+    assert wheel_speed[3] == 0.0
+
+
+def test_firmware_bridge_differential2_allocates_only_two_wheels() -> None:
+    with BodyControllerBridge(
+        head_retention_startup_time_s=0.0,
+        head_retention_torque_ramp_s=0.0,
+        head_retention_acceleration_limit_m_s2=0.0,
+        head_retention_speed_limit_m_s=0.0,
+        head_retention_torque_limit_nm=0.0,
+        head_retention_position_gain_scale=1.0,
+        head_retention_velocity_gain_scale=1.0,
+        head_retention_tilt_gain_scale=1.0,
+        head_retention_tilt_rate_gain_scale=1.0,
+        head_retention_centering_x_gain_m_s_per_rad=0.0,
+        head_retention_centering_y_gain_m_s_per_rad=0.0,
+        drive_layout="differential2",
+    ) as controller:
+        controller.set_velocity(0.5, 0.0)
+        output = controller.update(
+            0,
+            np.array([0.0, 0.0, 9.81]),
+            np.zeros(3),
+            True,
+            np.zeros(4),
+            True,
+            0.005,
+        )
+    assert output[0] > 0.0  # left wheel target speed
+    assert output[1] > 0.0  # right wheel target speed
+    assert output[2] == 0.0
+    assert output[3] == 0.0
+    assert output[6] == 0.0  # unpopulated motor slots receive no duty
+    assert output[7] == 0.0
+
+
+def test_closed_loop_differential2_is_finite_upright_and_keeps_head() -> None:
+    params = DEFAULT_PARAMETERS.with_overrides(
+        drive_layout="differential2",
+        controller_head_retention_startup_time_s=0.0,
+        controller_head_retention_torque_ramp_s=0.0,
+    )
+    simulator = Drive3DSimulator(params, seed=8)
+    log, metrics = simulator.run(0.5, velocity_command_xy=(0.5, 0.0))
+    arrays = log.arrays()
+    assert metrics["finite"]
+    assert metrics["upright"]
+    assert not metrics["head_detached_final"]
+    assert metrics["head_detach_count"] == 0
+    assert metrics["max_abs_duty"] > 0.0
+    assert metrics["chassis_min_z_m"] > 0.02
+    assert arrays["qpos"].shape[1] == simulator.model.nq
+    assert arrays["motor_duty"].shape[1] == 4  # fixed ABI width; slots 2/3 stay zero
+    assert np.allclose(arrays["motor_duty"][:, 2:], 0.0)
+
+
 def test_phi15_magnetic_force_curve_matches_design_points() -> None:
     spec = MAGNET_SPECS["b15x3"]
     nominal = spec.measured_nominal_force_n

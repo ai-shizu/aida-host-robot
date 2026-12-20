@@ -26,6 +26,10 @@ struct PlanarAxisGainScale {
 
 struct LqrConfig {
     float torque_limit_nm = constants::kTorqueLimitNm;
+    float position_gain = constants::kCross4LqrPositionGain;
+    float velocity_gain = constants::kCross4LqrVelocityGain;
+    float tilt_gain = constants::kCross4LqrTiltGain;
+    float tilt_rate_gain = constants::kCross4LqrTiltRateGain;
 };
 
 class LqrStabilizer {
