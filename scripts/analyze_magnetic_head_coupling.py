@@ -152,7 +152,7 @@ def gap_sensitivity_rows(meshing: tuple[int, int, int]) -> list[dict[str, float 
     return rows
 
 
-def mass_margin_table(curves: dict[str, Any]) -> list[dict[str, float]]:
+def mass_margin_table(curves: dict[str, Any]) -> list[dict[str, float | None]]:
     rows = []
     gravity = DEFAULT_PARAMETERS.gravity_m_s2
     sphere_radius = DEFAULT_PARAMETERS.sphere_radius_m
@@ -168,7 +168,7 @@ def mass_margin_table(curves: dict[str, Any]) -> list[dict[str, float]]:
                     "offset_m": offset,
                     "downslope_force_n": slope_force,
                     "x_restoring_force_n": restoring,
-                    "static_force_margin": float("inf") if slope_force == 0.0 else restoring / slope_force,
+                    "static_force_margin": None if slope_force == 0.0 else restoring / slope_force,
                     "attractive_normal_force_n": float(row["attractive_normal_force_n"]),
                 }
             )
@@ -242,7 +242,7 @@ def main() -> int:
     }
     args.output_dir.mkdir(parents=True, exist_ok=True)
     (args.output_dir / "magnetic_head_coupling_static.json").write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+        json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
     )
     write_markdown(payload, args.output_dir / "magnetic_head_coupling_static.md")
     print(json.dumps({"output_dir": str(args.output_dir), "normal_load": normal_load}, indent=2))

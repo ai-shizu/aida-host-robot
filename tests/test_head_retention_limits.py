@@ -1,15 +1,18 @@
 from __future__ import annotations
 
+import json
+
 import numpy as np
 import pytest
 
-from scripts.analyze_magnetic_head_coupling import pair_force
+from scripts.analyze_magnetic_head_coupling import mass_margin_table, pair_force
 from scripts.optimize_two_wheel_configuration import BASELINE_DESIGN
 from scripts.screen_head_retention_limits import (
     BASELINE_MECHANISM,
     MECHANISM_NAMES,
     SCREEN_ENVIRONMENTS,
     RetentionTrialSpec,
+    acquisition_order,
     parameters_for_retention_trial,
     summarize_designs,
 )
@@ -99,6 +102,31 @@ def test_parse_mechanism_requires_mass_normal_and_lateral_scale() -> None:
     assert parse_mechanism("0.058,1.0,1.2") == pytest.approx(np.asarray([0.058, 1.0, 1.2]))
     with pytest.raises(ValueError, match="comma-separated"):
         parse_mechanism("0.058,1.0")
+
+
+def test_acquisition_order_prefers_uncertain_low_penalty_candidates() -> None:
+    order = acquisition_order(
+        np.asarray([0.0, 0.5, 0.5, 1.0]),
+        np.asarray([0.0, 0.0, 100.0, 0.0]),
+    )
+    assert order[0] == 1
+
+
+def test_static_margin_is_json_null_at_zero_offset() -> None:
+    curves = {
+        "b15x3": {
+            "polarity": {
+                "same": {
+                    "x_along_magnet_row": [
+                        {"offset_m": 0.0, "force_x_n": 0.0, "attractive_normal_force_n": 1.0}
+                    ]
+                }
+            }
+        }
+    }
+    rows = mass_margin_table(curves)
+    assert rows[0]["static_force_margin"] is None
+    json.dumps(rows, allow_nan=False)
 
 
 def test_magpylib_b15_centered_pair_matches_documented_nominal_force() -> None:
