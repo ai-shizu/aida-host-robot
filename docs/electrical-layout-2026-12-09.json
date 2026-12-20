@@ -160,7 +160,7 @@
       "soldering_access": "a phi3 x 15 mm soldering-tip model reaches all 27 remaining outer-surface joints with no lower-chassis intersection; physical confirmation of the real soldering work remains required",
       "withdrawn": "the shared-fastening design using regulator board mounting holes bends the boards across the 2.54 mm gap and is withdrawn; M2x10 screws are not needed",
       "electrical_requirements": "do not use the four enlarged isolated holes as electrical nodes; drill before soldering after the diameter is fixed, remove copper residue and burrs, keep energized copper/solder/terminals outside the 2.0 mm screw-head projection, keep the outer edge of energized features at least 0.5 mm from the screw-head projection, show a 2.5 mm insulation-check radius in the manufacturing drawing, use the 0.9 mm assumed conductive-feature radius and 2.18 mm nominal screw-head clearance before tolerances, verify no continuity between every screw and power/signal nodes including the unpopulated second-GND land and no 5V/6V output-to-ground short after final tightening before power-up, and keep the fixed wire bundle clear of screw heads, bosses, tires, and cut edges",
-      "unverified": "6V backside solder buildup and production variation, second-GND land outer diameter and actual insulation, header dimensions, screw-head height, printed boss position, tightening torque, vibration/drop durability, real soldering work, and the fastening strength and vibration retention of the 1.2 mm nominal thin boss wall are unverified",
+      "unverified": "6V backside solder buildup and production variation, second-GND land outer diameter and actual insulation, header dimensions, screw-head height, printed boss position, tightening torque, vibration/drop durability, real soldering work, and the fastening strength and vibration retention of the 1.2 mm nominal thin boss wall are unverified; tap and pilot-drill availability are also unverified",
       "through_hole_diameter_min_mm": 2.5,
       "through_hole_diameter_max_mm": 2.6,
       "through_hole_status": "PR #68 manufacturing-drawing candidate under review; not a purchase or printing release",
@@ -175,7 +175,10 @@
       "lower_boss_previous_diameter_mm": 5.0,
       "lower_boss_wall_thickness_nominal_mm": 1.2,
       "wheel_outer_to_carrier_inner_clearance_mm": 3.0,
-      "axle_end_to_carrier_inner_clearance_mm": 0.8
+      "axle_end_to_carrier_inner_clearance_mm": 0.8,
+      "thread_forming": "use phi1.6 mm pilot holes and cut M2x0.4 threads with a hand tap; do not drive the existing M2 machine screws directly into the printed bosses; tap and drill availability is unverified and not treated as owned or purchased",
+      "d30_underside_insulation": "purchase-time insulation remains undecided: horizontal 0.137 mm is a reference value only, and the acceptance condition is that measurement-error-adjusted vertical gap G-P alone is at least 0.500 mm; the allowable reduction from nominal 0.89 mm is 0.390 mm",
+      "d30_duplicated_rotated_alternative": "the right-side 90-degree rotated two-D30V30F5 alternative is not implementable in the current manufacturing drawing: the five-pin header resin interferes with the lower-right M2 screw head by 0.204 mm, and only 0.06 mm nominal minimum remains from terminal-hole edge to cut edge after cutting error, so it is excluded from substitute purchase candidates"
     }
   },
   "speaker_reference": {

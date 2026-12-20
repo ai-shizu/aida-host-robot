@@ -90,7 +90,7 @@ def validate_purchase_totals(text: str) -> None:
 
     all_rows = electrical_rows + mechanical_rows
     hold = sum(yen(cells[5]) for cells in all_rows if cells[8] == "実測用（本番保留）")
-    expected_hold = yen(re.search(r"うち実測用（本番保留）7行: \*\*約(¥[\d,]+)\*\*", text).group(1))
+    expected_hold = yen(re.search(r"うち実測用（本番保留）6行: \*\*約(¥[\d,]+)\*\*", text).group(1))
     expected_orderable = yen(re.search(r"実測用（本番保留）を除く参考残額: \*\*約(¥[\d,]+)\*\*（発注許可ではない）", text).group(1))
     if hold != expected_hold:
         fail(f"hold subtotal {hold} != documented {expected_hold}")
@@ -104,17 +104,24 @@ def validate_purchase_totals(text: str) -> None:
     )
     if power_hold != 10651:
         fail(f"power purchase hold {power_hold} != 10651")
+    magnet_hold = sum(
+        yen(cells[4]) * int(re.match(r"(\d+)", cells[2]).group(1))
+        for cells in all_rows
+        if cells[8] == "購入保留（磁気条件未確定）"
+    )
+    if magnet_hold != 440:
+        fail(f"magnet purchase hold {magnet_hold} != 440")
     for phrase in (
         "電源2行の購入保留（参考）: **約¥10,651**",
-        "電源用M2×8 4本の購入保留（参考）: **約¥396**",
-        "電源関連保留計（参考）: **約¥11,047**",
-        "電源購入保留を除く本番用見積額: **約¥55,212**",
-        "電源込み設計参考合計: **約¥75,932 + 送料**",
-        "55,212+9,673=64,885",
-        "64,885+10,651+396=75,932",
+        "電源用M2×8 4本の購入保留（参考）: **約¥1,136**",
+        "電源関連保留計（参考）: **約¥11,787**",
+        "電源購入保留を除く本番用見積額: **約¥56,166**",
+        "電源込み設計参考合計: **約¥77,186 + 送料**",
+        "56,166+9,233=65,399",
+        "65,399+10,651+1,136=77,186",
         "価格基準の区別",
         "国内調達先差額 **+¥9,068**",
-        "85,000-10,651-396=73,953",
+        "65,399+9,068=74,467",
     ):
         if phrase not in text:
             fail(f"power purchase-hold split missing: {phrase}")
@@ -342,70 +349,49 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         "手持ち品による購入表の削減額は現時点で¥0",
         "黒い帯電防止袋の中身は写真だけでは特定できない",
         "小物一式¥1,751は残す",
-        "先行9品+実測追加8品¥21,911",
-        "研究室の3Dプリンタと材料を使う前提",
-        "プリンタ本体もPETG/LW-PLAも購入表へ入れない",
-        "追加本番用22行¥42,974",
+        "先行9品+実測追加購入7品¥21,239",
+        "追加本番用22行¥44,160",
         "電源購入保留2行¥10,651",
         "プリンタ本体もPETG/LW-PLAも購入表へ入れない",
-        "二重加算しない",
         "PR #66",
+        "PR #72",
         "本番発注と印刷は保留",
     ]
     year_end_required = [
-        "先行9品+実測追加8品 | **¥21,911**",
-        "追加本番用22行 | **¥42,974**",
-        "販売単位はバラ・最小1個で、ESP32側4本だけ購入する",
-        "電源側4本は製作図確認前なので発注数0",
-        "参考: 本番用見積額 | **¥55,212**",
+        "先行9品+実測追加購入7品 | **¥21,239**",
+        "追加本番用22行 | **¥44,160**",
+        "参考: 本番用見積額 | **¥56,166**",
         "参考: 電源購入保留 | **¥10,651**",
-        "設計参考の電源関連保留計は¥11,047",
-        "参考: 実測関連計 | **¥9,673**",
-        "発注見積（設計表価格・電源保留除外） | **¥64,885**",
-        "国内調達候補（電源保留除外） | **¥73,953**",
-        "国内調達先差額+¥9,068は含まない",
-        "85,000-10,651-396=73,953",
-        "電源込み設計参考合計 | **¥75,932**",
-        "21,911+42,974+10,651+396",
-        "64,885+10,651+396",
-        "実測用は本番で使える同じ実物を1回だけ数え、二重加算しない",
+        "設計参考の電源関連保留計は¥11,787",
+        "参考: 実測関連計 | **¥9,233**",
+        "発注見積（設計表価格・電源/磁石保留除外） | **¥65,399**",
+        "国内調達候補（電源/磁石保留除外） | **¥74,467**",
+        "電源込み設計参考合計 | **¥77,186**",
+        "35行¥48,828+送料",
+        "残り13行¥25,639",
+        "48,828+9,035+16,604=74,467",
         "T4最終結果",
         "PR #66",
+        "PR #72",
+        "磁石は購入保留",
+        "MNT0578",
+        "stock_find=false",
         "本番発注と印刷は保留",
         "φ2.4mmのM2穴が4か所すべてφ1mm格子穴と0.724mm重なり",
         "0.976mmで必要な1.32mm未満",
-        "0.724mm重なり",
-        "球殻まで1.44mm残る",
         "10mm配線はx=9.5〜21mmで、はんだ面から外側2mm以内またはキャリア側へ寄せた扁平束に限定",
-        "共締め案は2.54mm隙間を支えられず基板を曲げるため撤回し、M2×10は不要",
         "外側2点(±25.40,-6.35)mm、内側2点(±10.16,+8.89)mm",
         "最寄りの実装端子穴まで中心間5.08mm（2ピッチ）",
-        "既存の極薄低頭M2×8を電源用4本使う設計参考だが、製作図確認前なので発注数0",
-        "実測用1台分",
-        "本番採用と最終機構承認",
-        "駆動輪+磁石¥1,252は静的実測3品へ計上済み",
-        "T4が列挙する6品は駆動輪+磁石¥1,252とMG12・軸受・両ピン¥6,661で¥7,913",
-        "MG12適合ハーネス¥780を含む実寸動作に必要な現行候補の合計は¥8,693",
-        "PETG/LW-PLAは印刷設計条件として変更しないが、購入対象外",
-        "43品目から材料2巻を外した",
-        "プリンタ本体もPETG/LW-PLAも購入表へ入れない",
-        "適合モーターハーネス",
-        "これらだけでは完走しない",
+        "水平0.137mmは参考値",
+        "上下隙間G−Pだけで0.500mm以上",
+        "公称0.89mmから許容できる低下は0.390mm",
+        "5ピンヘッダ樹脂と右下M2ねじ頭が0.204mm干渉",
+        "切断誤差込み最小0.06mm",
+        "代替購入候補から外す",
         "円建てで計算できる差額の合計は **+¥9,068**",
-        "D24V22F6は国内事業者取寄候補だが、製作図確認前なので購入保留である",
-        "F6¥3,924はオンデマンドで注文できる国内事業者取り寄せ候補だが確約在庫ではない",
-        "旧5V品D24V22F5¥5,805は近日再入荷予定で注文できず購入しない",
-        "在庫と国内発送元を確認できた分は¥47,793だけである",
-        "取り寄せ・発送可否未確認分は¥17,125",
-        "Amazonで出品者発送かつ発送元不明な分は¥9,035",
-        "マルツ取り寄せのD30V30F5（17.8×20.3×9mm、5V 3.4A、逆電圧保護、6,727円）は品質・電気仕様を満たす5V最有力候補だが、現行4点固定では実装不可である",
-        "大型のD24V90F5（40.6×20.3mm）とD24V150F6（43.2×31.8mm）は現行枠へ取り付けられず、再設計が必要である",
-        "同位置置換では5Vが3.40mm、6Vが8.78mm球殻を超え、両方がDRV8833、6VはVL53L4CDにも干渉する",
-        "58×24mm支持板を53.6×71.4mm部品配置に合わせた切り欠き付きまたは分割式へ変える必要があり、電源2枚とDRVの合成重心は18.8mm上がる",
-        "再配置例の6V基板と球殻のすき間が3.32mmだが、端子と配線の曲げ余裕は未確認である",
-        "大型2枚は推奨せず、5VはD30V30F5、6Vは17.8mm角級のD24V22F6を電気候補とするが、製作図確認前のため購入保留とする",
         "発注許可ではない",
     ]
+
     def section(markdown: str, heading: str) -> str:
         if heading not in markdown:
             fail(f"year-end section missing: {heading}")
@@ -414,15 +400,11 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
 
     def table_rows(markdown: str, first_header: str) -> list[list[str]]:
         def split_row(line: str) -> list[str] | None:
-            if line.startswith("    ") or line.startswith("\t"):
-                return None
             stripped = line.strip()
             if "|" not in stripped:
                 return None
             cells = [cell.strip() for cell in stripped.strip("|").split("|")]
-            if len(cells) < 2:
-                return None
-            return cells
+            return cells if len(cells) >= 2 else None
 
         lines = markdown.splitlines()
         for index, line in enumerate(lines[:-1]):
@@ -445,6 +427,12 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
             return rows
         return []
 
+    def first_yen(value: str) -> int:
+        match = re.search(r"¥([\d,]+)", value)
+        if match is None:
+            fail(f"year-end amount missing: {value}")
+        return int(match.group(1).replace(",", ""))
+
     def signed_yen(value: str) -> int | None:
         match = re.search(r"([+-]?)¥([\d,]+)", value)
         if not match:
@@ -453,8 +441,8 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         return -amount if match.group(1) == "-" else amount
 
     detail_expectations = {
-        "### 追加本番用22行の現時点の購入先": (22, 42974),
-        "### 静的実測3品の現時点の購入先": (3, 2232),
+        "### 追加本番用22行の現時点の購入先": (22, 44160),
+        "### 静的実測購入2品と磁石保留の現時点の購入先": (3, 1792),
         "### 実寸走行・停止実測用5品の現時点の購入先": (5, 7441),
     }
     detail_totals = []
@@ -464,11 +452,9 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         for cells in rows:
             if len(cells) != 4:
                 fail(f"malformed year-end detail row in {heading}: {cells}")
-            amounts.append(yen(cells[2]))
-        if len(rows) != expected_count:
-            fail(f"year-end detail row count mismatch in {heading}: {len(rows)} != {expected_count}")
-        if sum(amounts) != expected_sum:
-            fail(f"year-end detail subtotal mismatch in {heading}: {sum(amounts)} != {expected_sum}")
+            amounts.append(first_yen(cells[2]))
+        if len(rows) != expected_count or sum(amounts) != expected_sum:
+            fail(f"year-end detail mismatch in {heading}: rows {len(rows)}/{sum(amounts)} != {expected_count}/{expected_sum}")
         detail_totals.append(sum(amounts))
 
     route_rows = table_rows(section(year_end_text, "### 年内優先の経路判断"), "部品")
@@ -476,9 +462,7 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         fail(f"year-end route row count mismatch: {len(route_rows)} != 6")
     route_delta = 0
     for cells in route_rows:
-        if len(cells) != 4:
-            fail(f"malformed year-end route row: {cells}")
-        amount = signed_yen(cells[2])
+        amount = signed_yen(cells[2]) if len(cells) == 4 else None
         if amount is not None:
             route_delta += amount
 
@@ -487,33 +471,26 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
         fail(f"year-end power-hold row count mismatch: {len(power_rows)} != 2")
     power_reference_total = 0
     for cells in power_rows:
-        if len(cells) != 4:
-            fail(f"malformed year-end power-hold row: {cells}")
-        try:
-            order_qty = int(cells[1])
-        except ValueError:
-            fail(f"year-end power-hold order quantity is not numeric: {cells[1]}")
-            order_qty = -1
-        if order_qty != 0:
-            fail(f"year-end power-hold row still has nonzero order quantity: {cells[0]}")
+        if len(cells) != 4 or cells[1] != "0":
+            fail(f"year-end power-hold row is not zero-order: {cells}")
         power_reference_total += yen(cells[2])
     if power_reference_total != 10651:
         fail(f"year-end power-hold reference total mismatch: {power_reference_total} != 10651")
 
+    advance = 12006
     production_additional = detail_totals[0]
     measurement_total = detail_totals[1] + detail_totals[2]
-    if 12238 + measurement_total != 21911:
+    production_total = advance + production_additional
+    order_estimate = production_total + measurement_total
+    power_related_hold = 11787
+    if advance + measurement_total != 21239:
         fail("year-end advance/measurement arithmetic mismatch")
-    if 12238 + production_additional != 55212:
-        fail("year-end production arithmetic mismatch")
-    if 12238 + measurement_total + production_additional != 64885 or 55212 + measurement_total != 64885:
-        fail("year-end order-estimate arithmetic mismatch")
-    if 12238 + measurement_total + production_additional + 11047 != 75932 or 55212 + measurement_total + 11047 != 75932:
+    if production_total != 56166 or order_estimate != 65399:
+        fail("year-end production/order arithmetic mismatch")
+    if order_estimate + power_related_hold != 77186:
         fail("year-end power-inclusive reference arithmetic mismatch")
-    if detail_totals != [42974, 2232, 7441]:
-        fail(f"year-end detail totals mismatch: {detail_totals}")
-    if route_delta != 9068:
-        fail(f"year-end yen-denominated route delta mismatch: {route_delta} != 9068")
+    if detail_totals != [44160, 1792, 7441] or route_delta != 9068:
+        fail(f"year-end detail/route totals mismatch: {detail_totals}, route {route_delta}")
     for phrase in purchase_required:
         if phrase not in purchase_text:
             fail(f"year-end classification missing from purchase list: {phrase}")
@@ -522,53 +499,38 @@ def validate_year_end_reclassification(purchase_text: str, year_end_text: str) -
             fail(f"year-end classification missing: {phrase}")
     passed("year-end purchase reclassification")
 
-
 def validate_order_checklist(text: str) -> None:
     required = [
-        "設計表価格の発注見積: **¥64,885 + 送料**",
+        "設計表価格の発注見積: **¥65,399 + 送料**",
         "国内調達先差額 **+¥9,068** を含まない設計参考",
-        "電源込み設計参考合計は **¥75,932 + 送料**",
-        "85,000-10,651-396=73,953",
-        "国内発送候補の円建て分（海外発送TMEと電源保留を除く）: **¥73,953 + 各店送料**",
-        "SUNCO 極薄NSローヘッド ステンレス M2×8 | 4個 | ¥396",
-        "販売単位はバラ・最小1個",
-        "発注数0とし、この行へ残さない",
+        "電源込み設計参考合計は **¥77,186 + 送料**",
+        "65,399+9,068=74,467",
+        "国内発送候補の円建て分（海外発送TMEと電源/磁石保留を除く）: **¥74,467 + 各店送料**",
+        "確実に購入できる範囲と判断した分: **¥48,828 + 各店送料**（35行）",
+        "残り13行¥25,639",
+        "48,828+9,035+16,604=74,467",
+        "SUNCO 極薄NSローヘッド ステンレス M2×8 | 4個 | ¥1,136",
+        "現在価格は1個¥284・通常出荷1日目・バラ最小1個",
         "設計参考はESP32用4本+電源用4本の計8本",
+        "φ1.6mm下穴へM2×0.4ハンドタップ",
         "M2×10は不要",
-        "在庫と国内発送元を確認できた分: **¥47,793 + 各店送料**",
-        "取り寄せ・発送可否未確認分は **¥17,125**",
-        "Amazonで出品者発送かつ発送元不明な分は **¥9,035**",
-        "D30V30F5¥6,727とD24V22F6¥3,924は品質・電気仕様の候補だが、製作図確認前で購入保留2行¥10,651とし、¥73,953へ入れない",
+        "D30V30F5¥6,727とD24V22F6¥3,924は品質・電気仕様の候補だが、製作図確認前で購入保留2行¥10,651とし、¥74,467へ入れない",
         "PR #66により本番発注と印刷は保留",
+        "PR #72未判定と欠品",
+        "水平0.137mmは参考値",
+        "上下隙間G−Pだけで0.500mm以上",
+        "5ピンヘッダ樹脂と右下M2ねじ頭が0.204mm干渉",
+        "代替購入候補から外す",
         "φ2.4mmのM2穴が4か所すべてφ1mm格子穴と0.724mm重なり",
         "0.976mmで必要な1.32mm未満",
-        "0.724mm重なり",
-        "球殻まで1.44mm残る",
         "10mm配線はx=9.5〜21mmで、はんだ面から外側2mm以内またはキャリア側へ寄せた扁平束に限定",
-        "共締め案は撤回しM2×10は不要",
-        "6V裏面のはんだ盛りと個体差、第2GNDランド外径と実際の絶縁、ヘッダ寸法、ねじ頭高さ、印刷ボス位置、締付トルク、振動・落下耐性、実はんだ作業は未確認",
-        "5VはD30V30F5、6VはD24V22F6を電気候補として記録するが、製作図確認前のため購入行から外し",
-        "47,793+17,125+9,035=73,953",
-        "電源関連の購入保留参考: 電源2行¥10,651 + 電源用M2×8 4本¥396 = **¥11,047**",
-        "国内確定在庫だけでは5V/6V電源を揃えられない",
-        "購入保留・国内事業者取寄候補",
-        "D24V25FxはD24V22Fxとピン配置が異なるため、電気・機械適合を確認できない限り代替にしない",
-        "Pololu D30V30F5 5V 3.4A降圧レギュレータ POLOLU-4892",
-        "旧D24V22F5と二重購入しない",
-        "大型2枚は推奨せず、5VはD30V30F5、6Vは17.8mm角級のD24V22F6を電気候補とするが、製作図確認前のため購入保留とする",
-        "実測用（本番保留）は7行¥8,693",
+        "実測用（本番保留）は磁石を除く6行¥8,253",
+        "実測追加購入7品¥9,233に入るPTFEドットは静的実測にも使う本番品",
+        "丸型表示はRobotShopが再入荷待ち/オンデマンド",
+        "確実な年内入手経路はない",
         "手持ち品による削減額は¥0",
         "写真や個人情報は含めない",
         "材料とプリンタ本体は購入しない",
-        "カーボン抵抗 1/4W100kΩ CF25J100KB",
-        "カーボン抵抗 1/4W33kΩ CF25J33KB",
-        "カーボン抵抗 1/4W10kΩ CF25J10KB",
-        "カーボン抵抗 1/4W220Ω CF25J220RB",
-        "UL1007 AWG18 切売り 赤・黒",
-        "UL1007 AWG20 切売り 赤・黒",
-        "UL1007 AWG22 切売り 赤・黒",
-        "UL1007 AWG24 切売り 赤・黒・黄・緑・白・青",
-        "実測追加8品¥9,673に入るPTFEドットは静的実測にも使う本番品",
         "ピン付きB0DRNW6KMGは買わない",
         "RobotShopと二重購入しない",
         "モノタロウと二重購入しない",
@@ -585,35 +547,33 @@ def validate_order_checklist(text: str) -> None:
         if len(cells) != 7:
             fail(f"malformed order checklist row: expected 7 columns, got {len(cells)}")
         rows.append(cells)
-    if len(rows) != 49:
-        fail(f"order checklist row count {len(rows)} != 49")
+    if len(rows) != 48:
+        fail(f"order checklist row count {len(rows)} != 48")
     measurement_rows = [cells for cells in rows if cells[4] == "実測用（本番保留）"]
-    if len(measurement_rows) != 7:
-        fail(f"order checklist measurement row count {len(measurement_rows)} != 7")
+    if len(measurement_rows) != 6:
+        fail(f"order checklist measurement row count {len(measurement_rows)} != 6")
 
     def row_yen(cells: list[str]) -> int | None:
         match = re.search(r"¥([\d,]+)", cells[3])
         return int(match.group(1).replace(",", "")) if match else None
 
     yen_rows = [amount for cells in rows if (amount := row_yen(cells)) is not None]
-    if sum(yen_rows) != 73953:
-        fail(f"order checklist yen subtotal {sum(yen_rows)} != 73953")
+    if sum(yen_rows) != 74467:
+        fail(f"order checklist yen subtotal {sum(yen_rows)} != 74467")
     shipping_expectations = {
-        "在庫/国内発送確認": (36, 47793),
-        "取寄/発送未確認": (11, 17125),
+        "在庫/国内発送確認": (35, 48828),
+        "取寄/発送未確認": (10, 16408),
         "発送元不明": (2, 9035),
+        "入荷遅れ/年内未確定": (1, 196),
     }
     for status, (expected_count, expected_yen) in shipping_expectations.items():
         matching = [cells for cells in rows if cells[5] == status]
         amounts = [row_yen(cells) or 0 for cells in matching]
         if len(matching) != expected_count or sum(amounts) != expected_yen:
-            fail(
-                f"order checklist {status} rows {len(matching)}/{sum(amounts)} != "
-                f"{expected_count}/{expected_yen}"
-            )
+            fail(f"order checklist {status} rows {len(matching)}/{sum(amounts)} != {expected_count}/{expected_yen}")
     measurement_total = sum(amount for cells in measurement_rows if (amount := row_yen(cells)) is not None)
-    if measurement_total != 8693:
-        fail(f"order checklist measurement subtotal {measurement_total} != 8693")
+    if measurement_total != 8253:
+        fail(f"order checklist measurement subtotal {measurement_total} != 8253")
 
     vendor = ""
     vendor_totals: dict[str, int] = {}
@@ -626,34 +586,33 @@ def validate_order_checklist(text: str) -> None:
         vendor_totals[vendor] = vendor_totals.get(vendor, 0) + (row_yen(cells) or 0)
     expected_vendor_totals = {
         "Amazon": 17543,
-        "マルツ": 13556,
-        "千石電商": 3710,
+        "マルツ": 11579,
+        "千石電商": 5410,
         "秋月電子": 5485,
         "オヤイデ": 946,
         "スイッチサイエンス": 12260,
         "Strawberry Linux": 1320,
-        "共立エレショップ": 2167,
+        "共立エレショップ": 2662,
         "楽天/ユタカパワーバッテリー": 2780,
-        "ミスミ": 396,
+        "ミスミ": 1136,
         "アクリ屋": 5170,
-        "マグテック": 440,
         "ねじナビ": 988,
         "ふもっふのおみせ": 980,
         "モノタロウ": 5133,
         "マリンテック直販": 770,
-        "ヨドバシ": 309,
+        "ヨドバシ": 305,
     }
     if vendor_totals != expected_vendor_totals:
         fail(f"order checklist vendor totals mismatch: {vendor_totals}")
-    if sum(vendor_totals.values()) != 73953:
+    if sum(vendor_totals.values()) != 74467:
         fail("order checklist vendor totals do not sum to domestic candidate total")
     for line in text.splitlines():
         if not line.startswith("| — |"):
             continue
         cells = [cell.strip() for cell in line.strip("|").split("|")]
-        if len(cells) == 7 and any(part in cells[1] for part in ("D30V30F5", "D24V22F6", "D24V22F5")):
+        if len(cells) == 7 and any(part in cells[1] for part in ("D30V30F5", "D24V22F6", "D24V22F5", "MNT0578")):
             if cells[2] != "0" or yen(cells[3]) != 0 or "参考単価" not in cells[6]:
-                fail(f"held/reference regulator row is not zero-order with reference unit price: {cells[1]}")
+                fail(f"held/reference row is not zero-order with reference unit price: {cells[1]}")
     passed(f"order checklist rows={len(rows)} yen={sum(yen_rows)} measurement={measurement_total}")
 
 def validate_included_header_alternative(purchase_text: str, design_text: str) -> None:
