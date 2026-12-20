@@ -567,6 +567,8 @@ def main() -> int:
     parser.add_argument("--servo-terminal-gyro-velocity-coefficient-mm-per-rad", type=float, default=0.0)
     parser.add_argument("--servo-terminal-gyro-rate-time-constant-s", type=float, default=0.01)
     args = parser.parse_args()
+    if args.zero_hold_after_s > 0.0 and args.active_hold_after_s > 0.0:
+        parser.error("--zero-hold-after-s and --active-hold-after-s are mutually exclusive")
 
     if args.surface == "smooth" and not args.gpu:
         raise ValueError("smooth inner-surface trials require --gpu")
