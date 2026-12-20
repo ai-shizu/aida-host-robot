@@ -324,7 +324,7 @@ def markdown_report(rows: list[dict[str, Any]], comparisons: list[dict[str, Any]
         "",
         "`control_off` removes the wheel velocity actuators while keeping passive wheel contact, joint damping, friction loss, sensors, and firmware estimation active; its duty columns are unapplied requests, included only as measurements of what the firmware would have done. `zero_command` keeps the production controller enabled with a sustained zero translation/yaw command. `active_servo_hold` keeps zero through startup, then uses the existing centering-0.5 encoder+pitch servo to hold the fused position at the operation boundary with arrival-zero disabled. Shell pose is simulator ground truth; encoder, pitch, fusion, duty, and attitude-estimate rows are firmware-internal real-robot signals. Final net/mean speed and peak-to-peak values use the last 2 s; final duty uses the last 0.5 s.",
         "",
-        "| contact condition | seed | mode | head retained | startup net [mm] | op final xy [mm] | op path [mm] | final net/mean speed [mm/s] | final x/y p-p [mm] | final tilt p-p [deg] | encoder err xy [mm] | fusion err x [mm] | max tilt [deg] | mean final duty |",
+        "| contact condition | seed | mode | head retained | startup net [mm] | op final xy [mm] | op path [mm] | final net/mean speed [mm/s] | final x/y p-p [mm] | final tilt p-p [deg] | attached encoder err xy [mm] | attached fusion err x [mm] | max tilt [deg] | mean final duty |",
         "|---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for row in rows:
@@ -343,8 +343,8 @@ def markdown_report(rows: list[dict[str, Any]], comparisons: list[dict[str, Any]
                 xpp=metrics["final_x_peak_to_peak_mm"],
                 ypp=metrics["final_y_peak_to_peak_mm"],
                 tiltpp=metrics["final_tilt_peak_to_peak_deg"],
-                encerr=metrics["final_measurement_error_xy_mm"],
-                fusionerr=metrics["final_fusion_error_x_mm"],
+                encerr=metrics.get("attached_final_measurement_error_xy_mm", metrics["final_measurement_error_xy_mm"]),
+                fusionerr=metrics.get("attached_final_fusion_error_x_mm", metrics["final_fusion_error_x_mm"]),
                 tilt=metrics["operation_max_tilt_deg"],
                 duty=metrics["final_mean_abs_duty"],
             )
