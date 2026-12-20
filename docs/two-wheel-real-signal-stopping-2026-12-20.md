@@ -8,7 +8,7 @@ The fixed 50 mm drive is still not validated for a robust accurate stop in every
 
 The control-only lever with the largest measured effect is the x-axis head-retention centering gain.  In shell-truth diagnostics, halving that simulation parameter while using a position-plus-velocity servo improved high-rolling-resistance final planar error to 0.9-1.7 mm with the head retained in both directions.  Hard narrow contact improved to about 3.5 mm remaining along x, but lateral drift of about 7 mm dominated the planar error.  This is not a firmware default change and not hardware evidence; it is a simulation sensitivity result.
 
-The most robust production-signal variant measured here is the encoder-plus-pitch fused servo with centering at 0.5: it retained the head in all eight holdout trials across seed offsets 200 and 600.  It still does not prove accurate stopping: high-rolling motion keeps bounded jitter, and hard narrow planar error remains dominated by lateral drift.
+The most robust real-signal variant measured here is the encoder-plus-pitch fused servo in the centering-0.5 sensitivity model: it retained the head in all eight holdout trials across seed offsets 200 and 600.  It still does not prove accurate stopping: high-rolling motion keeps bounded jitter, and hard narrow planar error remains dominated by lateral drift.
 
 ## Real-machine signal boundary
 
@@ -18,7 +18,7 @@ The production-facing controller never uses MuJoCo shell pose or shell velocity.
 - complementary-filter body pitch;
 - normalized velocity commands sent by the outer behavior.
 
-Shell pose and shell velocity appear only in `shell_truth` diagnostic rows.  The current ESP32 `STATUS` telemetry prints wheel speeds, raw IMU, tilt, reference velocity, and estimated velocity, but it does not print estimated or reference positions.  Those positions exist in `ControlOutput`; exposing them would be telemetry work, not evidence needed by this simulation.
+Shell pose and shell velocity appear only in `shell_truth` diagnostic rows.  The current ESP32 `STATUS` telemetry prints wheel speeds, raw IMU, tilt, reference velocity, and estimated velocity, but it does not print estimated or reference positions.  Those positions exist in `ControlOutput`; exposing them would be telemetry work, not evidence needed by this simulation.  Strictly, the fused controller is therefore not deployable through the present telemetry unchanged: either position telemetry must be exposed or the outer behavior must reconstruct odometry from the streamed wheel speeds.
 
 The fused x position is an empirical regression, not a geometric identity:
 
@@ -64,7 +64,7 @@ The centering-0.5 case is the best compromise measured here: it keeps the head i
 
 ## Final production-signal validation
 
-The final validation compares fixed time, encoder-only servo, fused-signal servo, and shell-truth diagnostic servo under the same centering-0.5 simulation setting.  It also retains the centering-1.0 candidate-19 fixed-time and continuous-profile rows from PR #67 as the original control-only baseline.  In that original baseline the fixed-time zero did not mean stopped: post-stop path while attached was 47.4/48.7 mm in hard narrow contact and 22.1/22.3 mm in high rolling resistance.  Because the improved servo never reaches a safe zero state in these rows, terminal motion below is reported as mean shell speed over the last 0.5 s rather than post-zero path.  Results are in `docs/two-wheel-real-signal-stopping-2026-12-20.json` and the generated table below.
+The final validation compares fixed time, encoder-only servo, fused-signal servo, and shell-truth diagnostic servo under the same centering-0.5 simulation setting.  It also retains the centering-1.0 candidate-19 fixed-time and continuous-profile rows from PR #67 as the original control-only baseline.  In that original baseline the fixed-time zero did not mean stopped: post-stop path while attached was 47.4/48.7 mm in hard narrow contact and 22.1/22.3 mm in high rolling resistance.  Because the improved servo never reaches a safe zero state in these rows, terminal motion below is reported as mean shell speed over the last 0.5 s rather than post-zero path.  Results are in `docs/two-wheel-real-signal-stopping-2026-12-20.json` and the generated table below.  The centering-1.0 continuous row is the historical phase-1 row before the overspeed-braking correction; it is context for the original comparison, not a claim about the current control law.
 
 | control and input | hard head | hard error f/r [mm] | hard mean speed f/r [mm/s] | high-rolling head | high error f/r [mm] | high mean speed f/r [mm/s] |
 |---|---:|---:|---:|---:|---:|---:|
@@ -74,19 +74,19 @@ The final validation compares fixed time, encoder-only servo, fused-signal servo
 | servo, encoder, center 0.5 | 0/2 | 9.2/9.7 | 4.4/4.8 | 2/2 | 2.8/3.0 | 3.3/3.4 |
 | servo, encoder+pitch fusion, center 0.5 | 2/2 | 8.2/7.9 | 0.6/0.3 | 2/2 | 4.0/3.6 | 2.9/3.1 |
 | servo, shell truth diagnostic, center 0.5 | 2/2 | 8.0/8.1 | 0.5/0.3 | 2/2 | 1.7/0.9 | 3.6/3.5 |
-| speed-gated continuous, encoder+pitch fusion, center 0.5 | 2/2 | 8.0/7.8 | 1.1/0.3 | 2/2 | 2.2/2.2 | 4.6/3.5 |
-| no-zero continuous, encoder+pitch fusion, center 0.5 | 2/2 | 8.0/7.8 | 1.1/0.3 | 2/2 | 3.5/2.0 | 4.3/5.6 |
+| speed-gated continuous, encoder+pitch fusion, center 0.5 | 2/2 | 8.0/7.8 | 1.1/0.3 | 2/2 | 3.2/2.8 | 4.3/4.7 |
+| no-zero continuous, encoder+pitch fusion, center 0.5 | 2/2 | 8.0/7.8 | 1.1/0.3 | 2/2 | 3.0/2.5 | 3.1/4.2 |
 
 ## Seed sensitivity check
 
-A second noise-seed spot check at offset 600 compared the two production-signal fusion controllers.  The fused servo retained the head in all four additional trials: hard narrow planar error was 5.3/8.2 mm with final mean speed 0.65/0.51 mm/s, and high-rolling planar error was 3.9/3.4 mm with final mean speed 3.09/3.39 mm/s.  Its directed shell travel stayed short of the 30 mm target (25.8-26.6 mm), so this is robust bounded motion in these rows, not accurate arrival.
+A second noise-seed spot check at offset 600 compared the two real-signal fusion controllers.  The fused servo retained the head in all four additional trials: hard narrow planar error was 5.3/8.2 mm with final mean speed 0.65/0.51 mm/s, and high-rolling planar error was 3.9/3.4 mm with final mean speed 3.09/3.39 mm/s.  Its directed shell travel stayed short of the 30 mm target (25.8-26.6 mm), so this is robust bounded motion in these rows, not accurate arrival.
 
-The no-zero continuous fusion profile retained the head in both high-rolling seed-600 trials and reached 2.3/2.5 mm planar error, but it detached in hard narrow forward at 18.18 s.  At detachment the shell was at x = 26.0 mm, y = -7.3 mm, with head lateral offset 20.7 mm.  The hard reverse row stayed attached with 7.6 mm final planar error.  This single extra seed is not a statistical proof, but it is enough to reject the continuous profile as a robust stopping candidate in its current form.
+The older pre-review continuous profile also detached in the seed-600 hard narrow forward spot check, but that row used the incorrect overspeed correction and is not treated as evidence for the current controller.  The current continuous profile is rejected already by the seed-200 zero-command failure above; the seed-600 sensitivity claim is therefore limited to the fused servo.
 
 ## Interpretation
 
 - The improvement is real but incomplete.  Fusing encoder odometry with pitch is a useful short-maneuver estimator, and centering reduction removes a large artificial opposing speed term.
-- Accurate planar stopping is still not proven.  High-rolling motion oscillates at several mm/s even when its final position is close, hard narrow planar error is dominated by lateral drift, and the continuous profile that looked best on seed 200 detached on the seed-600 hard narrow forward spot check.
+- Accurate planar stopping is still not proven.  High-rolling motion oscillates at several mm/s even when its final position is close, and hard narrow planar error is dominated by lateral drift.  Even after the overspeed-braking fix, the speed-gated continuous profile commanded zero when shell-truth speed was 5.4/7.1 mm/s in high rolling resistance; post-zero attached path was 19.9/21.7 mm.
 - A stronger magnetic coupling may create control margin for reduced centering, but this report does not validate or request any CAD, purchase, print, or firmware-default change.  It gives no basis to lift the purchase hold: even the best real-signal control rows still either oscillate or retain several millimetres of planar error.
 - The next real-machine measurement should record encoder odometry, complementary body pitch/roll, target wheel speeds, raw IMU, and shell displacement simultaneously during short 30 mm translations.  Without that measurement, the fusion coefficients and the centering tradeoff remain simulation hypotheses.
 
@@ -123,13 +123,14 @@ Run the continuous-profile comparisons with and without the speed-gated zero-arr
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 .venv/bin/python scripts/compare_closed_loop_braking.py \
-  --output-dir /tmp/aida-continuous-fusion-gated \
+  --output-dir /tmp/aida-continuous-fixed-gated \
   --gpu --surface smooth --jobs 2 --seed-offset 200 --save-artifacts \
   --braking-modes distance_speed_fusion \
-  --centering-x-gain-scale 0.5
+  --centering-x-gain-scale 0.5 \
+  --zero-speed-tolerance-mm-s 2.0
 
 CUDA_VISIBLE_DEVICES=0 .venv/bin/python scripts/compare_closed_loop_braking.py \
-  --output-dir /tmp/aida-continuous-fusion-nozero \
+  --output-dir /tmp/aida-continuous-fixed-nozero \
   --gpu --surface smooth --jobs 2 --seed-offset 200 --save-artifacts \
   --braking-modes distance_speed_fusion \
   --centering-x-gain-scale 0.5 \
@@ -142,10 +143,9 @@ Run the seed-600 sensitivity spot check:
 CUDA_VISIBLE_DEVICES=0 .venv/bin/python scripts/compare_closed_loop_braking.py \
   --output-dir /tmp/aida-seed600-validation \
   --gpu --surface smooth --jobs 2 --seed-offset 600 --save-artifacts \
-  --braking-modes servo_fusion distance_speed_fusion \
+  --braking-modes servo_fusion \
   --servo-position-gain-per-s 2.0 --servo-velocity-damping 0.5 \
-  --centering-x-gain-scale 0.5 \
-  --zero-speed-tolerance-mm-s 0.0
+  --centering-x-gain-scale 0.5
 ```
 
 Per-run NPZ, XML, and plot artifacts are not committed.
