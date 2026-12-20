@@ -18,6 +18,7 @@ The dominant limit is lateral magnetic restoring force, not static gravity.  The
 | same 58 g, only lateral scale 1.3, CPU beads | 36/36 retained, worst 11.2 mm | decisive same-condition improvement |
 | current 58 g, scale 1.0/1.0, T4 smooth high rolling | 4/4 retained, 12.3-16.6 mm peak lateral | retained there but with limited margin to 20.625 mm |
 | same 58 g, only lateral scale 1.3, T4 smooth high rolling | 4/4 retained, 11.2-11.4 mm peak lateral | smooth-model margin improves without a retention failure |
+| CAD-informed coupled scale 1.308/1.0 reference, CPU beads | 36/36 retained, worst 11.4 mm | reference consistency check only, not a design change |
 | 58.3 g, scale 1.045/2.162 supplemental reference | 36/36 CPU beads and 4/4 T4 smooth | robust high-shear reference, worst 4.9 mm |
 | 95.2 g, scale 1.849/2.337 supplemental reference | 36/36 CPU beads and 4/4 T4 smooth | heavy head is possible only with very strong shear in the model |
 | 95.6 g, scale 0.931/2.306 supplemental reference | 12/36 CPU beads | shear near 2.15x effective product is not enough at 95 g |
@@ -77,6 +78,12 @@ The isolated 1.3x lateral-force case changes `magnet_lateral_force_scale` only. 
 
 The same-condition CPU-bead totals are 12/36 retained for the current coupling and 36/36 for lateral scale 1.3.  The largest lateral excursion falls from 154.4 mm to 11.2 mm.  In every individual condition the 1.3x case either preserves an already passing result or converts a failing result to 3/3 retention.  In the T4/MJX smooth high-rolling comparison both cases retain 4/4, but the worst lateral excursion improves from 16.6 mm at current scale to 11.4 mm at lateral scale 1.3.
 
+## CAD-informed coupled-scale reference
+
+A separate CAD input says that only the mast-side magnet pocket depth could change the opposed-face spacing from 18.014 mm to 16.014 mm, with ideal-magnet scaling of normal attraction to 1.308x and lateral restoring force to 1.362x at 5 mm offset and 1.285x at 10 mm offset.  That is not the same as the isolated lateral-1.3 comparison above, and it is not a purchase or design-change decision.
+
+The runtime cannot represent the measured offset-dependent 1.362/1.285 ratio exactly.  The closest tested reference is `magnet_force_scale=1.308` with `magnet_lateral_force_scale=1.0`, which makes normal attraction and uniform effective lateral shear both 1.308x.  This reference retains the head in 36/36 CPU-bead trials, with worst lateral displacement 11.36 mm.  A nearly identical coupled scale-1.300 reference retains 4/4 T4/MJX smooth high-rolling trials, with worst lateral displacement 12.60 mm.  These are consistency checks against existing tests only.
+
 ## Validation result
 
 The dense CPU-bead validation confirms the screen at the selected points:
@@ -129,6 +136,8 @@ Machine-readable and generated artifacts:
 - `docs/head-retention-baseline-validation-smooth-2026-12-20.json`
 - `docs/head-retention-lateral13-validation-beads-2026-12-20.json`
 - `docs/head-retention-lateral13-validation-smooth-2026-12-20.json`
+- `docs/head-retention-coupled1308-validation-beads-2026-12-20.json`
+- `docs/head-retention-coupled130-validation-smooth-2026-12-20.json`
 - `docs/magnetic-head-coupling-static-2026-12-20.json`
 
 Regenerate the main screen:
