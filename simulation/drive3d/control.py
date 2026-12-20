@@ -19,8 +19,6 @@ class ControlObservation:
     estimated_roll_rad: float = 0.0
     imu_yaw_rate_rad_s: float = 0.0
     imu_pitch_rate_rad_s: float = 0.0
-    shell_y_m: float = 0.0
-    shell_vy_m_s: float = 0.0
 
 
 class VelocityCommandPolicy(Protocol):

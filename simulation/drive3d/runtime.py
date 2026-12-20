@@ -614,8 +614,6 @@ class Drive3DSimulator:
                             estimated_roll_rad=float(control_output[18]),
                             imu_yaw_rate_rad_s=float(gyro[2]),
                             imu_pitch_rate_rad_s=float(gyro[1]),
-                            shell_y_m=float(shell_xyz[1]),
-                            shell_vy_m_s=float(shell_velocity_xy[1]),
                         )
                     next_command_xy = velocity_command_policy.command(t, observation)
                     if next_command_xy != last_command_xy:
