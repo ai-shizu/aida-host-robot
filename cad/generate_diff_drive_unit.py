@@ -1075,13 +1075,15 @@ def power_wire_harness_plan(p: DiffDriveParams):
                 "straight_wire_run_before_bend": 8.79,
                 "bend_coverage_before_branch": 6.21,
             },
+            "bend_end_length_difference_mm": 0.89,
+            "validation_end_extension_mm": 1.0,
             "tape_thickness_max_mm": 0.07,
             "laminate_added_thickness_mm": 0.14,
             "conservative_envelope_half_y_mm": 1.0,
             "conservative_envelope_half_z_mm": 6.1,
             "anchor_x_mm": [24.21, 29.21],
             "coverage_z_carrier_relative_mm": [-0.92, 11.08],
-            "path_end": "the trailing end stops inside the first R8 bend, 6.36 mm of arc length before the branch point; it is bonded only into the laminate/ribbon, not back to the PCB, so it does not constrain the input/servo split",
+            "path_end": "the nominal trailing end stops inside the first R8 bend, 6.36 mm of arc length before the branch point; because the inner/outer tape surfaces differ in bent length by 0.89 mm, validation extends the centerline end by 1.0 mm, leaving 5.36 mm before the branch point; it is bonded only into the laminate/ribbon, not back to the PCB, so it does not constrain the input/servo split",
             "strength_status": "undetermined until tape adhesion, wire insulation, and vibration retention are measured",
         },
         "wires": [{key: value for key, value in wire.items() if key != "points"} for wire in paths],
@@ -1100,7 +1102,7 @@ def make_power_wire_harness_meshes(p: DiffDriveParams):
         laminate_bend_start = (38.0, wire_center_y, laminate_center_z)
         laminate_points = [laminate_start, (29.21, wire_center_y, laminate_center_z), laminate_bend_start]
         laminate_points.extend(arc_xy_inward_points(laminate_bend_start, 8.0, laminate_center_z))
-        laminate_points = trim_polyline_to_length(laminate_points, 20.0)
+        laminate_points = trim_polyline_to_length(laminate_points, 21.0)
         laminate = rectangular_ribbon_mesh_along_xy_path(laminate_points, 1.0, 6.1)
         meshes.append(("reference_d30v30f5_servo_kapton_laminate", laminate))
         input_volume_spec = power_wire_harness_plan(p)["connection_envelopes"]["input_service_volume"]
@@ -1702,7 +1704,7 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
                 f'<text x="205" y="{cz(8.89):.1f}" font-size="8" fill="#2277aa">4線 z幅9.22</text>',
                 f'<text x="205" y="{cz(5.08):.1f}" font-size="8" fill="#cc6600">Kapton z幅12</text>',
                 '<text x="45" y="770" font-size="8" fill="#555">±y面2枚で挟む。追加厚は公称0.14mm、検証包絡y厚2.0mm。</text>',
-                '<text x="45" y="790" font-size="8" fill="#555">長さ20mm = 基板外面5mm + 直線8.79mm + bend内6.21mm。分岐点前で終端。</text>',
+                '<text x="45" y="790" font-size="8" fill="#555">長さ20mm = 基板外面5mm + 直線8.79mm + bend内6.21mm。検証は曲げ内外差0.89mmを吸収するため終端+1mm。</text>',
             ]
         )
 
@@ -1728,7 +1730,7 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
         laminate_bend_start = (38.0, harness["vin"]["points"][0][1], laminate_center_z)
         laminate_points = [laminate_start, (29.21, harness["vin"]["points"][0][1], laminate_center_z), laminate_bend_start]
         laminate_points.extend(arc_xy_inward_points(laminate_bend_start, 8.0, laminate_center_z))
-        laminate_points = trim_polyline_to_length(laminate_points, 20.0)
+        laminate_points = trim_polyline_to_length(laminate_points, 21.0)
         laminate_projection = " ".join(f"{rx(point[0]):.1f},{ry(point[1]):.1f}" for point in laminate_points)
         extra.extend(
             [
@@ -1750,7 +1752,7 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams, output_path: Path |
                 f'<text x="{rx(41.8):.1f}" y="{ry(-6.2):.1f}" font-size="8" fill="#0088aa">入力 x46/y-4</text>',
                 f'<text x="345" y="{ry(-17.0):.1f}" font-size="8" fill="#22aa55">伺服GND z-15.15</text>',
                 f'<text x="345" y="{ry(-20.1):.1f}" font-size="8" fill="#cc4488">OUT赤 z-12.61</text>',
-                '<text x="345" y="825" font-size="8" fill="#555">橙: Kaptonラミネート、青: 入力2本、緑/赤: 伺服GND/OUT。上昇部はy-z、内側部はx-zのR8。</text>',
+                '<text x="345" y="825" font-size="8" fill="#555">橙: Kapton保守包絡（実長+1mm）、青: 入力2本、緑/赤: 伺服GND/OUT。上昇部はy-z、内側部はx-zのR8。</text>',
             ]
         )
         extra.extend(

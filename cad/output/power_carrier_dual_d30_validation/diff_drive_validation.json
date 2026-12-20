@@ -949,8 +949,8 @@
     },
     {
       "name": "reference_d30v30f5_servo_kapton_laminate",
-      "max_radius_mm": 69.46,
-      "shell_clearance_mm": 3.04,
+      "max_radius_mm": 69.51,
+      "shell_clearance_mm": 2.99,
       "min_z_mm": -39.52,
       "max_z_mm": -27.32,
       "inside_inner_shell": true
@@ -7156,7 +7156,7 @@
     {
       "reference_a": "reference_d30v30f5_servo_route_awg24_vin",
       "reference_b": "reference_d30v30f5_servo_kapton_laminate",
-      "intersection_volume_mm3": 29.804,
+      "intersection_volume_mm3": 31.79,
       "pass": true,
       "intentional": "Kapton laminate intentionally sandwiches the wire ribbon"
     },
@@ -7242,7 +7242,7 @@
     {
       "reference_a": "reference_d30v30f5_servo_route_awg24_gnd_input",
       "reference_b": "reference_d30v30f5_servo_kapton_laminate",
-      "intersection_volume_mm3": 29.804,
+      "intersection_volume_mm3": 31.79,
       "pass": true,
       "intentional": "Kapton laminate intentionally sandwiches the wire ribbon"
     },
@@ -7322,7 +7322,7 @@
     {
       "reference_a": "reference_d30v30f5_servo_route_awg24_gnd_servo",
       "reference_b": "reference_d30v30f5_servo_kapton_laminate",
-      "intersection_volume_mm3": 29.804,
+      "intersection_volume_mm3": 31.79,
       "pass": true,
       "intentional": "Kapton laminate intentionally sandwiches the wire ribbon"
     },
@@ -7396,7 +7396,7 @@
     {
       "reference_a": "reference_d30v30f5_servo_route_awg24_out_servo",
       "reference_b": "reference_d30v30f5_servo_kapton_laminate",
-      "intersection_volume_mm3": 29.804,
+      "intersection_volume_mm3": 31.79,
       "pass": true,
       "intentional": "Kapton laminate intentionally sandwiches the wire ribbon"
     },

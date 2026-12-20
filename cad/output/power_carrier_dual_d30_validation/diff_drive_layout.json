@@ -603,6 +603,8 @@
           "straight_wire_run_before_bend": 8.79,
           "bend_coverage_before_branch": 6.21
         },
+        "bend_end_length_difference_mm": 0.89,
+        "validation_end_extension_mm": 1.0,
         "tape_thickness_max_mm": 0.07,
         "laminate_added_thickness_mm": 0.14,
         "conservative_envelope_half_y_mm": 1.0,
@@ -615,7 +617,7 @@
           -0.92,
           11.08
         ],
-        "path_end": "the trailing end stops inside the first R8 bend, 6.36 mm of arc length before the branch point; it is bonded only into the laminate/ribbon, not back to the PCB, so it does not constrain the input/servo split",
+        "path_end": "the nominal trailing end stops inside the first R8 bend, 6.36 mm of arc length before the branch point; because the inner/outer tape surfaces differ in bent length by 0.89 mm, validation extends the centerline end by 1.0 mm, leaving 5.36 mm before the branch point; it is bonded only into the laminate/ribbon, not back to the PCB, so it does not constrain the input/servo split",
         "strength_status": "undetermined until tape adhesion, wire insulation, and vibration retention are measured"
       },
       "wires": [
