@@ -621,6 +621,7 @@ def validate_order_checklist(text: str) -> None:
         fail(f"order checklist vendor totals mismatch: {vendor_totals}")
     if sum(vendor_totals.values()) != 73437:
         fail("order checklist vendor totals do not sum to domestic candidate total")
+    held_rows = []
     for line in text.splitlines():
         if not line.startswith("| — |"):
             continue
@@ -628,6 +629,22 @@ def validate_order_checklist(text: str) -> None:
         if len(cells) == 7 and any(part in cells[1] for part in ("D30V30F5", "D24V22F6", "D24V22F5", "MNT0578", "XT30U", "ILF-18-5A")):
             if cells[2] != "0" or yen(cells[3]) != 0 or "参考単価" not in cells[6]:
                 fail(f"held/reference row is not zero-order with reference unit price: {cells[1]}")
+            held_rows.append(cells)
+    battery_rows = [cells for cells in held_rows if "XT30U" in cells[1] or "ILF-18-5A" in cells[1]]
+    if len(battery_rows) != 2:
+        fail(f"battery-side implementation hold rows missing: {battery_rows}")
+    battery_reference_total = 0
+    for cells in battery_rows:
+        match = re.search(r"参考単価¥([\d,]+)", cells[6])
+        if match is None:
+            fail(f"battery-side hold reference price missing: {cells[1]}")
+        battery_reference_total += int(match.group(1).replace(",", ""))
+    if battery_reference_total != 1084:
+        fail(f"battery-side implementation hold reference total {battery_reference_total} != 1084")
+    if not any("設計必要数1組" in cells[6] for cells in battery_rows if "XT30U" in cells[1]):
+        fail("XT30U design quantity is missing from battery-side hold row")
+    if not any("設計必要数1個" in cells[6] for cells in battery_rows if "ILF-18-5A" in cells[1]):
+        fail("ILF-18-5A design quantity is missing from battery-side hold row")
     passed(f"order checklist rows={len(rows)} yen={sum(yen_rows)} measurement={measurement_total}")
 
 def validate_included_header_alternative(purchase_text: str, design_text: str) -> None:
