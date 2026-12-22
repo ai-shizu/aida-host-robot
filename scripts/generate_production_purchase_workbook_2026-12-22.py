@@ -386,7 +386,7 @@ def main():
     ws=wb.create_sheet("発注チェック")
     ws.append(["完了","順序","供給元","商品","数量","メモ"])
     for i,r in enumerate(sorted(data,key=lambda x:{"最高":0,"高":1,"中":2,"低":3}[x["risk"]]),1):
-        ws.append(["☐",i,r["supplier"],r["item"],f'{r["qty"]}{r["unit"]}',r["checkout"]])
+        ws.append(["☐",i,r["supplier"],r["item"],f'{r["qty"]} × {r["unit"]}',r["checkout"]])
     style_sheet(ws); set_widths(ws,[8,8,22,55,14,70])
 
     wb.save(OUT)
