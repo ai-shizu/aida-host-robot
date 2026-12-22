@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 from openpyxl import Workbook
-from openpyxl.styles import Alignment, Font, PatternFill, Border, Side
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -232,70 +232,97 @@ def style_sheet(ws, freeze="A2", filter_on=True):
             c.alignment=Alignment(vertical="top",wrap_text=True)
 
 def set_widths(ws,widths):
-    for i,w in enumerate(widths,1): ws.column_dimensions[get_column_letter(i)].width=w
+    for i,w in enumerate(widths,1):
+        ws.column_dimensions[get_column_letter(i)].width=w
+
 
 def main():
     data=rows()
     wb=Workbook()
-    ws=wb.active; ws.title="発注実行"
+    ws=wb.active
+    ws.title="発注実行"
     ws.append(["供給元","今夜の操作","商品小計税込","送料/手数料見込税込","合計見込税込","最遅リスク","備考"])
     by={}
-    for r in data: by.setdefault(r["supplier"],[]).append(r)
+    for r in data:
+        by.setdefault(r["supplier"],[]).append(r)
     order=list(dict.fromkeys(r["supplier"] for r in data))
     for s in order:
-        subtotal=sum(r["subtotal"] for r in by[s]); ship,note=SHIPPING[s]
-        if s=="RobotShop": action="最優先で注文。残り2個をカート確保"
-        elif s=="マルツ在庫便": action="在庫品だけを1注文にする。Keystone 1047とMAX98357Aを混ぜない"
-        elif s=="マルツ取寄便": action="Keystone 1047とMAX98357Aだけを同じ取寄注文にし、在庫品と混ぜない"
-        elif s=="Amazon": action="4品を注文。ZHは配送料260円、丸型LCDは1/1-4到着を承認"
-        elif s=="秋月電子": action="今夜注文。出荷完了メールを確認。締切未確認のため朝一で処理"
-        else: action="今夜注文し、注文確認画面の出荷日/到着日を保存"
+        subtotal=sum(r["subtotal"] for r in by[s])
+        ship,note=SHIPPING[s]
+        if s=="RobotShop":
+            action="最優先で注文。残り2個をカート確保"
+        elif s=="マルツ在庫便":
+            action="在庫品だけを1注文にする。Keystone 1047とMAX98357Aを混ぜない"
+        elif s=="マルツ取寄便":
+            action="Keystone 1047とMAX98357Aだけを同じ取寄注文にし、在庫品と混ぜない"
+        elif s=="Amazon":
+            action="4品を注文。ZHは配送料260円、丸型LCDは1/1-4到着を承認"
+        elif s=="秋月電子":
+            action="今夜注文。出荷完了メールを確認。締切未確認のため朝一で処理"
+        else:
+            action="今夜注文し、注文確認画面の出荷日/到着日を保存"
         risks="、".join(sorted(set(r["risk"] for r in by[s]), key=["低","中","高","最高"].index))
         ws.append([s,action,subtotal,ship,subtotal+ship,risks,note])
     ws.append(["合計","",sum(r["subtotal"] for r in data),sum(v[0] for v in SHIPPING.values()),sum(r["subtotal"] for r in data)+sum(v[0] for v in SHIPPING.values()),"",ORDER_ASSUMPTION + "。送料は見込みを含む"])
-    style_sheet(ws); set_widths(ws,[22,48,14,14,14,14,70])
+    style_sheet(ws)
+    set_widths(ws,[22,48,14,14,14,14,70])
     for row in ws.iter_rows(min_row=2,min_col=3,max_col=5):
-        for c in row: c.number_format='¥#,##0'
+        for c in row:
+            c.number_format='¥#,##0'
     ws.row_dimensions[ws.max_row].height=32
 
     ws=wb.create_sheet("購入表明細")
     ws.append(HEADERS)
     for r in data:
         ws.append([r["done"],r["priority"],r["decision"],r["risk"],r["supplier"],r["item"],r["model"],r["category"],r["need"],r["qty"],r["unit"],r["price"],r["subtotal"],r["stock"],r["cutoff"],r["ship"],r["arrival"],r["url"],r["evidence"],r["checkout"],r["note"]])
-    style_sheet(ws); set_widths(ws,WIDTHS)
+    style_sheet(ws)
+    set_widths(ws,WIDTHS)
     fills={"最高":"C00000","高":"FFC7CE","中":"FFEB9C","低":"C6EFCE"}
     for row in ws.iter_rows(min_row=2):
         risk=row[3].value
         row[3].fill=PatternFill("solid",fgColor=fills.get(risk,"FFFFFF"))
-        if risk=="最高": row[3].font=Font(color="FFFFFF",bold=True)
-        row[11].number_format='¥#,##0'; row[12].number_format='¥#,##0'
+        if risk=="最高":
+            row[3].font=Font(color="FFFFFF",bold=True)
+        row[11].number_format='¥#,##0'
+        row[12].number_format='¥#,##0'
 
     ws=wb.create_sheet("年末リスク")
     ws.append(["順位","対象","判断と今夜の操作"])
-    for x in RISKS: ws.append(list(x))
-    style_sheet(ws); set_widths(ws,[10,32,100])
+    for x in RISKS:
+        ws.append(list(x))
+    style_sheet(ws)
+    set_widths(ws,[10,32,100])
 
     ws=wb.create_sheet("保留・不採用")
     ws.append(["判断","商品","型番","区分","参考単価税込","URL","理由","次に必要な確認"])
-    for x in HOLDS: ws.append(list(x))
-    style_sheet(ws); set_widths(ws,[16,42,20,18,14,48,70,80])
+    for x in HOLDS:
+        ws.append(list(x))
+    style_sheet(ws)
+    set_widths(ws,[16,42,20,18,14,48,70,80])
     for row in ws.iter_rows(min_row=2,min_col=5,max_col=5):
-        for c in row: c.number_format='¥#,##0'
+        for c in row:
+            c.number_format='¥#,##0'
 
     ws=wb.create_sheet("検証済み")
     ws.append(["領域","確認できたこと","確認方法","残る限界"])
-    for x in VERIFIED: ws.append(list(x))
-    style_sheet(ws); set_widths(ws,[22,82,26,70])
+    for x in VERIFIED:
+        ws.append(list(x))
+    style_sheet(ws)
+    set_widths(ws,[22,82,26,70])
 
     ws=wb.create_sheet("実機確認待ち")
     ws.append(["優先","領域","実機で確認すること"])
-    for x in PHYSICAL: ws.append(list(x))
-    style_sheet(ws); set_widths(ws,[12,28,110])
+    for x in PHYSICAL:
+        ws.append(list(x))
+    style_sheet(ws)
+    set_widths(ws,[12,28,110])
 
     ws=wb.create_sheet("証跡")
     ws.append(["対象","URL","確認時点","取得できた事実"])
-    for x in SOURCES: ws.append(list(x))
-    style_sheet(ws); set_widths(ws,[28,54,22,100])
+    for x in SOURCES:
+        ws.append(list(x))
+    style_sheet(ws)
+    set_widths(ws,[28,54,22,100])
 
     ws=wb.create_sheet("前提")
     ws.append(["項目","内容"])
@@ -309,39 +336,55 @@ def main():
         ("設計境界","dual D30案は検証専用で、現行5V+6V案とは別。D30V30F5×2の発注は部品入手を確保する条件付き判断であり、印刷・設計採用・マージは別承認"),
         ("生成時刻",datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
     ]
-    for x in assumptions: ws.append(list(x))
-    style_sheet(ws,filter_on=False); set_widths(ws,[22,120])
+    for x in assumptions:
+        ws.append(list(x))
+    style_sheet(ws,filter_on=False)
+    set_widths(ws,[22,120])
 
     # Machine validation of the workbook data itself.
     errors=[]
     ids=[r["id"] for r in data]
-    if len(ids)!=len(set(ids)): errors.append("duplicate item ids")
+    if len(ids)!=len(set(ids)):
+        errors.append("duplicate item ids")
     for r in data:
-        if r["subtotal"]!=r["qty"]*r["price"]: errors.append(f"subtotal mismatch {r['id']}")
-        if r["qty"]<=0 or r["price"]<=0: errors.append(f"nonpositive qty/price {r['id']}")
-        if not r["url"].startswith("https://"): errors.append(f"bad url {r['id']}")
-        if r["supplier"] not in SHIPPING: errors.append(f"missing shipping supplier {r['supplier']}")
+        if r["subtotal"]!=r["qty"]*r["price"]:
+            errors.append(f"subtotal mismatch {r['id']}")
+        if r["qty"]<=0 or r["price"]<=0:
+            errors.append(f"nonpositive qty/price {r['id']}")
+        if not r["url"].startswith("https://"):
+            errors.append(f"bad url {r['id']}")
+        if r["supplier"] not in SHIPPING:
+            errors.append(f"missing shipping supplier {r['supplier']}")
     for s in order:
-        if sum(r["subtotal"] for r in by[s])<=0: errors.append(f"supplier subtotal invalid {s}")
+        if sum(r["subtotal"] for r in by[s])<=0:
+            errors.append(f"supplier subtotal invalid {s}")
     required_models=["113991115-FA","PB2SL V2","ESP32-S3-Touch-LCD-1.28","CB-ZH1.5-P300","P1832J","HS-5065MG","PCB32-73","1047","XT30U-F","XT30U-M","DTP502035(PHR)","SFE-DEV-14809","MG12A06E-060310-50","DRV8833 carrier","VL53L4CD carrier","32×7mm pair","SKU 28409","ICM-42688-P","ID:1304","LF-K2828B112A","OAD150","SSHS-M2-8","6800ZZ","9545","EA949NB-310","xr-mouse-skates-jade-uni-dots-08","D30V30F5 / POLOLU-4892","neo-d15X3","ILF-18-5A"]
     models=[r["model"] for r in data]
     missing=[m for m in required_models if m not in models]
-    if missing: errors.append("missing required models: "+",".join(missing))
-    if sum(r["qty"] for r in data if r["model"]=="D30V30F5 / POLOLU-4892")!=2: errors.append("D30V30F5 quantity is not 2")
+    if missing:
+        errors.append("missing required models: "+",".join(missing))
+    if sum(r["qty"] for r in data if r["model"]=="D30V30F5 / POLOLU-4892")!=2:
+        errors.append("D30V30F5 quantity is not 2")
     expected_quantities={"VL53L4CD carrier":3,"PicoBlade 2pin":1,"2211S-40G-85":2,"0.1μF50V":1,"40P":1,"Φ3×0.2×1m":1}
     for model,expected in expected_quantities.items():
         actual=sum(r["qty"] for r in data if r["model"]==model)
-        if actual!=expected: errors.append(f"{model} quantity expected {expected} got {actual}")
+        if actual!=expected:
+            errors.append(f"{model} quantity expected {expected} got {actual}")
     expected_prices={"1047":2266,"SFE-DEV-14809":1691,"ID:1304":2178}
     for model,expected in expected_prices.items():
         row=next((r for r in data if r["model"]==model),None)
-        if row is None or row["price"]!=expected: errors.append(f"{model} price expected {expected}")
-    if any("D24V22F6" in r["model"] for r in data): errors.append("D24V22F6 appears in order rows")
+        if row is None or row["price"]!=expected:
+            errors.append(f"{model} price expected {expected}")
+    if any("D24V22F6" in r["model"] for r in data):
+        errors.append("D24V22F6 appears in order rows")
     acrylic=next((r for r in data if r["model"]=="OAD150"),None)
-    if acrylic is None or acrylic["price"]!=2807 or acrylic["subtotal"]!=5614: errors.append("OAD150 quantity-discount price is not 2807/5614")
+    if acrylic is None or acrylic["price"]!=2807 or acrylic["subtotal"]!=5614:
+        errors.append("OAD150 quantity-discount price is not 2807/5614")
     magnet=next((r for r in data if r["model"]=="neo-d15X3"),None)
-    if magnet is None or magnet["price"]!=206 or magnet["subtotal"]!=824: errors.append("neo-d15X3 tier price is not 206/824")
-    if magnet is not None and "N35" in magnet["item"]: errors.append("neo-d15X3 incorrectly labeled N35")
+    if magnet is None or magnet["price"]!=206 or magnet["subtotal"]!=824:
+        errors.append("neo-d15X3 tier price is not 206/824")
+    if magnet is not None and "N35" in magnet["item"]:
+        errors.append("neo-d15X3 incorrectly labeled N35")
     item_total=sum(r["subtotal"] for r in data)
     shipping_total=sum(v[0] for v in SHIPPING.values())
     landed_total=item_total+shipping_total
@@ -349,20 +392,27 @@ def main():
     expected_shipping_total=7705
     expected_landed_total=95250
     expected_row_count=51
-    if item_total!=expected_item_total: errors.append(f"item total expected {expected_item_total} got {item_total}")
-    if shipping_total!=expected_shipping_total: errors.append(f"shipping total expected {expected_shipping_total} got {shipping_total}")
-    if landed_total!=expected_landed_total: errors.append(f"landed total expected {expected_landed_total} got {landed_total}")
-    if len(data)!=expected_row_count: errors.append(f"row count expected {expected_row_count} got {len(data)}")
+    if item_total!=expected_item_total:
+        errors.append(f"item total expected {expected_item_total} got {item_total}")
+    if shipping_total!=expected_shipping_total:
+        errors.append(f"shipping total expected {expected_shipping_total} got {shipping_total}")
+    if landed_total!=expected_landed_total:
+        errors.append(f"landed total expected {expected_landed_total} got {landed_total}")
+    if len(data)!=expected_row_count:
+        errors.append(f"row count expected {expected_row_count} got {len(data)}")
     source_text="\n".join("\t".join(map(str,x)) for x in SOURCES)
     row_text="\n".join("\t".join(str(v) for v in x) for x in R)
     forbidden_evidence=["akitzuki.co.jp","12/18受注分まで12/24出荷予定"]
     for phrase in forbidden_evidence:
-        if phrase in source_text+row_text: errors.append(f"wrong-supplier evidence remains: {phrase}")
+        if phrase in source_text+row_text:
+            errors.append(f"wrong-supplier evidence remains: {phrase}")
     required_source_facts=[("秋月年末","12/30〜1/3"),("スイッチ年末","12/29 12時"),("オヤイデ年末","12/27〜1/4"),("サンギョウ年末","12/25 16時"),("千石通販案内","13時"),("共立年末カレンダー","12/30〜1/3"),("モノタロウ年末","1/4出荷")]
     for label,fact in required_source_facts:
         row=next((x for x in SOURCES if x[0]==label),None)
-        if row is None or fact not in row[3]: errors.append(f"missing corrected holiday evidence: {label}")
-    if any(r["supplier"]=="共立エレショップ" and "12/27〜1/4" in r["cutoff"] for r in data): errors.append("Oyaide holiday dates copied into Kyoritsu rows")
+        if row is None or fact not in row[3]:
+            errors.append(f"missing corrected holiday evidence: {label}")
+    if any(r["supplier"]=="共立エレショップ" and "12/27〜1/4" in r["cutoff"] for r in data):
+        errors.append("Oyaide holiday dates copied into Kyoritsu rows")
 
     ws=wb.create_sheet("機械検証")
     ws.append(["検査","結果","詳細"])
@@ -378,8 +428,10 @@ def main():
         ("年末証跡訂正","PASS" if not any("wrong-supplier evidence remains" in e or "missing corrected holiday evidence" in e for e in errors) else "FAIL","akitzuki混入なし。秋月/スイッチ/オヤイデ/サンギョウ/千石/共立/モノタロウの証跡を確認"),
         ("集計矛盾","PASS" if not errors else "FAIL","; ".join(errors)),
     ]
-    for x in checks: ws.append(list(x))
-    style_sheet(ws); set_widths(ws,[32,12,100])
+    for x in checks:
+        ws.append(list(x))
+    style_sheet(ws)
+    set_widths(ws,[32,12,100])
     for row in ws.iter_rows(min_row=2):
         row[1].fill=PatternFill("solid",fgColor="C6EFCE" if row[1].value=="PASS" else "FFC7CE")
 
@@ -387,13 +439,15 @@ def main():
     ws.append(["完了","順序","供給元","商品","数量","メモ"])
     for i,r in enumerate(sorted(data,key=lambda x:{"最高":0,"高":1,"中":2,"低":3}[x["risk"]]),1):
         ws.append(["☐",i,r["supplier"],r["item"],f'{r["qty"]} × {r["unit"]}',r["checkout"]])
-    style_sheet(ws); set_widths(ws,[8,8,22,55,14,70])
+    style_sheet(ws)
+    set_widths(ws,[8,8,22,55,14,70])
 
     wb.save(OUT)
     result={"ok":not errors,"errors":errors,"item_rows":len(data),"item_total_jpy":item_total,"shipping_estimate_jpy":shipping_total,"landed_total_estimate_jpy":landed_total,"output":str(OUT),"generated_at":datetime.now().isoformat(timespec="seconds")}
     VALIDATION_JSON.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(result,ensure_ascii=False,indent=2))
-    if errors: raise SystemExit(1)
+    if errors:
+        raise SystemExit(1)
 
 if __name__=="__main__":
     main()
