@@ -45,7 +45,7 @@ Use the `発注実行` sheet for supplier grouping, shipping, and order-splittin
 3. Order Akizuki immediately. The final year-end shipping deadline is 2026-12-24.
 4. Order MAX98357A alone through the Marutsu DigiKey order route. Domestic immediate stock was not found.
 5. For Marintec `ILF-18-5A`, select cable size AWG18 and fuse capacity 5A.
-6. The round Waveshare LCD is a conditional order because domestic shipping could not be confirmed. No domestic immediate-shipping equivalent was found. Its listed arrival window is 2026-01-01 to 2026-01-04, before the 2026-01-18 presentation.
+6. The round Waveshare LCD is a conditional order because domestic shipping could not be confirmed. No domestic immediate-shipping equivalent was found. Its listed arrival window is 2027-01-01 to 2027-01-04, before the 2027-01-18 presentation.
 7. Recheck live stock and delivery dates at checkout. Supplier stock can change after the workbook snapshot.
 
 ## Technical caution
