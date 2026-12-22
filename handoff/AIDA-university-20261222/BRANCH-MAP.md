@@ -2,7 +2,7 @@
 
 生成日: 2026-12-22 JST
 
-git clone すると remote branch も取得できる。この時点の `refs/remotes/origin` 数は 96 です。下表は移行後に特に必要なbranchです。
+git clone すると remote branch も取得できる。この時点の `refs/remotes/origin` 数は 97 です。下表は移行後に特に必要なbranchです。
 
 | ref | head | head subject | purpose |
 | --- | --- | --- | --- |
