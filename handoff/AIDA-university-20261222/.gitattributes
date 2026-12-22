@@ -1,0 +1,7 @@
+# Generated CAD, office, image, and video artifacts are binary artifacts for review purposes.
+*.3dm binary
+*.mp4 binary
+*.png binary
+*.step binary
+*.stl binary
+*.xlsx binary

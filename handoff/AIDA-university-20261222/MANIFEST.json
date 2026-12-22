@@ -1,0 +1,1229 @@
+{
+  "generated_at": "2026-12-22T14:01:47.247133+00:00",
+  "generator": "scripts/build_university_handoff_archive.py",
+  "sources": {
+    "head_ref": {
+      "ref": "origin/main",
+      "sha": "2e8158ca5a1027f9a0e3b1339a83cedd0923abf2"
+    },
+    "purchase_ref": {
+      "ref": "origin/devin/20261222-production-purchase-decision",
+      "sha": "4c4547496a73d57fb6ba7921766911b66b073c64"
+    },
+    "mechanical_ref": {
+      "ref": "origin/devin/1798239000-battery-xt30-verification",
+      "sha": "3541c311ddbe4df3c6f04f925162bde085b12b61"
+    },
+    "handoff_base_ref": {
+      "ref": "origin/devin/20261222-aida-handoff-materials",
+      "sha": "a7ab68499093efb4ec686357959dc7322b268d36"
+    }
+  },
+  "warnings": [],
+  "exclusions_summary": [
+    "dependency virtualenvs, node_modules, dist, __pycache__",
+    "raw supplier HTML",
+    "unrelated personal file-organization tickets",
+    "duplicate Unicode-normalized guidance PDF"
+  ],
+  "files": [
+    {
+      "path": "handoff/AIDA-university-20261222/purchase/aida-production-purchase-decision-2026-12-22.xlsx",
+      "bytes": 39029,
+      "sha256": "8142344cfb5a31c55e092055a3c30997557c99ad6e2b0ad09004bcfe8a67d3ba",
+      "source": "origin/devin/20261222-production-purchase-decision:docs/aida-production-purchase-decision-2026-12-22.xlsx",
+      "note": "copy of the pushed purchase decision branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/purchase/aida-production-purchase-decision-2026-12-22-validation.json",
+      "bytes": 314,
+      "sha256": "9597528b7f8cefada6eacf84df47ace5e3f97aa094b2a46225540d3f09a1de9d",
+      "source": "origin/devin/20261222-production-purchase-decision:docs/aida-production-purchase-decision-2026-12-22-validation.json",
+      "note": "copy of the pushed purchase decision branch; local absolute path sanitized in archive copy"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/purchase/aida-purchase-university-handoff-2026-12-22.md",
+      "bytes": 2578,
+      "sha256": "8a9449eeba5d10e98a2e3e796de2b6e5ff6d4ab46a513a1669d3a639bb7b6115",
+      "source": "origin/devin/20261222-production-purchase-decision:docs/aida-purchase-university-handoff-2026-12-22.md",
+      "note": "copy of the pushed purchase decision branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/purchase/generate_production_purchase_workbook_2026-12-22.py",
+      "bytes": 49146,
+      "sha256": "a5e0a9ff55d1da47b03a42ea54dc74b49fc94e606f8553143e08d632bc283335",
+      "source": "origin/devin/20261222-production-purchase-decision:scripts/generate_production_purchase_workbook_2026-12-22.py",
+      "note": "copy of the pushed purchase decision branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/purchase/reference-purchase-list-2026-12-09.md",
+      "bytes": 47214,
+      "sha256": "8991d9ee41d2b5479af1a331750b75021eab29227a190e794251dfbea99f86ef",
+      "source": "origin/devin/20261222-production-purchase-decision:docs/purchase-list-2026-12-09.md",
+      "note": "copy of the pushed purchase decision branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/purchase/reference-electrical-design-2026-12-09.md",
+      "bytes": 50283,
+      "sha256": "d6a037e3ea24b36b4718e554d3c6314a7dc6c4eb2725215ab8dbe208b066be5b",
+      "source": "origin/devin/20261222-production-purchase-decision:docs/electrical-design-2026-12-09.md",
+      "note": "copy of the pushed purchase decision branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/cad-head-main/production-candidate/aida_head_core_m15x3.stl",
+      "bytes": 3240384,
+      "sha256": "e3aa3badffaa8c51b3f685bee3193efe252221f8bdad20b787a2346b5db3de15",
+      "source": "origin/main:cad/output/aida_head_core_m15x3.stl",
+      "note": "copy of origin/main head CAD outputs"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/cad-head-main/production-candidate/aida_head_core_rear_cover.stl",
+      "bytes": 418584,
+      "sha256": "c44a8ea869f34b1b9e1b8da2ff93a8ad24ce94bc8f7e7933f7bb7fe758ae9c13",
+      "source": "origin/main:cad/output/aida_head_core_rear_cover.stl",
+      "note": "copy of origin/main head CAD outputs"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/cad-head-main/production-candidate/aida_head_cosmetic_front.stl",
+      "bytes": 2575884,
+      "sha256": "55fd2b8bac87b2d2a2cbff1b5ec48c10c9e8b33362f977c9742bb1d4d0d73945",
+      "source": "origin/main:cad/output/aida_head_cosmetic_front.stl",
+      "note": "copy of origin/main head CAD outputs"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/cad-head-main/production-candidate/aida_head_cosmetic_rear.stl",
+      "bytes": 3378284,
+      "sha256": "00ff260bc6f788e7c5fc6390b50e69efce7f441788523b6a591c7d417103c4a7",
+      "source": "origin/main:cad/output/aida_head_cosmetic_rear.stl",
+      "note": "copy of origin/main head CAD outputs"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/cad-head-main/test-only/aida_dummy_head_m15x3.stl",
+      "bytes": 1216184,
+      "sha256": "e373efae26241ae61827e23a88ade4971d262530d207c5a0f4e82fc01c4c97fa",
+      "source": "origin/main:cad/output/aida_dummy_head_m15x3.stl",
+      "note": "copy of origin/main head CAD outputs"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/cad-head-main/test-only/aida_dummy_head_m20x5.stl",
+      "bytes": 1252284,
+      "sha256": "e4856919428c32c9e01015abc6c6e1bd50b4461341a3e18f357c16960e39b466",
+      "source": "origin/main:cad/output/aida_dummy_head_m20x5.stl",
+      "note": "copy of origin/main head CAD outputs"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/cad-head-main/test-only/aida_dummy_ballast_lid.stl",
+      "bytes": 347084,
+      "sha256": "26f84c2ef6126a44a0388226fdb90efb329a52abc837cda159090898a10dffb7",
+      "source": "origin/main:cad/output/aida_dummy_ballast_lid.stl",
+      "note": "copy of origin/main head CAD outputs"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/cad-head-main/head_validation.json",
+      "bytes": 16471,
+      "sha256": "0ddb4fe6a81516d47b00892337d96f943e824efdfc81a512ac8759592c9a678c",
+      "source": "origin/main:cad/output/head_validation.json",
+      "note": "copy of origin/main head CAD outputs"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/cad-head-main/head_notes.md",
+      "bytes": 8600,
+      "sha256": "f8307263eee8cde08be21dcbd0da3c672d51b0177543aed963fe32bd6bbf8d6c",
+      "source": "origin/main:cad/head_notes.md",
+      "note": "copy of origin/main head CAD outputs"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/cad-head-main/source-reference/generate_head_parts.py",
+      "bytes": 57329,
+      "sha256": "6d09dcebbfa57f5aef6be3fc6b9f05030dc2f9fad5d89736d66f35e585a1b945",
+      "source": "origin/main:cad/generate_head_parts.py",
+      "note": "copy of origin/main head CAD outputs"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/cad-head-main/source-reference/cad-README.md",
+      "bytes": 2643,
+      "sha256": "9d07ee22ba5b25756831b572ca15f9aa11c24b85a945533031b5d5ca94f12e4d",
+      "source": "origin/main:cad/README.md",
+      "note": "copy of origin/main head CAD outputs"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-pr74-current/aida_diff_lower_chassis.stl",
+      "bytes": 492584,
+      "sha256": "501252d6a719f51078525d906dd892e4241ca8390ebc719dda059eebc46e25e7",
+      "source": "origin/devin/1798239000-battery-xt30-verification:cad/output/aida_diff_lower_chassis.stl",
+      "note": "tracked output at the PR74 head"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-pr74-current/aida_diff_mast_cap_m15x3.stl",
+      "bytes": 146684,
+      "sha256": "e9c3aa511937199013b8b5616f67ce210e4639b73cbbcc4552de72559ff2e948",
+      "source": "origin/devin/1798239000-battery-xt30-verification:cad/output/aida_diff_mast_cap_m15x3.stl",
+      "note": "tracked output at the PR74 head"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-pr74-current/aida_diff_mast_horn_coupler.stl",
+      "bytes": 103484,
+      "sha256": "c43fd3b74fed3b41a17cade5385dedbbb2b962c5a97b951f02a7769bc3707335",
+      "source": "origin/devin/1798239000-battery-xt30-verification:cad/output/aida_diff_mast_horn_coupler.stl",
+      "note": "tracked output at the PR74 head"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-pr74-current/aida_diff_mast_servo_shaft.stl",
+      "bytes": 61884,
+      "sha256": "1785d51c4c472590bd118cbf0d1325724f5a7dd45fb38e697665810a494129f6",
+      "source": "origin/devin/1798239000-battery-xt30-verification:cad/output/aida_diff_mast_servo_shaft.stl",
+      "note": "tracked output at the PR74 head"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-pr74-current/aida_diff_upper_frame.stl",
+      "bytes": 363684,
+      "sha256": "642c83cffe848590ca31f618fe898dee2e4d4bf26dd6b97c22648654d276fa10",
+      "source": "origin/devin/1798239000-battery-xt30-verification:cad/output/aida_diff_upper_frame.stl",
+      "note": "tracked output at the PR74 head"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-pr74-current/diff_drive_layout.json",
+      "bytes": 28538,
+      "sha256": "10cb48d3577a232c8fc8a045a41666d7bfdfa58da9b5e28106b09d14b2531455",
+      "source": "origin/devin/1798239000-battery-xt30-verification:cad/output/diff_drive_layout.json",
+      "note": "tracked output at the PR74 head"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-pr74-current/diff_drive_validation.json",
+      "bytes": 179709,
+      "sha256": "89b887f6ea83c99525bdc6ca7d2a3efa2872b45ddd9180d685313764a5ca3f8c",
+      "source": "origin/devin/1798239000-battery-xt30-verification:cad/output/diff_drive_validation.json",
+      "note": "tracked output at the PR74 head"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-pr74-current/diff_drive_unit_notes.md",
+      "bytes": 26068,
+      "sha256": "cbe047766dd330edda05541978d1fa651a5c00055a72d3eedcec41336674f123",
+      "source": "origin/devin/1798239000-battery-xt30-verification:cad/diff_drive_unit_notes.md",
+      "note": "tracked output at the PR74 head"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/source-reference/generate_diff_drive_unit.py",
+      "bytes": 166031,
+      "sha256": "728c8a1a053d1cfe2dc52d0a2f2adec2d2f6fb016aa029b1d34274451af73c60",
+      "source": "origin/devin/1798239000-battery-xt30-verification:cad/generate_diff_drive_unit.py",
+      "note": "tracked output at the PR74 head"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/source-reference/generate_drive_unit.py",
+      "bytes": 49452,
+      "sha256": "1a7faa7962c4a697f493c6ffbf76681d6a48c6378edac7962504c8b4ef1c2858",
+      "source": "origin/devin/1798239000-battery-xt30-verification:cad/generate_drive_unit.py",
+      "note": "tracked output at the PR74 head"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/source-reference/generate_power_carrier_dual_d30_validation.py",
+      "bytes": 885,
+      "sha256": "2aff6b3b5f270aa7223f66e513ba367165ccb90168468e16702a584be854fd25",
+      "source": "origin/devin/1798239000-battery-xt30-verification:cad/generate_power_carrier_dual_d30_validation.py",
+      "note": "tracked output at the PR74 head"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/source-reference/run_power_carrier_dual_d30_validation.py",
+      "bytes": 20202,
+      "sha256": "778294fc02363e7e0742df104ebd22eeaf1d7093e4041561d38bee9c59b1dce8",
+      "source": "origin/devin/1798239000-battery-xt30-verification:cad/run_power_carrier_dual_d30_validation.py",
+      "note": "tracked output at the PR74 head"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/source-reference/check_power_carrier_dual_d30_asymmetric.py",
+      "bytes": 12739,
+      "sha256": "8969dc9ddfaaae333095573fa8e09c9d22e25e2b874fafbb075d6f1953e5990e",
+      "source": "origin/devin/1798239000-battery-xt30-verification:cad/check_power_carrier_dual_d30_asymmetric.py",
+      "note": "tracked output at the PR74 head"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/source-reference/check_power_carrier_strength.py",
+      "bytes": 16698,
+      "sha256": "fa1a757828d6f43c850f5b3494d5ab89347fd8ae24764503e092540e409d29d6",
+      "source": "origin/devin/1798239000-battery-xt30-verification:cad/check_power_carrier_strength.py",
+      "note": "tracked output at the PR74 head"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-dual-d30-validation-only/aida_diff_drive_unit_assembly.3dm",
+      "bytes": 444659,
+      "sha256": "1df2bb5a7a9aa56118be85221dc8c19625e685d3b891ea58359333ab62f9f91d",
+      "source": "<local-devin-root>/aida-host-robot-worktrees/mech-pr74/cad/output/power_carrier_dual_d30_validation/aida_diff_drive_unit_assembly.3dm",
+      "note": "local generated validation output, including aida_diff_* files ignored by the source branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-dual-d30-validation-only/aida_diff_drive_unit_assembly.step",
+      "bytes": 1973910,
+      "sha256": "dd004b3b7a3f855d80b10c5d6b84d26283c115efa9463efe670227d96d62b980",
+      "source": "<local-devin-root>/aida-host-robot-worktrees/mech-pr74/cad/output/power_carrier_dual_d30_validation/aida_diff_drive_unit_assembly.step",
+      "note": "local generated validation output, including aida_diff_* files ignored by the source branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-dual-d30-validation-only/aida_diff_lower_chassis.step",
+      "bytes": 691720,
+      "sha256": "b20ad153db00a3f727d07cac2d9757e71eb3411360c36ab630f31fa2c96a5ce4",
+      "source": "<local-devin-root>/aida-host-robot-worktrees/mech-pr74/cad/output/power_carrier_dual_d30_validation/aida_diff_lower_chassis.step",
+      "note": "local generated validation output, including aida_diff_* files ignored by the source branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-dual-d30-validation-only/aida_diff_lower_chassis.stl",
+      "bytes": 492584,
+      "sha256": "0cf1e75606c370c598003721524706c0b619ef37cc53bb6652587cd26c0b1c3c",
+      "source": "<local-devin-root>/aida-host-robot-worktrees/mech-pr74/cad/output/power_carrier_dual_d30_validation/aida_diff_lower_chassis.stl",
+      "note": "local generated validation output, including aida_diff_* files ignored by the source branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-dual-d30-validation-only/aida_diff_mast_cap_m15x3.step",
+      "bytes": 145986,
+      "sha256": "3ba32d367e280929c088011f1207c96604625059efae942f628c8dcb3f66f425",
+      "source": "<local-devin-root>/aida-host-robot-worktrees/mech-pr74/cad/output/power_carrier_dual_d30_validation/aida_diff_mast_cap_m15x3.step",
+      "note": "local generated validation output, including aida_diff_* files ignored by the source branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-dual-d30-validation-only/aida_diff_mast_cap_m15x3.stl",
+      "bytes": 146684,
+      "sha256": "0a65c5dac2bd65c2414476b16bf20206b5770ee76107774f2513d89951521098",
+      "source": "<local-devin-root>/aida-host-robot-worktrees/mech-pr74/cad/output/power_carrier_dual_d30_validation/aida_diff_mast_cap_m15x3.stl",
+      "note": "local generated validation output, including aida_diff_* files ignored by the source branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-dual-d30-validation-only/aida_diff_mast_horn_coupler.step",
+      "bytes": 160674,
+      "sha256": "ec2eaeb09edecda21fb3765e4a05f418855615166673365793881394ae9b1940",
+      "source": "<local-devin-root>/aida-host-robot-worktrees/mech-pr74/cad/output/power_carrier_dual_d30_validation/aida_diff_mast_horn_coupler.step",
+      "note": "local generated validation output, including aida_diff_* files ignored by the source branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-dual-d30-validation-only/aida_diff_mast_horn_coupler.stl",
+      "bytes": 103484,
+      "sha256": "3dee0136e875147c3bd919617eb938f4ae36dd52e40981c1c5b8ff280a05bccf",
+      "source": "<local-devin-root>/aida-host-robot-worktrees/mech-pr74/cad/output/power_carrier_dual_d30_validation/aida_diff_mast_horn_coupler.stl",
+      "note": "local generated validation output, including aida_diff_* files ignored by the source branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-dual-d30-validation-only/aida_diff_mast_servo_shaft.step",
+      "bytes": 95078,
+      "sha256": "fe2b7f5ee6e2fcad354494c1b5a46e5cb3216975874eb211a7338c3e4109efda",
+      "source": "<local-devin-root>/aida-host-robot-worktrees/mech-pr74/cad/output/power_carrier_dual_d30_validation/aida_diff_mast_servo_shaft.step",
+      "note": "local generated validation output, including aida_diff_* files ignored by the source branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-dual-d30-validation-only/aida_diff_mast_servo_shaft.stl",
+      "bytes": 61884,
+      "sha256": "d205565b6cb43c1f6460ac5a421049e617bfd4f2248296ec3f20f43262637cc7",
+      "source": "<local-devin-root>/aida-host-robot-worktrees/mech-pr74/cad/output/power_carrier_dual_d30_validation/aida_diff_mast_servo_shaft.stl",
+      "note": "local generated validation output, including aida_diff_* files ignored by the source branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-dual-d30-validation-only/aida_diff_upper_frame.step",
+      "bytes": 834393,
+      "sha256": "0eb6dbd28bf67d81e0530aca8831b598103204a6dfa0eb4ebc61a0832cc9645b",
+      "source": "<local-devin-root>/aida-host-robot-worktrees/mech-pr74/cad/output/power_carrier_dual_d30_validation/aida_diff_upper_frame.step",
+      "note": "local generated validation output, including aida_diff_* files ignored by the source branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-dual-d30-validation-only/aida_diff_upper_frame.stl",
+      "bytes": 363684,
+      "sha256": "16220912f8dd6bf6c54615ef48d8461adf41fcae88fdaae2001512e98307ed8a",
+      "source": "<local-devin-root>/aida-host-robot-worktrees/mech-pr74/cad/output/power_carrier_dual_d30_validation/aida_diff_upper_frame.stl",
+      "note": "local generated validation output, including aida_diff_* files ignored by the source branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-dual-d30-validation-only/diff_drive_layout.json",
+      "bytes": 53742,
+      "sha256": "c8ec9ed51ef2ec23a89cd8d1c4a045ec60ebb9a2fd97e0149e57631f3a93fdc5",
+      "source": "<local-devin-root>/aida-host-robot-worktrees/mech-pr74/cad/output/power_carrier_dual_d30_validation/diff_drive_layout.json",
+      "note": "local generated validation output, including aida_diff_* files ignored by the source branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-dual-d30-validation-only/diff_drive_validation.json",
+      "bytes": 255507,
+      "sha256": "30cd19a92179511a054486ae5741e29cb11ed81fae66c1fa503567a2d9399d8c",
+      "source": "<local-devin-root>/aida-host-robot-worktrees/mech-pr74/cad/output/power_carrier_dual_d30_validation/diff_drive_validation.json",
+      "note": "local generated validation output, including aida_diff_* files ignored by the source branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-dual-d30-validation-only/power_carrier_assembly_check.json",
+      "bytes": 16919,
+      "sha256": "f8e70af72502a3cae801703e6219340fdbf31dc7562cedb182f8c74f42f909cd",
+      "source": "<local-devin-root>/aida-host-robot-worktrees/mech-pr74/cad/output/power_carrier_dual_d30_validation/power_carrier_assembly_check.json",
+      "note": "local generated validation output, including aida_diff_* files ignored by the source branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-dual-d30-validation-only/power_carrier_mounting_drawing.svg",
+      "bytes": 27565,
+      "sha256": "db4328b5d267ab3be56c1a678622f19ce3bfb1e7f892065eafd6f4401d5e83cb",
+      "source": "<local-devin-root>/aida-host-robot-worktrees/mech-pr74/cad/output/power_carrier_dual_d30_validation/power_carrier_mounting_drawing.svg",
+      "note": "local generated validation output, including aida_diff_* files ignored by the source branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-dual-d30-validation-only/power_carrier_strength_check.json",
+      "bytes": 9243,
+      "sha256": "d573f441af848a7bf08a7e48faa5ede5288d4fdb54696a2fa0b11c69099eafd9",
+      "source": "<local-devin-root>/aida-host-robot-worktrees/mech-pr74/cad/output/power_carrier_dual_d30_validation/power_carrier_strength_check.json",
+      "note": "local generated validation output, including aida_diff_* files ignored by the source branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/mechanical/body-dual-d30-validation-only/validation_summary.md",
+      "bytes": 12678,
+      "sha256": "85551edfb04ed8d8e9c8cc66682ac0297e83959263d248bbf7ba77c4cc8ca577",
+      "source": "<local-devin-root>/aida-host-robot-worktrees/mech-pr74/cad/output/power_carrier_dual_d30_validation/validation_summary.md",
+      "note": "local generated validation output, including aida_diff_* files ignored by the source branch"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/LOCAL-0030.tsv",
+      "bytes": 586,
+      "sha256": "5af4dafe86b7e058e56afff824341f90dd9efd641034982e1b29961c2f6904fa",
+      "source": "<local-devin-root>/aida-host-robot/.audit/LOCAL-0030.tsv",
+      "note": ""
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/pr-open-state-20261222.json",
+      "bytes": 19284,
+      "sha256": "cde0e324428ca946126a0e1717ecf111aa4b48fe7139926de175ee13c51efe88",
+      "source": "<local-devin-root>/aida-host-robot/.audit/pr-open-state-20261222.json",
+      "note": ""
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/pr-open-state-recheck-20261222.json",
+      "bytes": 5277,
+      "sha256": "fe6927b4b7c5eb88939e3d8b013f1f849bb1ed94d81b56ac7cc7bb3759f2ac2c",
+      "source": "<local-devin-root>/aida-host-robot/.audit/pr-open-state-recheck-20261222.json",
+      "note": ""
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/aida-autonomous.tsv",
+      "bytes": 3070,
+      "sha256": "83f8e382f56c4a41a3ba7fa2b05d3dc4d0a665e1ba1db1d51db83dc91e4bfb3a",
+      "source": "<local-devin-root>/.audit/aida-autonomous.tsv",
+      "note": ""
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/amazon_round_lcd_alt_B0CLZSHF5V.txt",
+      "bytes": 24836,
+      "sha256": "5e6321defc17ab139855e0d6c18b95ea0190259d244bd7a10d46161790af90d7",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/amazon_round_lcd_alt_B0CLZSHF5V.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/amazon_seller_A2CLCDIHYD72I1.txt",
+      "bytes": 14626,
+      "sha256": "ddabc2baafaf2e9bd4e25895c192676ec1478c583474b8d4214815a1758f0194",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/amazon_seller_A2CLCDIHYD72I1.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/amazon_xiao_offerlist.txt",
+      "bytes": 43226,
+      "sha256": "339b59264ab7b8ecb3c59e60203157de2e2e1391168a59334b8e75e4b843888e",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/amazon_xiao_offerlist.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/baseline_rows.json",
+      "bytes": 39821,
+      "sha256": "87546d9dc24f8dea8235130f7a55f600186b8401d120feba6eec04f85db4f40a",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/baseline_rows.json",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/scrape-run.log",
+      "bytes": 10988,
+      "sha256": "2922bf934c38fbe1f75d4642d7b8823ba7de029051d0ae5d978880cd5b77d262",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/scrape-run.log",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/scrape_suppliers.py",
+      "bytes": 5938,
+      "sha256": "a3f605a102ac25a53002dc711f9757aef2356f0f60a24ae690bbcc6ab49c2909",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/scrape_suppliers.py",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/strawberry_shipping.txt",
+      "bytes": 1375,
+      "sha256": "acb78ebfe8a2f8afcbdbb94a3301fb732300734beb8a200cbebcf4250f2707dc",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/strawberry_shipping.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/akizukidenshi-com-19720cc401.txt",
+      "bytes": 8257,
+      "sha256": "886c162ae59f0bbc424ce9a0d377447f3789b3f6d4dd0a07bbd96512a8f468b5",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/akizukidenshi-com-19720cc401.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/akizukidenshi-com-2297122f19.txt",
+      "bytes": 8577,
+      "sha256": "dc4ed6234157dd7da0d47f5077e122889991c5df6e7beed1237886345aa4f10c",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/akizukidenshi-com-2297122f19.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/akizukidenshi-com-2e02c64b51.txt",
+      "bytes": 8678,
+      "sha256": "93571c00a66c3bda144b153bf592489c017f14f5eff0a9cf9b31d4cc10a581a7",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/akizukidenshi-com-2e02c64b51.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/akizukidenshi-com-3f7a73b58c.txt",
+      "bytes": 8929,
+      "sha256": "30dfbedff1855d0589c751a29cefc5690f4cdb8a29476e7ab1fe9e6ad704490d",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/akizukidenshi-com-3f7a73b58c.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/akizukidenshi-com-54347c4599.txt",
+      "bytes": 8588,
+      "sha256": "76ad2eb742a0f981e37e8e1d311696dd6df3d5445f0008e40da945418255154d",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/akizukidenshi-com-54347c4599.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/akizukidenshi-com-55f03c1eee.txt",
+      "bytes": 484744,
+      "sha256": "14f39c963d2a94fee66e2bc18b7cddb589f2f854e7ff1378f8e948622d7a6c7d",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/akizukidenshi-com-55f03c1eee.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/akizukidenshi-com-5b5420fc05.txt",
+      "bytes": 9812,
+      "sha256": "904e3e2de89ee3fbd714c24267cc50f3dd1486bbd32b5399c0cbfc32f8635cd7",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/akizukidenshi-com-5b5420fc05.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/akizukidenshi-com-6eed8170a4.txt",
+      "bytes": 8181,
+      "sha256": "b1434c644aecc2b57c5ee9a64ba8299caa337b626f5ba2d0e423d82a9afbad1e",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/akizukidenshi-com-6eed8170a4.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/akizukidenshi-com-7c462e698d.txt",
+      "bytes": 8103,
+      "sha256": "3ae2564d0b1fe63b61ef22a4ede0cb4ac57d599271def6ff99d88fd8adff611a",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/akizukidenshi-com-7c462e698d.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/akizukidenshi-com-bbf61da7b7.txt",
+      "bytes": 9171,
+      "sha256": "3fe1e19f35c55f0c9b30aba8e40c8fc3bcf915ff8e121e84f3d2c01396851e11",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/akizukidenshi-com-bbf61da7b7.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/eleshop-jp-1e13094bb2.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/eleshop-jp-1e13094bb2.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/eleshop-jp-4ebe12d647.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/eleshop-jp-4ebe12d647.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/index.json",
+      "bytes": 182329,
+      "sha256": "b48749893aea753eab4666323e80a84001c2a39997046c350352e3d35520d31a",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/index.json",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/item-rakuten-co-jp-6b37decb60.txt",
+      "bytes": 4310,
+      "sha256": "09b5ee8780760c65f8115fe5a11f62b82e55c0fb9292a7daa5cbabde5fbaceee",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/item-rakuten-co-jp-6b37decb60.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/jp-misumi-ec-com-74f4f8e51f.txt",
+      "bytes": 1173,
+      "sha256": "701119ae09fe5e7b4bdaafa902bef8e8ad086fbdb797567a3559fda2527dea83",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/jp-misumi-ec-com-74f4f8e51f.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/jp-misumi-ec-com-7fbd0a1518.txt",
+      "bytes": 1173,
+      "sha256": "701119ae09fe5e7b4bdaafa902bef8e8ad086fbdb797567a3559fda2527dea83",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/jp-misumi-ec-com-7fbd0a1518.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/jp-robotshop-com-4f9053e283.txt",
+      "bytes": 16,
+      "sha256": "301dc171e5fa8c5fdeb69592a92a5c378f5f758f68d2338200235d60eb04b9ad",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/jp-robotshop-com-4f9053e283.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/jp-robotshop-com-a1d9e6b709.txt",
+      "bytes": 16,
+      "sha256": "301dc171e5fa8c5fdeb69592a92a5c378f5f758f68d2338200235d60eb04b9ad",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/jp-robotshop-com-a1d9e6b709.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/jp-robotshop-com-aa07233f09.txt",
+      "bytes": 16,
+      "sha256": "301dc171e5fa8c5fdeb69592a92a5c378f5f758f68d2338200235d60eb04b9ad",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/jp-robotshop-com-aa07233f09.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/jp-robotshop-com-d53c20d541.txt",
+      "bytes": 16,
+      "sha256": "301dc171e5fa8c5fdeb69592a92a5c378f5f758f68d2338200235d60eb04b9ad",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/jp-robotshop-com-d53c20d541.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/jp-seeedstudio-com-a9c578f31f.txt",
+      "bytes": 11204,
+      "sha256": "5a6605d8471523dcafda114fa6c03f543f1ed9066235fe2a52caf60337d0b2f4",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/jp-seeedstudio-com-a9c578f31f.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/marintec-jp-e5ef15b0ac.txt",
+      "bytes": 4763,
+      "sha256": "629eee68b208e0bb1c05f0542d395880d812c91edd8baf6224e0654b49c012fb",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/marintec-jp-e5ef15b0ac.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/neji-navi-com-772bc4d438.txt",
+      "bytes": 86925,
+      "sha256": "a97019efb191dfdaca68754bb9977dadd943e5e52e15586abdc4dbacf83346ea",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/neji-navi-com-772bc4d438.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/shop-oyaide-com-14c0469cd4.txt",
+      "bytes": 10067,
+      "sha256": "3719d7ed4d35fb9e807f749e3a0050c5a3e49003fafdd908fe9068311e925c00",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/shop-oyaide-com-14c0469cd4.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/shop-oyaide-com-2c2c62102f.txt",
+      "bytes": 10026,
+      "sha256": "baf58de271f8fe34b0caacbea3e21e010a299f7c7b188cc66a2d1caca0716803",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/shop-oyaide-com-2c2c62102f.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/shop-oyaide-com-3ecbd3462f.txt",
+      "bytes": 10004,
+      "sha256": "299802140285cc1e90149361e086c531f3c730a0cb0a85f6ed277dd2fc2f62d1",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/shop-oyaide-com-3ecbd3462f.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/shop-oyaide-com-cb0d50619b.txt",
+      "bytes": 10050,
+      "sha256": "3f9eabef85ca75d2672e04a6c8a993e89b834900e3c83c9bea7aed7b5e8b7275",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/shop-oyaide-com-cb0d50619b.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/strawberry-linux-com-ee4cfec988.txt",
+      "bytes": 4457,
+      "sha256": "5ac25f67b1c09ab6f62689fb5248f6a8915a1210289d9ad267eaf398f53cc140",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/strawberry-linux-com-ee4cfec988.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-acry-ya-com-b78a3a82d9.txt",
+      "bytes": 15361,
+      "sha256": "cc0582acf62d0115dc6bb805ad3aa982e8e3afcf15f591f6634415800bf5defb",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-acry-ya-com-b78a3a82d9.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-amazon-co-jp-0ba784c876.txt",
+      "bytes": 15069,
+      "sha256": "92400c881028829bb1443e3ab90e9c3a38e366ede3e975685bc6e969efe1c965",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-amazon-co-jp-0ba784c876.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-amazon-co-jp-15fabc30a6.txt",
+      "bytes": 26066,
+      "sha256": "43879a3781381bcbf9547c5b3897b2d1c3ce914cef87c0ca86569a84bbeff9cd",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-amazon-co-jp-15fabc30a6.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-amazon-co-jp-25d75fef20.txt",
+      "bytes": 24337,
+      "sha256": "f130c66cac689832b3360823a27e6330a92da52a734aac18452ddd04051fdd5c",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-amazon-co-jp-25d75fef20.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-amazon-co-jp-b7974e8f48.txt",
+      "bytes": 38728,
+      "sha256": "6655279bd152ac3716432dd67492c9f523f4a578cdba364534d238e66f47e831",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-amazon-co-jp-b7974e8f48.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-fumoshop-com-8d60ee9711.txt",
+      "bytes": 5767,
+      "sha256": "38f137db344434c054173da4f6dfe9ba7f488453a31bdfa7b9bbf55a85910678",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-fumoshop-com-8d60ee9711.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-magtec-co-jp-a9f005612c.txt",
+      "bytes": 4486,
+      "sha256": "329a42ca7573e46682eb0df7d3dfe224b4cfd98130d72b81702d761dc93cf83c",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-magtec-co-jp-a9f005612c.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-magtec-co-jp-f5337ea74a.txt",
+      "bytes": 4478,
+      "sha256": "9e4f907064b59253aee436560cabb8f11c2233e1268a8bdf9012bd49641d3252",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-magtec-co-jp-f5337ea74a.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-marutsu-co-jp-361d4725d7.txt",
+      "bytes": 16,
+      "sha256": "301dc171e5fa8c5fdeb69592a92a5c378f5f758f68d2338200235d60eb04b9ad",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-marutsu-co-jp-361d4725d7.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-marutsu-co-jp-4d754eff08.txt",
+      "bytes": 16,
+      "sha256": "301dc171e5fa8c5fdeb69592a92a5c378f5f758f68d2338200235d60eb04b9ad",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-marutsu-co-jp-4d754eff08.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-marutsu-co-jp-5fc9668c17.txt",
+      "bytes": 16,
+      "sha256": "301dc171e5fa8c5fdeb69592a92a5c378f5f758f68d2338200235d60eb04b9ad",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-marutsu-co-jp-5fc9668c17.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-marutsu-co-jp-6ba766501e.txt",
+      "bytes": 16,
+      "sha256": "301dc171e5fa8c5fdeb69592a92a5c378f5f758f68d2338200235d60eb04b9ad",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-marutsu-co-jp-6ba766501e.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-marutsu-co-jp-7e573e4fee.txt",
+      "bytes": 16,
+      "sha256": "301dc171e5fa8c5fdeb69592a92a5c378f5f758f68d2338200235d60eb04b9ad",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-marutsu-co-jp-7e573e4fee.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-marutsu-co-jp-7ed74fc701.txt",
+      "bytes": 16,
+      "sha256": "301dc171e5fa8c5fdeb69592a92a5c378f5f758f68d2338200235d60eb04b9ad",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-marutsu-co-jp-7ed74fc701.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-marutsu-co-jp-8921822587.txt",
+      "bytes": 16,
+      "sha256": "301dc171e5fa8c5fdeb69592a92a5c378f5f758f68d2338200235d60eb04b9ad",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-marutsu-co-jp-8921822587.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-marutsu-co-jp-9d7626ad31.txt",
+      "bytes": 16,
+      "sha256": "301dc171e5fa8c5fdeb69592a92a5c378f5f758f68d2338200235d60eb04b9ad",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-marutsu-co-jp-9d7626ad31.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-marutsu-co-jp-f1d82d03cf.txt",
+      "bytes": 16,
+      "sha256": "301dc171e5fa8c5fdeb69592a92a5c378f5f758f68d2338200235d60eb04b9ad",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-marutsu-co-jp-f1d82d03cf.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-monotaro-com-01ad5feea3.txt",
+      "bytes": 6384,
+      "sha256": "0c6bce379ad35895df0baa9b5f0dfcc7245fbc89c1b825fea77dfc56bd54cd25",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-monotaro-com-01ad5feea3.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-monotaro-com-1f5648285e.txt",
+      "bytes": 4764,
+      "sha256": "017f145a358d8c39c085b1694673f5849ff33b20c7eb302c91bfe7802bd46b87",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-monotaro-com-1f5648285e.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-monotaro-com-3ebb0ce18b.txt",
+      "bytes": 6482,
+      "sha256": "10294bd31bb0b021f77e56c663717a48031b179b3fcdaecdf22ee67abf085268",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-monotaro-com-3ebb0ce18b.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-monotaro-com-4cb0cc691d.txt",
+      "bytes": 5146,
+      "sha256": "5885014254410c18cb923f5389df8c696dba1d1f0226c90a1ac8bedf471ee3dd",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-monotaro-com-4cb0cc691d.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-monotaro-com-b021bcab04.txt",
+      "bytes": 12892,
+      "sha256": "16dfc9d8730c0397e237ff757fdfe0698b5995ac26e5767668a94da787e944e8",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-monotaro-com-b021bcab04.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-monotaro-com-bd3c018fbc.txt",
+      "bytes": 5224,
+      "sha256": "e9e33d98dea4ba70e7e3560ee4c5b565d3f759025eda28867a05ec5d65053f3e",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-monotaro-com-bd3c018fbc.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-monotaro-com-c3e3227485.txt",
+      "bytes": 6691,
+      "sha256": "b1a60eff802dd80c66bcc25cafd772931762a2b3fbcf53512d6279d9f45a8ba2",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-monotaro-com-c3e3227485.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-monotaro-com-cfeefefb6a.txt",
+      "bytes": 5836,
+      "sha256": "c42538bfde6a866c25589840d9e07b6d2754c84b41aefa4d7f422cf5b00c2fab",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-monotaro-com-cfeefefb6a.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-monotaro-com-e4d44af7cd.txt",
+      "bytes": 5157,
+      "sha256": "06a4354456e56a2b8362a71cb938092085e274094759ec51d89294356485773b",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-monotaro-com-e4d44af7cd.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-monotaro-com-ee821d63d4.txt",
+      "bytes": 5396,
+      "sha256": "2e8cea6e653a7a58a091b3d891a82945175611853e808c5862464510f9391a04",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-monotaro-com-ee821d63d4.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-monotaro-com-fbf3122ba0.txt",
+      "bytes": 7521,
+      "sha256": "8678f27e33e990e659bc19855f5800ee411bbd265354d4b2a0656ca1bdfd8b4a",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-monotaro-com-fbf3122ba0.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-sengoku-co-jp-299707acc0.txt",
+      "bytes": 7697,
+      "sha256": "99c7f5911516d03d5653168dd7003569e29f4f1d60b52e7fc682c59624ce5a0c",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-sengoku-co-jp-299707acc0.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-sengoku-co-jp-b3d2a5470e.txt",
+      "bytes": 7014,
+      "sha256": "43097cd4e89768d2b933e9f70433e4296b14673de2e18b666f997bbb907819f8",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-sengoku-co-jp-b3d2a5470e.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-sengoku-co-jp-b73c2510ea.txt",
+      "bytes": 5637,
+      "sha256": "68fd7bf874da078e53b9e3f19a00586863e074e7abf5d159c9da29cc2df389b8",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-sengoku-co-jp-b73c2510ea.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-sengoku-co-jp-bb38764053.txt",
+      "bytes": 7188,
+      "sha256": "2b957fd5f3ca97474c40232718d2d74dbc59b42c9218fc6cbefe19e18d8f128c",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-sengoku-co-jp-bb38764053.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-switch-science-com-10d053a76a.txt",
+      "bytes": 3249,
+      "sha256": "8f69d7a9c54651d9de786d72f4f492dcea596c10adce6f2e4f86f5908c5950e1",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-switch-science-com-10d053a76a.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-switch-science-com-25c571a3ec.txt",
+      "bytes": 9669,
+      "sha256": "b9e3a434f3dc50a796f23a1b7e5caad93fe13cd9737bed6945569325e03fdc97",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-switch-science-com-25c571a3ec.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-switch-science-com-60867aed07.txt",
+      "bytes": 3943,
+      "sha256": "c89612bcd109371aaa91d455defd3708ecaaa50d0a10f8ee1ef6176afc6c0d69",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-switch-science-com-60867aed07.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-switch-science-com-8c954bb8c3.txt",
+      "bytes": 5845,
+      "sha256": "68dd7bdb47b09a77f57f4d02816786e069d2f0d36dbd85b7724fd54c6cd00133",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-switch-science-com-8c954bb8c3.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-switch-science-com-9295210fc1.txt",
+      "bytes": 3107,
+      "sha256": "956b719df8b3978b5c8f832ef33907b134c1a419ec751f6cf7bd4d8bf8331f66",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-switch-science-com-9295210fc1.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier-pages/www-switch-science-com-bad1c626f4.txt",
+      "bytes": 6334,
+      "sha256": "c1a9156c2551daba6823b983690af668010c9bc166baaca25e1b3d33d4690f19",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier-pages/www-switch-science-com-bad1c626f4.txt",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/audit/purchase-workbook-20261222/supplier_facts_static.json",
+      "bytes": 7288,
+      "sha256": "30521f225b05671f24393fc88ed360ad866e75905a57425df0a7dc43cba614d8",
+      "source": "<local-devin-root>/aida-host-robot/.audit/purchase-workbook-20261222/supplier_facts_static.json",
+      "note": "visible-text evidence snapshot; raw supplier HTML intentionally excluded"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/README.md",
+      "bytes": 1281,
+      "sha256": "71cdd318bffa913e95005b4f25b44968c94670a7e82341310939702db9848394",
+      "source": "<local-devin-root>/tickets/README.md",
+      "note": ""
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/TEMPLATE.md",
+      "bytes": 463,
+      "sha256": "e04c6a1f2bce6790ec262532e1fc540fdf1dcf6b59417fc1a98b678ca108288f",
+      "source": "<local-devin-root>/tickets/TEMPLATE.md",
+      "note": ""
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/ticket_ui.py",
+      "bytes": 13039,
+      "sha256": "17558bc832340895510732665ecab7ae09757fcb4ffdd49ffd91cc85710fad52",
+      "source": "<local-devin-root>/tickets/ticket_ui.py",
+      "note": ""
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/start_ticket_ui.command",
+      "bytes": 58,
+      "sha256": "5042de34ecfdf5eb00038822e8bd08fa2b18f992d4f080b9c5631522a7997c00",
+      "source": "<local-devin-root>/tickets/start_ticket_ui.command",
+      "note": ""
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0001-pr33-yaw-review-fix.md",
+      "bytes": 1886,
+      "sha256": "6a32dda30e1f4b7909bdc7d03ad8eb5a442c38bd8cb89af97c60a7d15d780494",
+      "source": "<local-devin-root>/tickets/LOCAL-0001-pr33-yaw-review-fix.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0002-coupled-yaw-model.md",
+      "bytes": 1635,
+      "sha256": "340bd34e50170820101889f3080b7a4b83965bf6e6795407fa023bfa9405e6d6",
+      "source": "<local-devin-root>/tickets/LOCAL-0002-coupled-yaw-model.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0003-ticket-queue-ui.md",
+      "bytes": 1059,
+      "sha256": "80e090be1001c224ae97c7e09c0a1bfc04b2d8033e4d6e237523127e82526164",
+      "source": "<local-devin-root>/tickets/LOCAL-0003-ticket-queue-ui.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0004-local-explainer-render.md",
+      "bytes": 1579,
+      "sha256": "78a448c71c8d2f6a69fc382c6c58b287a0e225eb81aeceb9527d67384b2f3c7b",
+      "source": "<local-devin-root>/tickets/LOCAL-0004-local-explainer-render.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0005-yaw-bringup-measurement-kit.md",
+      "bytes": 1212,
+      "sha256": "1260c926c895ccf84892d8403620e442eb6d3c67c1609db6a7738eabd598a6e3",
+      "source": "<local-devin-root>/tickets/LOCAL-0005-yaw-bringup-measurement-kit.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0006-firmware-measurement-log-workflow.md",
+      "bytes": 839,
+      "sha256": "46e09c8498809290e124fff54f48c6cf5df1c8d31ef2f309fc5a47ee356406c2",
+      "source": "<local-devin-root>/tickets/LOCAL-0006-firmware-measurement-log-workflow.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0007-yaw-bench-command.md",
+      "bytes": 811,
+      "sha256": "c9a7d109216e88cfa05cf78f09f7ac90089ce47a62afe8d2de184da992b73b7b",
+      "source": "<local-devin-root>/tickets/LOCAL-0007-yaw-bench-command.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0008-measurement-analysis-script.md",
+      "bytes": 789,
+      "sha256": "f8536842acc6da88e952e6fc38633ae50bcee6e975588ffd9f497df8c5d54eaa",
+      "source": "<local-devin-root>/tickets/LOCAL-0008-measurement-analysis-script.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0009-motor-speed-spec-cleanup.md",
+      "bytes": 782,
+      "sha256": "63c9dd64f2fcf618569d9216fc2c234801ce28839c555740d74656377441bd73",
+      "source": "<local-devin-root>/tickets/LOCAL-0009-motor-speed-spec-cleanup.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0010-yaw-bench-telemetry-analysis.md",
+      "bytes": 834,
+      "sha256": "8f72122b77555ea27c694aa45cecc32278de0ca27b4ffdf460d98e7aadd60dfe",
+      "source": "<local-devin-root>/tickets/LOCAL-0010-yaw-bench-telemetry-analysis.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0011-yaw-coefficient-estimate.md",
+      "bytes": 773,
+      "sha256": "f7dc0492417b5583af1dc0d72e757564924a6837e36cd4f2491dd12b3afe5afd",
+      "source": "<local-devin-root>/tickets/LOCAL-0011-yaw-coefficient-estimate.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0012-telemetry-time-yaw-angle.md",
+      "bytes": 880,
+      "sha256": "e8e610e2308b7fb0a29cb45b7f7770c5426a7eb4dfbe74a65d60244a2be0f63d",
+      "source": "<local-devin-root>/tickets/LOCAL-0012-telemetry-time-yaw-angle.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0013-yaw-settle-integration.md",
+      "bytes": 783,
+      "sha256": "839462bb24a3c7e19e50e662df1385981e4ae02cbee47c047f562bb410d72afc",
+      "source": "<local-devin-root>/tickets/LOCAL-0013-yaw-settle-integration.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0014-yaw-bench-episodes.md",
+      "bytes": 860,
+      "sha256": "246e80c52c2adf824f6445e1e1ad5530da7804a82f7b57c9a8263b0b9a4e7b4c",
+      "source": "<local-devin-root>/tickets/LOCAL-0014-yaw-bench-episodes.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0015-yaw-bench-capture-tool.md",
+      "bytes": 962,
+      "sha256": "c698a40ac14f652f5b2ea3dbd734be4c1d41592c05d7e51387ba7dcd79081f59",
+      "source": "<local-devin-root>/tickets/LOCAL-0015-yaw-bench-capture-tool.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0016-restore-telemetry-tests.md",
+      "bytes": 803,
+      "sha256": "53cd15513143d68f3d1bfa06f026d075a6f121d2d50fd0cfe592902807ff34c5",
+      "source": "<local-devin-root>/tickets/LOCAL-0016-restore-telemetry-tests.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0017-yaw-settle-diagnostics.md",
+      "bytes": 1036,
+      "sha256": "af97906b4a5a3fdc9e23fe58630c13beb031491cc671536452bb345d85d6680f",
+      "source": "<local-devin-root>/tickets/LOCAL-0017-yaw-settle-diagnostics.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0018-yaw-delta-sweep.md",
+      "bytes": 912,
+      "sha256": "3d4feb23473ad7d7d50ef1cf8e9d1909f244b5e2d1b55a934c2d52bd98f70725",
+      "source": "<local-devin-root>/tickets/LOCAL-0018-yaw-delta-sweep.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0019-yaw-sweep-repetition-clarity.md",
+      "bytes": 829,
+      "sha256": "352568e6cc51c4cde1c6c1abc0c99bd50fa114f1c3c9ff9b131a9943d291f419",
+      "source": "<local-devin-root>/tickets/LOCAL-0019-yaw-sweep-repetition-clarity.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0020-yaw-coefficient-board-config.md",
+      "bytes": 987,
+      "sha256": "a0dd19e9cb49255fca29c6ad9b2b7e6ee4a68415fbca9d8eb364785f2572f1e8",
+      "source": "<local-devin-root>/tickets/LOCAL-0020-yaw-coefficient-board-config.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0021-single-wheel-bench.md",
+      "bytes": 1092,
+      "sha256": "7a9aad4b1ac249d6c082c16f3ce586f1b67b8f7b2e977634c53fb805f00f736a",
+      "source": "<local-devin-root>/tickets/LOCAL-0021-single-wheel-bench.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0022-wheelbench-telemetry-analysis.md",
+      "bytes": 1001,
+      "sha256": "737bc43b3d8cacd92cacbf35d2314f86c6e501e691f7f87a76685a5ec51e43be",
+      "source": "<local-devin-root>/tickets/LOCAL-0022-wheelbench-telemetry-analysis.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0023-body-communication-bridge.md",
+      "bytes": 1782,
+      "sha256": "145c7cf982d67ed44234e51ce574e42b8040ea2d8862a0bf880eff5948f902b7",
+      "source": "<local-devin-root>/tickets/LOCAL-0023-body-communication-bridge.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0027-purchase-list-pdf.md",
+      "bytes": 875,
+      "sha256": "e2f0454bf40bb54d6f42199da46332b91f7c986cb4b62e1932f0a9455bdd6e4d",
+      "source": "<local-devin-root>/tickets/LOCAL-0027-purchase-list-pdf.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0028-body-espnow-transport.md",
+      "bytes": 845,
+      "sha256": "100e162c744c07b27833a4ba92fd2a2c929c7df82ed05945900aee6465d878aa",
+      "source": "<local-devin-root>/tickets/LOCAL-0028-body-espnow-transport.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0029-robot-server-client.md",
+      "bytes": 804,
+      "sha256": "19973d7df4f01dd60700301ac618920c3de961c8701a82cd816eeeccb46f9130",
+      "source": "<local-devin-root>/tickets/LOCAL-0029-robot-server-client.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0030-production-purchase-decision.md",
+      "bytes": 2961,
+      "sha256": "51525d3c817b4c79663076d67c9952cecc323a3d8d5281d9fb6c6574158cb0a7",
+      "source": "<local-devin-root>/tickets/LOCAL-0030-production-purchase-decision.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/LOCAL-0031-university-git-handoff.md",
+      "bytes": 1534,
+      "sha256": "13d9450e3effbf5b8dd502ca0bf7993f8a72cabfe5b641aff9ac5491a789577a",
+      "source": "<local-devin-root>/tickets/LOCAL-0031-university-git-handoff.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/tickets/handoffs/LOCAL-0001-pr33-body.md",
+      "bytes": 1686,
+      "sha256": "b58a53c787c6b5e103aa19cde33a6bdc9acf8e22fde5832b4c5532a4ea8c7a89",
+      "source": "<local-devin-root>/tickets/handoffs/LOCAL-0001-pr33-body.md",
+      "note": "snapshot copied from local ticket queue"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/local-rendered-explainer/aida_mechanism_explainer.mp4",
+      "bytes": 10452632,
+      "sha256": "e0a535b083553ff85cd5e826a07988c62e0df2641c9907657a72fe8777f2d60e",
+      "source": "<local-devin-root>/aida-host-robot/artifacts/explainer/aida_mechanism_explainer.mp4",
+      "note": "ignored local render artifact copied into git"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/local-rendered-explainer/aida_still_01_overview.png",
+      "bytes": 444846,
+      "sha256": "c3736824cac049090818770dee821467e5b14d923c2851896eb2221b91f3e94e",
+      "source": "<local-devin-root>/aida-host-robot/artifacts/explainer/aida_still_01_overview.png",
+      "note": "ignored local render artifact copied into git"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/local-rendered-explainer/aida_still_02_omni_wheels.png",
+      "bytes": 480684,
+      "sha256": "992d1769aa2e4f4ccc0da842f6aa7eb0740aab55e053ef246e23ca92d7090729",
+      "source": "<local-devin-root>/aida-host-robot/artifacts/explainer/aida_still_02_omni_wheels.png",
+      "note": "ignored local render artifact copied into git"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/local-rendered-explainer/aida_still_03_low_keel.png",
+      "bytes": 423682,
+      "sha256": "20659b869db79781ab5af41392d78ec4fe3411a126ed746bd5457c7846bb772d",
+      "source": "<local-devin-root>/aida-host-robot/artifacts/explainer/aida_still_03_low_keel.png",
+      "note": "ignored local render artifact copied into git"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/local-rendered-explainer/aida_still_04_magnetic_coupling.png",
+      "bytes": 428729,
+      "sha256": "b6050f61329fd746ff96cea1bca308ed695a8f68acace6311eae0b13ff1c2010",
+      "source": "<local-devin-root>/aida-host-robot/artifacts/explainer/aida_still_04_magnetic_coupling.png",
+      "note": "ignored local render artifact copied into git"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/local-rendered-explainer/aida_still_05_integrated_turn.png",
+      "bytes": 438513,
+      "sha256": "4c085528869e3bcc991899b42a023de378b9f56fc83ae0ce91bdd31a978f355b",
+      "source": "<local-devin-root>/aida-host-robot/artifacts/explainer/aida_still_05_integrated_turn.png",
+      "note": "ignored local render artifact copied into git"
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/.gitattributes",
+      "bytes": 174,
+      "sha256": "4621e3ad2238e591115098349919c166e33bad88552220bb357387d8e0acdf66",
+      "source": "generated by scripts/build_university_handoff_archive.py",
+      "note": ""
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/BRANCH-MAP.md",
+      "bytes": 3260,
+      "sha256": "c15836ad0f54251e1c5be05f5cf387f81d28b9ad9980482a936fd2777ccf9d46",
+      "source": "generated by scripts/build_university_handoff_archive.py",
+      "note": ""
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/PRINT-STATUS.md",
+      "bytes": 2983,
+      "sha256": "c8f555a92dfdf4fc34c07a2f670a57f0b9f35814a94add23ee30762839d2b990",
+      "source": "generated by scripts/build_university_handoff_archive.py",
+      "note": ""
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/EXCLUSIONS.md",
+      "bytes": 1295,
+      "sha256": "6d4435b9abac90d65229fed624826fddc624930950e68d645b9db34395f6de2a",
+      "source": "generated by scripts/build_university_handoff_archive.py",
+      "note": ""
+    },
+    {
+      "path": "handoff/AIDA-university-20261222/README.md",
+      "bytes": 2512,
+      "sha256": "35ec1526523e8fbf258dcc68fd2fd7928c9c56de7c6c7c672546b6e128fca07d",
+      "source": "generated by scripts/build_university_handoff_archive.py",
+      "note": ""
+    }
+  ],
+  "note": "MANIFEST.json intentionally does not hash itself."
+}

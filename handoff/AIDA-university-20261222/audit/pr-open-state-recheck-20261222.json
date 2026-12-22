@@ -1,0 +1,191 @@
+[
+  {
+    "number": 74,
+    "head": "devin/1798239000-battery-xt30-verification",
+    "base": "devin/1797762136-asymmetric-power-carrier-validation",
+    "sha": "3541c31",
+    "updated_at": "2026-12-20T14:04:22Z"
+  },
+  {
+    "number": 73,
+    "head": "devin/1797762136-asymmetric-power-carrier-validation",
+    "base": "devin/1797703333-power-carrier-mount",
+    "sha": "b14d428",
+    "updated_at": "2026-12-20T13:22:48Z"
+  },
+  {
+    "number": 72,
+    "head": "devin/1797759034-magnet-normal-force-isolation",
+    "base": "devin/1797697929-closed-loop-braking",
+    "sha": "55ca12c",
+    "updated_at": "2026-12-20T09:46:56Z"
+  },
+  {
+    "number": 71,
+    "head": "devin/1797752070-contact-tolerance-sim",
+    "base": "devin/1797697929-closed-loop-braking",
+    "sha": "6b7b2dc",
+    "updated_at": "2026-12-20T09:42:29Z"
+  },
+  {
+    "number": 70,
+    "head": "devin/1766220000-head-retention-limits",
+    "base": "devin/1797697929-closed-loop-braking",
+    "sha": "f69b9dd",
+    "updated_at": "2026-12-20T09:43:10Z"
+  },
+  {
+    "number": 69,
+    "head": "devin/1797756984-mechanism-closed-loop-search",
+    "base": "devin/1797697929-closed-loop-braking",
+    "sha": "5b911fa",
+    "updated_at": "2026-12-20T09:41:35Z"
+  },
+  {
+    "number": 68,
+    "head": "devin/1797703333-power-carrier-mount",
+    "base": "devin/1796834816-body-electronics-brackets",
+    "sha": "b73ac0a",
+    "updated_at": "2026-12-20T09:45:19Z"
+  },
+  {
+    "number": 67,
+    "head": "devin/1797697929-closed-loop-braking",
+    "base": "devin/1797691315-two-wheel-ml-optimization",
+    "sha": "f8d9081",
+    "updated_at": "2026-12-20T14:43:41Z"
+  },
+  {
+    "number": 66,
+    "head": "devin/1797691315-two-wheel-ml-optimization",
+    "base": "devin/1797367499-smooth-inner-shell-comparison",
+    "sha": "cf19108",
+    "updated_at": "2026-12-19T16:28:09Z"
+  },
+  {
+    "number": 65,
+    "head": "devin/1797367499-smooth-inner-shell-comparison",
+    "base": "devin/1797357819-correct-contact-model",
+    "sha": "2a1267b",
+    "updated_at": "2026-12-19T14:17:12Z"
+  },
+  {
+    "number": 64,
+    "head": "devin/1797357819-correct-contact-model",
+    "base": "devin/1797350406-diff-drive-control-stabilization",
+    "sha": "3b265c6",
+    "updated_at": "2026-12-15T20:29:29Z"
+  },
+  {
+    "number": 63,
+    "head": "devin/1797350406-diff-drive-control-stabilization",
+    "base": "devin/1797344521-head-retention-validation",
+    "sha": "fd7a0fd",
+    "updated_at": "2026-12-15T17:42:28Z"
+  },
+  {
+    "number": 62,
+    "head": "devin/1797351299-body-tls-time",
+    "base": "devin/1797085637-body-audio-network",
+    "sha": "faa5a73",
+    "updated_at": "2026-12-15T16:39:59Z"
+  },
+  {
+    "number": 61,
+    "head": "devin/1797344521-head-retention-validation",
+    "base": "devin/1797000000-diff-traction-validation",
+    "sha": "eb59a2d",
+    "updated_at": "2026-12-15T16:23:45Z"
+  },
+  {
+    "number": 59,
+    "head": "devin/1797085637-body-audio-network",
+    "base": "devin/1797085637-body-audio-playback",
+    "sha": "0331c30",
+    "updated_at": "2026-12-15T16:15:55Z"
+  },
+  {
+    "number": 58,
+    "head": "devin/1797140000-final-purchase-integration",
+    "base": "main",
+    "sha": "91ded52",
+    "updated_at": "2026-12-20T14:14:01Z"
+  },
+  {
+    "number": 57,
+    "head": "devin/1797085391-head-audio-stream",
+    "base": "devin/1796970000-production-wiring-firmware",
+    "sha": "f69d332",
+    "updated_at": "2026-12-15T14:42:14Z"
+  },
+  {
+    "number": 55,
+    "head": "devin/1797085391-audio-ingest-server",
+    "base": "main",
+    "sha": "426055c",
+    "updated_at": "2026-12-12T15:06:03Z"
+  },
+  {
+    "number": 54,
+    "head": "devin/1797085637-body-audio-playback",
+    "base": "devin/1796970000-production-wiring-firmware",
+    "sha": "7607d8e",
+    "updated_at": "2026-12-12T15:02:50Z"
+  },
+  {
+    "number": 53,
+    "head": "devin/1797086497-neck-servo-esp32-output",
+    "base": "devin/1797085588-neck-servo-motion-core",
+    "sha": "d40147e",
+    "updated_at": "2026-12-15T14:11:49Z"
+  },
+  {
+    "number": 52,
+    "head": "devin/1797085783-body-audio-transfer",
+    "base": "main",
+    "sha": "c6f23cf",
+    "updated_at": "2026-12-15T16:03:36Z"
+  },
+  {
+    "number": 51,
+    "head": "devin/1797000000-diff-traction-validation",
+    "base": "devin/1796808673-selectable-drive-layouts",
+    "sha": "514ba3c",
+    "updated_at": "2026-12-15T14:19:31Z"
+  },
+  {
+    "number": 50,
+    "head": "devin/1797085588-neck-servo-motion-core",
+    "base": "devin/1796970000-production-wiring-firmware",
+    "sha": "370ea8e",
+    "updated_at": "2026-12-15T14:11:48Z"
+  },
+  {
+    "number": 49,
+    "head": "devin/1796970000-production-wiring-firmware",
+    "base": "devin/1796808673-selectable-drive-layouts",
+    "sha": "76b4de7",
+    "updated_at": "2026-12-12T14:18:06Z"
+  },
+  {
+    "number": 48,
+    "head": "devin/1796834816-body-electronics-brackets",
+    "base": "devin/1796555676-diff-drive-cad",
+    "sha": "cb2fb3a",
+    "updated_at": "2026-12-12T14:45:44Z"
+  },
+  {
+    "number": 46,
+    "head": "devin/1796808673-selectable-drive-layouts",
+    "base": "main",
+    "sha": "860ab96",
+    "updated_at": "2026-12-12T14:54:29Z"
+  },
+  {
+    "number": 34,
+    "head": "devin/1796555676-diff-drive-cad",
+    "base": "main",
+    "sha": "b2b6f92",
+    "updated_at": "2026-12-10T16:17:03Z"
+  }
+]

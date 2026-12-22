@@ -1,0 +1,685 @@
+{
+  "params": {
+    "general_shell_clearance": 1.5,
+    "magnet_boss_clearance": 0.35,
+    "magnet_edge_clearance": 0.35,
+    "pad_land_clearance": 0.65,
+    "ptfe_pad_thickness": 0.8,
+    "ptfe_pad_diameter": 6.5,
+    "base_radius": 30.5,
+    "base_bottom_z": -4.0,
+    "base_top_z": 4.0,
+    "base_taper_start_z": 1.0,
+    "base_taper_top_radius": 26.5,
+    "tray_width": 44.0,
+    "tray_depth": 33.0,
+    "tray_front_y": -20.0,
+    "tray_rear_y": 13.0,
+    "tray_bottom_z": 3.2,
+    "tray_top_z": 32.2,
+    "wall": 1.4,
+    "rear_cover_thickness": 1.2,
+    "display_center_x": -9.0,
+    "display_center_z": 24.0,
+    "camera_center_x": 20.0,
+    "camera_center_z": 22.0,
+    "display_pod_radius": 21.0,
+    "display_pod_depth": 13.0,
+    "camera_pod_radius": 6.5,
+    "camera_pod_depth": 12.0,
+    "face_pod_front_y": -26.0,
+    "display_outer_diameter": 38.51,
+    "display_depth": 8.4,
+    "display_clearance": 0.45,
+    "camera_module_size": 8.4,
+    "camera_module_depth": 6.5,
+    "battery_size": [
+      38.0,
+      21.0,
+      6.2
+    ],
+    "xiao_sense_size": [
+      22.5,
+      19.0,
+      8.8
+    ],
+    "xiao_center": [
+      3.0,
+      -0.5,
+      16.0
+    ],
+    "microphone_offset_xy": [
+      0.7,
+      6.35
+    ],
+    "microphone_duct_inner_radius": 1.8,
+    "microphone_duct_outer_radius": 2.6,
+    "microphone_duct_shell_gap": 0.8,
+    "head_battery_breakout_size": [
+      13.5,
+      10.5,
+      8.0
+    ],
+    "head_battery_breakout_center": [
+      3.0,
+      -3.0,
+      26.0
+    ],
+    "head_battery_plug_envelope_size": [
+      10.0,
+      7.0,
+      7.0
+    ],
+    "cosmetic_outer_radius": 45.5,
+    "cosmetic_wall": 0.85,
+    "cosmetic_sphere_center_z": 6.0,
+    "cosmetic_neck_outer_radius": 32.5,
+    "cosmetic_neck_inner_radius": 31.5,
+    "cosmetic_neck_bottom_z": -8.0,
+    "cosmetic_neck_top_z": 0.75,
+    "cosmetic_flare_top_z": 3.75,
+    "cosmetic_dome_base_z": 6.0,
+    "core_cosmetic_clearance": 0.5,
+    "cosmetic_split_y": 2.0,
+    "main_bezel_outer_radius": 23.1,
+    "main_bezel_inner_radius": 21.6,
+    "main_bezel_depth": 12.0,
+    "camera_bezel_outer_radius": 7.0,
+    "camera_bezel_inner_radius": 4.8,
+    "camera_bezel_depth": 11.0,
+    "screw_clearance_m2": 2.2,
+    "screw_pilot_m2": 1.6,
+    "screw_head_diameter_m2": 3.5,
+    "shell_screw_z": -2.0,
+    "screw_head_insertion_clearance": 0.75,
+    "screw_pilot_m3": 2.5,
+    "petg_density_g_cm3": 1.24,
+    "effective_print_fill": 0.44,
+    "lwpla_expanded_density_g_cm3": 0.6
+  },
+  "magnetic": {
+    "production": {
+      "spacing": 16.5,
+      "pocket_radius": 7.7,
+      "pocket_depth": 3.3,
+      "magnet_face_z": 0.3479833062196377,
+      "centre_external_gap": 0.8031142674990747,
+      "mast_total_magnetic_gap": 17.21112528471538,
+      "estimated_total_magnet_gap": 18.014239552214455
+    },
+    "dummy_m20": {
+      "spacing": 22.0,
+      "pocket_radius": 10.2,
+      "pocket_depth": 5.3,
+      "magnet_face_z": 0.3457332119634685,
+      "centre_external_gap": 1.156785247997837,
+      "mast_total_magnetic_gap": 18.340414902444238,
+      "estimated_total_magnet_gap": 19.497200150442076
+    },
+    "dummy_m15": {
+      "spacing": 16.5,
+      "pocket_radius": 7.7,
+      "pocket_depth": 3.3,
+      "magnet_face_z": 0.3479833062196377,
+      "centre_external_gap": 0.8031142674990747,
+      "mast_total_magnetic_gap": 17.21112528471538,
+      "estimated_total_magnet_gap": 18.014239552214455
+    }
+  },
+  "microphone": {
+    "port_center": [
+      3.7,
+      5.85,
+      20.4
+    ],
+    "duct": {
+      "center_x": 3.7,
+      "center_y": 5.85,
+      "port_z": 20.4,
+      "bottom_z": 20.799999999999997,
+      "top_z": 49.31020290136966,
+      "height": 28.51020290136966
+    },
+    "shell_holes": [
+      [
+        3.7,
+        5.85,
+        0.9
+      ],
+      [
+        5.7,
+        5.85,
+        0.7
+      ],
+      [
+        4.7,
+        7.582050807568876,
+        0.7
+      ],
+      [
+        2.7000000000000006,
+        7.582050807568877,
+        0.7
+      ],
+      [
+        1.7000000000000002,
+        5.85,
+        0.7
+      ],
+      [
+        2.6999999999999993,
+        4.117949192431123,
+        0.7
+      ],
+      [
+        4.7,
+        4.117949192431123,
+        0.7
+      ]
+    ]
+  },
+  "dummy_ballast": {
+    "m20": {
+      "radius": 15.0,
+      "usable_depth": 16.5,
+      "volume_mm3": 11143.621841364695,
+      "steel_capacity_g": 87.47743145471284,
+      "lead_capacity_g": 126.36867168107564
+    },
+    "m15": {
+      "radius": 15.0,
+      "usable_depth": 16.5,
+      "volume_mm3": 11143.621841364695,
+      "steel_capacity_g": 87.47743145471284,
+      "lead_capacity_g": 126.36867168107564
+    }
+  },
+  "printed_stl": {
+    "aida_dummy_head_m20x5": {
+      "watertight": true,
+      "solid_count": 1,
+      "volume_mm3": 51224.1,
+      "bounds_mm": {
+        "x": [
+          -28.0,
+          28.0
+        ],
+        "y": [
+          -28.0,
+          28.0
+        ],
+        "z": [
+          -4.0,
+          26.0
+        ]
+      }
+    },
+    "aida_dummy_head_m15x3": {
+      "watertight": true,
+      "solid_count": 1,
+      "volume_mm3": 53898.8,
+      "bounds_mm": {
+        "x": [
+          -28.0,
+          28.0
+        ],
+        "y": [
+          -28.0,
+          28.0
+        ],
+        "z": [
+          -4.0,
+          26.0
+        ]
+      }
+    },
+    "aida_dummy_ballast_lid": {
+      "watertight": true,
+      "solid_count": 1,
+      "volume_mm3": 3209.3,
+      "bounds_mm": {
+        "x": [
+          -17.55,
+          17.55
+        ],
+        "y": [
+          -17.55,
+          17.55
+        ],
+        "z": [
+          22.3,
+          26.0
+        ]
+      }
+    },
+    "aida_head_core_m15x3": {
+      "watertight": true,
+      "solid_count": 1,
+      "volume_mm3": 23440.5,
+      "bounds_mm": {
+        "x": [
+          -30.5,
+          30.5
+        ],
+        "y": [
+          -30.5,
+          30.5
+        ],
+        "z": [
+          -4.73,
+          49.31
+        ]
+      }
+    },
+    "aida_head_core_rear_cover": {
+      "watertight": true,
+      "solid_count": 1,
+      "volume_mm3": 1220.3,
+      "bounds_mm": {
+        "x": [
+          -20.3,
+          20.3
+        ],
+        "y": [
+          11.8,
+          13.0
+        ],
+        "z": [
+          5.0,
+          30.5
+        ]
+      }
+    },
+    "aida_head_cosmetic_front": {
+      "watertight": true,
+      "solid_count": 1,
+      "volume_mm3": 7772.1,
+      "bounds_mm": {
+        "x": [
+          -45.5,
+          45.5
+        ],
+        "y": [
+          -45.5,
+          2.0
+        ],
+        "z": [
+          -6.08,
+          54.29
+        ]
+      }
+    },
+    "aida_head_cosmetic_rear": {
+      "watertight": true,
+      "solid_count": 1,
+      "volume_mm3": 7352.9,
+      "bounds_mm": {
+        "x": [
+          -45.46,
+          45.46
+        ],
+        "y": [
+          2.0,
+          45.5
+        ],
+        "z": [
+          -6.08,
+          54.29
+        ]
+      }
+    }
+  },
+  "printed_mass_estimate_g": {
+    "aida_dummy_head_m20x5": 27.95,
+    "aida_dummy_head_m15x3": 29.41,
+    "aida_dummy_ballast_lid": 1.75,
+    "aida_head_core_m15x3": 12.79,
+    "aida_head_core_rear_cover": 0.67,
+    "aida_head_cosmetic_front": 4.66,
+    "aida_head_cosmetic_rear": 4.41
+  },
+  "component_interference": [
+    {
+      "printed_part": "core",
+      "reference_part": "reference_waveshare_display",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "core",
+      "reference_part": "reference_camera_module",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "core",
+      "reference_part": "reference_dtp502035_lipo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "core",
+      "reference_part": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "core",
+      "reference_part": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "core",
+      "reference_part": "reference_head_battery_plug_wire",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "core",
+      "reference_part": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 16.021,
+      "pass": true,
+      "intentional_contact": true
+    },
+    {
+      "printed_part": "rear_cover",
+      "reference_part": "reference_waveshare_display",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "rear_cover",
+      "reference_part": "reference_camera_module",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "rear_cover",
+      "reference_part": "reference_dtp502035_lipo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "rear_cover",
+      "reference_part": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "rear_cover",
+      "reference_part": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "rear_cover",
+      "reference_part": "reference_head_battery_plug_wire",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "rear_cover",
+      "reference_part": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": true
+    },
+    {
+      "printed_part": "cosmetic_front",
+      "reference_part": "reference_waveshare_display",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_front",
+      "reference_part": "reference_camera_module",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_front",
+      "reference_part": "reference_dtp502035_lipo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_front",
+      "reference_part": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_front",
+      "reference_part": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_front",
+      "reference_part": "reference_head_battery_plug_wire",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_front",
+      "reference_part": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": true
+    },
+    {
+      "printed_part": "cosmetic_rear",
+      "reference_part": "reference_waveshare_display",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_rear",
+      "reference_part": "reference_camera_module",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_rear",
+      "reference_part": "reference_dtp502035_lipo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_rear",
+      "reference_part": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_rear",
+      "reference_part": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_rear",
+      "reference_part": "reference_head_battery_plug_wire",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_rear",
+      "reference_part": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": true
+    }
+  ],
+  "printed_part_interference": [
+    {
+      "part_a": "core",
+      "part_b": "rear_cover",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "core",
+      "part_b": "cosmetic_front",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "core",
+      "part_b": "cosmetic_rear",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "rear_cover",
+      "part_b": "cosmetic_front",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "rear_cover",
+      "part_b": "cosmetic_rear",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "cosmetic_front",
+      "part_b": "cosmetic_rear",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    }
+  ],
+  "reference_part_interference": [
+    {
+      "part_a": "reference_waveshare_display",
+      "part_b": "reference_camera_module",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_waveshare_display",
+      "part_b": "reference_dtp502035_lipo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_waveshare_display",
+      "part_b": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_waveshare_display",
+      "part_b": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_waveshare_display",
+      "part_b": "reference_head_battery_plug_wire",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_camera_module",
+      "part_b": "reference_dtp502035_lipo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_camera_module",
+      "part_b": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_camera_module",
+      "part_b": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_camera_module",
+      "part_b": "reference_head_battery_plug_wire",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_dtp502035_lipo",
+      "part_b": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_dtp502035_lipo",
+      "part_b": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_dtp502035_lipo",
+      "part_b": "reference_head_battery_plug_wire",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_xiao_sense_stack",
+      "part_b": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_xiao_sense_stack",
+      "part_b": "reference_head_battery_plug_wire",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_head_battery_breakout",
+      "part_b": "reference_head_battery_plug_wire",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    }
+  ],
+  "m2_screw_clearance": {
+    "part": "m2_screw_clearance",
+    "intersection_volume_mm3": 0.0,
+    "pass": true
+  },
+  "m2_screw_head_insertion": {
+    "part": "m2_screw_head_insertion",
+    "clearance_below_flare_mm": 1.0,
+    "required_clearance_mm": 0.75,
+    "pass": true
+  },
+  "microphone_bore": {
+    "part": "microphone_acoustic_bore",
+    "blocked_volume_mm3": 0.0,
+    "pass": true
+  }
+}

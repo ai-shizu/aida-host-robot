@@ -1,0 +1,1028 @@
+[
+  {
+    "source_sheet": "国内確認",
+    "source_row": 5,
+    "supplier": "Amazon",
+    "item": "Seeed Studio XIAO ESP32S3 Sense（113991115-FA、ヘッダ未実装）",
+    "classification": "本番用",
+    "order_quantity_text": "1",
+    "subtotal_jpy_20261220": 4980,
+    "primary_url": "https://www.amazon.co.jp/dp/B0C69FFVHH",
+    "links": [
+      {
+        "column": 7,
+        "label": "B0C69FFVHH",
+        "url": "https://www.amazon.co.jp/dp/B0C69FFVHH"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "B0C69FFVHH。ピン付きB0DRNW6KMGは買わない。表価格との差額+¥1,956。技適表示・sensor PID・最初のJPEGを受入確認。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 6,
+    "supplier": "Amazon",
+    "item": "XTAR PB2SL V2 18650対応USB-C充電器",
+    "classification": "本番用",
+    "order_quantity_text": "1",
+    "subtotal_jpy_20261220": 3528,
+    "primary_url": "https://www.amazon.co.jp/dp/B08TQVMXZH",
+    "links": [
+      {
+        "column": 7,
+        "label": "Amazon",
+        "url": "https://www.amazon.co.jp/dp/B08TQVMXZH"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "Amazon。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 8,
+    "supplier": "マルツ",
+    "item": "Hitec HS-5065MG デジタルミニサーボ",
+    "classification": "本番用",
+    "order_quantity_text": "1",
+    "subtotal_jpy_20261220": 8745,
+    "primary_url": "https://www.marutsu.co.jp/pc/i/2330054/",
+    "links": [
+      {
+        "column": 7,
+        "label": "マルツ",
+        "url": "https://www.marutsu.co.jp/pc/i/2330054/"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "マルツ。RC Japanと二重購入しない。表価格との差額+¥2,783。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 9,
+    "supplier": "マルツ",
+    "item": "タカチ PCB32-73 ガラスエポキシユニバーサル基板 32×73mm",
+    "classification": "本番用",
+    "order_quantity_text": "2",
+    "subtotal_jpy_20261220": 308,
+    "primary_url": "https://www.marutsu.co.jp/pc/i/3658042/",
+    "links": [
+      {
+        "column": 7,
+        "label": "マルツ",
+        "url": "https://www.marutsu.co.jp/pc/i/3658042/"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "マルツ。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 11,
+    "supplier": "秋月電子",
+    "item": "MG12A06E-060310-50 エンコーダ付きギアモーター 6V 50:1",
+    "classification": "実測用（本番保留）",
+    "order_quantity_text": "2",
+    "subtotal_jpy_20261220": 4600,
+    "primary_url": "https://akizukidenshi.com/catalog/g/g130984/",
+    "links": [
+      {
+        "column": 7,
+        "label": "秋月電子",
+        "url": "https://akizukidenshi.com/catalog/g/g130984/"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "秋月電子。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 12,
+    "supplier": "秋月電子",
+    "item": "ロープロファイルピンヘッダー 1×40 8.5mm 2211S-40G-85",
+    "classification": "本番用",
+    "order_quantity_text": "2",
+    "subtotal_jpy_20261220": 80,
+    "primary_url": "https://akizukidenshi.com/catalog/g/g102899/",
+    "links": [
+      {
+        "column": 7,
+        "label": "秋月電子",
+        "url": "https://akizukidenshi.com/catalog/g/g102899/"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "秋月電子。Waveshare付属20ピンは使わない。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 13,
+    "supplier": "秋月電子",
+    "item": "カーボン抵抗 1/4W100kΩ CF25J100KB",
+    "classification": "本番用",
+    "order_quantity_text": "1袋100本入",
+    "subtotal_jpy_20261220": 200,
+    "primary_url": "https://akizukidenshi.com/catalog/g/g125104",
+    "links": [
+      {
+        "column": 7,
+        "label": "秋月125104",
+        "url": "https://akizukidenshi.com/catalog/g/g125104"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "秋月125104。ADC分圧に1本使う。残りは最小販売単位によるもので設計予備ではない。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 14,
+    "supplier": "秋月電子",
+    "item": "カーボン抵抗 1/4W33kΩ CF25J33KB",
+    "classification": "本番用",
+    "order_quantity_text": "1袋100本入",
+    "subtotal_jpy_20261220": 200,
+    "primary_url": "https://akizukidenshi.com/catalog/g/g125333",
+    "links": [
+      {
+        "column": 7,
+        "label": "秋月125333",
+        "url": "https://akizukidenshi.com/catalog/g/g125333"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "秋月125333。ADC分圧に1本使う。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 15,
+    "supplier": "秋月電子",
+    "item": "カーボン抵抗 1/4W10kΩ CF25J10KB",
+    "classification": "本番用",
+    "order_quantity_text": "1袋100本入",
+    "subtotal_jpy_20261220": 100,
+    "primary_url": "https://akizukidenshi.com/catalog/g/g125103",
+    "links": [
+      {
+        "column": 7,
+        "label": "秋月125103",
+        "url": "https://akizukidenshi.com/catalog/g/g125103"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "秋月125103。DRV8833 nFAULT pull-upに1本使う。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 16,
+    "supplier": "秋月電子",
+    "item": "カーボン抵抗 1/4W220Ω CF25J220RB",
+    "classification": "本番用",
+    "order_quantity_text": "1袋100本入",
+    "subtotal_jpy_20261220": 200,
+    "primary_url": "https://akizukidenshi.com/catalog/g/g125221",
+    "links": [
+      {
+        "column": 7,
+        "label": "秋月125221",
+        "url": "https://akizukidenshi.com/catalog/g/g125221"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "秋月125221。サーボ信号直列抵抗に1本使う。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 17,
+    "supplier": "秋月電子",
+    "item": "積層セラミックコンデンサー 0.1μF50V X7R 2.54mmピッチ",
+    "classification": "本番用",
+    "order_quantity_text": "1個",
+    "subtotal_jpy_20261220": 10,
+    "primary_url": "https://akizukidenshi.com/catalog/g/g112670",
+    "links": [
+      {
+        "column": 7,
+        "label": "秋月112670",
+        "url": "https://akizukidenshi.com/catalog/g/g112670"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "秋月112670。ADCノイズ低減。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 18,
+    "supplier": "秋月電子",
+    "item": "ピンヘッダー 1×40 (40P)",
+    "classification": "本番用",
+    "order_quantity_text": "1個",
+    "subtotal_jpy_20261220": 35,
+    "primary_url": "https://akizukidenshi.com/catalog/g/g100167",
+    "links": [
+      {
+        "column": 7,
+        "label": "秋月100167",
+        "url": "https://akizukidenshi.com/catalog/g/g100167"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "秋月100167。Pololuモジュール用。ESP32固定用低背ヘッダとは別。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 19,
+    "supplier": "秋月電子",
+    "item": "熱収縮チューブ(スミチューブC 黒) Φ3×0.2×1m",
+    "classification": "本番用",
+    "order_quantity_text": "1本",
+    "subtotal_jpy_20261220": 60,
+    "primary_url": "https://akizukidenshi.com/catalog/g/g106789",
+    "links": [
+      {
+        "column": 7,
+        "label": "秋月106789",
+        "url": "https://akizukidenshi.com/catalog/g/g106789"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "秋月106789。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 21,
+    "supplier": "オヤイデ",
+    "item": "UL1007 AWG18 切売り 赤・黒",
+    "classification": "本番用",
+    "order_quantity_text": "各1m=2m",
+    "subtotal_jpy_20261220": 286,
+    "primary_url": "https://shop.oyaide.com/products-ul1007-awg18-cut.html",
+    "links": [
+      {
+        "column": 7,
+        "label": "オヤイデAWG18",
+        "url": "https://shop.oyaide.com/products-ul1007-awg18-cut.html"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "オヤイデAWG18。主電源。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 22,
+    "supplier": "オヤイデ",
+    "item": "UL1007 AWG20 切売り 赤・黒",
+    "classification": "本番用",
+    "order_quantity_text": "各1m=2m",
+    "subtotal_jpy_20261220": 198,
+    "primary_url": "https://shop.oyaide.com/products-ul1007-awg20-cut.html",
+    "links": [
+      {
+        "column": 7,
+        "label": "オヤイデAWG20",
+        "url": "https://shop.oyaide.com/products-ul1007-awg20-cut.html"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "オヤイデAWG20。モーター電源分配。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 23,
+    "supplier": "オヤイデ",
+    "item": "UL1007 AWG22 切売り 赤・黒",
+    "classification": "本番用",
+    "order_quantity_text": "各1m=2m",
+    "subtotal_jpy_20261220": 132,
+    "primary_url": "https://shop.oyaide.com/products-ul1007-awg22-cut.html",
+    "links": [
+      {
+        "column": 7,
+        "label": "オヤイデAWG22",
+        "url": "https://shop.oyaide.com/products-ul1007-awg22-cut.html"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "オヤイデAWG22。5V/6Vレール。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 24,
+    "supplier": "オヤイデ",
+    "item": "UL1007 AWG24 切売り 赤・黒・黄・緑・白・青",
+    "classification": "本番用",
+    "order_quantity_text": "各1m=6m",
+    "subtotal_jpy_20261220": 330,
+    "primary_url": "https://shop.oyaide.com/products-ul1007-awg24-cut.html",
+    "links": [
+      {
+        "column": 7,
+        "label": "オヤイデAWG24",
+        "url": "https://shop.oyaide.com/products-ul1007-awg24-cut.html"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "オヤイデAWG24。信号線。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 26,
+    "supplier": "スイッチサイエンス",
+    "item": "Pololu DRV8833 Dual Motor Driver Carrier",
+    "classification": "本番用",
+    "order_quantity_text": "1",
+    "subtotal_jpy_20261220": 1999,
+    "primary_url": "https://www.switch-science.com/products/1636",
+    "links": [
+      {
+        "column": 7,
+        "label": "スイッチサイエンス",
+        "url": "https://www.switch-science.com/products/1636"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "スイッチサイエンス。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 27,
+    "supplier": "スイッチサイエンス",
+    "item": "Pololu VL53L4CD ToF距離センサー",
+    "classification": "本番用",
+    "order_quantity_text": "3",
+    "subtotal_jpy_20261220": 9174,
+    "primary_url": "https://www.switch-science.com/products/9913",
+    "links": [
+      {
+        "column": 7,
+        "label": "スイッチサイエンス",
+        "url": "https://www.switch-science.com/products/9913"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "スイッチサイエンス。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 28,
+    "supplier": "スイッチサイエンス",
+    "item": "Molex PicoBlade 1.25mmピッチ 2ピンコネクタ付きハーネス",
+    "classification": "本番用",
+    "order_quantity_text": "1",
+    "subtotal_jpy_20261220": 275,
+    "primary_url": "https://www.switch-science.com/products/3881",
+    "links": [
+      {
+        "column": 7,
+        "label": "スイッチサイエンス",
+        "url": "https://www.switch-science.com/products/3881"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "スイッチサイエンス。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 29,
+    "supplier": "スイッチサイエンス",
+    "item": "Pololu Wheel 32×7mm Pair White",
+    "classification": "実測用（本番保留）",
+    "order_quantity_text": "1組=2個",
+    "subtotal_jpy_20261220": 812,
+    "primary_url": "https://www.switch-science.com/products/1786",
+    "links": [
+      {
+        "column": 7,
+        "label": "スイッチサイエンス",
+        "url": "https://www.switch-science.com/products/1786"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "スイッチサイエンス。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 31,
+    "supplier": "共立エレショップ",
+    "item": "Adafruit Micro Lipo - USB LiIon/LiPoly charger v1 ID:1304",
+    "classification": "本番用",
+    "order_quantity_text": "1",
+    "subtotal_jpy_20261220": 2178,
+    "primary_url": "https://eleshop.jp/shop/g/gE38111/",
+    "links": [
+      {
+        "column": 7,
+        "label": "共立エレショップ",
+        "url": "https://eleshop.jp/shop/g/gE38111/"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "共立エレショップ。在庫5、現在価格¥2,178。旧¥1,683から更新。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 33,
+    "supplier": "楽天/ユタカパワーバッテリー",
+    "item": "KEEPPOWER P1832J 18650 3200mAh 保護回路付き 2本組",
+    "classification": "本番用",
+    "order_quantity_text": "1組=2本",
+    "subtotal_jpy_20261220": 2780,
+    "primary_url": "https://item.rakuten.co.jp/yutaka-battery/18650_p1832j_3200mah_2/",
+    "links": [
+      {
+        "column": 7,
+        "label": "楽天/ユタカパワーバッテリー",
+        "url": "https://item.rakuten.co.jp/yutaka-battery/18650_p1832j_3200mah_2/"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "楽天/ユタカパワーバッテリー。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 35,
+    "supplier": "ミスミ",
+    "item": "SUNCO 極薄NSローヘッド ステンレス M2×8",
+    "classification": "本番用",
+    "order_quantity_text": "4個",
+    "subtotal_jpy_20261220": 1136,
+    "primary_url": "https://jp.misumi-ec.com/vona2/detail/221303783818/?HissuCode=CSHELH-SUS-M2-8",
+    "links": [
+      {
+        "column": 7,
+        "label": "ミスミ",
+        "url": "https://jp.misumi-ec.com/vona2/detail/221303783818/?HissuCode=CSHELH-SUS-M2-8"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "ミスミ。現在価格は1個¥284・通常出荷1日目・バラ最小1個。ESP32キャリア4箇所だけに使う。設計参考はESP32用4本+電源用4本の計8本だが、電源用4本は製作図確認前なので発注数0。M2ねじは印刷ボスへ直接ねじ込まず、φ1.6mm下穴へM2×0.4ハンドタップでねじを切る。タップと下穴ドリルの有無は未確認で購入行へ入れない。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 37,
+    "supplier": "ふもっふのおみせ",
+    "item": "X-raypad Jade Speed Mouse Skates Universal 0.8mm PTFE Dots φ6.5mm 40個入",
+    "classification": "本番用",
+    "order_quantity_text": "1",
+    "subtotal_jpy_20261220": 980,
+    "primary_url": "https://www.fumoshop.com/products/x-raypad-mouse-skates-jade-uni-dots-08",
+    "links": [
+      {
+        "column": 7,
+        "label": "fumoshop",
+        "url": "https://www.fumoshop.com/products/x-raypad-mouse-skates-jade-uni-dots-08"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "fumoshop。静的実測購入2品の1つだが本番品でもあるため `確定` とし、実測用（本番保留）6行へ入れず二重計上しない。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 39,
+    "supplier": "モノタロウ",
+    "item": "NTN 6800ZZ 深溝玉軸受 10×19×5mm",
+    "classification": "実測用（本番保留）",
+    "order_quantity_text": "2",
+    "subtotal_jpy_20261220": 1296,
+    "primary_url": "https://www.monotaro.com/p/0032/9831/",
+    "links": [
+      {
+        "column": 7,
+        "label": "モノタロウ",
+        "url": "https://www.monotaro.com/p/0032/9831/"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "モノタロウ。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 40,
+    "supplier": "モノタロウ",
+    "item": "M2×10 (+)ナベ頭小ねじ ステンレス 4本パック",
+    "classification": "本番用",
+    "order_quantity_text": "1パック",
+    "subtotal_jpy_20261220": 98,
+    "primary_url": "https://www.monotaro.com/p/1460/3411/",
+    "links": [
+      {
+        "column": 7,
+        "label": "モノタロウ",
+        "url": "https://www.monotaro.com/p/1460/3411/"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "モノタロウ。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 41,
+    "supplier": "モノタロウ",
+    "item": "M2 六角ナット UNT-02 50個",
+    "classification": "本番用",
+    "order_quantity_text": "1袋",
+    "subtotal_jpy_20261220": 1428,
+    "primary_url": "https://www.monotaro.com/p/1148/5784/",
+    "links": [
+      {
+        "column": 7,
+        "label": "モノタロウ",
+        "url": "https://www.monotaro.com/p/1148/5784/"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "モノタロウ。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 42,
+    "supplier": "モノタロウ",
+    "item": "M3×16 SUS304 (+)ナベ小ねじ 6本パック",
+    "classification": "実測用（本番保留）",
+    "order_quantity_text": "1パック",
+    "subtotal_jpy_20261220": 172,
+    "primary_url": "https://www.monotaro.com/p/7977/0287/",
+    "links": [
+      {
+        "column": 7,
+        "label": "モノタロウ",
+        "url": "https://www.monotaro.com/p/7977/0287/"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "モノタロウ。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 43,
+    "supplier": "モノタロウ",
+    "item": "平行ピン B種h7 S45C 3×18mm 17本パック",
+    "classification": "実測用（本番保留）",
+    "order_quantity_text": "1パック",
+    "subtotal_jpy_20261220": 593,
+    "primary_url": "https://www.monotaro.com/p/4215/3081/",
+    "links": [
+      {
+        "column": 7,
+        "label": "モノタロウ",
+        "url": "https://www.monotaro.com/p/4215/3081/"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "モノタロウ。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 44,
+    "supplier": "モノタロウ",
+    "item": "M2×6 (+)ナベタッピンねじ 2種溝なしB-0形 ステンレス 50本パック",
+    "classification": "本番用",
+    "order_quantity_text": "1パック",
+    "subtotal_jpy_20261220": 593,
+    "primary_url": "https://www.monotaro.com/p/4172/5196/",
+    "links": [
+      {
+        "column": 7,
+        "label": "モノタロウ",
+        "url": "https://www.monotaro.com/p/4172/5196/"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "モノタロウ。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 45,
+    "supplier": "モノタロウ",
+    "item": "M3 六角ナット Y812-0003 50個入り",
+    "classification": "本番用",
+    "order_quantity_text": "1袋",
+    "subtotal_jpy_20261220": 318,
+    "primary_url": "https://www.monotaro.com/p/2529/0477/",
+    "links": [
+      {
+        "column": 7,
+        "label": "モノタロウ",
+        "url": "https://www.monotaro.com/p/2529/0477/"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "モノタロウ。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 46,
+    "supplier": "モノタロウ",
+    "item": "セメダイン ハイスーパー5 CA-187",
+    "classification": "本番用",
+    "order_quantity_text": "1",
+    "subtotal_jpy_20261220": 439,
+    "primary_url": "https://www.monotaro.com/p/3491/8642/",
+    "links": [
+      {
+        "column": 7,
+        "label": "モノタロウ",
+        "url": "https://www.monotaro.com/p/3491/8642/"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "モノタロウ。"
+  },
+  {
+    "source_sheet": "国内確認",
+    "source_row": 48,
+    "supplier": "ヨドバシ",
+    "item": "TRUSCO マジックバンド MKT-1015-BK",
+    "classification": "本番用",
+    "order_quantity_text": "1",
+    "subtotal_jpy_20261220": 305,
+    "primary_url": "https://www.yodobashi.com/product/100000001002033597/",
+    "links": [
+      {
+        "column": 7,
+        "label": "ヨドバシ",
+        "url": "https://www.yodobashi.com/product/100000001002033597/"
+      }
+    ],
+    "domestic_evidence_20261220": "在庫/国内発送確認",
+    "note_20261220": "ヨドバシ。在庫残少、東京新宿宛12/21配送表示、現在価格¥305。"
+  },
+  {
+    "source_sheet": "未確認・保留",
+    "source_row": 5,
+    "supplier": "Amazon",
+    "item": "Waveshare ESP32-S3-Touch-LCD-1.28",
+    "classification": "本番用",
+    "order_quantity_text": "1",
+    "subtotal_jpy_20261220": 8255,
+    "primary_url": "https://www.amazon.co.jp/waveshare/dp/B0CM68M8LR",
+    "links": [
+      {
+        "column": 7,
+        "label": "Amazon",
+        "url": "https://www.amazon.co.jp/waveshare/dp/B0CM68M8LR"
+      }
+    ],
+    "hold_or_unknown_reason_20261220": "Amazon出品者発送で発送元不明",
+    "next_check_20261220": "発送元が日本国内か、在庫と正規品/技適表示を確認",
+    "note_20261220": "Amazon。RobotShop本家品は近日再入荷で注文不能、別RobotShop listingはオンデマンド。Amazonは出品者発送で配送12/30-1/2表示なので年内確実範囲に入れない。RobotShopと二重購入しない。表価格との差額+¥4,260。"
+  },
+  {
+    "source_sheet": "未確認・保留",
+    "source_row": 6,
+    "supplier": "Amazon",
+    "item": "ZH1.5mm 6P - 2.54mmジャンパ変換ケーブル 300mm CB-ZH1.5-P300",
+    "classification": "実測用（本番保留）",
+    "order_quantity_text": "2",
+    "subtotal_jpy_20261220": 780,
+    "primary_url": "https://www.amazon.co.jp/CB-ZH1-5-P300/dp/B0H2RVB5Y3",
+    "links": [
+      {
+        "column": 7,
+        "label": "Amazon",
+        "url": "https://www.amazon.co.jp/CB-ZH1-5-P300/dp/B0H2RVB5Y3"
+      }
+    ],
+    "hold_or_unknown_reason_20261220": "Amazon出品者発送で発送元不明",
+    "next_check_20261220": "発送元が日本国内か、在庫と正規品/技適表示を確認",
+    "note_20261220": "Amazon。残3、出品者発送で12/23-12/24表示だが発送元所在地を確認できない。MG12実測用。"
+  },
+  {
+    "source_sheet": "未確認・保留",
+    "source_row": 8,
+    "supplier": "マルツ",
+    "item": "Keystone 1047 18650×2 solder-lugホルダー",
+    "classification": "本番用",
+    "order_quantity_text": "1",
+    "subtotal_jpy_20261220": 2266,
+    "primary_url": "https://www.marutsu.co.jp/pc/i/10245736/",
+    "links": [
+      {
+        "column": 7,
+        "label": "マルツ",
+        "url": "https://www.marutsu.co.jp/pc/i/10245736/"
+      }
+    ],
+    "hold_or_unknown_reason_20261220": "国内事業者取寄候補（確約在庫ではない）",
+    "next_check_20261220": "国内発送の納期と在庫をcheckoutで確認",
+    "note_20261220": "マルツ。DigiKey在庫394・5営業日でマルツ営業所内在庫なし。年内確実範囲に入れない。"
+  },
+  {
+    "source_sheet": "未確認・保留",
+    "source_row": 10,
+    "supplier": "千石電商",
+    "item": "MAX98357A搭載 I2Sオーディオモジュール SFE-DEV-14809",
+    "classification": "本番用",
+    "order_quantity_text": "1",
+    "subtotal_jpy_20261220": 1400,
+    "primary_url": "https://www.sengoku.co.jp/mod/sgk_cart/detail.php?code=EEHD-5BNZ",
+    "links": [
+      {
+        "column": 7,
+        "label": "千石電商",
+        "url": "https://www.sengoku.co.jp/mod/sgk_cart/detail.php?code=EEHD-5BNZ"
+      }
+    ],
+    "hold_or_unknown_reason_20261220": "国内事業者取寄候補（確約在庫ではない）",
+    "next_check_20261220": "国内発送の納期と在庫をcheckoutで確認",
+    "note_20261220": "千石電商。在庫拠点秋葉原で¥1,400。マルツはメーカー取寄・納期問合せへ悪化したため主経路を千石へ変更するが、千石在庫は非リアルタイムなので確実範囲へ入れない。"
+  },
+  {
+    "source_sheet": "未確認・保留",
+    "source_row": 11,
+    "supplier": "千石電商",
+    "item": "Waveshare ESP32-S3-DEV-KIT-N16R8（SKU 28409、without header）",
+    "classification": "本番用",
+    "order_quantity_text": "1",
+    "subtotal_jpy_20261220": 2500,
+    "primary_url": "https://www.sengoku.co.jp/mod/sgk_cart/detail.php?code=EEHD-6L6R",
+    "links": [
+      {
+        "column": 7,
+        "label": "千石電商",
+        "url": "https://www.sengoku.co.jp/mod/sgk_cart/detail.php?code=EEHD-6L6R"
+      }
+    ],
+    "hold_or_unknown_reason_20261220": "在庫拠点表示はあるが年末発送可否未確認",
+    "next_check_20261220": "checkoutで発送可否と到着日を確認",
+    "note_20261220": "千石電商。在庫拠点秋葉原と購入数表示はあるが、千石は在庫非リアルタイムを明示し年末通販日程を確認できない。必ずwithout header。"
+  },
+  {
+    "source_sheet": "未確認・保留",
+    "source_row": 12,
+    "supplier": "千石電商",
+    "item": "DATA POWER DTP502035(PHR) 3.7V 300mAh LiPo",
+    "classification": "本番用",
+    "order_quantity_text": "1",
+    "subtotal_jpy_20261220": 1210,
+    "primary_url": "https://www.sengoku.co.jp/mod/sgk_cart/detail.php?code=EEHD-5GHG",
+    "links": [
+      {
+        "column": 7,
+        "label": "千石電商",
+        "url": "https://www.sengoku.co.jp/mod/sgk_cart/detail.php?code=EEHD-5GHG"
+      }
+    ],
+    "hold_or_unknown_reason_20261220": "在庫拠点表示はあるが年末発送可否未確認",
+    "next_check_20261220": "checkoutで発送可否と到着日を確認",
+    "note_20261220": "千石電商。在庫拠点秋葉原/大阪と購入数表示はあるが非リアルタイム。マルツは即納0、モノタロウの無印DTP502035は保護回路同等を確認できないため代替にしない。表価格との差額+¥123。"
+  },
+  {
+    "source_sheet": "未確認・保留",
+    "source_row": 13,
+    "supplier": "千石電商",
+    "item": "Adafruit JST-PH 2-Pin SMT Right Angle Breakout Board 1862",
+    "classification": "本番用",
+    "order_quantity_text": "1",
+    "subtotal_jpy_20261220": 300,
+    "primary_url": "https://www.sengoku.co.jp/mod/sgk_cart/detail.php?code=EEHD-4WYT",
+    "links": [
+      {
+        "column": 7,
+        "label": "千石電商",
+        "url": "https://www.sengoku.co.jp/mod/sgk_cart/detail.php?code=EEHD-4WYT"
+      }
+    ],
+    "hold_or_unknown_reason_20261220": "国内事業者取寄候補（確約在庫ではない）",
+    "next_check_20261220": "国内発送の納期と在庫をcheckoutで確認",
+    "note_20261220": "千石電商。秋葉原本店電池売場で¥300。マルツはDigiKey在庫55・5営業日で営業所内在庫なしなので主経路を千石へ変更するが、千石在庫は非リアルタイムなので確実範囲へ入れない。"
+  },
+  {
+    "source_sheet": "未確認・保留",
+    "source_row": 15,
+    "supplier": "Strawberry Linux",
+    "item": "ICM-42688-P 6軸センサーモジュール",
+    "classification": "本番用",
+    "order_quantity_text": "1",
+    "subtotal_jpy_20261220": 1320,
+    "primary_url": "https://strawberry-linux.com/catalog/items?code=42688",
+    "links": [
+      {
+        "column": 7,
+        "label": "Strawberry Linux",
+        "url": "https://strawberry-linux.com/catalog/items?code=42688"
+      }
+    ],
+    "hold_or_unknown_reason_20261220": "在庫数または年末発送可否が未確認",
+    "next_check_20261220": "在庫・発送元・到着日を確認",
+    "note_20261220": "Strawberry Linux。"
+  },
+  {
+    "source_sheet": "未確認・保留",
+    "source_row": 17,
+    "supplier": "共立エレショップ",
+    "item": "28mm角メタルコーンスピーカー 8Ω 2W LF-K2828B112A",
+    "classification": "本番用",
+    "order_quantity_text": "1",
+    "subtotal_jpy_20261220": 484,
+    "primary_url": "https://eleshop.jp/shop/g/gG9H12C/",
+    "links": [
+      {
+        "column": 7,
+        "label": "共立エレショップ",
+        "url": "https://eleshop.jp/shop/g/gG9H12C/"
+      }
+    ],
+    "hold_or_unknown_reason_20261220": "在庫数または年末発送可否が未確認",
+    "next_check_20261220": "在庫・発送元・到着日を確認",
+    "note_20261220": "共立エレショップ。"
+  },
+  {
+    "source_sheet": "未確認・保留",
+    "source_row": 19,
+    "supplier": "アクリ屋",
+    "item": "アクリルドーム 外径150mm・厚さ2.5mm・フランジなし",
+    "classification": "本番用",
+    "order_quantity_text": "2",
+    "subtotal_jpy_20261220": 5170,
+    "primary_url": "https://www.acry-ya.com/products/detail/126/",
+    "links": [
+      {
+        "column": 7,
+        "label": "アクリ屋",
+        "url": "https://www.acry-ya.com/products/detail/126/"
+      }
+    ],
+    "hold_or_unknown_reason_20261220": "受注生産・発送予定",
+    "next_check_20261220": "正式注文後の制作/発送日をcheckoutで確認",
+    "note_20261220": "アクリ屋。送料¥900程度は別。"
+  },
+  {
+    "source_sheet": "未確認・保留",
+    "source_row": 21,
+    "supplier": "ねじナビ",
+    "item": "鉛板 0.8×50×300mm",
+    "classification": "本番用",
+    "order_quantity_text": "1",
+    "subtotal_jpy_20261220": 988,
+    "primary_url": "https://neji-navi.com/products/list?category_id=230701",
+    "links": [
+      {
+        "column": 7,
+        "label": "ねじナビ",
+        "url": "https://neji-navi.com/products/list?category_id=230701"
+      }
+    ],
+    "hold_or_unknown_reason_20261220": "在庫数または年末発送可否が未確認",
+    "next_check_20261220": "在庫・発送元・到着日を確認",
+    "note_20261220": "ねじナビ。1.0mmへ変えない。"
+  },
+  {
+    "source_sheet": "未確認・保留",
+    "source_row": 23,
+    "supplier": "モノタロウ",
+    "item": "M3×10 皿頭小ねじ SUS 4本入り",
+    "classification": "本番用",
+    "order_quantity_text": "2袋=8本",
+    "subtotal_jpy_20261220": 196,
+    "primary_url": "https://www.monotaro.com/p/1460/2711/",
+    "links": [
+      {
+        "column": 7,
+        "label": "モノタロウ",
+        "url": "https://www.monotaro.com/p/1460/2711/"
+      }
+    ],
+    "hold_or_unknown_reason_20261220": "在庫数または年末発送可否が未確認",
+    "next_check_20261220": "在庫・発送元・到着日を確認",
+    "note_20261220": "モノタロウ。12/25までを目安に順次出荷表示で当日出荷ではない。年内最終出荷12/28前だが確実範囲へ入れない。"
+  },
+  {
+    "source_sheet": "未確認・保留",
+    "source_row": 28,
+    "supplier": "マルツ",
+    "item": "Pololu D30V30F5 5V 3.4A降圧レギュレータ POLOLU-4892（購入保留）",
+    "classification": "購入しない",
+    "order_quantity_text": "0",
+    "subtotal_jpy_20261220": 0,
+    "primary_url": "https://www.marutsu.co.jp/pc/i/3589428/",
+    "links": [
+      {
+        "column": 7,
+        "label": "商品情報",
+        "url": "https://www.marutsu.co.jp/pc/i/3589428/"
+      }
+    ],
+    "hold_or_unknown_reason_20261220": "購入保留（製作図確認前）",
+    "next_check_20261220": "製作図の絶縁・配線・加工条件を確認",
+    "note_20261220": "参考単価¥6,727。品質・電気仕様は満たすが、現行4点固定では左上M2とVOUTの中心間0.976mmが必要1.32mm未満で、φ2.4mm穴が使用中のVOUT格子穴を潰す。5V上向き10mm配線は別条件。マルツ取寄先在庫25・4営業日程度だが確約在庫ではない。"
+  },
+  {
+    "source_sheet": "未確認・保留",
+    "source_row": 29,
+    "supplier": "RobotShop",
+    "item": "Pololu D24V22F6 6V 2.5A降圧レギュレータ（購入保留）",
+    "classification": "購入しない",
+    "order_quantity_text": "0",
+    "subtotal_jpy_20261220": 0,
+    "primary_url": "https://jp.robotshop.com/products/pololu-6v-25a-step-down-voltage-regulator-d24v22f6",
+    "links": [
+      {
+        "column": 7,
+        "label": "商品情報",
+        "url": "https://jp.robotshop.com/products/pololu-6v-25a-step-down-voltage-regulator-d24v22f6"
+      }
+    ],
+    "hold_or_unknown_reason_20261220": "購入保留（製作図確認前）",
+    "next_check_20261220": "製作図の絶縁・配線・加工条件を確認",
+    "note_20261220": "参考単価¥3,924。6V下向き10mm配線は球殻まで1.44mm残る従来条件に加え、x=9.5〜21mmで、はんだ面から外側2mm以内またはキャリア側へ寄せた扁平束に限定。前の厚さ3mm条件だけでは不足。RobotShopオンデマンドだが確約在庫ではない。TMEは海外発送。"
+  },
+  {
+    "source_sheet": "未確認・保留",
+    "source_row": 30,
+    "supplier": "RobotShop",
+    "item": "旧Pololu D24V22F5 5V 2.5A降圧レギュレータ（参考）",
+    "classification": "購入しない",
+    "order_quantity_text": "0",
+    "subtotal_jpy_20261220": 0,
+    "primary_url": "https://jp.robotshop.com/products/pololu-5v-25a-step-down-voltage-regulator-d24v22f5",
+    "links": [
+      {
+        "column": 7,
+        "label": "商品情報",
+        "url": "https://jp.robotshop.com/products/pololu-5v-25a-step-down-voltage-regulator-d24v22f5"
+      }
+    ],
+    "hold_or_unknown_reason_20261220": "国内発送未確認・購入しない",
+    "next_check_20261220": "なし",
+    "note_20261220": "参考単価¥5,805。RobotShop近日再入荷予定で注文できない。D30V30F5を電気候補とするため重複購入しない。TMEは海外発送のため購入対象外。"
+  },
+  {
+    "source_sheet": "未確認・保留",
+    "source_row": 31,
+    "supplier": "ミスミ",
+    "item": "SUNCO 極薄NSローヘッド ステンレス M2×8（電源用4本・購入保留）",
+    "classification": "購入しない",
+    "order_quantity_text": "0",
+    "subtotal_jpy_20261220": 0,
+    "primary_url": "https://jp.misumi-ec.com/vona2/detail/221303783818/",
+    "links": [
+      {
+        "column": 7,
+        "label": "商品情報",
+        "url": "https://jp.misumi-ec.com/vona2/detail/221303783818/"
+      }
+    ],
+    "hold_or_unknown_reason_20261220": "購入保留（製作図確認前）",
+    "next_check_20261220": "6V裏面はんだ盛り/個体差・第2GNDランド絶縁・ヘッダ寸法・ねじ頭高さ・ボス位置・実はんだ作業を確認",
+    "note_20261220": "参考単価¥284・4本参考¥1,136。販売単位はバラ・最小1個。新固定案でも既存M2×8を使いM2×10は不要だが、製作図確認前なので電源用4本は発注数0。ESP32用4本だけ購入行に残す。"
+  },
+  {
+    "source_sheet": "未確認・保留",
+    "source_row": 32,
+    "supplier": "マルツ",
+    "item": "AMASS XT30U-M + XT30U-F（購入保留）",
+    "classification": "購入しない",
+    "order_quantity_text": "0",
+    "subtotal_jpy_20261220": 0,
+    "primary_url": "https://www.marutsu.co.jp/pc/i/1359456/",
+    "links": [
+      {
+        "column": 7,
+        "label": "商品情報",
+        "url": "https://www.marutsu.co.jp/pc/i/1359456/"
+      }
+    ],
+    "hold_or_unknown_reason_20261220": "購入保留（電池側実装未確定）",
+    "next_check_20261220": "ヒューズ実寸・端末/配線外形・電池ラグから配電部までの経路を確認",
+    "note_20261220": "参考単価¥260・設計必要数1組。XT30U-M/FとILF-18-5Aを8×35×11mm空間へ直列配置する検証では嵌合長20.1mm、ヒューズに使える長さは最大14.9mmで、はんだ・AWG18の曲げ・固定でさらに短くなる。高さ11mmのうちXT30Uは10.2mmを占め、ヒューズに残るのは固定材を含め最大0.8mm。14.9mmはこの配置だけの上限で現行5V+6V案へ入らない判定ではない。電池ラグから配電部までの経路が未確定。"
+  },
+  {
+    "source_sheet": "未確認・保留",
+    "source_row": 33,
+    "supplier": "モノタロウ/マリンテック直販",
+    "item": "マリンテック ILF-18-5A 平型ヒューズホルダー 5A付き（購入保留）",
+    "classification": "購入しない",
+    "order_quantity_text": "0",
+    "subtotal_jpy_20261220": 0,
+    "primary_url": "https://www.monotaro.com/p/6239/1808/",
+    "links": [
+      {
+        "column": 7,
+        "label": "商品情報",
+        "url": "https://www.monotaro.com/p/6239/1808/"
+      }
+    ],
+    "hold_or_unknown_reason_20261220": "購入保留（電池側実装未確定）",
+    "next_check_20261220": "ヒューズ実寸・端末/配線外形・電池ラグから配電部までの経路を確認",
+    "note_20261220": "参考表価格¥824・マリンテック直販参考¥770・設計必要数1個。ヒューズ本体の実寸、端末と配線の曲げ・固定を含む外形、電池ラグから配電部までの経路が未確定。高さ11mmではXT30Uが10.2mmを占め、ヒューズ側は固定材を含め最大0.8mmしか残らない。影響範囲は本体電源着脱点、パック正極保護、台座内配線と固定。"
+  },
+  {
+    "source_sheet": "未確認・保留",
+    "source_row": 34,
+    "supplier": "マグテック",
+    "item": "ネオジム磁石 N35 φ15×3mm MNT0578（購入保留）",
+    "classification": "購入しない",
+    "order_quantity_text": "0",
+    "subtotal_jpy_20261220": 0,
+    "primary_url": "https://www.magtec.co.jp/shop/products/detail/12754",
+    "links": [
+      {
+        "column": 7,
+        "label": "商品情報",
+        "url": "https://www.magtec.co.jp/shop/products/detail/12754"
+      }
+    ],
+    "hold_or_unknown_reason_20261220": "購入保留（磁気条件未確定）",
+    "next_check_20261220": "磁気条件と在庫/代替適合を確認",
+    "note_20261220": "参考単価¥110・4個参考¥440。MNT0578はstock_find=falseで欠品。PR #72でも磁気条件が未判定なので購入保留。マグファインND0037はN35・φ15×3・軸方向・NiCuNi12µm・D/H公差±0.1mm・直販在庫2,324の最有力候補だが、MNT0578の公差とメッキ積層が未公開で完全一致は未確定。CAD上はφ15.4mmポケットに入るが、接着層0.3mmで0.124mm突出し、球殻最小隙間は内側縁0.226mmまで減るため採用・印刷も保留。発注0のまま。"
+  }
+]
