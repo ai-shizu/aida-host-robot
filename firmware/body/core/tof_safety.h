@@ -10,6 +10,9 @@ struct TofSafetyConfig {
     float min_braking_time_s = 0.25f;
     float clear_hold_time_s = 0.40f;
     bool invalid_triggers_edge = true;
+    // false = ToF-less build (2027-01-18 demo). ToF safety then always reports
+    // Clear and the body controller applies the no-ToF software guard instead.
+    bool enabled = true;
 };
 
 class TofSafety {

@@ -22,6 +22,15 @@ enum class WheelIndex : std::size_t {
     YNegative = 3,
 };
 
+enum class DriveLayout {
+    Cross4,
+    Differential2,
+};
+
+inline constexpr std::size_t activeWheelCount(DriveLayout layout) {
+    return layout == DriveLayout::Differential2 ? 2U : 4U;
+}
+
 struct Vec2 {
     float x = 0.0f;
     float y = 0.0f;
@@ -67,6 +76,12 @@ constexpr float kPi = 3.14159265358979323846f;
 inline float degreesToRadians(float degrees) {
     return degrees * (kPi / 180.0f);
 }
+
+inline float radiansToDegrees(float radians) {
+    return radians * (180.0f / kPi);
+}
+
+inline constexpr float kDefaultTurnYawRateDps = 60.0f;
 
 enum class RobotAction {
     Hold,
@@ -147,6 +162,28 @@ struct HeadRetentionStatus {
     float speed_limit_m_s = 0.0f;
 };
 
+struct NeckServoStatus {
+    float target_angle_deg = 0.0f;
+    float commanded_angle_deg = 0.0f;
+    float head_goal_yaw_deg = 0.0f;
+    float chassis_yaw_deg = 0.0f;
+    bool motion_active = false;
+    bool enabled = false;
+};
+
+// Software safety guard used only when ToF safety is disabled
+// (TofSafetyConfig::enabled == false, build flag AIDA_DISABLE_TOF_SAFETY).
+struct NoTofGuardConfig {
+    // Commanded translation and yaw are scaled by this factor (0..1).
+    float velocity_scale = 0.5f;
+    // Travel bound: distance from the guard origin (encoder odometry).
+    float travel_radius_m = 0.15f;
+    // ACTION duration cap in this mode (existing hard max is 5000 ms).
+    std::uint32_t max_action_duration_ms = 3000;
+    // YAWBENCH / WHEELBENCH duration cap in this mode.
+    std::uint32_t max_bench_duration_ms = 2000;
+};
+
 struct ControlOutput {
     WheelArray<float> target_wheel_speed_rad_s{};
     WheelArray<float> measured_wheel_speed_rad_s{};
@@ -164,8 +201,11 @@ struct ControlOutput {
     TofSafetyStatus tof;
     CommandStatus command;
     HeadRetentionStatus head_retention;
+    NeckServoStatus neck_servo;
     bool motion_active = false;
     bool brake_requested = false;
+    // True while the no-ToF travel bound is latched (cleared only by RESET).
+    bool no_tof_bound_latched = false;
 };
 
 }  // namespace aida::body

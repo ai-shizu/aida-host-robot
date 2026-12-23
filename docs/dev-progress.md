@@ -14,7 +14,7 @@
 | #75 | `devin/1797140000-final-purchase-integration` を base にした purchase decision PR | open。PR #76 の直接 base |
 | #76 | `devin/20261222-production-purchase-decision` を base にした LCD-less head PR | open。現在の baseline |
 | #68 -> #73 -> #74 | 電源キャリア chain | PR #76 の祖先ではない。PR #74 は ILF-18-5A と XT30 の現行 volume への実装を証明できなかった |
-| #50, #53 | neck servo chain | PR #76 の祖先ではない |
+| #50, #53 | neck servo chain | PR #76 の祖先ではない。Sprint 2 で首振りサーボ core と ESP32 出力、2輪差動レイアウトをこの branch へ移植した |
 | #52, #54, #55, #57, #59, #62 | audio/network chain | PR #76 の祖先ではない |
 
 したがって baseline には、購入決定と LCD-less head は入っていますが、neck servo 出力、audio/network、電源キャリア検証は入っていません。
@@ -26,7 +26,7 @@ owner decision として次の構成を記録します。購入文書、CAD、�
 | 部位 | 決定 |
 | --- | --- |
 | 頭部 | PR #76 の LCD-less smooth cosmetic head。XIAO ESP32S3 Sense camera と内蔵 PDM microphone を使う。丸 LCD は搭載しない |
-| ToF 縁センサー | 2027-01-18 デモでは VL53L4CD を使わない。縁安全はソフトウェア走行範囲制限とオペレータ監視で代替する。現時点では走行範囲制限は未実装 |
+| ToF 縁センサー | 2027-01-18 デモでは VL53L4CD を使わない。縁安全はソフトウェア走行範囲制限とオペレータ監視で代替する。Sprint 2 で no-ToF build（AIDA_DISABLE_TOF_SAFETY）と software travel bound を host test 付きで実装した。実機確認は未実施 |
 | 本体電源 | split-rail。Switch Science の Pololu D30V30F5、品番 9538 を 5V logic rail に使う |
 | モーター/サーボ電源 | Switch Science の Pololu 4.2-15V 3A adjustable step-down、品番 9642 を 6.0V に調整して使う。負荷を接続する前に実測で 6.0V へ合わせる |
 | 音声アンプ | Switch Science の Adafruit MAX98357A、品番 2749 |
@@ -39,7 +39,7 @@ owner decision として次の構成を記録します。購入文書、CAD、�
 
 | サブシステム | 状態 | 確認した証跡 | 残件 |
 | --- | --- | --- | --- |
-| body firmware | 一部実装 | `firmware/body/core/body_controller.cpp`、`firmware/body/core/motion_primitives.cpp`、`firmware/body/tests/test_body_control.cpp`、`firmware/body/esp32/main.cpp` | 制御 core と USB serial bench は host test 済み。ただし production main は cross 4輪前提で、現在の 2輪差速台車へは未統合。HS-5065MG neck servo 出力は `firmware/body/esp32/main.cpp` にない。ToF なし構成では安全状態が常に縁扱いになる |
+| body firmware | 一部実装 | `firmware/body/core/body_controller.cpp`、`firmware/body/core/motion_primitives.cpp`、`firmware/body/tests/test_body_control.cpp`、`firmware/body/esp32/main.cpp` | 制御 core と USB serial bench は host test 済み。Sprint 2 で PR #50/#53 の 2輪差動レイアウト（esp32-s3-devkitc-1-diff）と HS-5065MG 首振りサーボ出力を `firmware/body/esp32/main.cpp` へ移植した。no-ToF build も追加した。既定 env は cross4 prototype のまま。サーボ方向、yaw coupling、実機動作は未検証 |
 | head XIAO firmware | 一部実装 | `firmware/head/src/camera_node/main.cpp`、`firmware/head/lib/aida_embedded/src/espnow_link.cpp`、`firmware/head/docs/wire-protocol.md`、`firmware/head/platformio.ini` | XIAO camera node、camera fragmentation、ESP-NOW transport はある。PDM microphone の音声転送はない。実機 camera power、brownout、質量、磁気保持は未検証 |
 | server decision layer | 実装済み | `src/aida_server/api.py`、`src/aida_server/facilitator.py`、`src/aida_server/jev.py`、`src/aida_server/models.py`、`tests/test_api.py`、`tests/test_pipeline.py` | HTTP/WebSocket API、2段階 decision stream、fallback、participant memory は実装済み。外部 LLM 接続の実測性能はデモ前に再確認する |
 | body から head への ESP-NOW | 一部実装だがエンドツーエンドは未成立 | head 側は `firmware/head/lib/aida_embedded/src/espnow_link.cpp`、body 側に対応実装がないことは `firmware/body/` の `espnow` 検索で確認 | body 側 peer、pairing、camera control、heartbeat 受信、camera frame reassembly がない |
@@ -56,13 +56,50 @@ owner decision として次の構成を記録します。購入文書、CAD、�
 
 `readTof()` は `tof_ready_` が false だと即座に `false` を返します。`firmware/body/core/body_firmware.cpp` はこの場合 `SensorFrame.tof` を default の invalid 配列のままにします。`firmware/body/core/tof_safety.h` の `invalid_triggers_edge` は true が既定です。したがって ToF を外したまま現行 firmware を動かすと、縁検知として braking/hold override が入り、motion command は事実上無効化されると判断できます。1/18 構成で body firmware を使うには、別タスクで no-ToF 構成を明示し、代わりの software travel bounds と運用手順を実装する必要があります。
 
+Sprint 2（2026-12-23）で、この衝突を build flag で切り替える no-ToF mode を追加しました。詳細は下の「Sprint 2」を参照してください。
+
 ### neck servo 出力の欠落
 
 `firmware/body/esp32/bringup_main.cpp` と `bringup_config.h` には HS-5065MG 用の `SERVO` 確認経路があります。一方、production 側の `firmware/body/esp32/main.cpp` には servo、neck、HS-5065MG に対応する出力がありません。`turn_to` または `head_yaw_rate_dps` を首振りへ分配する実装は、この branch にはまだありません。
 
+Sprint 2（2026-12-23）で、PR #50/#53 の首振りサーボ core と GPIO12 出力を production main.cpp へ移植しました。
+
 ### LCD-less head に対する server command の非対応
 
 server の `dim_face` と `restore_face` は LCD を前提にした表現です。量産頭部には LCD がないため、`scripts/body_serial_bridge.py` はこれらを serial line へ変換せず skip します。頭部の表情または状態提示が必要なら、別の非可視化手段を決める必要があります。
+
+## Sprint 2（2026-12-23）
+
+branch aida/20261223-sprint2-no-tof-and-neck-servo。Sprint 1 の aida/20261223-progress-and-integration-plan（24ed6b6）から分岐しました。
+
+### no-ToF 1/18 mode
+
+- build flag AIDA_DISABLE_TOF_SAFETY を追加しました。PlatformIO env は esp32-s3-devkitc-1-diff-notof（本番2輪差動 + no-ToF）と esp32-s3-devkitc-1-notof（cross4 確認用）です。default_envs = esp32-s3-devkitc-1 は変えていません。
+- flag がない build では TofSafetyConfig.enabled は true のままで、従来の fail-safe（invalid ToF を縁として扱う）は変わりません。
+- flag がある build では次のように動きます。
+  - Esp32BoardHal::begin() は beginTof() を呼ばず、ToF の I2C と XSHUT を初期化しません。起動成否は motor、encoder、IMU だけで決まります。readTof() は false を返します。
+  - main.cpp は config.tof.enabled = false を設定します。TofSafety は sample に関係なく Clear を返し、missing ToF による強制ブレーキは起きません。
+  - 起動時に tof safety disabled (1/18 no-ToF mode) を出力します。telemetry 末尾に tof_en= と bound= を追加しました。
+- 代わりの software safety guard（NoTofGuardConfig、ToF 無効時のみ有効）:
+  - 速度制限: 並進指令と車輪 yaw 指令を 0.5 倍にします。
+  - 走行範囲制限: encoder odometry の推定位置が guard 原点から 0.15 m を超えると、motion を止めて hold し、brake を要求します。latch は RESET（clearLatchedFaults()）だけで解除し、解除時は現在位置を新しい原点にします。latch 中は ACTION（hold 以外）、YAWBENCH、WHEELBENCH を拒否します。
+  - 時間制限: ACTION の duration を最大 3000 ms に切り詰めます（通常は最大 5000 ms）。bench 指令は最大 2000 ms です。
+  - 手動 VEL の deadman（1000 ms で指令が途切れたら停止）は維持しています。
+- 制限値 0.5 倍、0.15 m、3000 ms、2000 ms は保守的な仮値です。卓の大きさと実機速度を見て operator runbook で確定する必要があります。
+- host test を 8 件追加し、既定 ToF 有効時の invalid ToF ブレーキ維持、ToF 無効時の missing ToF での走行、速度制限、走行範囲 latch と RESET 解除、ACTION 時間制限を確認しました。
+
+### 首振りサーボ HS-5065MG 統合
+
+- PR #50/#53（origin/devin/1797086497-neck-servo-esp32-output）から neck_servo_controller、drive_kinematics（2輪差動レイアウト）、production_peripherals、ESP32 側の変更を移植しました。旧 cross_drive_kinematics は文書リンクのため残しています。
+- ピンは docs/electrical-design-2026-12-09.md の本番2輪割り当てに合わせ、サーボ信号は GPIO12、LEDC 50 Hz、中点 1500 us、10 us/deg、可動範囲 ±60 deg です。サーボ電源は 6.0V rail（9642 を調整）です。GPIO12 は cross4 prototype ではエンコーダ入力なので、首振りサーボと production peripherals は AIDA_DRIVE_LAYOUT_DIFFERENTIAL2 の build だけで有効です。
+- serial command SERVO <angle_deg> を追加しました。ACTION turn_to と ACTION deny は首振りへ割り当てられ、サーボ有効時は turn_to の yaw を車輪へ出しません。安全停止、縁停止、no-ToF 走行範囲 latch、emergency stop 中は現在角度を保持します。起動時は中点（0 deg）です。
+- 同じ移植で DRV8833 nFAULT（GPIO17）とパック電圧 ADC（GPIO1）の監視、配線確認用 TONE も入りました。
+- host test で首振り角度の clamp、reset 後の中点、安全停止と emergency stop 時の保持を確認しました。サーボ方向 kNeckServoDirectionSign と yaw coupling は実機未確認です。
+
+### 検証
+
+- host test（make -C firmware/body test と test-sanitized）は 64 件 PASS です。
+- PlatformIO で esp32-s3-devkitc-1、esp32-s3-bringup、esp32-s3-devkitc-1-diff、esp32-s3-devkitc-1-diff-notof、esp32-s3-devkitc-1-notof の 5 env が build 成功しました。
 
 ## マイルストーン
 
@@ -100,11 +137,12 @@ server の `dim_face` と `restore_face` は LCD を前提にした表現です�
 - `docs/body-serial-bridge.md` を追加し、mapping、HTTP/WebSocket extraction、安全制限を記録した。
 - ToF なし構成では現行 body firmware が invalid ToF を縁検知として扱い、motion を override する見込みであることをコードで確認した。
 - production `firmware/body/esp32/main.cpp` に neck servo 出力がないことを確認した。
+- Sprint 2: no-ToF build flag AIDA_DISABLE_TOF_SAFETY、software safety guard（速度 0.5 倍、走行範囲 0.15 m latch、ACTION 3000 ms 上限）、PR #50/#53 の首振りサーボと2輪差動レイアウトの移植を行った。
 
 ## 次のタスク
 
 1. 2026-12-23 確定構成へ purchase/electrical 文書を追随させる。特に D24V22F6 と RobotShop 前提の記述を、9642 adjustable 6.0V と Switch Science 前提へ更新する。
-2. body firmware に no-ToF production configuration、software travel bounds、2輪差速 output、neck servo 出力を入れる。今回の hard rule により firmware C++ は未変更。
+2. Sprint 3 候補: audio MAX98357A 再生経路（現状の TONE は配線確認用）、live WebSocket client から scripts/body_serial_bridge.py への接続、2026-12-23 確定構成への電装・BOM 文書の追随。no-ToF 走行範囲制限値の実機調整と operator runbook も残る。Sprint 2 で no-ToF configuration、software travel bound、2輪差動 output、neck servo 出力は host test と PlatformIO build まで実施済み。
 3. yaw coupling を `YAWBENCH` で実測し、`yaw_rate_to_wheel_delta` を設定する。未測定のまま `turn_to` の頭部方向制御を成功扱いにしない。
 4. operator PC 向け live WebSocket client を作り、`decision.reaction` の即時実行と最終 `decision.remaining_motions` の続行を自動化する。
 5. body 側 ESP-NOW peer を実装し、XIAO camera node と pairing、heartbeat、camera frame 受信を確認する。

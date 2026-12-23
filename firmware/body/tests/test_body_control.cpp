@@ -8,7 +8,7 @@
 #include "body_controller.h"
 #include "body_firmware.h"
 #include "control_constants.h"
-#include "cross_drive_kinematics.h"
+#include "drive_kinematics.h"
 #include "encoder_odometry.h"
 #include "lqr_stabilizer.h"
 #include "motion_primitives.h"
@@ -112,7 +112,7 @@ void test_lqr_uses_simulation_gains_and_saturation() {
 }
 
 void test_cross_drive_maps_axes_to_wheel_pairs() {
-    CrossDriveKinematics kinematics;
+    DriveKinematics kinematics;
     const WheelArray<float> speeds = kinematics.bodyToWheelSpeeds({0.038f, 0.0f}, 0.0f);
     const float expected_x_wheel_speed = 0.038f / constants::kWheelRadiusM;
     expect_near(speeds[0], expected_x_wheel_speed, 1e-5f, "positive x wheel speed");
@@ -123,6 +123,28 @@ void test_cross_drive_maps_axes_to_wheel_pairs() {
     const Vec2 body = kinematics.wheelToBodyVelocity(speeds);
     expect_near(body.x, 0.038f, 1e-5f, "x odometry round trip");
     expect_near(body.y, 0.0f, 1e-7f, "y odometry round trip");
+}
+
+void test_differential_drive_allocates_forward_and_yaw_to_two_wheels() {
+    DriveConfig config;
+    config.layout = DriveLayout::Differential2;
+    DriveKinematics kinematics(config);
+
+    const WheelArray<float> forward_speeds = kinematics.bodyToWheelSpeeds({0.032f, 0.02f}, 0.0f);
+    const float expected_forward = 0.032f / 0.016f;
+    expect_near(forward_speeds[0], expected_forward, 1e-5f, "left differential wheel forward speed");
+    expect_near(forward_speeds[1], expected_forward, 1e-5f, "right differential wheel forward speed");
+    expect_near(forward_speeds[2], 0.0f, 1e-7f, "differential layout has no third wheel");
+    expect_near(forward_speeds[3], 0.0f, 1e-7f, "differential layout has no fourth wheel");
+
+    const Vec2 body = kinematics.wheelToBodyVelocity(forward_speeds);
+    expect_near(body.x, 0.032f, 1e-5f, "differential odometry forward round trip");
+    expect_near(body.y, 0.0f, 1e-7f, "fixed differential wheels cannot measure lateral drive");
+
+    const WheelArray<float> yaw_speeds = kinematics.bodyToWheelSpeeds({0.032f, 0.0f}, 0.5f);
+    const float yaw_delta = 0.5f * 0.025f / 0.016f;
+    expect_near(yaw_speeds[0], expected_forward - yaw_delta, 1e-5f, "positive yaw slows the left wheel");
+    expect_near(yaw_speeds[1], expected_forward + yaw_delta, 1e-5f, "positive yaw speeds the right wheel");
 }
 
 void test_attitude_removes_gravity_for_static_tilt() {
@@ -314,6 +336,60 @@ void test_body_controller_velocity_command_produces_wheel_output() {
     expect(output.target_wheel_speed_rad_s[1] > 1.0f, "x-negative wheel receives forward target");
     expect(output.motor_duty[0] > 0.0f, "x-positive motor receives positive duty");
     expect(output.motor_duty[1] > 0.0f, "x-negative motor receives positive duty");
+}
+
+void test_differential_controller_drives_only_two_wheel_slots() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.drive.layout = DriveLayout::Differential2;
+    BodyController controller(config);
+    controller.setVelocityCommand({1.0f, 0.0f});
+
+    ControlOutput output;
+    WheelArray<float> measured{};
+    for (int step = 1; step <= 200; ++step) {
+        output = controller.update(makeFrame(step * 5000, measured), 0.005f);
+        measured[0] = output.target_wheel_speed_rad_s[0] * 0.8f;
+        measured[1] = output.target_wheel_speed_rad_s[1] * 0.8f;
+    }
+
+    expect(output.target_wheel_speed_rad_s[0] > 1.0f, "differential left wheel receives forward target");
+    expect(output.target_wheel_speed_rad_s[1] > 1.0f, "differential right wheel receives forward target");
+    expect_near(output.target_wheel_speed_rad_s[2], 0.0f, 1e-7f, "unpopulated wheel slot stays stopped");
+    expect_near(output.target_wheel_speed_rad_s[3], 0.0f, 1e-7f, "unpopulated wheel slot stays stopped");
+    expect_near(output.motor_duty[2], 0.0f, 1e-7f, "unpopulated motor slot receives no duty");
+    expect_near(output.motor_duty[3], 0.0f, 1e-7f, "unpopulated motor slot receives no duty");
+    expect(!controller.startWheelBench(2, 1.0f, 100), "differential layout rejects a wheel bench for an unpopulated slot");
+}
+
+void test_differential_diagonal_command_keeps_full_forward_authority() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.drive.layout = DriveLayout::Differential2;
+    BodyController diagonal(config);
+    diagonal.setVelocityCommand({1.0f, 1.0f});
+    BodyController forward(config);
+    forward.setVelocityCommand({1.0f, 0.0f});
+
+    ControlOutput diagonal_output;
+    ControlOutput forward_output;
+    WheelArray<float> diagonal_measured{};
+    WheelArray<float> forward_measured{};
+    for (int step = 1; step <= 400; ++step) {
+        diagonal_output = diagonal.update(makeFrame(step * 5000, diagonal_measured), 0.005f);
+        forward_output = forward.update(makeFrame(step * 5000, forward_measured), 0.005f);
+        diagonal_measured[0] = diagonal_output.target_wheel_speed_rad_s[0] * 0.8f;
+        diagonal_measured[1] = diagonal_output.target_wheel_speed_rad_s[1] * 0.8f;
+        forward_measured[0] = forward_output.target_wheel_speed_rad_s[0] * 0.8f;
+        forward_measured[1] = forward_output.target_wheel_speed_rad_s[1] * 0.8f;
+    }
+
+    expect_near(
+        diagonal_output.reference_velocity_m_s.x,
+        forward_output.reference_velocity_m_s.x,
+        1e-5f,
+        "unactuable lateral command must not eat the forward speed budget"
+    );
+    expect(forward_output.reference_velocity_m_s.x > 0.01f, "forward reference ramped up");
+    expect_near(diagonal_output.reference_velocity_m_s.y, 0.0f, 1e-7f, "lateral reference velocity stays zero in differential layout");
 }
 
 void test_head_retention_startup_ramps_torque_and_speed() {
@@ -854,6 +930,358 @@ void test_turn_to_uses_configured_yaw_coupling() {
     expect_near(output.target_wheel_speed_rad_s[3], -expected_delta, 1e-5f, "turn_to y-negative wheel delta");
 }
 
+void test_neck_servo_turn_to_replaces_wheel_yaw_when_enabled() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::TurnTo;
+    command.duration_ms = 1000;
+    command.intensity = 1.0f;
+    command.head_yaw_rate_dps = 60.0f;
+    expect(controller.startMotion(command, 0), "servo turn_to starts");
+
+    ControlOutput output = controller.update(makeFrame(10000), 0.01f);
+    expect_near(output.command.yaw_rate_dps, 60.0f, 1e-6f, "turn_to head yaw command remains visible");
+    expect_near(output.neck_servo.target_angle_deg, 0.6f, 1e-3f, "turn_to integrates servo target angle");
+    expect_near(output.neck_servo.commanded_angle_deg, 0.6f, 1e-3f, "servo command follows within rate limit");
+    for (float wheel_speed : output.target_wheel_speed_rad_s) {
+        expect_near(wheel_speed, 0.0f, 1e-6f, "servo turn_to does not yaw the wheelbase");
+    }
+
+    for (int step = 2; step <= 100; ++step) {
+        output = controller.update(makeFrame(step * 10000), 0.01f);
+    }
+    expect_near(output.neck_servo.target_angle_deg, 60.0f, 1e-3f, "turn_to leaves the head at its final yaw");
+    expect_near(output.neck_servo.commanded_angle_deg, 60.0f, 1e-3f, "servo reaches final turn_to yaw");
+    expect(!output.neck_servo.motion_active, "servo turn_to motion finishes");
+}
+
+void test_neck_servo_deny_shakes_head_and_returns_to_center() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::Deny;
+    command.duration_ms = 800;
+    command.intensity = 1.0f;
+    expect(controller.startMotion(command, 0), "servo deny starts");
+
+    ControlOutput output;
+    for (int step = 1; step <= 20; ++step) {
+        output = controller.update(makeFrame(step * 5000), 0.005f);
+    }
+    expect_near(output.neck_servo.target_angle_deg, 20.0f, 1e-3f, "deny first swing uses positive servo angle");
+
+    for (int step = 21; step <= 60; ++step) {
+        output = controller.update(makeFrame(step * 5000), 0.005f);
+    }
+    expect_near(output.neck_servo.target_angle_deg, -20.0f, 1e-3f, "deny second swing uses negative servo angle");
+
+    for (int step = 61; step <= 200; ++step) {
+        output = controller.update(makeFrame(step * 5000), 0.005f);
+    }
+    expect_near(output.neck_servo.target_angle_deg, 0.0f, 1e-6f, "deny target returns to center");
+    expect_near(output.neck_servo.commanded_angle_deg, 0.0f, 0.2f, "deny command settles near center");
+    expect(!output.neck_servo.motion_active, "servo deny motion finishes");
+}
+
+void test_neck_servo_counterrotates_measured_chassis_yaw() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    const ImuSample yawing_imu{
+        {0.0f, 0.0f, 9.81f},
+        {0.0f, 0.0f, degreesToRadians(90.0f)},
+        true,
+    };
+
+    ControlOutput output;
+    for (int step = 1; step <= 100; ++step) {
+        output = controller.update(makeFrame(step * 5000, {}, yawing_imu), 0.005f);
+    }
+    expect_near(output.neck_servo.chassis_yaw_deg, 45.0f, 1e-3f, "chassis yaw estimate integrates gyro z");
+    expect_near(output.neck_servo.target_angle_deg, -45.0f, 1e-3f, "servo counterrotates chassis yaw");
+    expect_near(output.neck_servo.commanded_angle_deg, -45.0f, 1e-3f, "servo command tracks yaw compensation");
+
+    controller.setNeckServoAngle(10.0f);
+    output = controller.update(makeFrame(505000), 0.005f);
+    expect_near(output.neck_servo.target_angle_deg, 10.0f, 1e-3f, "manual servo angle is relative to the chassis");
+}
+
+void test_neck_servo_turn_to_clamps_head_yaw_to_servo_range() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::TurnTo;
+    command.duration_ms = 1000;
+    command.intensity = 1.0f;
+    command.head_yaw_rate_dps = 240.0f;
+    expect(controller.startMotion(command, 0), "clamped servo turn starts");
+
+    ControlOutput output;
+    for (int step = 1; step <= 100; ++step) {
+        output = controller.update(makeFrame(step * 10000), 0.01f);
+    }
+    expect_near(output.neck_servo.head_goal_yaw_deg, 60.0f, 1e-3f, "head yaw command stops at the available servo travel");
+    expect_near(output.neck_servo.target_angle_deg, 60.0f, 1e-6f, "servo target clamps to positive angle limit");
+}
+
+void test_neck_servo_long_turn_to_holds_positive_travel_limit() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::TurnTo;
+    command.duration_ms = 2000;
+    command.intensity = 1.0f;
+    command.head_yaw_rate_dps = 180.0f;
+    expect(controller.startMotion(command, 0), "long servo turn starts");
+
+    ControlOutput output;
+    for (int step = 1; step <= 110; ++step) {
+        output = controller.update(makeFrame(step * 10000), 0.01f);
+    }
+    expect_near(output.neck_servo.head_goal_yaw_deg, 60.0f, 1e-3f, "long turn goal stops at the servo limit");
+    expect_near(output.neck_servo.target_angle_deg, 60.0f, 1e-3f, "long turn does not reverse at the servo limit");
+
+    for (int step = 111; step <= 200; ++step) {
+        output = controller.update(makeFrame(step * 10000), 0.01f);
+    }
+    expect_near(output.neck_servo.target_angle_deg, 60.0f, 1e-3f, "long turn ends at the servo limit");
+}
+
+void test_neck_servo_turn_to_uses_room_opened_by_chassis_rotation() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::TurnTo;
+    command.duration_ms = 1000;
+    command.intensity = 1.0f;
+    command.head_yaw_rate_dps = 180.0f;
+    expect(controller.startMotion(command, 0), "servo turn starts with same-direction chassis rotation");
+
+    const ImuSample yawing_imu{
+        {0.0f, 0.0f, 9.81f},
+        {0.0f, 0.0f, degreesToRadians(120.0f)},
+        true,
+    };
+    ControlOutput output;
+    for (int step = 1; step <= 100; ++step) {
+        output = controller.update(makeFrame(step * 10000, {}, yawing_imu), 0.01f);
+    }
+    expect_near(output.neck_servo.chassis_yaw_deg, 120.0f, 1e-3f, "chassis rotates in the turn direction");
+    expect_near(output.neck_servo.head_goal_yaw_deg, 180.0f, 0.2f, "turn integration uses servo room opened by chassis rotation");
+    expect_near(output.neck_servo.target_angle_deg, 60.0f, 1e-3f, "same-direction chassis rotation leaves the servo at its positive limit");
+}
+
+void test_neck_servo_deny_at_compensated_limit_still_shakes_inward() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    const ImuSample yawing_imu{
+        {0.0f, 0.0f, 9.81f},
+        {0.0f, 0.0f, degreesToRadians(90.0f)},
+        true,
+    };
+    ControlOutput output;
+    for (int step = 1; step <= 200; ++step) {
+        output = controller.update(makeFrame(step * 5000, {}, yawing_imu), 0.005f);
+    }
+    expect_near(output.neck_servo.target_angle_deg, -60.0f, 1e-3f, "chassis rotation saturates yaw compensation");
+
+    MotionCommand command;
+    command.action = RobotAction::Deny;
+    command.duration_ms = 800;
+    command.intensity = 1.0f;
+    expect(controller.startMotion(command, 1000000), "deny starts at compensated servo limit");
+    for (int step = 1; step <= 20; ++step) {
+        output = controller.update(makeFrame(1000000 + step * 5000), 0.005f);
+    }
+    expect_near(output.neck_servo.target_angle_deg, -40.0f, 1e-3f, "deny at the servo limit still swings inward");
+}
+
+void test_neck_servo_safety_override_holds_current_angle() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::Deny;
+    command.duration_ms = 800;
+    command.intensity = 1.0f;
+    expect(controller.startMotion(command, 0), "deny starts before edge detection");
+
+    ControlOutput output;
+    for (int step = 1; step <= 20; ++step) {
+        output = controller.update(makeFrame(step * 5000), 0.005f);
+    }
+    expect_near(output.neck_servo.commanded_angle_deg, 20.0f, 1e-3f, "deny reaches its first swing before edge detection");
+
+    SensorFrame edge = makeFrame(105000, {}, {{0.0f, 0.0f, 9.81f}, {0.0f, 0.0f, 0.0f}, true}, 300);
+    output = controller.update(edge, 0.005f);
+    expect_near(output.neck_servo.target_angle_deg, 20.0f, 1e-3f, "edge detection freezes the servo target");
+    expect_near(output.neck_servo.commanded_angle_deg, 20.0f, 1e-3f, "edge detection freezes the servo command");
+    expect(!output.neck_servo.motion_active, "edge detection cancels the neck gesture");
+
+    const ImuSample yawing_imu{
+        {0.0f, 0.0f, 9.81f},
+        {0.0f, 0.0f, degreesToRadians(90.0f)},
+        true,
+    };
+    for (int step = 22; step <= 60; ++step) {
+        output = controller.update(makeFrame(step * 5000, {}, yawing_imu, 300), 0.005f);
+    }
+    expect_near(output.neck_servo.target_angle_deg, 20.0f, 1e-3f, "safety override keeps the servo fixed while the chassis yaw estimate changes");
+    expect_near(output.neck_servo.commanded_angle_deg, 20.0f, 1e-3f, "safety override keeps the servo output fixed");
+}
+
+void test_neck_servo_motion_start_is_rejected_during_safety_override() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    ControlOutput output = controller.update(makeFrame(10000, {}, {{0.0f, 0.0f, 9.81f}, {0.0f, 0.0f, 0.0f}, true}, 300), 0.01f);
+    expect(output.tof.override_active, "edge override is active before motion start");
+
+    MotionCommand command;
+    command.action = RobotAction::Deny;
+    command.duration_ms = 800;
+    command.intensity = 1.0f;
+    expect(!controller.startMotion(command, 20000), "deny is rejected during edge override");
+    command.action = RobotAction::TurnTo;
+    command.head_yaw_rate_dps = 60.0f;
+    expect(!controller.startMotion(command, 20000), "turn_to is rejected during edge override");
+
+    output = controller.update(makeFrame(30000), 0.01f);
+    expect(!output.neck_servo.motion_active, "rejected neck motion does not start");
+}
+
+void test_hold_motion_is_accepted_during_edge_latch_and_releases_it() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand approach;
+    approach.action = RobotAction::Approach;
+    approach.duration_ms = 1000;
+    approach.intensity = 1.0f;
+    expect(controller.startMotion(approach, 0), "approach starts before edge detection");
+
+    ControlOutput output;
+    for (int step = 1; step <= 20; ++step) {
+        output = controller.update(makeFrame(step * 10000), 0.01f);
+    }
+    expect(output.command.active, "approach is active before edge detection");
+
+    output = controller.update(makeFrame(210000, {}, {{0.0f, 0.0f, 9.81f}, {0.0f, 0.0f, 0.0f}, true}, 300), 0.01f);
+    expect(output.tof.override_active, "edge override is active");
+
+    MotionCommand hold;
+    hold.action = RobotAction::Hold;
+    hold.duration_ms = 500;
+    hold.intensity = 0.2f;
+    expect(controller.startMotion(hold, 220000), "hold is accepted during edge override");
+
+    for (int step = 23; step <= 130; ++step) {
+        output = controller.update(makeFrame(step * 10000), 0.01f);
+    }
+    expect(output.drive_state == DriveState::Ready, "accepted hold releases the edge latch after the surface clears");
+}
+
+void test_neck_servo_emergency_stop_holds_current_angle() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::Deny;
+    command.duration_ms = 800;
+    command.intensity = 1.0f;
+    expect(controller.startMotion(command, 0), "deny starts before emergency stop");
+
+    ControlOutput output;
+    for (int step = 1; step <= 20; ++step) {
+        output = controller.update(makeFrame(step * 5000), 0.005f);
+    }
+    controller.emergencyStop();
+    output = controller.update(makeFrame(105000), 0.005f);
+    expect_near(output.neck_servo.target_angle_deg, 20.0f, 1e-3f, "emergency stop freezes the servo target");
+    expect_near(output.neck_servo.commanded_angle_deg, 20.0f, 1e-3f, "emergency stop freezes the servo command");
+    expect(!output.neck_servo.motion_active, "emergency stop cancels the neck gesture");
+}
+
+void test_non_neck_primitive_does_not_mark_servo_motion_active() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::Nod;
+    command.duration_ms = 500;
+    expect(controller.startMotion(command, 0), "nod starts");
+
+    const ControlOutput output = controller.update(makeFrame(10000), 0.01f);
+    expect(!output.neck_servo.motion_active, "nod does not start a neck servo gesture");
+    expect_near(output.neck_servo.target_angle_deg, 0.0f, 1e-6f, "nod leaves the neck servo centered");
+}
+
+void test_neck_servo_manual_angle_command_clamps_to_travel_limits() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+
+    controller.setNeckServoAngle(120.0f);
+    ControlOutput output;
+    for (int step = 1; step <= 100; ++step) {
+        output = controller.update(makeFrame(step * 10000), 0.01f);
+    }
+    expect_near(output.neck_servo.target_angle_deg, 60.0f, 1e-6f, "positive manual angle target clamps to servo travel");
+    expect_near(output.neck_servo.commanded_angle_deg, 60.0f, 1e-3f, "positive manual angle command clamps to servo travel");
+
+    controller.setNeckServoAngle(-120.0f);
+    for (int step = 101; step <= 200; ++step) {
+        output = controller.update(makeFrame(step * 10000), 0.01f);
+    }
+    expect_near(output.neck_servo.target_angle_deg, -60.0f, 1e-6f, "negative manual angle target clamps to servo travel");
+    expect_near(output.neck_servo.commanded_angle_deg, -60.0f, 1e-3f, "negative manual angle command clamps to servo travel");
+}
+
+void test_neck_servo_reset_returns_output_to_neutral() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    controller.setNeckServoAngle(45.0f);
+
+    ControlOutput output;
+    for (int step = 1; step <= 100; ++step) {
+        output = controller.update(makeFrame(step * 10000), 0.01f);
+    }
+    expect_near(output.neck_servo.commanded_angle_deg, 45.0f, 1e-3f, "servo starts away from neutral before reset");
+
+    controller.reset();
+    output = controller.update(makeFrame(1010000), 0.01f);
+    expect(output.neck_servo.enabled, "reset preserves the configured neck servo enablement");
+    expect_near(output.neck_servo.target_angle_deg, 0.0f, 1e-7f, "reset returns servo target to neutral");
+    expect_near(output.neck_servo.commanded_angle_deg, 0.0f, 1e-7f, "reset returns servo command to neutral");
+    expect_near(output.neck_servo.head_goal_yaw_deg, 0.0f, 1e-7f, "reset clears the head yaw goal");
+    expect_near(output.neck_servo.chassis_yaw_deg, 0.0f, 1e-7f, "reset clears the neck chassis yaw estimate");
+    expect(!output.neck_servo.motion_active, "reset leaves no neck servo motion active");
+}
+
+void test_neck_servo_time_survives_micros_wrap() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.neck_servo.enabled = true;
+    BodyController controller(config);
+    MotionCommand command;
+    command.action = RobotAction::TurnTo;
+    command.duration_ms = 1000;
+    command.intensity = 1.0f;
+    command.head_yaw_rate_dps = 60.0f;
+    const std::uint32_t start_us = 0xfffff000U;
+    expect(controller.startMotion(command, start_us), "servo turn starts near micros wrap");
+
+    const ControlOutput output = controller.update(makeFrame(0x00001000U), 0.008192f);
+    expect_near(output.neck_servo.target_angle_deg, 0.49152f, 1e-3f, "servo primitive elapsed time survives micros wrap");
+}
+
 void test_wheel_bench_targets_single_wheel() {
     BodyController controller(withoutHeadRetentionStartup());
     expect(!controller.startWheelBench(4, 1.2f, 500), "wheel bench rejects invalid wheel");
@@ -956,6 +1384,186 @@ void test_bringup_servo_pulse_uses_direction_zero_offset_and_limits() {
     expect(clamped == 2100, "servo angle is clamped before conversion");
 }
 
+constexpr float kDt = 0.005f;
+
+BodyControllerConfig demoConfig(bool tof_enabled) {
+    BodyControllerConfig config;
+    config.head_retention_startup_time_s = 0.0f;
+    config.head_retention_torque_ramp_s = 0.0f;
+    config.head_retention_torque_limit_nm = 0.0f;
+    config.head_retention_acceleration_limit_m_s2 = 0.0f;
+    config.head_retention_speed_limit_m_s = 0.0f;
+    config.head_retention_position_gain_scale = 1.0f;
+    config.head_retention_velocity_gain_scale = 1.0f;
+    config.head_retention_tilt_gain_scale = 1.0f;
+    config.head_retention_tilt_rate_gain_scale = 1.0f;
+    config.head_retention_centering_x_gain_m_s_per_rad = 0.0f;
+    config.head_retention_centering_y_gain_m_s_per_rad = 0.0f;
+    config.tof.enabled = tof_enabled;
+    return config;
+}
+
+SensorFrame frame(std::uint32_t step, const WheelArray<float>& measured, bool tof_valid) {
+    SensorFrame f;
+    f.timestamp_us = step * 5000U;
+    f.imu = {{0.0f, 0.0f, 9.81f}, {0.0f, 0.0f, 0.0f}, true};
+    if (tof_valid) {
+        f.tof.fill({55, true});
+    } else {
+        f.tof.fill({0, false});
+    }
+    f.wheel_speed_rad_s = measured;
+    f.encoders_valid = true;
+    return f;
+}
+
+// Runs the controller, feeding measured wheel speeds that follow the targets.
+ControlOutput runSteps(
+    BodyController& controller,
+    std::uint32_t& step,
+    int count,
+    WheelArray<float>& measured,
+    bool tof_valid,
+    float follow = 1.0f
+) {
+    ControlOutput output;
+    for (int i = 0; i < count; ++i) {
+        ++step;
+        output = controller.update(frame(step, measured, tof_valid), kDt);
+        for (std::size_t index = 0; index < kWheelCount; ++index) {
+            measured[index] = output.target_wheel_speed_rad_s[index] * follow;
+        }
+    }
+    return output;
+}
+
+void test_default_tof_config_keeps_tof_enabled() {
+    TofSafetyConfig config;
+    expect(config.enabled, "ToF safety is enabled by default");
+    expect(config.invalid_triggers_edge, "invalid ToF stays fail-safe by default");
+}
+
+void test_default_tof_enabled_invalid_samples_still_brake() {
+    BodyController controller(demoConfig(true));
+    std::uint32_t step = 0;
+    WheelArray<float> measured{};
+    controller.setVelocityCommand({0.5f, 0.0f});
+    runSteps(controller, step, 100, measured, true);
+    ControlOutput output = runSteps(controller, step, 20, measured, false);
+    expect(output.tof.override_active, "default build treats invalid ToF as an edge");
+    expect(
+        output.drive_state == DriveState::EdgeBraking || output.drive_state == DriveState::EdgeHold,
+        "default build brakes on invalid ToF"
+    );
+    expect(!output.no_tof_bound_latched, "no-ToF guard is inactive in the default build");
+}
+
+void test_tof_disabled_invalid_samples_do_not_brake() {
+    TofSafety safety(TofSafetyConfig{140, 100, 0.25f, 0.40f, true, false});
+    TofArray<TofSample> invalid{};
+    invalid.fill({0, false});
+    const TofSafetyStatus status = safety.update(invalid, kDt);
+    expect(status.state == TofSafetyState::Clear, "disabled ToF safety reports clear");
+    expect(!status.edge_detected && !status.override_active, "disabled ToF safety never overrides");
+
+    BodyController controller(demoConfig(false));
+    std::uint32_t step = 0;
+    WheelArray<float> measured{};
+    controller.setVelocityCommand({0.5f, 0.0f});
+    const ControlOutput output = runSteps(controller, step, 150, measured, false);
+    expect(!output.tof.override_active, "ToF-less mode ignores missing ToF");
+    expect(output.drive_state == DriveState::ManualVelocity, "ToF-less mode keeps manual motion");
+    expect(output.reference_velocity_m_s.x > 0.02f, "ToF-less mode moves with missing ToF");
+    expect(output.target_wheel_speed_rad_s[0] > 0.5f, "ToF-less mode drives wheels with missing ToF");
+}
+
+void test_tof_disabled_velocity_is_clamped() {
+    BodyController with_tof(demoConfig(true));
+    BodyController without_tof(demoConfig(false));
+    std::uint32_t step_a = 0;
+    std::uint32_t step_b = 0;
+    WheelArray<float> measured_a{};
+    WheelArray<float> measured_b{};
+    with_tof.setVelocityCommand({0.8f, 0.0f});
+    without_tof.setVelocityCommand({0.8f, 0.0f});
+    const ControlOutput a = runSteps(with_tof, step_a, 400, measured_a, true);
+    const ControlOutput b = runSteps(without_tof, step_b, 400, measured_b, false);
+    expect(a.reference_velocity_m_s.x > 0.1f, "default build reaches commanded speed");
+    expect(
+        b.reference_velocity_m_s.x < a.reference_velocity_m_s.x * 0.6f,
+        "ToF-less mode clamps commanded speed"
+    );
+    expect(b.reference_velocity_m_s.x > a.reference_velocity_m_s.x * 0.4f, "ToF-less clamp keeps about half speed");
+}
+
+void test_tof_disabled_travel_bound_latches_until_reset() {
+    BodyController controller(demoConfig(false));
+    std::uint32_t step = 0;
+    WheelArray<float> measured{};
+    controller.setVelocityCommand({1.0f, 0.0f});
+    ControlOutput output;
+    bool latched = false;
+    for (int i = 0; i < 1200 && !latched; ++i) {
+        output = runSteps(controller, step, 1, measured, false);
+        latched = output.no_tof_bound_latched;
+    }
+    expect(latched, "travel bound latches after leaving the allowed radius");
+    expect(std::fabs(output.estimated_position_m.x) < 0.25f, "travel bound stops near the configured radius");
+    expect(output.drive_state == DriveState::EdgeHold, "latched travel bound reports a hold state");
+
+    output = runSteps(controller, step, 300, measured, false);
+    expect(output.no_tof_bound_latched, "travel bound stays latched while command remains");
+    expect_near(output.reference_velocity_m_s.x, 0.0f, 0.01f, "latched travel bound holds zero reference");
+    expect(output.brake_requested, "latched travel bound requests brake once stopped");
+
+    MotionCommand motion;
+    motion.action = RobotAction::Approach;
+    motion.duration_ms = 1000;
+    expect(!controller.startMotion(motion, step * 5000U), "new motion is rejected while travel bound is latched");
+
+    controller.setVelocityCommand({});
+    controller.clearLatchedFaults();
+    output = runSteps(controller, step, 5, measured, false);
+    expect(!output.no_tof_bound_latched, "RESET releases the travel bound");
+    expect(controller.startMotion(motion, step * 5000U), "motion is accepted again after RESET");
+}
+
+void test_tof_enabled_travel_bound_is_inactive() {
+    BodyController controller(demoConfig(true));
+    std::uint32_t step = 0;
+    WheelArray<float> measured{};
+    controller.setVelocityCommand({1.0f, 0.0f});
+    const ControlOutput output = runSteps(controller, step, 1200, measured, true);
+    expect(!output.no_tof_bound_latched, "default build has no software travel bound");
+    expect(output.estimated_position_m.x > 0.2f, "default build is not limited by the no-ToF radius");
+}
+
+void test_tof_disabled_action_duration_is_capped() {
+    BodyController controller(demoConfig(false));
+    std::uint32_t step = 0;
+    WheelArray<float> measured{};
+    MotionCommand motion;
+    motion.action = RobotAction::Approach;
+    motion.duration_ms = 5000;
+    expect(controller.startMotion(motion, 0), "long action is accepted");
+    ControlOutput output = runSteps(controller, step, 560, measured, false);
+    expect(output.motion_active, "action is still active before the cap");
+    output = runSteps(controller, step, 60, measured, false);
+    expect(!output.motion_active, "action ends at the 3000 ms ToF-less cap");
+}
+
+void test_tof_enabled_action_duration_is_not_capped() {
+    BodyController controller(demoConfig(true));
+    std::uint32_t step = 0;
+    WheelArray<float> measured{};
+    MotionCommand motion;
+    motion.action = RobotAction::Approach;
+    motion.duration_ms = 5000;
+    expect(controller.startMotion(motion, 0), "long action is accepted");
+    const ControlOutput output = runSteps(controller, step, 700, measured, true);
+    expect(output.motion_active, "default build keeps the requested 5000 ms duration");
+}
+
 using TestFn = void (*)();
 
 void run(const std::string& name, TestFn fn) {
@@ -970,6 +1578,7 @@ int main() {
         run("generated constants match ballasted production drive", test_generated_constants_match_ballasted_production_drive);
         run("lqr uses simulation gains and saturation", test_lqr_uses_simulation_gains_and_saturation);
         run("cross drive maps axes to wheel pairs", test_cross_drive_maps_axes_to_wheel_pairs);
+        run("differential drive allocates forward and yaw", test_differential_drive_allocates_forward_and_yaw_to_two_wheels);
         run("attitude removes gravity for static tilt", test_attitude_removes_gravity_for_static_tilt);
         run("forward internal mass tilt gets restoring torque", test_forward_internal_mass_tilt_gets_restoring_torque);
         run("tof edge braking has hysteresis", test_tof_edge_braking_has_hysteresis);
@@ -979,6 +1588,8 @@ int main() {
         run("wheel velocity controller tracks and limits output", test_wheel_velocity_controller_tracks_and_limits_output);
         run("encoder odometry converts counts", test_encoder_odometry_converts_counts_to_output_shaft_speed);
         run("body controller velocity command produces wheel output", test_body_controller_velocity_command_produces_wheel_output);
+        run("differential controller drives only two wheel slots", test_differential_controller_drives_only_two_wheel_slots);
+        run("differential diagonal command keeps full forward authority", test_differential_diagonal_command_keeps_full_forward_authority);
         run("head retention startup ramps torque and speed", test_head_retention_startup_ramps_torque_and_speed);
         run("head retention release restores operation envelope", test_head_retention_release_restores_operation_envelope);
         run("head retention torque ramp limits startup authority", test_head_retention_torque_ramp_limits_startup_authority);
@@ -999,12 +1610,35 @@ int main() {
         run("body firmware wires hal to controller", test_body_firmware_wires_hal_to_controller);
         run("yaw bench commands differential wheel targets", test_yaw_bench_commands_differential_wheel_targets);
         run("turn_to uses configured yaw coupling", test_turn_to_uses_configured_yaw_coupling);
+        run("neck servo turn_to replaces wheel yaw when enabled", test_neck_servo_turn_to_replaces_wheel_yaw_when_enabled);
+        run("neck servo deny shakes head and returns to center", test_neck_servo_deny_shakes_head_and_returns_to_center);
+        run("neck servo counterrotates measured chassis yaw", test_neck_servo_counterrotates_measured_chassis_yaw);
+        run("neck servo turn_to clamps head yaw to servo range", test_neck_servo_turn_to_clamps_head_yaw_to_servo_range);
+        run("neck servo long turn_to holds positive travel limit", test_neck_servo_long_turn_to_holds_positive_travel_limit);
+        run("neck servo turn_to uses room opened by chassis rotation", test_neck_servo_turn_to_uses_room_opened_by_chassis_rotation);
+        run("neck servo deny at compensated limit still shakes inward", test_neck_servo_deny_at_compensated_limit_still_shakes_inward);
+        run("neck servo safety override holds current angle", test_neck_servo_safety_override_holds_current_angle);
+        run("neck servo motion start is rejected during safety override", test_neck_servo_motion_start_is_rejected_during_safety_override);
+        run("hold motion is accepted during edge latch and releases it", test_hold_motion_is_accepted_during_edge_latch_and_releases_it);
+        run("neck servo emergency stop holds current angle", test_neck_servo_emergency_stop_holds_current_angle);
+        run("non-neck primitive does not mark servo motion active", test_non_neck_primitive_does_not_mark_servo_motion_active);
+        run("neck servo manual angle command clamps to travel limits", test_neck_servo_manual_angle_command_clamps_to_travel_limits);
+        run("neck servo reset returns output to neutral", test_neck_servo_reset_returns_output_to_neutral);
+        run("neck servo time survives micros wrap", test_neck_servo_time_survives_micros_wrap);
         run("wheel bench targets single wheel", test_wheel_bench_targets_single_wheel);
         run("wheel bench timeout does not backdrive wheel pair", test_wheel_bench_timeout_does_not_backdrive_wheel_pair);
         run("wheel bench does not resume after imu fault", test_wheel_bench_does_not_resume_after_imu_fault);
         run("bringup report makes calibration result machine readable", test_bringup_report_makes_calibration_result_machine_readable);
         run("bringup report classifies encoder sign and axis", test_bringup_report_classifies_encoder_sign_and_axis);
         run("bringup servo pulse uses direction zero offset and limits", test_bringup_servo_pulse_uses_direction_zero_offset_and_limits);
+        run("default tof config keeps tof enabled", test_default_tof_config_keeps_tof_enabled);
+        run("default tof enabled invalid samples still brake", test_default_tof_enabled_invalid_samples_still_brake);
+        run("tof disabled invalid samples do not brake", test_tof_disabled_invalid_samples_do_not_brake);
+        run("tof disabled velocity is clamped", test_tof_disabled_velocity_is_clamped);
+        run("tof disabled travel bound latches until reset", test_tof_disabled_travel_bound_latches_until_reset);
+        run("tof enabled travel bound is inactive", test_tof_enabled_travel_bound_is_inactive);
+        run("tof disabled action duration is capped", test_tof_disabled_action_duration_is_capped);
+        run("tof enabled action duration is not capped", test_tof_enabled_action_duration_is_not_capped);
     } catch (const std::exception& error) {
         std::cerr << "FAIL: " << error.what() << '\n';
         return 1;
