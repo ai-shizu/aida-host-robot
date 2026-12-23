@@ -265,6 +265,39 @@ branch aida/20261224-sprint7-audio-tts-pipeline。Sprint 6 branch の a304c7f �
 
 - 実 XIAO PDM mic の録音と無線転送、実 ASR engine、実音声合成、MAX98357A / LF-K2828B112A での再生は未実装・未検証です。
 
+## Sprint 8（2026-12-24）
+
+branch aida/20261224-sprint8-head-audio-ingest-and-pr-checklist。Sprint 7 branch の 344615c から分岐しました。main への変更と PR 作成はしていません。
+
+### 頭部 PDM 音声フレーム形式と operator PC 受信
+
+- `scripts/aida_head_audio_receiver.py` を追加しました。XIAO ESP32S3 Sense の PDM mic（16 kHz / mono / 16-bit PCM）向けに、24 byte ヘッダー（magic `AIDA`、version、flags、sequence、timestamp、sample rate、channels、bits、payload 長）と CRC32 trailer からなるフレーム形式を定義しています。
+- `HeadAudioReceiver` は magic、version、CRC32、payload の偶数長、音声形式を検証し、sequence から欠落・重複・順序入れ替わりを数えます。小さい抜けは `--max-gap-frames` 以下のときだけ無音で埋め、出力は `--max-duration` で打ち切ります。結果は `WavReplaySource` がそのまま読める WAV に書き、JSON または text の summary を出します。
+- CLI は UDP 受信、mock 送信（`--send-wav`）、loopback self-test（`--self-test`）を持ちます。
+- `tests/test_aida_head_audio_receiver.py` を追加しました。`127.0.0.1` の ephemeral port で mock 送信し、受信した WAV を `aida_audio_pipeline.py` の `WavReplaySource`、VAD、`MockAsrAdapter` に通すところまで確認しています。WAV は一時生成で、binary asset は commit していません。
+- `docs/head-audio-protocol.md` にフレーム構造、受信側の動作、CLI、未検証の実機項目をまとめました。
+- `docs/pr-review-checklist-20261224.md` に branch stack、`main` との関係、検証状況、PR 分割案をまとめました。
+
+### 検証
+
+- `ruff check src tests scripts`: PASS
+- `pytest -o addopts='' -q`: 297 passed, 1 skipped（新規 28 件を含む）
+- `scripts/validate_electrical_design.py`: PASS
+- `scripts/sync_body_control_constants.py --check`: PASS
+- `make -C firmware/body test` / `test-sanitized`: 各 64 件 PASS
+- `npm test`: 19 passed、`npm run build`: 成功
+- `scripts/aida_head_audio_receiver.py --self-test`: PASS、exit 0
+- `scripts/aida_preflight.py --mode mock`、`scripts/aida_demo_runner.py --mode dry-run --tts-mode mock`: exit 0
+
+### 残っているもの
+
+- head firmware 側の送信実装、実 XIAO PDM mic の録音、Wi-Fi UDP の欠落と jitter、実 ASR engine は未実装・未検証です。
+
+### 朝の handoff
+
+- 夜間 sprint は Sprint 8 で終了です。Sprint 1〜8 の branch はすべて push 済みで、PR は作成しておらず merge もしていません。`main` は `2e8158c` のままです。
+- レビューは `docs/pr-review-checklist-20261224.md` から始めてください。
+
 ## マイルストーン
 
 日付はすべて JST です。根拠となる実測がまだないため、各日付は提案です。
@@ -291,6 +324,7 @@ branch aida/20261224-sprint7-audio-tts-pipeline。Sprint 6 branch の a304c7f �
 
 ### 2026-12-24
 
+- Sprint 8: `scripts/aida_head_audio_receiver.py`、`tests/test_aida_head_audio_receiver.py`、`docs/head-audio-protocol.md`、`docs/pr-review-checklist-20261224.md` を追加した。PR は作成していない。
 - Sprint 7: `scripts/aida_audio_pipeline.py`、`tests/test_aida_audio_pipeline.py`、`docs/operator-audio-pipeline.md` を追加し、runner に `--tts-mode` / `--wav-input` / `--audio-fixture` を追加した。PR は作成していない。
 - Sprint 6: `scripts/aida_preflight.py`、`tests/test_aida_preflight.py`、`docs/tabletop-demo-runbook.md` を追加した。PR は作成していない。
 - Sprint 5: `scripts/aida_ws_client.py`、`scripts/aida_mock_ws_server.py`、runner の `--ws-url`、15 件の test、`docs/operator-ws-client.md` を追加した。PR は作成していない。
@@ -321,6 +355,6 @@ branch aida/20261224-sprint7-audio-tts-pipeline。Sprint 6 branch の a304c7f �
 3. （Sprint 5 で host/mock 実装済み。実サーバー・実機での確認が残る）operator PC 向け live WebSocket client を作り、外部 server への認証、再接続、`decision.reaction` 即時実行、最終 `decision.remaining_motions` 続行を自動化する。Sprint 3 の runner は in-process HTTP decision と replay までをカバーしている。
 4. （Sprint 6 で作成済み。実機での手順確認が残る）卓上 demo の operator runbook（`docs/tabletop-demo-runbook.md`）と operator PC preflight（`scripts/aida_preflight.py`）を実機 bring-up と rehearsal で使い、結果を runbook へ反映する。
 5. body 側 ESP-NOW peer を実装し、XIAO camera node と pairing、heartbeat、camera frame 受信を確認する。
-6. （Sprint 7 で operator PC 側の WAV 再生、Mock ASR、utterance 送信、TTS sink と割り込み停止の土台を実装済み）次は XIAO PDM mic の録音レベル確認、無線転送、実 ASR エンジン接続を実装する（2027-01-12 milestone）。
+6. （Sprint 7 で operator PC 側の WAV 再生、Mock ASR、utterance 送信、TTS sink と割り込み停止の土台を実装済み。Sprint 8 で頭部音声フレーム形式と operator PC 受信・mock 送信を実装済み）次は head firmware 側の送信実装、XIAO PDM mic の録音レベル確認、実 ASR エンジン接続を行う（2027-01-12 milestone）。
 7. （2027-01-13 milestone）TTS 合成と body/speaker 側再生経路を実装し、MAX98357A で通常声量を実測する。Sprint 7 の `CommandTtsSink` / `MockTtsSink` を接続先の差し替え点として使う。
 8. head 実重量、camera 消費電流、brownout、頭部 battery runtime、MNT0578 の保持力と横力を実測する。
