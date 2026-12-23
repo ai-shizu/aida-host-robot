@@ -114,7 +114,7 @@ def plot_timeseries(
     ax.set_xlabel("時間 [s]", fontproperties=font())
     ax2 = ax.twinx()
     ax2.plot(t, shear * 1000, color="#9467bd", alpha=0.75, label="頭部せん断力")
-    ax2.set_ylabel("60g頭部のせん断力 [mN]", fontproperties=font())
+    ax2.set_ylabel("46.16g頭部のせん断力 [mN]", fontproperties=font())
     lines = ax.get_lines() + ax2.get_lines()
     ax.legend(lines, [line.get_label() for line in lines], prop=font(8), loc="upper right")
     _style_axes(ax)

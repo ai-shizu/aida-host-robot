@@ -314,8 +314,8 @@ VL53L4CDは940nmの光を使います。STの資料はPMMA/acrylicが940nmを高
 
 [PR #49](https://github.com/ai-shizu/aida-host-robot/pull/49)で、配線ピンの実使用は次の状態です。
 
-1. 本番2輪buildではIMUをGPIO16/18/21/2/39へ配置し、首振りサーボGPIO12、I2S GPIO13-15、DRV nFAULT GPIO17、パックADC GPIO1を初期化します。cross4 prototypeではこれらとモーター/エンコーダが競合するため、旧prototype IMU配線を残します。
-2. 2輪差動buildでは`DriveLayout::Differential2`を使います。4輪既定のまま本番機へ書き込まないようにします。
+1. 電装設計の本番2輪配線はIMU GPIO16/18/21/2/39、首振りサーボGPIO12、I2S GPIO13-15、DRV nFAULT GPIO17、パックADC GPIO1です。ただし現行`firmware/body/esp32/bringup_config.h`はIMU GPIO35/37/36/38/39、首振りサーボGPIO15のままです。この不一致を直すまで、配線は電装設計どおりにできません。cross4 prototypeではモーター/エンコーダとの競合回避のため旧prototype IMU配線を残します。
+2. 2輪差動buildの`DriveLayout::Differential2`はまだ実装されていません。現行`firmware/body/core`は4輪クロス固定なので、このまま本番2輪機へ書き込んではいけません。車輪数、運動学、オドメトリ、ヨー制御、benchコマンドの差速化が必要です。
 3. `SERVO <angle_deg>`は首振りサーボ、`TONE <freq_hz> <duration_ms>`はMAX98357Aの配線確認用です。nFAULT lowとパック6.4V以下はemergency stop、6.8V以下はwarningです。
 4. XIAO内蔵PDMマイクGPIO41/42は`MIC [duration_ms]`でsample数・peak・RMSを返します。INMP441向けの配線は不要です。
 5. カメラは起動時に配信せず、`Start`は10秒で停止します。`CaptureOnce`を低電力の主経路にします。
@@ -323,7 +323,7 @@ VL53L4CDは940nmの光を使います。STの資料はPMMA/acrylicが940nmを高
 
 まだ購入後統合が必要な箇所は次のとおりです。
 
-1. `head_yaw_rate_dps`をサーボ角度または角速度へ変換する動作プリミティブ統合は駆動モデル側の残件です。ピン自体は確定しています。
+1. `head_yaw_rate_dps`をサーボ角度または角速度へ変換する動作プリミティブ統合は駆動モデル側の残件です。2026-12-23の低次数シミュレーションでは、本体IMUのシャーシ角だけを使うopen-loopアライメント保持は実装可能です。頭やカメラを能動的に回す制御は、PTFEヨー摩擦と磁気ヨートルクの実測が前提です。ピン自体は確定しています。
 2. サーバーから受けたPCMまたは合成音声をMAX98357Aへ流す転送経路は未実装です。`TONE`は音声再生機能ではなく配線確認用です。
 3. XIAO PDMマイク音声を無線転送する経路は未実装です。`MIC`は録音ピンと音声レベルの確認用です。
 4. 音声まわりの時計方式は未決です。電池バックアップ付き時計（RTC）は現行購入合計へ含めておらず、追加購入も未決です。

@@ -1,7 +1,10 @@
 import math
+from dataclasses import replace
 
 import numpy as np
+import pytest
 
+from simulation.controller import HEAD_SAFE_WAYPOINT_DURATION_S
 from simulation.drive_architectures import (
     ActuatorGeometry,
     MagneticCoupling,
@@ -60,9 +63,10 @@ def test_magnetic_yaw_nominal_pair_cannot_break_static_friction():
 
 
 def test_compare_architectures_outputs_all_rows():
-    result = compare_architectures(move_duration_s=3.0)
+    result = compare_architectures(move_duration_s=HEAD_SAFE_WAYPOINT_DURATION_S)
     assert set(result["translation"]) == {"cross_omni", "sphero_diff", "pendulum"}
     assert np.isfinite(result["translation"]["cross_omni"]["metrics"]["task_time_s"])
+    assert result["translation"]["sphero_diff"]["metrics"]["max_acceleration_m_s2"] < 0.06
     assert result["translation"]["sphero_diff"]["max_face_error_without_mast_yaw_deg"] > 20.0
     assert result["translation"]["sphero_diff"]["yaw_maneuver_count"] == 2
     assert result["translation"]["sphero_diff"]["yaw_time_model"] == "not_estimated_requires_coupled_contact_model"
@@ -73,3 +77,12 @@ def test_compare_architectures_outputs_all_rows():
     ground_reference = result["yaw_authority"]["sphero_diff"]["ground_resistance_reference_mnm"]
     assert reaction > 5.0 * ground_reference
     assert not result["mast_yaw_head_follow"]["nominal_total_pair_r12mm"]["followed"]
+
+
+def test_magnetic_yaw_friction_scale_reduces_breakaway_torque():
+    coupling = MagneticCoupling()
+    lubricated = replace(coupling, yaw_friction_scale=0.22)
+
+    assert lubricated.breakaway_friction_torque_nm() == pytest.approx(
+        coupling.breakaway_friction_torque_nm() * 0.22
+    )

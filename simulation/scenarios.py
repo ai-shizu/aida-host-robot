@@ -7,7 +7,13 @@ from dataclasses import asdict, dataclass, replace
 import numpy as np
 from scipy.integrate import solve_ivp
 
-from .controller import ControlCommand, DecoupledLQRController, MinimumJerkReference2D, StaticReference2D
+from .controller import (
+    HEAD_SAFE_WAYPOINT_DURATION_S,
+    ControlCommand,
+    DecoupledLQRController,
+    MinimumJerkReference2D,
+    StaticReference2D,
+)
 from .model import PhysicalParameters, planar_dynamics
 
 
@@ -173,7 +179,7 @@ def run_waypoint_scenario(
     params: PhysicalParameters,
     controller: DecoupledLQRController,
     duration_s: float = 5.0,
-    move_duration_s: float = 3.0,
+    move_duration_s: float = HEAD_SAFE_WAYPOINT_DURATION_S,
     sample_rate_hz: float = 500.0,
 ) -> SimulationResult:
     reference = MinimumJerkReference2D(

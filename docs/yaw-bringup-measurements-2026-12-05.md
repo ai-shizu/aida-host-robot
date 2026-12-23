@@ -73,7 +73,7 @@ I_yaw = mass_kg * 9.81 * wire_spacing_m^2 * T^2 / (16 * pi^2 * wire_length_m)
 - `I_yaw` の実測値とCAD質量特性の差
 - 左右車輪荷重の差
 - 実測モータートルクとdatasheet換算の差
-- 実測地面yaw摩擦トルクとモデルの14.4mN·mの差
+- 実測地面yaw摩擦トルクとモデルの13.7mN·mの差
 - 0.4s/0.9sで球殻逆回転が単調に減るか
 
 ## CSV template一覧

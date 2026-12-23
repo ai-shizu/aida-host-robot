@@ -25,6 +25,12 @@ import numpy as np
 from scipy.optimize import linprog
 
 from .diff_drive_stability import StabilityParameters, TrapezoidalReference1D, design_controller_gains
+from .model import (
+    PRODUCTION_DIFF_INTERNAL_MASS_KG,
+    PRODUCTION_DIFF_TRACK_WIDTH_M,
+    PRODUCTION_DIFF_WHEEL_RADIUS_M,
+    PRODUCTION_DIFF_WHEEL_STAGGER_M,
+)
 from .spherical_contact import omni_spherical_contact, orientation_angle_modulo_pi_rad
 
 
@@ -348,9 +354,9 @@ def make_x_layout(
     return DriveLayout(key=key, label=label, family="x4_omni", wheels=tuple(wheels))
 
 
-def layout_registry(internal_mass_kg: float = 0.607) -> dict[str, DriveLayout]:
+def layout_registry(internal_mass_kg: float = PRODUCTION_DIFF_INTERNAL_MASS_KG) -> dict[str, DriveLayout]:
     weight = internal_mass_kg * 9.81
-    track_half = 0.0275
+    track_half = PRODUCTION_DIFF_TRACK_WIDTH_M / 2.0
     wheelbase_half = 0.035
     x_radius = 0.05264
     diagonal = math.radians(45.0)
@@ -361,10 +367,10 @@ def layout_registry(internal_mass_kg: float = 0.607) -> dict[str, DriveLayout]:
             key="diff2",
             label="2輪差速（現行最終候補）",
             family="diff2",
-            wheel_radius_m=0.016,
+            wheel_radius_m=PRODUCTION_DIFF_WHEEL_RADIUS_M,
             wheels=(
-                _wheel(0.0, track_half, 0.0, weight / 2.0, "fixed"),
-                _wheel(0.0, -track_half, 0.0, weight / 2.0, "fixed"),
+                _wheel(PRODUCTION_DIFF_WHEEL_STAGGER_M, track_half, 0.0, weight / 2.0, "fixed"),
+                _wheel(-PRODUCTION_DIFF_WHEEL_STAGGER_M, -track_half, 0.0, weight / 2.0, "fixed"),
             ),
         ),
         DriveLayout(

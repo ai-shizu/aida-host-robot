@@ -14,7 +14,8 @@ from dataclasses import asdict, dataclass, replace
 
 import numpy as np
 
-from .drive_architectures import ActuatorGeometry, production_plant_params
+from .diff_drive_stability import StabilityParameters
+from .drive_architectures import ActuatorGeometry
 
 
 @dataclass(frozen=True)
@@ -153,7 +154,7 @@ class YawSensitivityRow:
 
 
 def default_yaw_parameters() -> YawCouplingParameters:
-    plant = production_plant_params()
+    plant = StabilityParameters().plant()
     geometry = ActuatorGeometry()
     shell_inertia = 2.0 / 3.0 * plant.shell_mass_kg * plant.radius_m**2
     # MG12A06E-060310-50 datasheet: 6 V, 50:1, no-load 310 rpm,
@@ -163,7 +164,7 @@ def default_yaw_parameters() -> YawCouplingParameters:
         chassis_inertia_z_kgm2=plant.internal_inertia_kgm2,
         shell_inertia_z_kgm2=shell_inertia,
         total_mass_kg=plant.shell_mass_kg + plant.internal_mass_kg + plant.payload_mass_kg,
-        wheel_radius_m=geometry.wheel_radius_m,
+        wheel_radius_m=geometry.diff_wheel_radius_m,
         track_width_m=geometry.diff_track_width_m,
         motor_rated_torque_nm=geometry.motor_rated_torque_nm,
         motor_stall_torque_nm=stall_torque_nm,

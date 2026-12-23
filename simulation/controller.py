@@ -9,6 +9,8 @@ from scipy.linalg import eigvals, solve_continuous_are
 
 from .model import PhysicalParameters, linearized_plant, motor_torques_nm
 
+HEAD_SAFE_WAYPOINT_DURATION_S = 3.5
+
 
 @dataclass(frozen=True)
 class Reference2D:
@@ -25,7 +27,7 @@ class MinimumJerkReference2D:
         self,
         target_xy: tuple[float, float],
         start_time_s: float = 0.2,
-        duration_s: float = 3.0,
+        duration_s: float = HEAD_SAFE_WAYPOINT_DURATION_S,
         start_xy: tuple[float, float] = (0.0, 0.0),
     ) -> None:
         if duration_s <= 0:

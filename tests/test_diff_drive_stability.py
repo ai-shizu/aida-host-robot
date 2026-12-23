@@ -111,7 +111,10 @@ def test_mechanical_combo_reduces_peak_tilt_and_head_offset() -> None:
 
 def test_yaw_servo_reduces_yaw_coupling_error() -> None:
     baseline = StabilityParameters()
-    servo = with_measures(baseline, ("mast_yaw_servo",))
+    servo = with_measures(
+        replace(baseline, yaw_servo_angle_limit_rad=math.radians(90.0)),
+        ("mast_yaw_servo",),
+    )
     rows = []
     for params in (baseline, servo):
         run = simulate_stability_case(
@@ -152,6 +155,7 @@ def test_spring_preload_reduces_seed_to_seed_sway_spread() -> None:
     preload = with_measures(baseline, ("spring_preload",))
     assert spread(preload) < 0.55 * spread(baseline)
 
+
 def test_differential_cart_has_no_lateral_actuation() -> None:
     run = simulate_stability_case(
         StabilityParameters(),
@@ -160,6 +164,7 @@ def test_differential_cart_has_no_lateral_actuation() -> None:
         sample_rate_hz=200.0,
     )
     assert np.max(np.abs(run.torque_y_nm)) == 0.0
+
 
 def test_front_back_casters_do_not_support_lateral_tilt() -> None:
     base = StabilityParameters()
@@ -175,11 +180,13 @@ def test_front_back_casters_do_not_support_lateral_tilt() -> None:
     assert not np.allclose(runs[0].state[:, 2], runs[1].state[:, 2])
     assert np.allclose(runs[0].state[:, 6], runs[1].state[:, 6])
 
+
 def test_noise_reduction_measures_are_order_independent() -> None:
     base = StabilityParameters()
     forward = with_measures(base, ("passive_casters", "spring_preload"))
     reverse = with_measures(base, ("spring_preload", "passive_casters"))
     assert forward.traction_noise_nm == pytest.approx(reverse.traction_noise_nm)
+
 
 def test_position_error_and_speed_include_lateral_motion() -> None:
     params = StabilityParameters()
@@ -195,6 +202,7 @@ def test_position_error_and_speed_include_lateral_motion() -> None:
     assert metrics.final_position_error_mm == pytest.approx(expected_error)
     assert metrics.max_speed_m_s == pytest.approx(expected_speed)
 
+
 def test_translation_after_yaw_uses_new_forward_direction() -> None:
     params = replace(StabilityParameters(), traction_noise_nm=0.0, bump_torque_nm=0.0)
     run = simulate_stability_case(
@@ -208,3 +216,58 @@ def test_translation_after_yaw_uses_new_forward_direction() -> None:
     assert np.max(np.abs(run.torque_y_nm)) > 0.0
     assert np.max(np.abs(run.torque_x_nm)) == pytest.approx(0.0)
 
+
+def test_open_loop_yaw_servo_cannot_correct_initial_head_yaw_error() -> None:
+    rows = {}
+    for feedback in ("open_loop_chassis", "ideal_head"):
+        params = with_measures(
+            replace(
+                StabilityParameters(),
+                yaw_servo_feedback=feedback,
+                yaw_servo_angle_limit_rad=math.radians(90.0),
+                initial_head_yaw_rad=math.radians(10.0),
+            ),
+            ("mast_yaw_servo",),
+        )
+        run = simulate_stability_case(
+            params,
+            scenario=COMBINED_SCENARIO,
+            seed=0,
+            sample_rate_hz=200.0,
+        )
+        rows[feedback] = evaluate_run(run, params)
+
+    assert rows["open_loop_chassis"].final_abs_yaw_error_deg == pytest.approx(10.0)
+    assert rows["ideal_head"].final_abs_yaw_error_deg < 0.1
+    assert rows["open_loop_chassis"].head_detach_count == 0
+
+
+def test_yaw_servo_feedback_mode_is_validated() -> None:
+    with pytest.raises(ValueError, match="yaw_servo_feedback"):
+        StabilityParameters(yaw_servo_feedback="camera")
+
+
+def test_yaw_servo_angle_limit_matches_bringup_clamp_behavior() -> None:
+    rows = {}
+    for limit_deg in (60.0, 90.0):
+        params = with_measures(
+            replace(StabilityParameters(), yaw_servo_angle_limit_rad=math.radians(limit_deg)),
+            ("mast_yaw_servo",),
+        )
+        run = simulate_stability_case(
+            params,
+            scenario=COMBINED_SCENARIO,
+            seed=0,
+            sample_rate_hz=200.0,
+        )
+        rows[limit_deg] = evaluate_run(run, params)
+
+    assert rows[60.0].max_servo_angle_deg == pytest.approx(60.0)
+    assert rows[60.0].final_abs_yaw_error_deg == pytest.approx(30.0)
+    assert rows[60.0].head_detach_count == 0
+    assert rows[90.0].final_abs_yaw_error_deg < 0.1
+
+
+def test_yaw_servo_angle_limit_is_validated() -> None:
+    with pytest.raises(ValueError, match="yaw_servo_angle_limit"):
+        StabilityParameters(yaw_servo_angle_limit_rad=-0.1)

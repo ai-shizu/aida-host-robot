@@ -31,6 +31,12 @@ from simulation.drive_layouts import (
     wrench_capabilities,
     x_orientation_sweep,
 )
+from simulation.model import (
+    PRODUCTION_DIFF_INTERNAL_MASS_KG,
+    PRODUCTION_DIFF_TRACK_WIDTH_M,
+    PRODUCTION_DIFF_WHEEL_RADIUS_M,
+    PRODUCTION_DIFF_WHEEL_STAGGER_M,
+)
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_OUTPUT = ROOT / "simulation" / "results" / "drive_mechanism_optimization"
@@ -55,16 +61,16 @@ def fixed_wheel(x_m: float, y_m: float, angle_deg: float, normal_n: float) -> Wh
     return WheelContact(x_m, y_m, math.radians(angle_deg), normal_n, "fixed")
 
 
-def make_diff_layout(track_half_m: float, internal_mass_kg: float = 0.607) -> DriveLayout:
+def make_diff_layout(track_half_m: float, internal_mass_kg: float = PRODUCTION_DIFF_INTERNAL_MASS_KG) -> DriveLayout:
     normal = internal_mass_kg * 9.81 / 2.0
     return DriveLayout(
         key=f"diff_track_{track_half_m * 2000.0:.0f}mm",
         label=f"2輪差速 トレッド{track_half_m * 2000.0:.0f}mm",
         family="diff2",
-        wheel_radius_m=0.016,
+        wheel_radius_m=PRODUCTION_DIFF_WHEEL_RADIUS_M,
         wheels=(
-            fixed_wheel(0.0, track_half_m, 0.0, normal),
-            fixed_wheel(0.0, -track_half_m, 0.0, normal),
+            fixed_wheel(PRODUCTION_DIFF_WHEEL_STAGGER_M, track_half_m, 0.0, normal),
+            fixed_wheel(-PRODUCTION_DIFF_WHEEL_STAGGER_M, -track_half_m, 0.0, normal),
         ),
     )
 
@@ -72,14 +78,14 @@ def make_diff_layout(track_half_m: float, internal_mass_kg: float = 0.607) -> Dr
 def make_car_layout(
     wheelbase_half_m: float,
     track_half_m: float,
-    internal_mass_kg: float = 0.607,
+    internal_mass_kg: float = PRODUCTION_DIFF_INTERNAL_MASS_KG,
 ) -> DriveLayout:
     normal = internal_mass_kg * 9.81 / 4.0
     return DriveLayout(
         key=f"car_wb{wheelbase_half_m * 2000.0:.0f}_tr{track_half_m * 2000.0:.0f}",
         label=f"車型4輪 ホイールベース{wheelbase_half_m * 2000.0:.0f}mm/トレッド{track_half_m * 2000.0:.0f}mm",
         family="car4",
-        wheel_radius_m=0.016,
+        wheel_radius_m=PRODUCTION_DIFF_WHEEL_RADIUS_M,
         wheels=tuple(
             fixed_wheel(x, y, 0.0, normal)
             for x, y in (
@@ -231,10 +237,10 @@ def friction_candidates() -> list[tuple[str, DriveLayout, bool]]:
 def geometry_candidates() -> list[tuple[str, DriveLayout, bool]]:
     rows: list[tuple[str, DriveLayout, bool]] = [
         ("fixed_geometry", make_diff_layout(track_half), False)
-        for track_half in (0.020, 0.0275, 0.035)
+        for track_half in (0.020, PRODUCTION_DIFF_TRACK_WIDTH_M / 2.0, 0.035)
     ]
     for wheelbase_half in (0.025, 0.035, 0.045):
-        for track_half in (0.020, 0.0275, 0.035):
+        for track_half in (0.020, PRODUCTION_DIFF_TRACK_WIDTH_M / 2.0, 0.035):
             rows.append(("fixed_geometry", make_car_layout(wheelbase_half, track_half), False))
     return rows
 

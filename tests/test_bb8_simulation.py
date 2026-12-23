@@ -75,6 +75,8 @@ class BB8SimulationTest(unittest.TestCase):
         self.assertLess(metrics.final_position_error_mm, 1.0)
         self.assertLess(metrics.settling_time_s, 0.8)
         self.assertLess(metrics.max_total_tilt_deg, 5.0)
+        self.assertLess(metrics.max_speed_m_s, 0.055)
+        self.assertLess(metrics.max_acceleration_m_s2, 0.06)
         self.assertLess(metrics.overshoot_mm, 10.0)
         self.assertLessEqual(metrics.max_axis_torque_nm, self.params.torque_limit_nm + 1e-12)
         self.assertLess(metrics.motor_torque_rated_fraction, 0.10)
