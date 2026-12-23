@@ -132,6 +132,22 @@ branch aida/20261224-sprint3-bridge-servo-and-e2e-demo。Sprint 2 の de3db90 �
 - dry-run demo は exit code 0、summary `turns=8 decisions=4 commands=20 status_queries=4 errors=0 bound_latches=0 resets=0` です。
 - mock demo（`--auto-reset-bound`）は exit code 0、`bound latch detected`、`> RESET`、`recovery confirmed` を出し、summary `turns=8 decisions=4 commands=22 status_queries=4 errors=0 bound_latches=1 resets=1` です。
 
+## Sprint 4（2026-12-24）
+
+branch aida/20261224-sprint4-hardware-bringup-and-polish。Sprint 3 branch の 39b6825 から分岐しました。main への変更と PR 作成はしていません。
+
+### offline bring-up preflight tooling
+
+- `scripts/bringup_preflight.py` を追加し、`analyze`、`servo-trim`、`checklist`、`capture` の 4 コマンドを実装しました。本体は standard library only で、`capture` だけ optional pyserial を使います。
+- `analyze` は serial monitor の timestamp/prefix、CRLF、junk line を許容し、`BRINGUP_RESULT`、`BRINGUP_CAL`、`BRINGUP_SAMPLE`、`BRINGUP_PIN`、production `STATUS`、`error` / `warning` を解析します。body motor/encoder/IMU/neck servo、head camera/ESP-NOW、production `tof_en=0` / `servo_ready=1` / `bound=0` を `PASS` / `FAIL` / `OBSERVE` / `MISSING` / `NOT_APPLICABLE` へ分類します。ToF と LCD/display は 1/18 構成では failure ではなく `NOT_APPLICABLE` です。
+- 同じ check が複数ある場合は最新行を判定に使い、すべての `direction=mismatch` を calibration key と suggested value 付きで一覧します。`BRINGUP_CAL` は採用済みではなく candidate として出します。
+- `servo-trim` は `pulse = center + offset + sign * angle * us_per_degree` の符号規約に合わせ、SERVO 0 の直接観測から zero offset、正負角度の least-squares slope から us/deg、逆方向なら direction sign flip を計算します。±60deg の pulse が 500..2400us へ収まるかも確認します。出力は候補値で、採用済み値ではありません。
+- `checklist` は部品受入、9538 5V、負荷接続前の 9642 6.0V 調整、共通 GND、逆接続保護、fuse、bring-up/production flash、SERVO、YAWBENCH、0.15m bound、live demo を manual operator step として出します。印刷だけでは実施済みになりません。
+- `capture` は既定で read-only です。`--send` を明示した場合だけ serial command を送ります。
+- synthetic sample として `scripts/bringup/sample_body_bringup.log`、`sample_head_bringup.log`、`sample_body_status.log`、`servo_trim_sample.json` を追加しました。いずれも実測ではありません。format は firmware source と host test の期待文字列に合わせています。
+- `tests/test_bringup_preflight.py` に 25 件の test を追加し、prefix/CRLF/junk parsing、分類、ToF/LCD `NOT_APPLICABLE`、mismatch、exit code、strict mode、JSON、servo trim math、checklist、capture の read-only 動作と引数検証を確認しました。
+- 使い方は `docs/bringup-preflight.md` に記録し、`docs/hardware-bringup-2026-12-09.md` から参照を追加しました。
+
 ### Sprint 4 / hardware bring-up の具体例
 
 1. 2026-12-23 確定構成へ purchase/electrical 文書と BOM を追随させ、発注・納期・代替品を確定する。
@@ -143,6 +159,40 @@ branch aida/20261224-sprint3-bridge-servo-and-e2e-demo。Sprint 2 の de3db90 �
 7. 卓上で software travel bound の原点、0.15m latch、`RESET` 後の再原点化を確認し、卓サイズに合う半径と operator の `ESTOP` / `RESET` 手順を runbook へ書く。
 8. `scripts/aida_demo_runner.py --mode live --port /dev/ttyACM0 --baud 115200` を実機で実行し、dry-run/mock と同じコマンド順、telemetry、latch recovery を確認する。
 9. 並行して、server 常時 WebSocket client、body-head ESP-NOW、XIAO PDM mic、TTS と MAX98357A 再生経路を進める。
+
+### 検証
+
+2026-12-24 にこの working tree で実行した結果です。
+
+- `/workspace/aida-venvs/pr76/bin/ruff check src tests scripts`: `All checks passed!`
+- `/workspace/aida-venvs/pr76/bin/pytest -o addopts='' -q`: `202 passed, 1 skipped, 1 warning, 4 subtests passed`
+- `/workspace/aida-venvs/pr76/bin/python scripts/validate_electrical_design.py`: `PASS electrical design validation`
+- `/workspace/aida-venvs/pr76/bin/python scripts/sync_body_control_constants.py --check`: `control_constants.h is current`
+- `make -C firmware/body test`: 全件 PASS
+- `make -C firmware/body test-sanitized`: 全件 PASS
+- `npm test`: `pass 19`
+- `npm run build`: `✓ built`
+- synthetic sample 3 file に対する `bringup_preflight.py analyze --strict --markdown /tmp/preflight-sample-final.md`: exit code 0、summary `PASS=10 FAIL=0 OBSERVE=1 MISSING=0 NOT_APPLICABLE=2`。neck servo は `OBSERVE`、ToF は `NOT_APPLICABLE` です。sample 内の旧 mismatch は履歴として出ますが、最新の synthetic retest が match です。
+- `bringup_preflight.py servo-trim scripts/bringup/servo_trim_sample.json`: exit code 0、synthetic data 上の候補は `kNeckServoDirectionSign=+1`、`kNeckServoZeroOffsetPulseUs=-26`、`kNeckServoPulseUsPerDegree=10.204`、±60deg pulse は 862/1474/2086us で range ok です。実測値ではありません。
+- `bringup_preflight.py checklist --markdown /tmp/preflight-checklist-final.md`: exit code 0。
+- `capture` は pseudo-terminal 上で read-only capture を確認し、exit code 0、205 bytes、no commands sent でした。実機 serial は未接続です。
+- `scripts/aida_demo_runner.py --mode dry-run`: exit code 0、summary `turns=8 decisions=4 commands=20 status_queries=4 errors=0 bound_latches=0 resets=0` です。stderr には既存の StarletteDeprecationWarning が出ます。
+
+### 実機 hardware bring-up に残るもの
+
+- purchase/electrical 文書と BOM の追随、発注、納期、代替品確定は未完了です。
+- 9538 の 5V rail、9642 の 6.0V rail、共通 GND、逆接続保護、fuse、保護回路付き 18650 cell の実測は未実施です。
+- `esp32-s3-bringup` と `esp32-s3-devkitc-1-diff-notof` の実機 flash、motor/encoder/IMU/neck servo の `BRINGUP_RESULT`、head camera/ESP-NOW、production `STATUS` の取得は未実施です。
+- servo の中点、方向、電源降下、異音、horn 干渉は肉眼と耳で未確認です。`servo-trim` の出力を firmware へ採用するかは実測後に判断します。
+- `YAWBENCH` からの `yaw_rate_to_wheel_delta`、0.15m software travel bound、卓上 ESTOP/RESET 手順、live demo runner の実機確認は未実施です。
+- body 側 ESP-NOW peer、XIAO PDM mic、TTS/MAX98357A、常時 WebSocket client は並行開発項目として残っています。
+
+### 次のステップ
+
+1. 部品到着時に `bringup_preflight.py checklist` を印刷し、電源と安全項目を先に実測する。
+2. body/head/production serial log を保存し、`bringup_preflight.py analyze ... --strict --markdown ...` で pre-flight report を作る。
+3. `SERVO 0`、±20deg、±60deg の measured angle から `servo-trim` を実行し、候補値の採否を記録する。採用した場合だけ定数を更新し、sync script、host test、demo dry-run を再実行する。
+4. `YAWBENCH`、0.15m latch/RESET、live demo runner を卓上で確認し、operator runbook へ反映する。
 
 ## マイルストーン
 
@@ -170,6 +220,7 @@ branch aida/20261224-sprint3-bridge-servo-and-e2e-demo。Sprint 2 の de3db90 �
 
 ### 2026-12-24
 
+- Sprint 4: `scripts/bringup_preflight.py`、synthetic bring-up log、servo trim sample、25件の test、`docs/bringup-preflight.md` を追加した。PR は作成していない。
 - Sprint 3: bridge に `SERVO` 出力、neck angle aliases、gaze map、±60deg clamp、telemetry parser、bound latch tracker、opt-in auto reset を追加した。
 - `scripts/aida_demo_runner.py` と `scripts/demo/first_meeting_scenario.json` を追加し、in-process server decision、decision replay、dry-run、mock、live transport、JSON Lines log を実装した。
 - `tests/test_body_serial_bridge.py` を拡張し、`tests/test_aida_demo_runner.py` を追加した。bound latch から `RESET` recovery への mock E2E を確認した。
@@ -192,7 +243,7 @@ branch aida/20261224-sprint3-bridge-servo-and-e2e-demo。Sprint 2 の de3db90 �
 ## 次のタスク
 
 1. Sprint 4 / hardware bring-up の具体例に挙げた、purchase/electrical 文書追随、部品受入、6.0V rail 調整、no-ToF firmware 実機起動、BRINGUP_RESULT 取得を行う。
-2. `SERVO` と `YAWBENCH` の実測値から、neck servo direction/pulse offset、`yaw_rate_to_wheel_delta`、software travel bound の半径を確定する。
+2. 実機 log を `bringup_preflight.py analyze --strict` で確認し、`SERVO` と `YAWBENCH` の実測値から neck servo direction/pulse offset、`yaw_rate_to_wheel_delta`、software travel bound の半径を確定する。
 3. operator PC 向け live WebSocket client を作り、外部 server への認証、再接続、`decision.reaction` 即時実行、最終 `decision.remaining_motions` 続行を自動化する。Sprint 3 の runner は in-process HTTP decision と replay までをカバーしている。
 4. 卓上 demo の operator runbook を作り、ESTOP、充電、USB cable 配置、通信切断時の復旧、`bound=1` latch と `RESET` 運用を明記する。
 5. body 側 ESP-NOW peer を実装し、XIAO camera node と pairing、heartbeat、camera frame 受信を確認する。

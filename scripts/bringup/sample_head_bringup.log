@@ -1,0 +1,13 @@
+# SYNTHETIC sample data for parser verification only. These are not hardware measurements.
+# Format copied from firmware/head/src/bringup_node/main.cpp and firmware/head/test/test_protocol/test_core.cpp.
+xiao_camera_bringup ready
+commands: PINS | CAMERA | ESPNOW [ms] | HELP
+BRINGUP_PIN node=head_camera xclk_siod_sioc_vsync_href_pclk=10,40,39,38,47,13
+[00:00:01.100] BRINGUP_RESULT node=head_camera test=camera index=-1 wiring=ok measured_sign=0 configured_sign=0 direction=na calibration_key=frame_size calibration_value=qvga detail=sensor_pid=0x26,width=320,height=240,jpeg_bytes=8123
+BRINGUP_CAL node=head_camera test=camera key=jpeg_quality value=12 evidence=inspect_test_frame_exposure
+BRINGUP_CAL node=head_camera test=camera key=vflip_hmirror value=check_orientation evidence=inspect_test_frame_upright
+BRINGUP_SAMPLE test=espnow own_mac=24:6f:28:aa:bb:cc
+BRINGUP_RESULT node=head_camera test=espnow index=-1 wiring=ok measured_sign=0 configured_sign=0 direction=na calibration_key=AIDA_ESP_NOW_CHANNEL calibration_value=1 detail=tx_accepted=8,rx_valid=4,first_peer=24:6f:28:00:00:00
+BRINGUP_CAL node=head_camera test=espnow key=AIDA_BODY_MAC value=24:6f:28:00:00:00 evidence=use_body_mac_when_fixed
+BRINGUP_CAL node=head_camera test=espnow key=AIDA_ESP_NOW_PMK_LMK value=same_on_body_and_heads evidence=pairing_requires_identical_keys
+this is a junk line without firmware fields
