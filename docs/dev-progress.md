@@ -232,6 +232,23 @@ branch aida/20261224-sprint5-live-ws-client。Sprint 4 branch の 9c19904 から
 - 外部サーバー、実機本体、実シリアルでの live WS 疎通は未確認です。
 - `tts` / `speech` の音声再生経路は未接続です。
 
+## Sprint 6（2026-12-24）
+
+branch aida/20261224-sprint6-preflight-and-runbook。Sprint 5 branch の 88e945e から分岐しました。main への変更と PR 作成はしていません。
+
+### operator PC preflight 診断と卓上 demo runbook
+
+- `scripts/aida_preflight.py` を追加しました。`--mode mock|live`（既定 mock）、`--json`、`--skip-repo-checks`、`--serial-port`、`--server-url`、`--ws-url`、`--session-id`、`--token-env`（既定 `AIDA_API_TOKEN`）、`--timeout` を受け付けます。
+- check は Python version と依存 import、`sync_body_control_constants.py --check` と `validate_electrical_design.py`、serial port の検証または USB serial 候補の列挙、`--server-url` 指定時の `GET /health`・token 環境変数・operator 認証・session、`--ws-url` 指定時の WebSocket handshake（接続、認証、正常 close）です。各 check は PASS / WARN / FAIL と次の手順を出します。serial には何も書き込みません。
+- exit code は 0（FAIL なし）、1（FAIL あり）、2（CLI 引数不正）です。token の値は出力に含めません。
+- `tests/test_aida_preflight.py` を追加しました。mock HTTP server、ローカル uvicorn の実 AIDA server、`scripts/aida_mock_ws_server.py` を使い、token が stdout/stderr/`--json` に出ないことも確認します。
+- `docs/tabletop-demo-runbook.md` に、事前準備と preflight、電源・充電・停止手順、USB 配線と設置、通信断からの復旧、`bound=1` latch と `RESET`（自動解除しない方針）、前日・当日 checklist を日本語でまとめました。
+
+### 残っているもの
+
+- preflight の live serial、実サーバー、実機での確認は未実施です。確認済みなのはこの環境の mock、ローカル mock HTTP server、ローカル uvicorn、mock WS server までです。
+- runbook の実機手順（電圧、停止、USB 配置、bound latch）は実機で未確認です。
+
 ## マイルストーン
 
 日付はすべて JST です。根拠となる実測がまだないため、各日付は提案です。
@@ -258,6 +275,7 @@ branch aida/20261224-sprint5-live-ws-client。Sprint 4 branch の 9c19904 から
 
 ### 2026-12-24
 
+- Sprint 6: `scripts/aida_preflight.py`、`tests/test_aida_preflight.py`、`docs/tabletop-demo-runbook.md` を追加した。PR は作成していない。
 - Sprint 5: `scripts/aida_ws_client.py`、`scripts/aida_mock_ws_server.py`、runner の `--ws-url`、15 件の test、`docs/operator-ws-client.md` を追加した。PR は作成していない。
 - Sprint 4: `scripts/bringup_preflight.py`、synthetic bring-up log、servo trim sample、25件の test、`docs/bringup-preflight.md` を追加した。PR は作成していない。
 - Sprint 3: bridge に `SERVO` 出力、neck angle aliases、gaze map、±60deg clamp、telemetry parser、bound latch tracker、opt-in auto reset を追加した。
@@ -284,8 +302,8 @@ branch aida/20261224-sprint5-live-ws-client。Sprint 4 branch の 9c19904 から
 1. Sprint 4 / hardware bring-up の具体例に挙げた、purchase/electrical 文書追随、部品受入、6.0V rail 調整、no-ToF firmware 実機起動、BRINGUP_RESULT 取得を行う。
 2. 実機 log を `bringup_preflight.py analyze --strict` で確認し、`SERVO` と `YAWBENCH` の実測値から neck servo direction/pulse offset、`yaw_rate_to_wheel_delta`、software travel bound の半径を確定する。
 3. （Sprint 5 で host/mock 実装済み。実サーバー・実機での確認が残る）operator PC 向け live WebSocket client を作り、外部 server への認証、再接続、`decision.reaction` 即時実行、最終 `decision.remaining_motions` 続行を自動化する。Sprint 3 の runner は in-process HTTP decision と replay までをカバーしている。
-4. 卓上 demo の operator runbook を作り、ESTOP、充電、USB cable 配置、通信切断時の復旧、`bound=1` latch と `RESET` 運用を明記する。
+4. （Sprint 6 で作成済み。実機での手順確認が残る）卓上 demo の operator runbook（`docs/tabletop-demo-runbook.md`）と operator PC preflight（`scripts/aida_preflight.py`）を実機 bring-up と rehearsal で使い、結果を runbook へ反映する。
 5. body 側 ESP-NOW peer を実装し、XIAO camera node と pairing、heartbeat、camera frame 受信を確認する。
-6. XIAO PDM mic の録音レベル確認、無線転送、server audio ingest、ASR 引擎接続を実装する。
-7. TTS 合成と body/speaker 側再生経路を実装し、MAX98357A で通常声量を実測する。
+6. （次の優先。2027-01-12 milestone）XIAO PDM mic の録音レベル確認、無線転送、server audio ingest、ASR エンジン接続を実装する。
+7. （2027-01-13 milestone）TTS 合成と body/speaker 側再生経路を実装し、MAX98357A で通常声量を実測する。
 8. head 実重量、camera 消費電流、brownout、頭部 battery runtime、MNT0578 の保持力と横力を実測する。
