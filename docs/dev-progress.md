@@ -249,6 +249,22 @@ branch aida/20261224-sprint6-preflight-and-runbook。Sprint 5 branch の 88e945e
 - preflight の live serial、実サーバー、実機での確認は未実施です。確認済みなのはこの環境の mock、ローカル mock HTTP server、ローカル uvicorn、mock WS server までです。
 - runbook の実機手順（電圧、停止、USB 配置、bound latch）は実機で未確認です。
 
+## Sprint 7（2026-12-24）
+
+branch aida/20261224-sprint7-audio-tts-pipeline。Sprint 6 branch の a304c7f から分岐しました。main への変更と PR 作成はしていません。
+
+### operator PC 音声入力 → ASR → 判断 → TTS パイプラインの土台
+
+- `scripts/aida_audio_pipeline.py` を追加しました。`WavReplaySource`（16 kHz / mono / 16-bit PCM WAV の検証、RMS と簡易エネルギー VAD）、`ScriptedTurnSource`、`MockAudioSource`、fixture による `MockAsrAdapter`、`HttpUtteranceIngest`（`POST /v1/sessions/{session_id}/utterances`、token は環境変数から読み出力しない）、`InProcessUtteranceIngest`、TTS sink（`none` / `mock` / `command`）を持ちます。server に音声 ingest endpoint はないため、ASR は operator PC 側の adapter として分けています。
+- `TtsController` は、別 decision の `decision.reaction` による割り込み、安全 STOP、`bound=1` latch で再生中の TTS を cancel し、latch 中は新しい発話を出しません。
+- `scripts/aida_demo_runner.py` に `--tts-mode {none,mock}`、`--wav-input`、`--audio-fixture` を追加しました。付けなければ dry-run / mock の出力は Sprint 6 と同一です。`scripts/aida_ws_client.py` は任意の `tts` hook を受け取り、reaction、最終 decision、安全 STOP、bound latch を controller に伝えます。
+- `tests/test_aida_audio_pipeline.py` を追加しました。WAV は標準ライブラリで一時生成し、binary asset は commit していません。
+- `docs/operator-audio-pipeline.md` に構成、CLI、割り込みと安全停止、未検証範囲をまとめました。
+
+### 残っているもの
+
+- 実 XIAO PDM mic の録音と無線転送、実 ASR engine、実音声合成、MAX98357A / LF-K2828B112A での再生は未実装・未検証です。
+
 ## マイルストーン
 
 日付はすべて JST です。根拠となる実測がまだないため、各日付は提案です。
@@ -275,6 +291,7 @@ branch aida/20261224-sprint6-preflight-and-runbook。Sprint 5 branch の 88e945e
 
 ### 2026-12-24
 
+- Sprint 7: `scripts/aida_audio_pipeline.py`、`tests/test_aida_audio_pipeline.py`、`docs/operator-audio-pipeline.md` を追加し、runner に `--tts-mode` / `--wav-input` / `--audio-fixture` を追加した。PR は作成していない。
 - Sprint 6: `scripts/aida_preflight.py`、`tests/test_aida_preflight.py`、`docs/tabletop-demo-runbook.md` を追加した。PR は作成していない。
 - Sprint 5: `scripts/aida_ws_client.py`、`scripts/aida_mock_ws_server.py`、runner の `--ws-url`、15 件の test、`docs/operator-ws-client.md` を追加した。PR は作成していない。
 - Sprint 4: `scripts/bringup_preflight.py`、synthetic bring-up log、servo trim sample、25件の test、`docs/bringup-preflight.md` を追加した。PR は作成していない。
@@ -304,6 +321,6 @@ branch aida/20261224-sprint6-preflight-and-runbook。Sprint 5 branch の 88e945e
 3. （Sprint 5 で host/mock 実装済み。実サーバー・実機での確認が残る）operator PC 向け live WebSocket client を作り、外部 server への認証、再接続、`decision.reaction` 即時実行、最終 `decision.remaining_motions` 続行を自動化する。Sprint 3 の runner は in-process HTTP decision と replay までをカバーしている。
 4. （Sprint 6 で作成済み。実機での手順確認が残る）卓上 demo の operator runbook（`docs/tabletop-demo-runbook.md`）と operator PC preflight（`scripts/aida_preflight.py`）を実機 bring-up と rehearsal で使い、結果を runbook へ反映する。
 5. body 側 ESP-NOW peer を実装し、XIAO camera node と pairing、heartbeat、camera frame 受信を確認する。
-6. （次の優先。2027-01-12 milestone）XIAO PDM mic の録音レベル確認、無線転送、server audio ingest、ASR エンジン接続を実装する。
-7. （2027-01-13 milestone）TTS 合成と body/speaker 側再生経路を実装し、MAX98357A で通常声量を実測する。
+6. （Sprint 7 で operator PC 側の WAV 再生、Mock ASR、utterance 送信、TTS sink と割り込み停止の土台を実装済み）次は XIAO PDM mic の録音レベル確認、無線転送、実 ASR エンジン接続を実装する（2027-01-12 milestone）。
+7. （2027-01-13 milestone）TTS 合成と body/speaker 側再生経路を実装し、MAX98357A で通常声量を実測する。Sprint 7 の `CommandTtsSink` / `MockTtsSink` を接続先の差し替え点として使う。
 8. head 実重量、camera 消費電流、brownout、頭部 battery runtime、MNT0578 の保持力と横力を実測する。

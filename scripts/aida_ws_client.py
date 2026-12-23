@@ -158,7 +158,9 @@ class BodyLink:
         auto_reset_bound: bool,
         stats: WsRunStats,
         clock: Callable[[], float] = time.monotonic,
+        tts: Any = None,
     ) -> None:
+        self.tts = tts
         self.transport = transport
         self.log = log
         self.gaze_map = gaze_map
@@ -196,6 +198,8 @@ class BodyLink:
                 self.log("error", f"body error: {observation.error}", error=observation.error)
             if observation.bound_latch_started:
                 self.stats.bound_latches += 1
+                if self.tts is not None:
+                    self.tts.on_bound(True)
                 if self.auto_reset_bound:
                     self.log("latch", "bound latch detected; sending RESET recovery")
                     self.transport.write(b"RESET\n")  # type: ignore[attr-defined]
@@ -207,8 +211,12 @@ class BodyLink:
                         "latch",
                         "bound latch detected; recovery command is RESET (not sent; use --auto-reset-bound)",
                     )
+            elif observation.status is not None and self.tts is not None:
+                self.tts.on_bound(observation.status.bound_latched)
 
     def safety_stop(self, reason: str) -> None:
+        if self.tts is not None:
+            self.tts.on_safety_stop(reason)
         self.events.clear()
         self.segment_end = None
         self.stats.safety_stops += 1
@@ -437,6 +445,8 @@ class LiveDecisionClient:
                 self.superseded_ids.add(self.reaction_id)
             if self.body.is_busy and self.body.segment_decision_id not in {None, decision_id}:
                 self.superseded_ids.add(self.body.segment_decision_id)
+            if self.body.tts is not None:
+                self.body.tts.on_reaction(decision_id)
             self.reaction_id = decision_id
             self.reaction_deadline = time.monotonic() + self.config.decision_timeout_s
             self.body.start_reaction(decision_id, motions)
@@ -478,6 +488,9 @@ class LiveDecisionClient:
                     )
                 motions = _motion_list_or_raise(decision.get("motions", []), "decision.motions")
                 self.body.start_final_without_reaction(decision_id, motions)
+            if self.body.tts is not None:
+                self.body.tts.sink.poll()
+                self.body.tts.on_decision(message)
             self.reaction_id = None
             self.reaction_deadline = None
             self.awaiting_decision = False
@@ -720,6 +733,8 @@ class LiveDecisionClient:
                 self.body.events.clear()
                 self.body.segment_end = None
             self.body.write_line("STOP", "end of scenario")
+            if self.body.tts is not None:
+                self.body.tts.on_safety_stop("end of scenario")
 
 
 async def run_live_ws(
@@ -727,6 +742,8 @@ async def run_live_ws(
     scenario: Any,
     transport: object,
     log: Callable[..., None],
+    *,
+    tts: Any = None,
 ) -> tuple[int, WsRunStats]:
     stats = WsRunStats()
     token = read_token(config.token_env)
@@ -736,6 +753,7 @@ async def run_live_ws(
         gaze_map=config.gaze_map,
         auto_reset_bound=config.auto_reset_bound,
         stats=stats,
+        tts=tts,
     )
     client = LiveDecisionClient(config, scenario, body, log, stats, token)
     stop = asyncio.Event()

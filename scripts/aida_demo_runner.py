@@ -18,6 +18,18 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from scripts.aida_audio_pipeline import (  # noqa: E402
+    AudioInputError,
+    MockAsrAdapter,
+    ScriptedTurnSource,
+    SourceItem,
+    TtsController,
+    WavReplaySource,
+    analyze_clip,
+    load_fixture,
+    make_tts_sink,
+    run_pipeline,
+)
 from scripts.aida_ws_client import WsClientInputError  # noqa: E402
 from scripts.body_serial_bridge import (  # noqa: E402
     BodyStatusTracker,
@@ -532,6 +544,59 @@ def create_transport(
     return open_serial_port(args.port, args.baud)
 
 
+def _ingest_event_only(source: object, event: dict[str, Any]) -> None:
+    if isinstance(source, InProcessDecisionSource):
+        response = source._client.post(source._session_path("events"), json=event, headers=source._headers)
+        source._check(response, "ingest event")
+
+
+class RunnerUtteranceIngest:
+    """Adapts the runner's decision source (in-process server or replay) to utterance ingest."""
+
+    def __init__(self, source: object, turn: ScenarioTurn) -> None:
+        self.source = source
+        self.turn = turn
+
+    def ingest(self, transcript: Any) -> dict[str, Any]:
+        # Events are ingested separately by the caller so replay and in-process sources behave alike.
+        turn = ScenarioTurn(
+            speaker_id=transcript.speaker_id,
+            text=transcript.text,
+            events=(),
+            decision=self.turn.decision,
+        )
+        self.source.ingest_turn(turn)  # type: ignore[attr-defined]
+        return {"keywords": []}
+
+
+def build_audio_items(args: argparse.Namespace, scenario: DemoScenario) -> tuple[list[SourceItem], MockAsrAdapter]:
+    fixture = load_fixture(args.audio_fixture) if args.audio_fixture else {}
+    if args.wav_input:
+        wav_items = WavReplaySource(args.wav_input).items()
+        if len(wav_items) > len(scenario.turns):
+            raise DemoInputError("--wav-input files exceed the number of scenario turns")
+        items = []
+        for index, turn in enumerate(scenario.turns):
+            if index < len(wav_items):
+                items.append(SourceItem(key=wav_items[index].key, clip=wav_items[index].clip))
+            else:
+                items.append(SourceItem(key=f"turn-{index + 1}", speaker_id=turn.speaker_id, text=turn.text))
+        return items, MockAsrAdapter(fixture)
+    return ScriptedTurnSource((turn.speaker_id, turn.text) for turn in scenario.turns).items(), MockAsrAdapter(fixture)
+
+
+def audio_enabled(args: argparse.Namespace) -> bool:
+    return args.tts_mode != "none" or bool(args.wav_input) or args.audio_fixture is not None
+
+
+class ListSource:
+    def __init__(self, items: list[SourceItem]) -> None:
+        self._items = items
+
+    def items(self) -> list[SourceItem]:
+        return list(self._items)
+
+
 def run_demo(args: argparse.Namespace) -> int:
     scenario = load_scenario(args.scenario)
     if args.mode == "live" and not args.port:
@@ -557,6 +622,7 @@ def run_demo(args: argparse.Namespace) -> int:
     logger = DemoLogger(clock, args.log_json)
     tracker = BodyStatusTracker()
     transport = create_transport(args.mode, clock, scenario, args)
+    tts = TtsController(make_tts_sink(args.tts_mode, clock=clock.monotonic), logger.log) if audio_enabled(args) else None
     decisions_count = 0
     status_queries = 0
     try:
@@ -571,6 +637,10 @@ def run_demo(args: argparse.Namespace) -> int:
         )
         with source:
             source.start(scenario.participants)
+            audio_items: list[SourceItem] = []
+            audio_asr: MockAsrAdapter | None = None
+            if audio_enabled(args):
+                audio_items, audio_asr = build_audio_items(args, scenario)
             for turn_index, turn in enumerate(scenario.turns, start=1):
                 logger.log(
                     "turn",
@@ -579,12 +649,38 @@ def run_demo(args: argparse.Namespace) -> int:
                     speaker_id=turn.speaker_id,
                     text=turn.text,
                 )
-                source.ingest_turn(turn)
+                if audio_enabled(args) and audio_asr is not None:
+                    if tts is not None:
+                        tts.sink.poll()
+                    item = audio_items[turn_index - 1]
+                    result = run_pipeline(
+                        ListSource([item]),
+                        audio_asr,
+                        RunnerUtteranceIngest(source, turn),
+                        log=logger.log,
+                        skip_silence=False,
+                    )
+                    transcript = result.transcripts[0]
+                    if (transcript.speaker_id, transcript.text) != (turn.speaker_id, turn.text):
+                        logger.log(
+                            "audio",
+                            f"audio turn {turn_index}: ASR transcript differs from scenario text: "
+                            f"{transcript.speaker_id}: {transcript.text}",
+                        )
+                    for event in turn.events:
+                        _ingest_event_only(source, event)
+                else:
+                    source.ingest_turn(turn)
                 if turn.decision is None:
                     continue
 
+                if tts is not None:
+                    tts.sink.poll()
+
                 decision_item = source.decide(turn.decision)
                 decisions_count += 1
+                if tts is not None:
+                    tts.on_decision(decision_item)
                 metadata = decision_metadata(decision_item)
                 speech = metadata.get("speech") if isinstance(metadata.get("speech"), dict) else {}
                 speech_text = speech.get("text") or "-"
@@ -619,6 +715,8 @@ def run_demo(args: argparse.Namespace) -> int:
                     tracker,
                     auto_reset_bound=args.auto_reset_bound,
                 )
+                if tts is not None:
+                    tts.on_bound(tracker.bound_latched)
                 status_queries += 1
             if source.remaining_count:
                 logger.log("warning", f"ignored {source.remaining_count} extra recorded decision item(s)")
@@ -627,6 +725,9 @@ def run_demo(args: argparse.Namespace) -> int:
         if close is not None:
             close()
 
+    if tts is not None:
+        tts.finish()
+        logger.log("tts", tts.summary())
     serial_entries = [entry for entry in logger.entries if entry["kind"] == "serial"]
     command_count = sum(1 for entry in serial_entries if str(entry["message"]).startswith(">"))
     reset_count = sum(1 for entry in serial_entries if str(entry["message"]).startswith("> RESET"))
@@ -683,7 +784,47 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--ws-backoff-initial", type=float, default=0.5)
     parser.add_argument("--ws-backoff-max", type=float, default=8.0)
     parser.add_argument("--ws-max-reconnects", type=int, default=5)
+    parser.add_argument(
+        "--tts-mode",
+        choices=("none", "mock"),
+        default="none",
+        help="dispatch final decision tts.speak/speech text to a TTS sink (mock records and logs it)",
+    )
+    parser.add_argument(
+        "--wav-input",
+        type=Path,
+        action="append",
+        default=[],
+        help="16 kHz mono 16-bit PCM WAV replayed as the utterance audio of successive turns (needs --audio-fixture)",
+    )
+    parser.add_argument("--audio-fixture", type=Path, help="MockAsrAdapter transcript map for --wav-input")
     return parser
+
+
+def audio_scenario_for_ws(args: argparse.Namespace, scenario: DemoScenario, logger: DemoLogger) -> DemoScenario:
+    """Replace turn text with the MockAsrAdapter transcript of each --wav-input clip."""
+    items, asr = build_audio_items(args, scenario)
+    turns = []
+    for index, (turn, item) in enumerate(zip(scenario.turns, items, strict=True), start=1):
+        if item.clip is not None:
+            analysis = analyze_clip(item.clip)
+            logger.log(
+                "audio",
+                f"audio {item.key}: duration={analysis.duration_s:.2f}s rms={analysis.rms:.4f} "
+                f"speech_segments={len(analysis.segments)} speech={analysis.speech_s:.2f}s",
+            )
+        transcript = asr.transcribe(item)
+        if item.clip is not None:
+            logger.log("audio", f"audio turn {index}: ASR {transcript.speaker_id}: {transcript.text}")
+        turns.append(ScenarioTurn(transcript.speaker_id, transcript.text, turn.events, turn.decision))
+    return DemoScenario(scenario.participants, tuple(turns), scenario.gaze_map, scenario.mock_latch_after_motion_commands)
+
+
+def validate_audio_args(args: argparse.Namespace) -> None:
+    if args.wav_input and args.audio_fixture is None:
+        raise DemoInputError("--wav-input requires --audio-fixture")
+    if args.audio_fixture is not None and not args.wav_input:
+        raise DemoInputError("--audio-fixture requires --wav-input")
 
 
 def run_ws_demo(args: argparse.Namespace) -> int:
@@ -723,12 +864,19 @@ def run_ws_demo(args: argparse.Namespace) -> int:
     logger = DemoLogger(clock, args.log_json)
     transport = create_transport(args.mode, clock, scenario, args)
     logger.log("mode", f"mode=ws: body transport {args.mode}; decision source {args.ws_url}")
+    tts = TtsController(make_tts_sink(args.tts_mode, clock=clock.monotonic), logger.log) if audio_enabled(args) else None
+    ws_scenario: Any = scenario
     try:
-        code, stats = asyncio.run(run_live_ws(config, scenario, transport, logger.log))
+        if audio_enabled(args):
+            ws_scenario = audio_scenario_for_ws(args, scenario, logger)
+        code, stats = asyncio.run(run_live_ws(config, ws_scenario, transport, logger.log, tts=tts))
     finally:
         close = getattr(transport, "close", None)
         if close is not None:
             close()
+    if tts is not None:
+        tts.finish()
+        logger.log("tts", tts.summary())
     log_ws_summary(logger, stats)
     logger.close()
     return code
@@ -737,10 +885,11 @@ def run_ws_demo(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        validate_audio_args(args)
         if args.ws_url:
             return run_ws_demo(args)
         return run_demo(args)
-    except (DemoInputError, MotionInputError, DecisionSourceError, WsClientInputError) as error:
+    except (DemoInputError, MotionInputError, DecisionSourceError, WsClientInputError, AudioInputError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
     except (BridgeRuntimeError, OSError) as error:
