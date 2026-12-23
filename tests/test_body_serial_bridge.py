@@ -7,11 +7,14 @@ import pytest
 
 from scripts.body_serial_bridge import (
     DEFAULT_DURATION_MS,
+    BodyStatusTracker,
     MotionInputError,
     UnsupportedActionError,
     convert_motion,
     extract_motions,
     motion_to_lines,
+    parse_body_status,
+    parse_gaze_map,
     plan_sequence,
     send_plan,
 )
@@ -173,3 +176,206 @@ def test_send_plan_writes_commands_and_reads_replies() -> None:
     assert serial.writes == [b"ACTION nod 0.500 1\n", b"STOP\n"]
     assert "ok action" in received
     assert "ok stop" in received
+
+
+def test_neck_angle_emits_servo_before_action() -> None:
+    conversion = convert_motion({"action": "nod", "duration_ms": 100, "neck_angle_deg": -35})
+    assert conversion.servo_line == "SERVO -35.0"
+    assert motion_to_lines({"action": "nod", "duration_ms": 100, "neck_angle_deg": -35}) == [
+        "SERVO -35.0",
+        "ACTION nod 0.500 100",
+    ]
+    steps = plan_sequence([{"action": "nod", "duration_ms": 100, "neck_angle_deg": -35}])
+    assert [(event["start_ms"], event["line"]) for event in steps[0]["events"]] == [
+        (0, "SERVO -35.0"),
+        (0, "ACTION nod 0.500 100"),
+    ]
+
+
+@pytest.mark.parametrize("field", ["neck_angle_deg", "servo_angle_deg", "gaze_angle_deg"])
+def test_neck_angle_aliases_are_accepted(field: str) -> None:
+    conversion = convert_motion({"action": "hold", field: 12.25})
+    assert conversion.servo_line == "SERVO 12.2"
+
+
+@pytest.mark.parametrize("angle,expected", [(75.0, "SERVO 60.0"), (-75.0, "SERVO -60.0")])
+def test_neck_angle_is_clamped_to_hs5065mg_limits(angle: float, expected: str) -> None:
+    conversion = convert_motion({"action": "nod", "neck_angle_deg": angle})
+    assert conversion.servo_line == expected
+    assert any("clamped" in note for note in conversion.notes)
+
+
+def test_conflicting_neck_angle_aliases_are_rejected() -> None:
+    with pytest.raises(MotionInputError):
+        convert_motion({"action": "nod", "neck_angle_deg": 10, "servo_angle_deg": 11})
+
+
+def test_gaze_map_maps_target_participant_to_servo_angle() -> None:
+    gaze_map = parse_gaze_map("a=-35,b=35")
+    steps = plan_sequence(
+        [{"action": "turn_to", "target_participant_id": "a", "duration_ms": 100}],
+        gaze_map=gaze_map,
+    )
+    assert [(event["start_ms"], event["line"]) for event in steps[0]["events"]][:2] == [
+        (0, "SERVO -35.0"),
+        (0, "ACTION turn_to 0.500 100"),
+    ]
+
+
+def test_gaze_map_does_not_emit_servo_for_skipped_face_action() -> None:
+    steps = plan_sequence(
+        [{"action": "dim_face", "target_participant_id": "a", "duration_ms": 100}],
+        gaze_map={"a": -35.0},
+    )
+    assert steps[0]["skipped"] is True
+    assert steps[0]["events"] == []
+
+
+def test_manual_velocity_keepalive_does_not_repeat_servo() -> None:
+    steps = plan_sequence(
+        [
+            {
+                "action": "approach",
+                "duration_ms": 1700,
+                "linear_x": 0.2,
+                "neck_angle_deg": 10,
+            }
+        ]
+    )
+    assert [(event["start_ms"], event["line"]) for event in steps[0]["events"]] == [
+        (0, "SERVO 10.0"),
+        (0, "VEL 0.200 0.000"),
+        (800, "VEL 0.200 0.000"),
+        (1600, "VEL 0.200 0.000"),
+    ]
+
+
+def test_parse_gaze_map_rejects_bad_input() -> None:
+    with pytest.raises(MotionInputError):
+        parse_gaze_map("a")
+    with pytest.raises(MotionInputError):
+        parse_gaze_map("a=1,a=2")
+
+
+def test_parse_body_status_reads_sprint2_fields() -> None:
+    line = (
+        "time_ms=1234 state=ready brake=0 tof_en=0 bound=1 "
+        "servo_ready=1 servo_deg=-35.00,12.50 audio_ready=0"
+    )
+    status = parse_body_status(line)
+    assert status is not None
+    assert status.time_ms == 1234
+    assert status.state == "ready"
+    assert status.brake is False
+    assert status.tof_enabled is False
+    assert status.bound_latched is True
+    assert status.servo_ready is True
+    assert status.servo_target_deg == pytest.approx(-35.0)
+    assert status.servo_commanded_deg == pytest.approx(12.5)
+
+
+def test_parse_body_status_tolerates_sprint1_missing_fields() -> None:
+    status = parse_body_status("time_ms=10 state=manual brake=1")
+    assert status is not None
+    assert status.tof_enabled is None
+    assert status.bound_latched is None
+    assert status.servo_ready is None
+    assert status.servo_target_deg is None
+    assert status.servo_commanded_deg is None
+
+
+def test_parse_body_status_ignores_ack_and_error_lines() -> None:
+    assert parse_body_status("ok servo") is None
+    assert parse_body_status("error servo unavailable") is None
+    assert parse_body_status("aida body ready") is None
+
+
+def test_body_status_tracker_flags_bound_latch_and_returns_reset_once() -> None:
+    tracker = BodyStatusTracker()
+    first = tracker.observe("time_ms=1 state=fault brake=1 tof_en=0 bound=1 servo_ready=1 servo_deg=0.00,0.00")
+    assert first.bound_latch_started is True
+    assert first.recovery_command == "RESET"
+    repeat = tracker.observe("time_ms=2 state=fault brake=1 tof_en=0 bound=1 servo_ready=1 servo_deg=0.00,0.00")
+    assert repeat.bound_latch_started is False
+    assert repeat.recovery_command is None
+    cleared = tracker.observe("time_ms=3 state=ready brake=0 tof_en=0 bound=0 servo_ready=1 servo_deg=0.00,0.00")
+    assert cleared.recovery_command is None
+    relatched = tracker.observe("time_ms=4 state=fault brake=1 tof_en=0 bound=1 servo_ready=1 servo_deg=0.00,0.00")
+    assert relatched.recovery_command == "RESET"
+
+
+def test_body_status_tracker_recognizes_error_lines() -> None:
+    tracker = BodyStatusTracker()
+    observation = tracker.observe("error servo unavailable")
+    assert observation.error == "error servo unavailable"
+    assert tracker.errors == ["error servo unavailable"]
+
+
+def test_send_plan_auto_reset_bound_is_logged_and_written() -> None:
+    class LatchingSerial:
+        def __init__(self) -> None:
+            self.writes: list[bytes] = []
+            self.incoming = bytearray()
+            self.in_waiting = 0
+
+        def write(self, data: bytes) -> int:
+            self.writes.append(data)
+            command = data.decode().strip().split()[0].lower()
+            self.incoming.extend(f"ok {command}\n".encode())
+            if command == "action":
+                self.incoming.extend(
+                    b"time_ms=1 state=fault brake=1 tof_en=0 bound=1 servo_ready=1 servo_deg=0.00,0.00\n"
+                )
+            self.in_waiting = len(self.incoming)
+            return len(data)
+
+        def read(self, count: int) -> bytes:
+            data = bytes(self.incoming[:count])
+            del self.incoming[:count]
+            self.in_waiting = len(self.incoming)
+            return data
+
+    emitted: list[str] = []
+    serial = LatchingSerial()
+    steps = plan_sequence([{"action": "nod", "duration_ms": 1}])
+    send_plan(
+        serial,
+        steps,
+        stop_at_end=False,
+        reply_listen_ms=1,
+        emit=emitted.append,
+        auto_reset_bound=True,
+    )
+    assert b"RESET\n" in serial.writes
+    assert any("RESET" in line and "auto-reset" in line for line in emitted)
+
+
+def test_default_cli_output_is_byte_identical_to_sprint1_shape(tmp_path: Path) -> None:
+    input_path = tmp_path / "motion.json"
+    input_path.write_text(json.dumps({"action": "nod", "duration_ms": 100}))
+    result = subprocess.run(
+        [sys.executable, str(BRIDGE), "--input", str(input_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == (
+        "dry-run: no serial port opened\n"
+        "t=0ms send[0]: ACTION nod 0.500 100\n"
+        "t=100ms send[end]: STOP\n"
+    )
+
+
+def test_gaze_map_cli_adds_servo_before_action(tmp_path: Path) -> None:
+    input_path = tmp_path / "motion.json"
+    input_path.write_text(json.dumps({"action": "turn_to", "target_participant_id": "a", "duration_ms": 100}))
+    result = subprocess.run(
+        [sys.executable, str(BRIDGE), "--input", str(input_path), "--gaze-map", "a=-35,b=35"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "t=0ms send[0]: SERVO -35.0\n" in result.stdout
+    assert result.stdout.index("SERVO -35.0") < result.stdout.index("ACTION turn_to")

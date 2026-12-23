@@ -17,6 +17,12 @@ cat decision.json | python scripts/body_serial_bridge.py
 python scripts/body_serial_bridge.py --input decisions.jsonl --port /dev/ttyACM0 --baud 115200
 ```
 
+participant ごとの首振り角度だけを dry-run で確認する場合は、`--gaze-map` を付けます。
+
+```bash
+python scripts/body_serial_bridge.py --input decisions.jsonl --gaze-map "a=-35,b=35"
+```
+
 送信時は最後に `STOP` を送ります。これが既定です。停止コマンドを送らない場合は `--no-stop-at-end` を指定します。`--stop-at-end` を明示しても同じ動作です。
 
 終了コードは次の通りです。
@@ -62,6 +68,23 @@ WebSocket 最終 `decision` で `remaining_motions` を優先するのは、実�
 
 skip した `dim_face` と `restore_face` は時間を消費しません。後続コマンドは、直前に実行した body motion の終了時刻へ進みます。
 
+
+## 首振りサーボ `SERVO` の変換
+
+Sprint 2 の本体 firmware は `SERVO <angle_deg>` を受け付けます。bridge は body motion の `ACTION` または `VEL` より先に、同じ `start_ms` で `SERVO` event を出せます。dry-run と `send_plan` は同じ event 列を使うため、出力順は変わりません。
+
+角度の決め方は次の順です。
+
+1. hand-written JSON の motion に `neck_angle_deg` がある場合はその値を使います。別名 `servo_angle_deg` と `gaze_angle_deg` も同じ意味で受け付けます。複数キーに異なる値を書いた場合は入力エラーにします。同じ値なら 1 つの指定として扱います。
+2. 明示角度がなく、`target_participant_id` が `--gaze-map` にある場合は、その参加者へ対応する角度を使います。CLI 形式は `--gaze-map "a=-35,b=35"` です。`plan_sequence(..., gaze_map={...})` や `convert_motion(..., gaze_map={...})` へ辞書を渡すこともできます。
+3. どちらもない場合は `SERVO` を出しません。neck field も gaze map もない入力では、Sprint 1 と同じ serial output になります。
+
+角度は HS-5065MG の firmware 上限に合わせて -60.0 から +60.0 deg へ clamp します。clamp した場合は dry-run の `note` に記録します。serial 上の数値は常に小数 1 桁（例: `SERVO -35.0`、`SERVO 0.0`）で出します。
+
+`SERVO` は各 motion の最初に 1 回だけ出ます。`VEL` の 800ms keepalive では再送しません。`dim_face` と `restore_face` は量産頭部に LCD がないため skip しますが、skip する motion からは明示角度または gaze map があっても `SERVO` を出しません。
+
+`ACTION turn_to` と `ACTION deny` では、本体 firmware の neck servo controller もサーボを駆動します。したがって同じ motion の直前に出した `SERVO` は、firmware 側の首振り制御で上書きされることがあります。固定の注視角度を優先したい場合は `turn_to` や `deny` 以外の motion と組み合わせるか、firmware 側の動作仕様を確認してください。
+
 ## `linear_x` と `linear_y` の変換
 
 bench serial の `ACTION` は action、intensity、duration だけを受け取ります。`linear_x`、`linear_y`、`head_yaw_rate_dps` を載せられません。順序を変えても結合できません。`VEL` を先に送ると `ACTION` が manual velocity を消し、`ACTION` を先に送ると `VEL` が motion primitive を止めます。
@@ -75,10 +98,55 @@ bench serial の `ACTION` は action、intensity、duration だけを受け取�
 
 この `VEL` 変換は等速度指令です。本体ファームウェアの加速度制限と速度制限は効きますが、`ACTION` の正弦波形とは変位と速度プロファイルが異なります。
 
+
+## telemetry とエラーの解釈
+
+`parse_body_status(line)` は、本体 firmware の `STATUS` 応答と周期 telemetry の key-value 行を `BodyStatus` へ変換します。`time_ms` と `state` を持たない行、`ok ...`、`error ...`、起動メッセージは status ではないので `None` を返します。
+
+| field | 型 | Sprint 1 firmware で欠けた場合 |
+| --- | --- | --- |
+| `time_ms` | `int` | 解析できない場合は `None` |
+| `state` | `str` | なし |
+| `brake` | `bool` | `None` |
+| `tof_enabled` (`tof_en`) | `bool` | `None` |
+| `bound_latched` (`bound`) | `bool` | `None` |
+| `servo_ready` | `bool` | `None` |
+| `servo_target_deg` (`servo_deg` の 1 つ目) | `float` | `None` |
+| `servo_commanded_deg` (`servo_deg` の 2 つ目) | `float` | `None` |
+
+`BodyStatusTracker` は受信行を `observe(line)` で順に見て、最新 status、`bound` latch、そして `error servo unavailable` のような `error ...` 行を保持します。`bound=0` または未知から `bound=1` へ変わった最初の観測で `recovery_command` として `RESET` を返します。latch が続く間は繰り返し返しません。`bound=0` を確認した後に再び `bound=1` になれば、再度 `RESET` を返します。
+
+tracker は recovery command を生成するだけで、既定では送信しません。bridge CLI で `--auto-reset-bound` を指定した場合だけ、受信 telemetry が新しい `bound=1` を示した時点で `RESET` を送り、`> RESET (auto-reset after bound latch)` をログへ出します。`RESET` は no-ToF 走行範囲 latch を解除し、現在位置を新しい原点にするので、実機ではオペレータが卓上位置を確認してから使ってください。
+
+
+## E2E デモランナー
+
+`scripts/aida_demo_runner.py` は、二人の初対面会話シナリオを server decision layer へ入力し、返ってきた motion をこの bridge の planner で body serial コマンドへ変換します。既定シナリオは `scripts/demo/first_meeting_scenario.json` です。participant、`gaze_map`、発話 turn、`events`、`decision` trigger（`startup`、`silence`、`laughter` など）を JSON で記述します。
+
+dry-run はシリアルポートを開かず、simulated body reply を使います。mock は Sprint 2 no-ToF body を模した in-memory peer で、`STATUS` が `tof_en=0` と `bound` を返します。live だけ実機の USB serial を開きます。
+
+```bash
+python scripts/aida_demo_runner.py --mode dry-run
+python scripts/aida_demo_runner.py --mode mock --auto-reset-bound
+python scripts/aida_demo_runner.py --mode mock --mock-latch-after 4 --log-json /tmp/aida-demo.jsonl
+python scripts/aida_demo_runner.py --mode dry-run --decisions-json recorded_decisions.json
+python scripts/aida_demo_runner.py --mode live --port /dev/ttyACM0 --baud 115200
+```
+
+既定では in-process の FastAPI app を `TestClient` で起動し、内部生成した random operator token で session 作成、utterance ingest、decision request を行います。token はログへ出しません。fastapi または httpx がない環境では `--decisions-json` を使うように促すエラーで終了します。
+
+`--decisions-json` には HTTP decision response の JSON 配列または JSON Lines を渡せます。配列の 1 要素を WebSocket message のリストにすると、`decision.reaction` の `reaction.motions` を先に実行し、最終 `decision` の `decision.remaining_motions` を続けて実行します。裸の HTTP `Decision` object は `motions` を使います。
+
+ログは turn、decision mode、speech、送信 `>`、受信 `<`、解析した status、bound latch、RESET recovery、最後の summary を時系列で出します。`--log-json <path>` を付けると同じイベントを JSON Lines でも書きます。dry-run と mock は virtual clock を使うため実時間では待ちません。live は実時間で motion を送出します。
+
+終了コードは bridge と同じで、正常終了が 0、scenario や decision JSON などの入力不正が 2、serial open または serial I/O 失敗が 3 です。
+
 ## 安全上の制限
 
 - 2027-01-18 のデモ構成では VL53L4CD ToF 縁センサーを使いません。ToF 縁検知はコマンドを override する active safety ではないものとして扱ってください。
-- 縁安全の代替は、今後実装するソフトウェア走行範囲制限とオペレータによる卓上監視です。現時点では走行範囲制限は未実装なので、実機を動かす間はオペレータが `ESTOP` を出せる状態にしてください。
-- 現在の本体 firmware には ToF 初期化と invalid ToF を縁扱いする fail-safe があります。ToF を外した量産構成では、この部分がそのままでは起動または走行を妨げる可能性があります。firmware 側の構成切り替えは別タスクで必要です。
-- `turn_to` の yaw 結合は未実測です。本体 firmware の `yaw_rate_to_wheel_delta` 既定値は 0 なので、現在の設定では `ACTION turn_to` を送っても車輪へ yaw 差は出ません。実測して `esp32/board_config.h` を更新するまでは、頭部の向き合わせは保証できません。
+- Sprint 2 の no-ToF build では、代替として software travel bound が有効です。encoder odometry の推定位置が guard 原点から 0.15m を超えると motion を止め、`bound=1` latch と brake を入れます。0.15m は保守的な仮値で host test 済みですが、実機の卓上寸法と速度では未調整です。
+- `bound=1` の解除コマンドは `RESET` です。解除すると現在位置が新しい原点になります。自動 reset は便利ですが位置ずれを隠すことがあるため、既定は report-only とし、実機ではオペレータが周囲を確認してから使ってください。
+- no-ToF build は `AIDA_DISABLE_TOF_SAFETY` を持つ PlatformIO env です。ToF を外した量産構成で default env を使うと、invalid ToF fail-safe が起動または走行を妨げる可能性があります。
+- 実機を動かす間は、software bound に依存せずオペレータが卓上を監視し、いつでも `ESTOP` を出せる状態にしてください。USB cable が本体を引っ張らない配置も必要です。
+- `turn_to` の yaw 結合は未実測です。本体 firmware の `yaw_rate_to_wheel_delta` 既定値は 0 なので、現在の設定では `ACTION turn_to` を送っても車輪へ yaw 差は出ません。実測して `esp32/board_config.h` を更新するまでは、車輪を使った頭部方向制御は保証できません。neck servo 自体は `SERVO` と firmware neck controller で動きます。
 - USB serial は bench interface です。頭部 XIAO、サーバー、本体を結ぶ ESP-NOW または Wi-Fi 経由の常時リンクはまだありません。

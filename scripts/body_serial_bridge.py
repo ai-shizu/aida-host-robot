@@ -8,7 +8,7 @@ import json
 import math
 import sys
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,6 +17,9 @@ MIN_DURATION_MS = 1
 MAX_DURATION_MS = 5000
 DEFAULT_INTENSITY = 0.5
 MANUAL_VEL_KEEPALIVE_MS = 800
+NECK_SERVO_MIN_ANGLE_DEG = -60.0
+NECK_SERVO_MAX_ANGLE_DEG = 60.0
+NECK_ANGLE_FIELDS = ("neck_angle_deg", "servo_angle_deg", "gaze_angle_deg")
 
 SUPPORTED_ACTIONS = ("nod", "deny", "joy", "prompt", "retreat", "approach", "hold", "turn_to")
 FACE_ONLY_ACTIONS = {"dim_face", "restore_face"}
@@ -44,6 +47,59 @@ class MotionConversion:
     reason: str
     notes: tuple[str, ...]
     uses_manual_velocity: bool
+    servo_line: str | None = None
+
+
+@dataclass(frozen=True)
+class BodyStatus:
+    time_ms: int | None
+    state: str | None
+    brake: bool | None
+    tof_enabled: bool | None
+    bound_latched: bool | None
+    servo_ready: bool | None
+    servo_target_deg: float | None
+    servo_commanded_deg: float | None
+
+
+@dataclass(frozen=True)
+class BodyLineObservation:
+    line: str
+    status: BodyStatus | None
+    error: str | None
+    bound_latch_started: bool
+    recovery_command: str | None
+
+
+class BodyStatusTracker:
+    def __init__(self) -> None:
+        self.last_status: BodyStatus | None = None
+        self.bound_latched = False
+        self.errors: list[str] = []
+
+    def observe(self, line: str) -> BodyLineObservation:
+        status = parse_body_status(line)
+        error = line if line.startswith("error ") else None
+        if error is not None:
+            self.errors.append(line)
+        bound_latch_started = False
+        recovery_command = None
+        if status is not None:
+            self.last_status = status
+            if status.bound_latched is True:
+                bound_latch_started = not self.bound_latched
+                self.bound_latched = True
+                if bound_latch_started:
+                    recovery_command = "RESET"
+            elif status.bound_latched is False:
+                self.bound_latched = False
+        return BodyLineObservation(
+            line=line,
+            status=status,
+            error=error,
+            bound_latch_started=bound_latch_started,
+            recovery_command=recovery_command,
+        )
 
 
 class SerialLineBuffer:
@@ -90,7 +146,81 @@ def _format_component(value: float) -> float:
     return 0.0 if rounded == 0 else rounded
 
 
-def convert_motion(motion: dict[str, object]) -> MotionConversion:
+def validate_gaze_map(mapping: Mapping[str, object]) -> dict[str, float]:
+    gaze_map: dict[str, float] = {}
+    for participant_id, value in mapping.items():
+        if not isinstance(participant_id, str) or not participant_id.strip():
+            raise MotionInputError("gaze map participant IDs must be non-empty strings")
+        key = participant_id.strip()
+        if key in gaze_map:
+            raise MotionInputError(f"gaze map contains duplicate participant {key!r}")
+        gaze_map[key] = _finite_number(value, f"gaze map angle for {key!r}")
+    return gaze_map
+
+
+def parse_gaze_map(text: str) -> dict[str, float]:
+    entries: dict[str, object] = {}
+    for raw_entry in text.split(","):
+        entry = raw_entry.strip()
+        if not entry:
+            continue
+        participant_id, separator, angle_text = entry.partition("=")
+        if not separator or not participant_id.strip() or not angle_text.strip():
+            raise MotionInputError("gaze map entries must use participant=angle_deg")
+        key = participant_id.strip()
+        if key in entries:
+            raise MotionInputError(f"gaze map contains duplicate participant {key!r}")
+        try:
+            entries[key] = float(angle_text.strip())
+        except ValueError:
+            raise MotionInputError(f"gaze map angle for {key!r} must be a number") from None
+    return validate_gaze_map(entries)
+
+
+def _format_servo_angle(angle_deg: float) -> str:
+    rounded = round(angle_deg, 1)
+    if rounded == 0:
+        rounded = 0.0
+    return f"{rounded:.1f}"
+
+
+def _explicit_neck_angle(motion: dict[str, object]) -> float | None:
+    values = []
+    for field in NECK_ANGLE_FIELDS:
+        if motion.get(field) is not None:
+            values.append((field, _finite_number(motion[field], field)))
+    if not values:
+        return None
+    first_angle = values[0][1]
+    if any(abs(angle - first_angle) > 1e-9 for _, angle in values[1:]):
+        fields = ", ".join(field for field, _ in values)
+        raise MotionInputError(f"conflicting neck angle aliases: {fields}")
+    return first_angle
+
+
+def _servo_line_for_motion(
+    motion: dict[str, object],
+    gaze_map: Mapping[str, float] | None,
+    notes: list[str],
+) -> str | None:
+    angle = _explicit_neck_angle(motion)
+    if angle is None and gaze_map:
+        participant_id = motion.get("target_participant_id")
+        if isinstance(participant_id, str):
+            angle = gaze_map.get(participant_id)
+    if angle is None:
+        return None
+    clamped = min(NECK_SERVO_MAX_ANGLE_DEG, max(NECK_SERVO_MIN_ANGLE_DEG, angle))
+    if clamped != angle:
+        notes.append(f"neck angle {angle:.1f}deg clamped to {clamped:.1f}deg")
+    return f"SERVO {_format_servo_angle(clamped)}"
+
+
+def convert_motion(
+    motion: dict[str, object],
+    *,
+    gaze_map: Mapping[str, float] | None = None,
+) -> MotionConversion:
     if not isinstance(motion, dict):
         raise MotionInputError("motion must be a JSON object")
     action_value = motion.get("action")
@@ -141,6 +271,8 @@ def convert_motion(motion: dict[str, object]) -> MotionConversion:
             uses_manual_velocity=False,
         )
 
+    servo_line = _servo_line_for_motion(motion, gaze_map, notes)
+
     uses_manual_velocity = linear_active and action in LINEAR_TRANSPORT_ACTIONS
     if uses_manual_velocity:
         lines = (f"VEL {linear_x:.3f} {linear_y:.3f}",)
@@ -164,11 +296,15 @@ def convert_motion(motion: dict[str, object]) -> MotionConversion:
         reason="",
         notes=tuple(notes),
         uses_manual_velocity=uses_manual_velocity,
+        servo_line=servo_line,
     )
 
 
-def motion_to_lines(motion: dict[str, object]) -> list[str]:
-    return list(convert_motion(motion).lines)
+def motion_to_lines(motion: dict[str, object], *, gaze_map: Mapping[str, float] | None = None) -> list[str]:
+    conversion = convert_motion(motion, gaze_map=gaze_map)
+    lines = [conversion.servo_line] if conversion.servo_line else []
+    lines.extend(conversion.lines)
+    return lines
 
 
 def _motion_list(value: object, field: str) -> list[dict[str, object]]:
@@ -211,13 +347,19 @@ def extract_motions(message: object) -> list[dict[str, object]]:
     raise MotionInputError("unsupported input object shape")
 
 
-def plan_sequence(motions: Iterable[dict[str, object]]) -> list[dict[str, object]]:
+def plan_sequence(
+    motions: Iterable[dict[str, object]],
+    *,
+    gaze_map: Mapping[str, float] | None = None,
+) -> list[dict[str, object]]:
     steps = []
     cursor_ms = 0
     for motion_index, motion in enumerate(motions):
-        conversion = convert_motion(motion)
+        conversion = convert_motion(motion, gaze_map=gaze_map)
         events = []
         if not conversion.skipped:
+            if conversion.servo_line:
+                events.append({"start_ms": cursor_ms, "line": conversion.servo_line})
             for line in conversion.lines:
                 events.append({"start_ms": cursor_ms, "line": line})
             if conversion.uses_manual_velocity:
@@ -234,7 +376,7 @@ def plan_sequence(motions: Iterable[dict[str, object]]) -> list[dict[str, object
                 "action": conversion.action,
                 "start_ms": cursor_ms,
                 "duration_ms": step_duration,
-                "lines": list(conversion.lines),
+                "lines": ([conversion.servo_line] if conversion.servo_line else []) + list(conversion.lines),
                 "events": events,
                 "skipped": conversion.skipped,
                 "reason": conversion.reason,
@@ -291,6 +433,58 @@ def collect_motions(objects: Iterable[object]) -> list[dict[str, object]]:
     return motions
 
 
+def _bool01(value: str | None) -> bool | None:
+    if value == "1":
+        return True
+    if value == "0":
+        return False
+    return None
+
+
+def _float_or_none(value: str | None) -> float | None:
+    if value is None:
+        return None
+    try:
+        number = float(value)
+    except ValueError:
+        return None
+    return number if math.isfinite(number) else None
+
+
+def parse_body_status(line: str) -> BodyStatus | None:
+    stripped = line.strip()
+    if stripped.startswith(("ok ", "error ", "warn ")):
+        return None
+    fields: dict[str, str] = {}
+    for token in stripped.split():
+        key, separator, value = token.partition("=")
+        if separator:
+            fields[key] = value
+    if "time_ms" not in fields or "state" not in fields:
+        return None
+    try:
+        time_ms = int(fields["time_ms"])
+    except ValueError:
+        time_ms = None
+    servo_target_deg = None
+    servo_commanded_deg = None
+    servo_deg = fields.get("servo_deg")
+    if servo_deg is not None:
+        target_text, _, commanded_text = servo_deg.partition(",")
+        servo_target_deg = _float_or_none(target_text)
+        servo_commanded_deg = _float_or_none(commanded_text)
+    return BodyStatus(
+        time_ms=time_ms,
+        state=fields.get("state"),
+        brake=_bool01(fields.get("brake")),
+        tof_enabled=_bool01(fields.get("tof_en")),
+        bound_latched=_bool01(fields.get("bound")),
+        servo_ready=_bool01(fields.get("servo_ready")),
+        servo_target_deg=servo_target_deg,
+        servo_commanded_deg=servo_commanded_deg,
+    )
+
+
 def format_dry_run(steps: list[dict[str, object]], *, stop_at_end: bool) -> str:
     output = ["dry-run: no serial port opened"]
     for step in steps:
@@ -307,14 +501,34 @@ def format_dry_run(steps: list[dict[str, object]], *, stop_at_end: bool) -> str:
     return "\n".join(output)
 
 
-def _drain_serial(serial: object, buffer: SerialLineBuffer, emit: Callable[[str], None], received: list[str]) -> None:
+def _drain_serial(
+    serial: object,
+    buffer: SerialLineBuffer,
+    emit: Callable[[str], None],
+    received: list[str],
+    tracker: BodyStatusTracker | None = None,
+) -> list[BodyLineObservation]:
+    observations = []
     waiting = int(getattr(serial, "in_waiting", 0))
     chunk = serial.read(waiting if waiting else 1)
     if not chunk:
-        return
+        return observations
     for line in buffer.feed(chunk):
         received.append(line)
         emit(f"< {line}")
+        if tracker is not None:
+            observations.append(tracker.observe(line))
+    return observations
+
+
+def drain_serial(
+    serial: object,
+    buffer: SerialLineBuffer,
+    emit: Callable[[str], None],
+    received: list[str],
+    tracker: BodyStatusTracker | None = None,
+) -> list[BodyLineObservation]:
+    return _drain_serial(serial, buffer, emit, received, tracker)
 
 
 def send_plan(
@@ -324,6 +538,11 @@ def send_plan(
     stop_at_end: bool = True,
     reply_listen_ms: int = 100,
     emit: Callable[[str], None] = print,
+    auto_reset_bound: bool = False,
+    tracker: BodyStatusTracker | None = None,
+    observation_sink: list[BodyLineObservation] | None = None,
+    clock: Callable[[], float] = time.monotonic,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> list[str]:
     timeline = []
     order = 0
@@ -337,23 +556,37 @@ def send_plan(
 
     buffer = SerialLineBuffer()
     received: list[str] = []
-    sequence_started = time.monotonic()
+    status_tracker = tracker or BodyStatusTracker()
+
+    def drain_and_recover() -> None:
+        observations = _drain_serial(serial, buffer, emit, received, status_tracker)
+        if observation_sink is not None:
+            observation_sink.extend(observations)
+        if not auto_reset_bound:
+            return
+        for observation in observations:
+            if observation.recovery_command is None:
+                continue
+            serial.write(observation.recovery_command.encode("ascii") + b"\n")
+            emit(f"> {observation.recovery_command} (auto-reset after bound latch)")
+
+    sequence_started = clock()
     for start_ms, _, line in timeline:
         target = sequence_started + start_ms / 1000.0
         while True:
-            remaining = target - time.monotonic()
+            remaining = target - clock()
             if remaining <= 0:
                 break
-            _drain_serial(serial, buffer, emit, received)
-            time.sleep(min(0.005, remaining))
+            drain_and_recover()
+            sleep(min(0.005, remaining))
         serial.write(line.encode("ascii") + b"\n")
         emit(f"> {line}")
-        _drain_serial(serial, buffer, emit, received)
+        drain_and_recover()
 
-    listen_deadline = time.monotonic() + reply_listen_ms / 1000.0
-    while time.monotonic() < listen_deadline:
-        _drain_serial(serial, buffer, emit, received)
-        time.sleep(0.005)
+    listen_deadline = clock() + reply_listen_ms / 1000.0
+    while clock() < listen_deadline:
+        drain_and_recover()
+        sleep(0.005)
     return received
 
 
@@ -372,6 +605,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--baud", type=int, default=115200)
     parser.add_argument("--stop-at-end", dest="stop_at_end", action="store_true", default=True)
     parser.add_argument("--no-stop-at-end", dest="stop_at_end", action="store_false")
+    parser.add_argument("--gaze-map", help="participant-to-neck-angle map such as 'a=-35,b=35'")
+    parser.add_argument(
+        "--auto-reset-bound",
+        action="store_true",
+        help="send RESET when body telemetry newly reports bound=1 (default: only report it)",
+    )
     return parser
 
 
@@ -384,8 +623,9 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     try:
+        gaze_map = parse_gaze_map(args.gaze_map) if args.gaze_map else None
         motions = collect_motions(load_input_objects(text))
-        steps = plan_sequence(motions)
+        steps = plan_sequence(motions, gaze_map=gaze_map)
     except MotionInputError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
@@ -396,7 +636,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         with open_serial_port(args.port, args.baud) as serial_port:
-            send_plan(serial_port, steps, stop_at_end=args.stop_at_end)
+            send_plan(serial_port, steps, stop_at_end=args.stop_at_end, auto_reset_bound=args.auto_reset_bound)
     except (BridgeRuntimeError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 3

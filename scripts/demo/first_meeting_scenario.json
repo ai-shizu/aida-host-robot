@@ -1,0 +1,73 @@
+{
+  "participants": [
+    {
+      "participant_id": "a",
+      "display_name": "アオイ",
+      "interests": ["写真", "旅行", "喫茶店"],
+      "drink_preferences": ["烏龍茶"],
+      "notes": "初対面の参加者"
+    },
+    {
+      "participant_id": "b",
+      "display_name": "ハル",
+      "interests": ["旅行", "珈琲", "散歩"],
+      "drink_preferences": ["珈琲"],
+      "notes": "初対面の参加者"
+    }
+  ],
+  "gaze_map": {
+    "a": -35,
+    "b": 35
+  },
+  "mock": {
+    "latch_after_motion_commands": 5
+  },
+  "turns": [
+    {
+      "speaker_id": "a",
+      "text": "はじめまして、アオイです。今日はよろしくお願いします。",
+      "decision": {"trigger": "startup"}
+    },
+    {
+      "speaker_id": "b",
+      "text": "はじめまして、ハルです。こちらこそよろしくお願いします。"
+    },
+    {
+      "speaker_id": "a",
+      "text": "少し緊張しますね。好きなものの話から始められたら嬉しいです。"
+    },
+    {
+      "speaker_id": "b",
+      "text": "そうですね。最近は珈琲の店を探すのが好きです。",
+      "events": [
+        {"event_type": "silence", "payload": {"seconds": 8.0}}
+      ],
+      "decision": {"trigger": "silence", "silence_seconds": 8.0, "force": true}
+    },
+    {
+      "speaker_id": "a",
+      "text": "私も旅行先で喫茶店に入るのが好きです。写真を撮ることもあります。"
+    },
+    {
+      "speaker_id": "b",
+      "text": "旅行と写真、いいですね。私も旅行は好きです。思わず笑ってしまいます。",
+      "events": [
+        {"event_type": "laughter", "speaker_id": "a"},
+        {"event_type": "laughter", "speaker_id": "b"}
+      ],
+      "decision": {"trigger": "laughter", "force": true}
+    },
+    {
+      "speaker_id": "a",
+      "text": "次はどこか落ち着いた場所にも行ってみたいです。"
+    },
+    {
+      "speaker_id": "b",
+      "text": "いいですね。おすすめを聞かせてください。",
+      "events": [
+        {"event_type": "silence", "payload": {"seconds": 4.0}}
+      ],
+      "decision": {"trigger": "silence", "silence_seconds": 4.0, "force": true}
+    }
+  ]
+}

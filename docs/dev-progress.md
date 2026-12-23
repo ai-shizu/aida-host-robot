@@ -43,34 +43,30 @@ owner decision として次の構成を記録します。購入文書、CAD、�
 | head XIAO firmware | 一部実装 | `firmware/head/src/camera_node/main.cpp`、`firmware/head/lib/aida_embedded/src/espnow_link.cpp`、`firmware/head/docs/wire-protocol.md`、`firmware/head/platformio.ini` | XIAO camera node、camera fragmentation、ESP-NOW transport はある。PDM microphone の音声転送はない。実機 camera power、brownout、質量、磁気保持は未検証 |
 | server decision layer | 実装済み | `src/aida_server/api.py`、`src/aida_server/facilitator.py`、`src/aida_server/jev.py`、`src/aida_server/models.py`、`tests/test_api.py`、`tests/test_pipeline.py` | HTTP/WebSocket API、2段階 decision stream、fallback、participant memory は実装済み。外部 LLM 接続の実測性能はデモ前に再確認する |
 | body から head への ESP-NOW | 一部実装だがエンドツーエンドは未成立 | head 側は `firmware/head/lib/aida_embedded/src/espnow_link.cpp`、body 側に対応実装がないことは `firmware/body/` の `espnow` 検索で確認 | body 側 peer、pairing、camera control、heartbeat 受信、camera frame reassembly がない |
-| robot から server への link | 一部実装 | `scripts/body_serial_bridge.py`、`tests/test_body_serial_bridge.py`、`src/aida_server/api.py` | server decision をファイルまたは stdin から body serial へ変換できる。live WebSocket client、認証、再接続、server からの直接受信、robot 側 telemetry upload はない |
+| robot から server への link | 一部実装 | `scripts/body_serial_bridge.py`、`scripts/aida_demo_runner.py`、`tests/test_body_serial_bridge.py`、`tests/test_aida_demo_runner.py`、`src/aida_server/api.py` | server decision をファイル、stdin、または in-process demo から body serial へ変換できる。Sprint 3 で SERVO、gaze map、telemetry 解釈、mock E2E を追加した。live WebSocket client、認証済み外部 server への再接続、server からの直接受信、robot 側 telemetry upload はない |
 | audio path | 未実装 | `src/aida_server/asr.py` は ASR テキストからの keyword 抽出、`src/aida_server/tts.py` は `tts.speak` 計画だけ。`firmware/head/README.md` と `docs/hardware-bringup-2026-12-09.md` は mic 転送未実装と記録 | XIAO PDM mic 取り込み、無線転送、server 音声 ingest、ASR 引擎、TTS 合成、body への転送、MAX98357A 再生がない |
 | hardware bring-up | 一部実装 | `firmware/body/esp32/bringup_main.cpp`、`firmware/body/esp32/bringup_config.h`、`docs/hardware-bringup-2026-12-09.md`、`measurements/templates/` | 手順と BRINGUP_RESULT 出力はある。実部品未到着のため配線、方向、電源、磁気保持、走行の実測は未完了。XIAO bring-up firmware に mic 確認 command はない |
 | purchase | 一部完了 | `docs/aida-production-purchase-decision-2026-12-22.xlsx`、`docs/aida-purchase-university-handoff-2026-12-22.md`、この文書の 2026-12-23 確定構成 | 2026-12-23 owner decision は確定済み。既存 purchase/electrical 文書の追随、発注、納期確認、受入検査は未完 |
 
 ## 重要な gap
 
-### ToF なし構成と現行 body firmware の衝突
+### ToF なし構成と body firmware（Sprint 2 で実装、実機確認残）
 
-`firmware/body/esp32/esp32_board_hal.cpp` では、`Esp32BoardHal::begin()` が `beginTof()` の成功を要求します。`beginTof()` は 1 個でも VL53L4CD の初期化または ranging 設定に失敗すると `false` を返します。`firmware/body/esp32/main.cpp` は `aida body sensor init failed: ...` をシリアルに出力しますが、`loop()` では引き続き `firmware.update()` を呼びます。
+default env の `firmware/body/esp32/esp32_board_hal.cpp` では、`Esp32BoardHal::begin()` が `beginTof()` の成功を要求します。ToF を外したまま default env を動かすと、invalid ToF fail-safe が braking/hold override を入れ、motion command を事実上無効化する見込みです。
 
-`readTof()` は `tof_ready_` が false だと即座に `false` を返します。`firmware/body/core/body_firmware.cpp` はこの場合 `SensorFrame.tof` を default の invalid 配列のままにします。`firmware/body/core/tof_safety.h` の `invalid_triggers_edge` は true が既定です。したがって ToF を外したまま現行 firmware を動かすと、縁検知として braking/hold override が入り、motion command は事実上無効化されると判断できます。1/18 構成で body firmware を使うには、別タスクで no-ToF 構成を明示し、代わりの software travel bounds と運用手順を実装する必要があります。
+Sprint 2（2026-12-23）で、この衝突を `AIDA_DISABLE_TOF_SAFETY` build flag と no-ToF PlatformIO env で回避できるようにしました。no-ToF build では ToF 初期化を省略し、代わりに software travel bound（0.15m latch）、速度制限、ACTION 時間制限が有効です。host test では latch と `RESET` 解除を確認済みです。残件は、実機 odometry のずれ、卓上寸法に合う半径、operator runbook、`RESET` 後の原点運用の確認です。
 
-Sprint 2（2026-12-23）で、この衝突を build flag で切り替える no-ToF mode を追加しました。詳細は下の「Sprint 2」を参照してください。
+### neck servo 出力（Sprint 2 で実装、実機確認残）
 
-### neck servo 出力の欠落
-
-`firmware/body/esp32/bringup_main.cpp` と `bringup_config.h` には HS-5065MG 用の `SERVO` 確認経路があります。一方、production 側の `firmware/body/esp32/main.cpp` には servo、neck、HS-5065MG に対応する出力がありません。`turn_to` または `head_yaw_rate_dps` を首振りへ分配する実装は、この branch にはまだありません。
-
-Sprint 2（2026-12-23）で、PR #50/#53 の首振りサーボ core と GPIO12 出力を production main.cpp へ移植しました。
+`firmware/body/esp32/bringup_main.cpp` と `bringup_config.h` には HS-5065MG 用の `SERVO` 確認経路がありました。Sprint 2（2026-12-23）で、PR #50/#53 の首振りサーボ core、GPIO12 出力、production `SERVO <angle_deg>` command、`ACTION turn_to` / `ACTION deny` の neck controller 連携を production main.cpp へ移植しました。残件は `kNeckServoDirectionSign`、中点パルス、実配線、サーボ電源電圧、yaw coupling の実機確認です。
 
 ### LCD-less head に対する server command の非対応
 
 server の `dim_face` と `restore_face` は LCD を前提にした表現です。量産頭部には LCD がないため、`scripts/body_serial_bridge.py` はこれらを serial line へ変換せず skip します。頭部の表情または状態提示が必要なら、別の非可視化手段を決める必要があります。
 
-## Sprint 2（2026-12-23）
+## Sprint 2（2026-12-23、完了）
 
-branch aida/20261223-sprint2-no-tof-and-neck-servo。Sprint 1 の aida/20261223-progress-and-integration-plan（24ed6b6）から分岐しました。
+branch aida/20261223-sprint2-no-tof-and-neck-servo。Sprint 1 の aida/20261223-progress-and-integration-plan（24ed6b6）から分岐しました。host test と PlatformIO build まで完了し、実機確認だけを残しています。
 
 ### no-ToF 1/18 mode
 
@@ -101,6 +97,53 @@ branch aida/20261223-sprint2-no-tof-and-neck-servo。Sprint 1 の aida/20261223-
 - host test（make -C firmware/body test と test-sanitized）は 64 件 PASS です。
 - PlatformIO で esp32-s3-devkitc-1、esp32-s3-bringup、esp32-s3-devkitc-1-diff、esp32-s3-devkitc-1-diff-notof、esp32-s3-devkitc-1-notof の 5 env が build 成功しました。
 
+
+## Sprint 3（2026-12-24）
+
+branch aida/20261224-sprint3-bridge-servo-and-e2e-demo。Sprint 2 の de3db90 から分岐しました。main への変更、PR 作成はしていません。
+
+### serial bridge の Sprint 2 対応
+
+- `neck_angle_deg`、別名 `servo_angle_deg` / `gaze_angle_deg` を bridge 側拡張として受け付け、`SERVO <angle>` を同じ `start_ms` の `ACTION` / `VEL` より先へ出します。server `MotionCommand` schema は変えていません。
+- `--gaze-map "a=-35,b=35"` と programmatic な `gaze_map` で `target_participant_id` を首振り角度へ変換します。角度は HS-5065MG firmware 上限の ±60deg へ clamp し、小数 1 桁で出力します。skip される `dim_face` / `restore_face` からは SERVO を出しません。
+- `parse_body_status` と `BodyStatusTracker` を追加しました。`tof_en`、`bound`、`servo_ready`、`servo_deg=<target>,<commanded>`、`state`、`brake`を読み、Sprint 1 telemetry で欠けている field は `None` にします。`error ...` 行も tracking します。
+- `bound=1` の新規 latch で recovery command `RESET` を生成します。既定では送らず、`--auto-reset-bound` 指定時だけログ付きで送信します。
+- neck field と gaze map を使わない入力では、Sprint 1 と同じ dry-run output を維持します。
+
+### host-to-body E2E demo runner
+
+- `scripts/aida_demo_runner.py` を追加しました。既定シナリオ `scripts/demo/first_meeting_scenario.json` は二人の初対面会話で、挨拶、沈黙からの話題供給、共通の笑い、追加の沈黙 trigger を含みます。
+- 既定 decision source は in-process FastAPI `TestClient` で、内部生成した random operator token を使って session、utterance、event、decision を実行します。token は出力しません。`--decisions-json` で HTTP decision または WebSocket message 列を replay できます。
+- `--mode dry-run` は serial を開かず simulated reply を使い、`--mode mock` は Sprint 2 no-ToF body を模して `tof_en=0`、`bound`、latch、`RESET` 解除を返します。`--mode live --port /dev/ttyACM0` は bridge の `open_serial_port` を使います。
+- dry-run と mock は virtual clock で実時間 sleep しません。timeline log、JSON Lines log、summary、bridge と同じ終了コード 0/2/3 を持ちます。
+
+### 検証
+
+2026-12-24 にこの working tree で実行した結果です。
+
+- `/workspace/aida-venvs/pr76/bin/ruff check src tests scripts`: `All checks passed!`
+- `/workspace/aida-venvs/pr76/bin/pytest -o addopts='' -q`: `177 passed, 1 skipped, 1 warning, 4 subtests passed`
+- `/workspace/aida-venvs/pr76/bin/python scripts/validate_electrical_design.py`: `PASS electrical design validation`
+- `/workspace/aida-venvs/pr76/bin/python scripts/sync_body_control_constants.py --check`: `control_constants.h is current`
+- `make -C firmware/body test`: 全件 PASS
+- `make -C firmware/body test-sanitized`: 全件 PASS
+- `npm test`: `pass 19`
+- `npm run build`: `✓ built`
+- dry-run demo は exit code 0、summary `turns=8 decisions=4 commands=20 status_queries=4 errors=0 bound_latches=0 resets=0` です。
+- mock demo（`--auto-reset-bound`）は exit code 0、`bound latch detected`、`> RESET`、`recovery confirmed` を出し、summary `turns=8 decisions=4 commands=22 status_queries=4 errors=0 bound_latches=1 resets=1` です。
+
+### Sprint 4 / hardware bring-up の具体例
+
+1. 2026-12-23 確定構成へ purchase/electrical 文書と BOM を追随させ、発注・納期・代替品を確定する。
+2. 部品受入時に 9538 の 5V rail、9642 の 6.0V rail、GND 共通、逆接続保護、ヒューズを無負荷と軽負荷で実測する。9642 は負荷接続前に 6.0V へ調整する。
+3. `esp32-s3-devkitc-1-diff-notof` を実機へ書き込み、ToF なしで起動すること、`STATUS` の `tof_en=0` / `bound` / `servo_ready` / `servo_deg` を確認する。
+4. BRINGUP firmware で motor、encoder、IMU、GPIO12 neck servo、DRV8833 nFAULT、pack voltage ADC の `BRINGUP_RESULT` を取り、方向と符号を記録する。
+5. `SERVO 0`、±20deg、±60deg で HS-5065MG の中点、方向、電源降下、異音を確認し、必要なら `kNeckServoDirectionSign` と pulse offset を実測値へ合わせる。
+6. `YAWBENCH` で yaw coupling を実測し、`yaw_rate_to_wheel_delta` を設定する。設定後は `sync_body_control_constants.py --check` と host test を再実行する。
+7. 卓上で software travel bound の原点、0.15m latch、`RESET` 後の再原点化を確認し、卓サイズに合う半径と operator の `ESTOP` / `RESET` 手順を runbook へ書く。
+8. `scripts/aida_demo_runner.py --mode live --port /dev/ttyACM0 --baud 115200` を実機で実行し、dry-run/mock と同じコマンド順、telemetry、latch recovery を確認する。
+9. 並行して、server 常時 WebSocket client、body-head ESP-NOW、XIAO PDM mic、TTS と MAX98357A 再生経路を進める。
+
 ## マイルストーン
 
 日付はすべて JST です。根拠となる実測がまだないため、各日付は提案です。
@@ -125,6 +168,13 @@ branch aida/20261223-sprint2-no-tof-and-neck-servo。Sprint 1 の aida/20261223-
 
 ## ログ
 
+### 2026-12-24
+
+- Sprint 3: bridge に `SERVO` 出力、neck angle aliases、gaze map、±60deg clamp、telemetry parser、bound latch tracker、opt-in auto reset を追加した。
+- `scripts/aida_demo_runner.py` と `scripts/demo/first_meeting_scenario.json` を追加し、in-process server decision、decision replay、dry-run、mock、live transport、JSON Lines log を実装した。
+- `tests/test_body_serial_bridge.py` を拡張し、`tests/test_aida_demo_runner.py` を追加した。bound latch から `RESET` recovery への mock E2E を確認した。
+- `docs/body-serial-bridge.md` を Sprint 2/3 仕様へ更新し、software travel bound が未実装という古い記述を修正した。
+
 ### 2026-12-23
 
 - baseline を PR #76 `devin/20261223-bb8-head-no-display` に置いた。
@@ -141,13 +191,11 @@ branch aida/20261223-sprint2-no-tof-and-neck-servo。Sprint 1 の aida/20261223-
 
 ## 次のタスク
 
-1. 2026-12-23 確定構成へ purchase/electrical 文書を追随させる。特に D24V22F6 と RobotShop 前提の記述を、9642 adjustable 6.0V と Switch Science 前提へ更新する。
-2. Sprint 3 候補: audio MAX98357A 再生経路（現状の TONE は配線確認用）、live WebSocket client から scripts/body_serial_bridge.py への接続、2026-12-23 確定構成への電装・BOM 文書の追随。no-ToF 走行範囲制限値の実機調整と operator runbook も残る。Sprint 2 で no-ToF configuration、software travel bound、2輪差動 output、neck servo 出力は host test と PlatformIO build まで実施済み。
-3. yaw coupling を `YAWBENCH` で実測し、`yaw_rate_to_wheel_delta` を設定する。未測定のまま `turn_to` の頭部方向制御を成功扱いにしない。
-4. operator PC 向け live WebSocket client を作り、`decision.reaction` の即時実行と最終 `decision.remaining_motions` の続行を自動化する。
+1. Sprint 4 / hardware bring-up の具体例に挙げた、purchase/electrical 文書追随、部品受入、6.0V rail 調整、no-ToF firmware 実機起動、BRINGUP_RESULT 取得を行う。
+2. `SERVO` と `YAWBENCH` の実測値から、neck servo direction/pulse offset、`yaw_rate_to_wheel_delta`、software travel bound の半径を確定する。
+3. operator PC 向け live WebSocket client を作り、外部 server への認証、再接続、`decision.reaction` 即時実行、最終 `decision.remaining_motions` 続行を自動化する。Sprint 3 の runner は in-process HTTP decision と replay までをカバーしている。
+4. 卓上 demo の operator runbook を作り、ESTOP、充電、USB cable 配置、通信切断時の復旧、`bound=1` latch と `RESET` 運用を明記する。
 5. body 側 ESP-NOW peer を実装し、XIAO camera node と pairing、heartbeat、camera frame 受信を確認する。
 6. XIAO PDM mic の録音レベル確認、無線転送、server audio ingest、ASR 引擎接続を実装する。
 7. TTS 合成と body/speaker 側再生経路を実装し、MAX98357A で通常声量を実測する。
 8. head 実重量、camera 消費電流、brownout、頭部 battery runtime、MNT0578 の保持力と横力を実測する。
-9. 電源 6.0V rail の調整手順と受入検査 record を作り、9642 を負荷接続前に 6.0V へ合わせる。
-10. 卓上 demo の operator runbook を作り、ESTOP、充電、通信切断時の復旧、software travel bounds の設定値を明記する。
