@@ -1,4 +1,4 @@
-export const HEAD_VIEWER_REVISION = '2026-12-23 LCD-less production head';
+export const HEAD_VIEWER_REVISION = '2026-12-23 smooth-shell LCD-less production head';
 
 export function cadToScenePoint(point) {
   const [x, y, z] = point;
@@ -21,8 +21,8 @@ export const stlParts = [
     fileKey: 'front',
     explode: [-48, 8, 18],
     labelPoint: [-28, -28, 38],
-    spec: 'LW-PLA / 推定4.64 g',
-    body: '半球ドーム、短円筒、逆円錐フレア、メインアイベゼル、カメラポート、アンテナソケットを持つ本番概念Aの前面側です。',
+    spec: 'LW-PLA / 推定4.97 g',
+    body: '半球ドーム、短円筒、逆円錐フレア、小型カメラポート、アンテナソケットを持つ本番概念Aの前面側です。旧LCDがあった場所は開口も挿入部もない連続面です。',
   },
   {
     id: 'shellRear',
@@ -38,21 +38,8 @@ export const stlParts = [
     body: 'frontとの2分割で、機能コアを分解せず外装を外せるようにした後面側です。周方向パネルラインは塗装またはデカールで表現します。',
   },
   {
-    id: 'fixedEye',
-    no: '03',
-    name: '固定黒アイ挿入部',
-    short: 'fixed black optical insert',
-    color: '#07090d',
-    kind: 'eye',
-    fileKey: 'eye',
-    explode: [-45, 35, -15],
-    labelPoint: [-9, -41, 24],
-    spec: '黒PETG / 推定5.90 g',
-    body: '丸型LCDの代わりに入れる固定光学レンズ形状です。フランジ下面をベッド側にして印刷し、frontシェル裏側から foam tape または少量のシリコン接着剤で保持します。',
-  },
-  {
     id: 'core',
-    no: '04',
+    no: '03',
     name: '機能インナーコア',
     short: 'functional inner core',
     color: '#b9c2cc',
@@ -61,11 +48,11 @@ export const stlParts = [
     explode: [0, 0, 0],
     labelPoint: [-23, 5, 15],
     spec: 'PETG / 推定12.51 g',
-    body: 'φ15×3磁石、PTFEパッド、XIAO Sense、DTP502035、JST-PH breakout、カメラモジュール、マイク音響チムニーを保持します。丸型LCDポケットはありません。',
+    body: 'φ15×3磁石、PTFEパッド、XIAO Sense、DTP502035、JST-PH breakout、カメラモジュール、マイク音響チムニーを保持します。丸型LCDポケットも旧表示面の挿入部もありません。',
   },
   {
     id: 'rearCover',
-    no: '05',
+    no: '04',
     name: 'リアカバー',
     short: 'rear electronics cover',
     color: '#8f9aa6',
@@ -199,9 +186,9 @@ export const ptfePadPositions = [
 ];
 
 export const validationFacts = [
-  ['印刷STL', '8/8 watertight'],
+  ['印刷STL', '7/7 watertight'],
   ['印刷部品干渉', '0.0 mm³'],
-  ['頭部総重量', '推定51.73 g'],
+  ['頭部総重量', '推定46.16 g'],
   ['マイク音孔', '閉塞0.0 mm³'],
   ['残る確認', '印刷fit・実機電流・ESP-NOW'],
 ];

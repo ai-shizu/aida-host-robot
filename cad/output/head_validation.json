@@ -19,8 +19,6 @@
     "tray_top_z": 32.2,
     "wall": 1.4,
     "rear_cover_thickness": 1.2,
-    "main_eye_center_x": -9.0,
-    "main_eye_center_z": 24.0,
     "camera_center_x": 20.0,
     "camera_center_z": 22.0,
     "camera_pod_radius": 6.5,
@@ -76,19 +74,9 @@
     "cosmetic_dome_base_z": 6.0,
     "core_cosmetic_clearance": 0.5,
     "cosmetic_split_y": 2.0,
-    "main_bezel_outer_radius": 23.1,
-    "main_bezel_inner_radius": 21.6,
-    "main_bezel_depth": 12.0,
     "camera_bezel_outer_radius": 7.0,
     "camera_bezel_inner_radius": 4.8,
     "camera_bezel_depth": 11.0,
-    "fixed_eye_radial_clearance": 0.22,
-    "fixed_eye_flange_overlap": 1.5,
-    "fixed_eye_flange_thickness": 1.2,
-    "fixed_eye_foam_gap": 0.2,
-    "fixed_eye_dome_radius": 15.5,
-    "fixed_eye_cap_sphere_radius": 120.0,
-    "fixed_eye_cap_protrusion": 0.7,
     "screw_clearance_m2": 2.2,
     "screw_pilot_m2": 1.6,
     "screw_head_diameter_m2": 3.5,
@@ -126,23 +114,6 @@
       "centre_external_gap": 0.8031142674990747,
       "mast_total_magnetic_gap": 17.21112528471538,
       "estimated_total_magnet_gap": 18.014239552214455
-    }
-  },
-  "fixed_eye_insert": {
-    "shaft_radius": 21.380000000000003,
-    "shaft_front_y": -41.407474805481414,
-    "shaft_rear_y": -35.40747480548141,
-    "flange_radius": 23.1,
-    "flange_front_y": -35.40747480548141,
-    "flange_rear_y": -34.207474805481404,
-    "radial_clearance_per_side": 0.22,
-    "foam_gap_to_bezel_rear": 0.2,
-    "cap_protrusion": 0.7,
-    "bezel": {
-      "surface_y": -40.80747480548141,
-      "front_y": -41.45747480548141,
-      "rear_y": -35.60747480548141,
-      "height": 5.850000000000001
     }
   },
   "microphone": {
@@ -312,7 +283,7 @@
     "aida_head_cosmetic_front": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 7735.2,
+      "volume_mm3": 8290.1,
       "bounds_mm": {
         "x": [
           -45.5,
@@ -346,25 +317,6 @@
           54.29
         ]
       }
-    },
-    "aida_head_fixed_eye_insert": {
-      "watertight": true,
-      "solid_count": 1,
-      "volume_mm3": 10807.4,
-      "bounds_mm": {
-        "x": [
-          -32.1,
-          14.1
-        ],
-        "y": [
-          -42.11,
-          -34.21
-        ],
-        "z": [
-          0.9,
-          47.1
-        ]
-      }
     }
   },
   "printed_mass_estimate_g": {
@@ -373,10 +325,12 @@
     "aida_dummy_ballast_lid": 1.75,
     "aida_head_core_m15x3": 12.51,
     "aida_head_core_rear_cover": 0.67,
-    "aida_head_cosmetic_front": 4.64,
-    "aida_head_cosmetic_rear": 4.41,
-    "aida_head_fixed_eye_insert": 5.9
+    "aida_head_cosmetic_front": 4.97,
+    "aida_head_cosmetic_rear": 4.41
   },
+  "production_printed_mass_estimate_g": 22.56,
+  "fixed_component_mass_estimate_g": 23.6,
+  "total_mass_estimate_g": 46.16,
   "component_interference": [
     {
       "printed_part": "core",
@@ -545,48 +499,6 @@
       "intersection_volume_mm3": 0.0,
       "pass": true,
       "intentional_contact": true
-    },
-    {
-      "printed_part": "fixed_eye_insert",
-      "reference_part": "reference_camera_module",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "printed_part": "fixed_eye_insert",
-      "reference_part": "reference_dtp502035_lipo",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "printed_part": "fixed_eye_insert",
-      "reference_part": "reference_xiao_sense_stack",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "printed_part": "fixed_eye_insert",
-      "reference_part": "reference_head_battery_breakout",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "printed_part": "fixed_eye_insert",
-      "reference_part": "reference_head_battery_plug_wire",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "printed_part": "fixed_eye_insert",
-      "reference_part": "reference_ptfe_contact_pads",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": true
     }
   ],
   "printed_part_interference": [
@@ -609,12 +521,6 @@
       "pass": true
     },
     {
-      "part_a": "core",
-      "part_b": "fixed_eye_insert",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
       "part_a": "rear_cover",
       "part_b": "cosmetic_front",
       "intersection_volume_mm3": 0.0,
@@ -627,26 +533,8 @@
       "pass": true
     },
     {
-      "part_a": "rear_cover",
-      "part_b": "fixed_eye_insert",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
       "part_a": "cosmetic_front",
       "part_b": "cosmetic_rear",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "part_a": "cosmetic_front",
-      "part_b": "fixed_eye_insert",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "part_a": "cosmetic_rear",
-      "part_b": "fixed_eye_insert",
       "intersection_volume_mm3": 0.0,
       "pass": true
     }

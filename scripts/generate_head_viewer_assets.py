@@ -16,7 +16,6 @@ PARTS = {
     "aida_head_cosmetic_rear": "aida_head_cosmetic_rear_lowpoly.stl",
     "aida_head_core_m15x3": "aida_head_core_m15x3_lowpoly.stl",
     "aida_head_core_rear_cover": "aida_head_core_rear_cover_lowpoly.stl",
-    "aida_head_fixed_eye_insert": "aida_head_fixed_eye_insert_lowpoly.stl",
 }
 
 
@@ -51,6 +50,9 @@ def gmsh_surface_mesh(step_path: Path, min_size: float = 0.5, max_size: float = 
 
 def main() -> None:
     VIEWER_ASSETS.mkdir(parents=True, exist_ok=True)
+    retired_asset = VIEWER_ASSETS / "aida_head_fixed_eye_insert_lowpoly.stl"
+    if retired_asset.exists():
+        retired_asset.unlink()
     results = []
     for stem, output_name in PARTS.items():
         step_path = CAD_OUTPUT / f"{stem}.step"

@@ -16,7 +16,7 @@ python3 cad/generate_head_parts.py
 PYOPENGL_PLATFORM=egl python3 cad/generate_head_concepts.py
 ```
 
-`generate_head_parts.py` の本番コスメティックシェルは、オーナーが選択した概念A（劇中ドーム）です。`generate_head_concepts.py` はAを本番形状の参照出力として再生成しつつ、B/C/Dをオーナー選択時の比較記録として残します。B/C/Dは最終マイクダクトを持つ本番コアへは装着できないアーカイブ形状なので、印刷・組立には使わないでください。GPU/ディスプレイのない環境では `PYOPENGL_PLATFORM=egl` が必要です。
+`generate_head_parts.py` の本番コスメティックシェルは、オーナーが選択した概念A（劇中ドーム）をLCDなし平滑面仕様へ更新したものです。`generate_head_concepts.py` はAを本番形状の参照出力として再生成しつつ、B/C/Dを同じ平滑面方針の比較記録として残します。B/C/Dは最終マイクダクトを持つ本番コアへは装着できないアーカイブ形状なので、印刷・組立には使わないでください。GPU/ディスプレイのない環境では `PYOPENGL_PLATFORM=egl` が必要です。
 
 生成物:
 

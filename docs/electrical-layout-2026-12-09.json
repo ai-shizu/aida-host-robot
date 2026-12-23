@@ -95,15 +95,15 @@
     "reference_reference_interference_pairs": 433,
     "reference_reference_interference_failures": 0,
     "battery_shell_clearance_mm": 5.71,
-    "source": "corrected mechanical CAD PR #34/#48, corrected drawings 2026-12-11, LCD-less head_validation.json 2026-12-23",
+    "source": "corrected mechanical CAD PR #34/#48, corrected drawings 2026-12-11, smooth-shell LCD-less head_validation.json 2026-12-23",
     "module_gap_mm": 2.54,
     "speaker_position": "x=25 mm validated interference-free; bracket is included in PR #48 mechanical CAD",
     "audio_amp_position": "validated interference-free; bracket is included in PR #48 mechanical CAD",
     "body_printed_parts_watertight": "5/5",
-    "head_component_interference_pairs": 30,
+    "head_component_interference_pairs": 24,
     "head_reference_interference_pairs": 10,
-    "head_printed_interference_pairs": 10,
-    "head_total_mass_estimate_g": 51.73,
+    "head_printed_interference_pairs": 6,
+    "head_total_mass_estimate_g": 46.16,
     "microphone_bore_blocked_volume_mm3": 0.0,
     "motor_tolerance_envelope": "MG12 maximum-length envelope 32 mm; wheel axial gap 0.80 mm, rear stop gap 0.50 mm in production CAD validation",
     "power_grid_candidate_note": "the grid coordinates are analysis-only; the original fixed-hole mounting is incompatible, and the PR #68 carrier-only fastening candidate is geometrically conditional but remains under manufacturing-drawing review"
@@ -279,15 +279,9 @@
       "duct_outer_diameter": 5.2,
       "shell_holes": "center Ø1.8 plus six Ø1.4 holes at radius 2 mm"
     },
-    "fixed_eye_insert": {
-      "part": "printed black fixed eye insert (no display)",
-      "shaft_diameter": 42.76,
-      "flange_diameter": 46.2,
-      "center_x": -9.0,
-      "center_z": 24.0,
-      "radial_clearance_per_side": 0.22,
-      "flange_overlap": 1.5,
-      "mounting_face": "rear-entry into front cosmetic shell bezel seat"
+    "former_lcd_face_area": {
+      "part": "none",
+      "finish": "continuous smooth cosmetic shell; no aperture, bezel, insert, or display"
     }
   },
   "body_controller_reference": {

@@ -176,7 +176,7 @@ flowchart LR
   subgraph ROBOT["AIDAロボット"]
     direction LR
     BALL["BALL: 球体ユニット<br/>ESP32-S3-DevKitC-1<br/>DRV8833×2 + エンコーダ付きモーター×4<br/>ICM-42688-P / VL53L4CD×3<br/>2S 18650 + 5Vレギュレータ<br/>CAD: frame / pod×4 / keel / mast"]
-    HEAD["HEAD: LCDなし頭部ユニット<br/>XIAO ESP32S3 Sense<br/>固定黒アイ / PDMマイク<br/>頭部LiPo"]
+    HEAD["HEAD: LCDなし頭部ユニット<br/>XIAO ESP32S3 Sense<br/>PDMマイク<br/>頭部LiPo"]
 
     BALL <-->|ESP-NOW wire protocol（頭部側実装、球側未実装）| HEAD
     BALL ---|球殻越しの磁気結合| HEAD
@@ -303,7 +303,7 @@ flowchart TB
 
 ### 6.2 磁気ヘッドシェルCAD
 
-`cad/generate_head_parts.py` は、磁気ヘッドの印刷部品をCadQueryで生成する。φ20×5/φ15×3ダミー頭部とバラスト室、量産機能インナーコア、リアカバー、固定黒アイ挿入部、交換式BB-8風front/rearコスメティックシェルを出力し、総磁石面間ギャップ約18mmの保持条件に合わせ、XIAO Sense・502030 LiPo・電池breakoutの簡略envelopeと球殻参照に対して干渉を検証する。
+`cad/generate_head_parts.py` は、磁気ヘッドの印刷部品をCadQueryで生成する。φ20×5/φ15×3ダミー頭部とバラスト室、量産機能インナーコア、リアカバー、旧LCD位置を平滑に閉じた交換式BB-8風front/rearコスメティックシェルを出力し、総磁石面間ギャップ約18mmの保持条件に合わせ、XIAO Sense・502030 LiPo・電池breakoutの簡略envelopeと球殻参照に対して干渉を検証する。
 
 ```mermaid
 flowchart TB

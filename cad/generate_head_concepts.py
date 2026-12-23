@@ -54,7 +54,6 @@ def fixed_non_shell_mass_g():
     return (
         printed["aida_head_core_m15x3"]
         + printed["aida_head_core_rear_cover"]
-        + printed["aida_head_fixed_eye_insert"]
         + 5.0
         + 7.5
         + 0.7
@@ -64,7 +63,6 @@ def fixed_non_shell_mass_g():
 
 
 FIXED_NON_SHELL_MASS_G = fixed_non_shell_mass_g()
-MAIN_OPEN_RADIUS = 21.6
 CAMERA_OPEN_RADIUS = 4.8
 
 
@@ -113,8 +111,8 @@ CONCEPTS = (
         key="compact",
         title="B. まん丸コンパクト",
         short_label="B コンパクト",
-        description="一回り小さく、目の比率を大きく見せる最も愛嬌寄りの案。装飾は最小限。",
-        caption="小型ドーム・大きな単眼・最小装飾",
+        description="一回り小さく、滑らかな面構成を強調する最も愛嬌寄りの案。装飾は最小限。",
+        caption="小型ドーム・平滑面・最小装飾",
         sphere_radius=44.5,
         sphere_center_z=2.0,
         ring_zs=(7.5, 27.0),
@@ -125,8 +123,8 @@ CONCEPTS = (
         key="low_wide",
         title="C. ワイド低頭",
         short_label="C ワイド低頭",
-        description="扁平な球冠で幅広・低重心に見せる案。太い橙のアイラインを正面に巻く。",
-        caption="幅広低頭・太い橙アイライン",
+        description="扁平な球冠で幅広・低重心に見せる案。太い橙ラインを正面に巻く。",
+        caption="幅広低頭・太い橙ライン",
         sphere_radius=50.0,
         sphere_center_z=-2.0,
         ring_zs=(8.0, 24.0),
@@ -242,15 +240,6 @@ def make_concept_shell(spec: ConceptSpec):
     shell = add_trim_bezel(
         shell,
         spec,
-        23.1,
-        MAIN_OPEN_RADIUS,
-        12.0,
-        P.main_eye_center_x,
-        P.main_eye_center_z,
-    )
-    shell = add_trim_bezel(
-        shell,
-        spec,
         7.0,
         CAMERA_OPEN_RADIUS,
         11.0,
@@ -260,16 +249,9 @@ def make_concept_shell(spec: ConceptSpec):
 
     # BB-8's circumferential lines are represented as paint/decals in the
     # concept renderings rather than raised tori.  Keeping them out of the
-    # printed shell avoids thin intersections with the eye apertures and keeps
+    # printed shell avoids thin intersections with the camera aperture and keeps
     # the cosmetic skin manufacturable at 1 mm wall thickness.
 
-    shell = shell.cut(
-        cyl_y(
-            MAIN_OPEN_RADIUS,
-            55.0,
-            (P.main_eye_center_x, -22.5, P.main_eye_center_z),
-        )
-    )
     shell = shell.cut(
         cyl_y(
             CAMERA_OPEN_RADIUS,
@@ -425,7 +407,7 @@ def validate_concept(spec: ConceptSpec, meshes, core_mesh, cover_mesh, reference
         "shell_volume_mm3": None if volume_mm3 is None else round(volume_mm3, 1),
         "shell_mass_estimate_g": round(shell_mass, 2),
         "total_head_mass_estimate_g": round(total_mass, 2),
-        "mass_target_pass": total_mass <= 60.0,
+        "mass_upper_limit_pass": total_mass <= 60.0,
         "bounds_mm": {
             "x": [round(float(bounds[0, 0]), 2), round(float(bounds[1, 0]), 2)],
             "y": [round(float(bounds[0, 1]), 2), round(float(bounds[1, 1]), 2)],
@@ -481,25 +463,13 @@ def domed_lens_mesh(radius, depth_scale, center):
 
 
 def make_lens_meshes(spec: ConceptSpec):
-    main_radius = 19.0
-    main_depth_scale = 0.20
-    main_y = front_surface_y(spec, P.main_eye_center_x, P.main_eye_center_z) - 2.10
     cam_y = front_surface_y(spec, P.camera_center_x, P.camera_center_z) - 1.15
-    main = domed_lens_mesh(
-        main_radius,
-        main_depth_scale,
-        (P.main_eye_center_x, main_y, P.main_eye_center_z),
-    )
     camera = domed_lens_mesh(
         4.15,
         0.24,
         (P.camera_center_x, cam_y, P.camera_center_z),
     )
-    iris = trimesh.creation.torus(major_radius=7.6, minor_radius=0.24, major_sections=64, minor_sections=8)
-    iris.apply_transform(trimesh.transformations.rotation_matrix(math.radians(90), [1, 0, 0]))
-    iris_y = main_y - main_radius * main_depth_scale - 0.08
-    iris.apply_translation((P.main_eye_center_x, iris_y, P.main_eye_center_z))
-    return main, camera, iris
+    return (camera,)
 
 
 def ring_y_mesh(inner_radius, outer_radius, depth, center, sections=128):
@@ -588,17 +558,11 @@ def make_paint_band_meshes(spec: ConceptSpec):
 
 
 def make_trim_render_meshes(spec: ConceptSpec):
-    main_y = front_surface_y(spec, P.main_eye_center_x, P.main_eye_center_z) - 1.00
     cam_y = front_surface_y(spec, P.camera_center_x, P.camera_center_z) - 0.65
     dark = [
-        ring_y_mesh(21.2, 23.2, 1.5, (P.main_eye_center_x, main_y, P.main_eye_center_z)),
         ring_y_mesh(4.7, 7.2, 1.4, (P.camera_center_x, cam_y, P.camera_center_z)),
     ]
     accent = []
-    if spec.paint_style in {"faithful", "minimal"}:
-        accent.append(
-            ring_y_mesh(23.1, 24.0, 0.9, (P.main_eye_center_x, main_y + 0.20, P.main_eye_center_z), sections=128)
-        )
     for z in spec.ring_zs:
         if z < spec.dome_base_z:
             ring_radius = band_radius(spec) - 0.05
@@ -774,7 +738,7 @@ def compose_comparison(render_paths, validation):
     title_font = load_font(24, bold=True)
     label_font = load_font(18, bold=True)
     caption_font = load_font(14)
-    draw.text((pad, pad), "AIDA 頭部外装: 本番Aと代替案（既存コア・50〜60g制約）", fill="black", font=title_font)
+    draw.text((pad, pad), "AIDA 頭部外装: 本番Aと代替案（既存コア・平滑シェル）", fill="black", font=title_font)
 
     for idx, spec in enumerate(CONCEPTS):
         row = idx // 2
@@ -802,11 +766,9 @@ def main():
         "production_concept": "canon",
         "archive_note": "B/C/D are pre-selection visual archives and are not printable on the final microphone-duct core.",
         "fixed_non_shell_mass_estimate_g": round(FIXED_NON_SHELL_MASS_G, 2),
-        "mass_target_g": [50.0, 60.0],
+        "mass_upper_limit_g": 60.0,
         "interface": {
-            "main_eye_center_xz": [P.main_eye_center_x, P.main_eye_center_z],
             "camera_center_xz": [P.camera_center_x, P.camera_center_z],
-            "main_open_radius": MAIN_OPEN_RADIUS,
             "camera_open_radius": CAMERA_OPEN_RADIUS,
             "neck_radius": 32.5,
             "magnet_core": "existing aida_head_core_m15x3; two offset phi15x3 magnets",

@@ -8,7 +8,7 @@ the body-sphere centre is at (0, 0, -75), so z=0 is the top centre of the
 The production head is split into a functional inner core and a two-piece
 swappable BB-8-style cosmetic shell.  The core owns magnets, sphere-contact
 pads and all electronics.  The cosmetic shell owns only the exterior shape,
-the eye/camera trim bezels, panel rings and optional antenna sockets.
+the camera trim bezel, panel rings and optional antenna sockets.
 """
 
 from __future__ import annotations
@@ -79,11 +79,8 @@ class HeadParams:
     wall: float = 1.4
     rear_cover_thickness: float = 1.2
 
-    # Face layout.  The fixed black main eye is left/high and the camera is
-    # right and slightly lower, close to BB-8's asymmetric photoreceptor
-    # arrangement.  There is no display pod in the functional core.
-    main_eye_center_x: float = -9.0
-    main_eye_center_z: float = 24.0
+    # Face layout.  The production exterior is smooth where the round LCD
+    # used to be; only the small camera aperture remains on the face.
     camera_center_x: float = 20.0
     camera_center_z: float = 22.0
     camera_pod_radius: float = 6.5
@@ -121,22 +118,9 @@ class HeadParams:
     cosmetic_dome_base_z: float = 6.0
     core_cosmetic_clearance: float = 0.5
     cosmetic_split_y: float = 2.0
-    main_bezel_outer_radius: float = 23.1
-    main_bezel_inner_radius: float = 21.6
-    main_bezel_depth: float = 12.0
     camera_bezel_outer_radius: float = 7.0
     camera_bezel_inner_radius: float = 4.8
     camera_bezel_depth: float = 11.0
-
-    # Fixed black eye insert.  The insert is a separate black printed part
-    # retained from the rear of the front cosmetic shell; no LCD is used.
-    fixed_eye_radial_clearance: float = 0.22
-    fixed_eye_flange_overlap: float = 1.5
-    fixed_eye_flange_thickness: float = 1.2
-    fixed_eye_foam_gap: float = 0.20
-    fixed_eye_dome_radius: float = 15.5
-    fixed_eye_cap_sphere_radius: float = 120.0
-    fixed_eye_cap_protrusion: float = 0.70
 
     # Fasteners and print assumptions.
     screw_clearance_m2: float = 2.2
@@ -151,6 +135,14 @@ class HeadParams:
 
 
 P = HeadParams()
+
+FIXED_HEAD_COMPONENT_MASS_G = {
+    "XIAO ESP32S3 Sense（基板+拡張、実測待ち）": 5.0,
+    "DTP502035 300mAh LiPo": 7.5,
+    "Adafruit 1862 JST-PH breakout": 0.7,
+    "φ15×3ネオジム×2": 7.9,
+    "PTFEパッド・M2ねじ・配線/接着剤": 2.5,
+}
 
 
 def cyl_y(radius, height, center=(0, 0, 0)):
@@ -438,8 +430,8 @@ def make_core_front(magnet_diameter=15.0, magnet_thickness=3.0):
 
     # Short bridges make the camera pod, tray and circular magnetic base one
     # printable solid without making the whole core a heavy rectangular block.
-    # The removed round display leaves the front-left volume empty; the black
-    # BB-8 eye is carried by the cosmetic shell instead of this core.
+    # The removed round display leaves the front-left volume empty.  The
+    # production cosmetic shell now closes that area smoothly.
     bridge = box((30.0, 17.0, 8.0), (-1.0, -14.0, 8.0))
     camera_bridge = box((14.0, 12.0, 12.0), (15.0, -15.0, 24.0))
     core = union_all([base, tray, camera_pod, bridge, camera_bridge])
@@ -623,10 +615,8 @@ def make_cosmetic_shell_whole():
     # follows the Ø150 mm curvature instead of becoming a second friction ring.
     shell = cut_for_sphere(shell, 1.20)
 
-    # Shallow cosmetic trim bezels.  The camera remains supported by the inner
-    # core, while the fixed black eye is a separate insert retained by the
-    # front shell.  Deep tunnels here only add mass and create thin
-    # intersections with the curved dome.
+    # Shallow cosmetic trim bezel.  The camera remains supported by the inner
+    # core; the rest of the former LCD/face opening is continuous shell.
     def bezel(outer_r, inner_r, depth, x, z):
         dims = face_bezel_dimensions(x, z, depth)
         height = dims["height"]
@@ -635,13 +625,6 @@ def make_cosmetic_shell_whole():
         inner_c = cyl_y(inner_r, height + 1.0, (x, cy, z))
         return outer_c.cut(inner_c)
 
-    main_bezel = bezel(
-        P.main_bezel_outer_radius,
-        P.main_bezel_inner_radius,
-        P.main_bezel_depth,
-        P.main_eye_center_x,
-        P.main_eye_center_z,
-    )
     cam_bezel = bezel(
         P.camera_bezel_outer_radius,
         P.camera_bezel_inner_radius,
@@ -649,18 +632,11 @@ def make_cosmetic_shell_whole():
         P.camera_center_x,
         P.camera_center_z,
     )
-    shell = shell.union(main_bezel).union(cam_bezel)
+    shell = shell.union(cam_bezel)
 
     # BB-8's circumferential lines are paint/decals in the production finish
     # rather than raised tori.  This keeps the 1 mm printed skin manufacturable
-    # and avoids thin boolean artifacts where those lines cross the eye apertures.
-    shell = shell.cut(
-        cyl_y(
-            P.main_bezel_inner_radius,
-            55.0,
-            (P.main_eye_center_x, -22.5, P.main_eye_center_z),
-        )
-    )
+    # and avoids thin boolean artifacts where those lines cross the camera aperture.
     shell = shell.cut(
         cyl_y(
             P.camera_bezel_inner_radius,
@@ -669,28 +645,6 @@ def make_cosmetic_shell_whole():
         )
     )
 
-    # Rear-entry seat for the fixed eye flange.  A plain cylinder flange would
-    # otherwise intersect the curved dome material behind the shallow bezel.
-    # The seat leaves axial and radial clearance for print tolerance and foam.
-    eye_dims = face_bezel_dimensions(P.main_eye_center_x, P.main_eye_center_z, P.main_bezel_depth)
-    flange_seat_radius = (
-        P.main_bezel_inner_radius
-        + P.fixed_eye_flange_overlap
-        + P.fixed_eye_radial_clearance
-    )
-    flange_seat_front_y = eye_dims["rear_y"] + P.fixed_eye_foam_gap - 0.05
-    flange_seat_depth = P.fixed_eye_flange_thickness + 0.15
-    shell = shell.cut(
-        cyl_y(
-            flange_seat_radius,
-            flange_seat_depth,
-            (
-                P.main_eye_center_x,
-                flange_seat_front_y + flange_seat_depth / 2.0,
-                P.main_eye_center_z,
-            ),
-        )
-    )
 
     # Microphone pinhole grille in the cosmetic dome.  The holes sit directly
     # above the acoustic chimney and read as a small BB-8 panel vent rather
@@ -724,67 +678,6 @@ def make_cosmetic_shell_whole():
         )
     return shell
 
-
-def make_fixed_eye_insert():
-    dims = face_bezel_dimensions(P.main_eye_center_x, P.main_eye_center_z, P.main_bezel_depth)
-    shaft_radius = P.main_bezel_inner_radius - P.fixed_eye_radial_clearance
-    shaft_front_y = dims["front_y"] + 0.05
-    shaft_rear_y = dims["rear_y"] + P.fixed_eye_foam_gap
-    shaft_height = shaft_rear_y - shaft_front_y
-    shaft_center_y = (shaft_front_y + shaft_rear_y) / 2.0
-
-    insert = cyl_y(
-        shaft_radius,
-        shaft_height,
-        (P.main_eye_center_x, shaft_center_y, P.main_eye_center_z),
-    )
-
-    flange_radius = P.main_bezel_inner_radius + P.fixed_eye_flange_overlap
-    flange_front_y = shaft_rear_y
-    flange_center_y = flange_front_y + P.fixed_eye_flange_thickness / 2.0
-    flange = cyl_y(
-        flange_radius,
-        P.fixed_eye_flange_thickness,
-        (P.main_eye_center_x, flange_center_y, P.main_eye_center_z),
-    )
-    insert = insert.union(flange)
-
-    # A shallow spherical cap makes the black insert read as BB-8's optical
-    # lens instead of a flat blanking plug.  The cap is clipped to a central
-    # cylinder so the outer registration rim remains cylindrical and printable.
-    cap_front_y = shaft_front_y - P.fixed_eye_cap_protrusion
-    cap_sphere_center_y = cap_front_y + P.fixed_eye_cap_sphere_radius
-    cap_slab_rear_y = shaft_front_y + 1.6
-    cap_slab_front_y = cap_front_y - 0.2
-    cap_slab_height = cap_slab_rear_y - cap_slab_front_y
-    cap = sphere(
-        P.fixed_eye_cap_sphere_radius,
-        (P.main_eye_center_x, cap_sphere_center_y, P.main_eye_center_z),
-    )
-    cap_clip = cyl_y(
-        P.fixed_eye_dome_radius,
-        cap_slab_height,
-        (
-            P.main_eye_center_x,
-            (cap_slab_front_y + cap_slab_rear_y) / 2.0,
-            P.main_eye_center_z,
-        ),
-    )
-    insert = insert.union(cap.intersect(cap_clip))
-
-    metadata = {
-        "shaft_radius": shaft_radius,
-        "shaft_front_y": shaft_front_y,
-        "shaft_rear_y": shaft_rear_y,
-        "flange_radius": flange_radius,
-        "flange_front_y": flange_front_y,
-        "flange_rear_y": flange_front_y + P.fixed_eye_flange_thickness,
-        "radial_clearance_per_side": P.fixed_eye_radial_clearance,
-        "foam_gap_to_bezel_rear": P.fixed_eye_foam_gap,
-        "cap_protrusion": P.fixed_eye_cap_protrusion,
-        "bezel": dims,
-    }
-    return insert, metadata
 
 
 def split_cosmetic_shell(shell):
@@ -915,7 +808,6 @@ def render_views(items, output_prefix, lim=58):
         "shell": "#e8e5dc",
         "dummy": "#72a7d8",
         "lid": "#4f8fdd",
-        "eye": "#05070a",
         "camera": "#303030",
         "battery": "#7a4fc9",
         "xiao": "#1f77b4",
@@ -973,8 +865,7 @@ def write_notes(validation, mass_rows, magnetic_rows):
 
 1. **12/21保持試験ダミー頭部**: φ20×5用とφ15×3用の2種類。マストと同じ2個オフセット磁石ポケットを持ち、上部にバラスト室とフタを持つ。
 2. **量産機能インナーコア**: φ15×3磁石、低摩擦パッドランド、XIAO Senseカメラ/PDMマイク、DTP502035 LiPo、JST-PH電池 breakout を保持する。丸型LCDとそのポケットは廃止した。スピーカーは本体側配置へ移したため頭部には置かない。外観は後から変更しない前提の機能部品。
-3. **交換式BB-8風コスメティックシェル（本番=概念A「劇中ドーム」）**: 半球ドーム、短円筒/逆円錐の下部遷移、大型メインアイベゼル、小型カメラポート、塗装/デカールで表現する周方向パネルライン、2本のアンテナソケットを持つ。front/rearの2分割で、機能コアを分解せず外装を変えやすくした。
-4. **固定黒アイ挿入部**: 大型メインアイベゼルへ後方から入れる別印刷の黒い光学レンズ形状。表示器ではなく、浅い球面キャップと後方フランジを持つ固定部品。
+3. **交換式BB-8風コスメティックシェル（本番=概念A「劇中ドーム」）**: 半球ドーム、短円筒/逆円錐の下部遷移、小型カメラポート、塗装/デカールで表現する周方向パネルライン、2本のアンテナソケットを持つ。front/rearの2分割で、機能コアを分解せず外装を変えやすくした。
 
 ## 主要寸法・クリアランス
 
@@ -989,8 +880,7 @@ def write_notes(validation, mass_rows, magnetic_rows):
 | 推定磁石面間ギャップ（コア） | {magnetic_rows['production']['estimated_total_magnet_gap']:.2f} |
 | φ20ダミー磁石間隔 / 推定ギャップ | {magnetic_rows['dummy_m20']['spacing']:.1f} / {magnetic_rows['dummy_m20']['estimated_total_magnet_gap']:.2f} |
 | φ15ダミー磁石間隔 / 推定ギャップ | {magnetic_rows['dummy_m15']['spacing']:.1f} / {magnetic_rows['dummy_m15']['estimated_total_magnet_gap']:.2f} |
-| 固定黒アイ挿入部 | 軸径{(2*(P.main_bezel_inner_radius-P.fixed_eye_radial_clearance)):.2f}、フランジ径{(2*(P.main_bezel_inner_radius+P.fixed_eye_flange_overlap)):.2f}、片側半径隙間{P.fixed_eye_radial_clearance:.2f} |
-| 固定黒アイレンズ | 中央球面キャップ径{(2*P.fixed_eye_dome_radius):.1f}、前面突出{P.fixed_eye_cap_protrusion:.2f} |
+| 旧LCD/メインアイ位置 | 開口・ベゼル・挿入部なし。外装シェルを連続面で閉じる |
 | XIAO Sense envelope | {P.xiao_sense_size[0]:.1f}×{P.xiao_sense_size[1]:.1f}×{P.xiao_sense_size[2]:.1f}（カメラはFPCを展開） |
 | DTP502035 LiPo envelope | {P.battery_size[0]:.1f}×{P.battery_size[1]:.1f}×{P.battery_size[2]:.1f} |
 | JST-PH breakout envelope | {P.head_battery_breakout_size[0]:.1f}×{P.head_battery_breakout_size[1]:.1f}×{P.head_battery_breakout_size[2]:.1f}、中心{P.head_battery_breakout_center}、プラグ/線曲げは+Xへ10mm |
@@ -1009,16 +899,14 @@ def write_notes(validation, mass_rows, magnetic_rows):
 """
     for name, mass in mass_rows:
         content += f"| {name} | {mass:.1f} |\n"
-    content += """| XIAO ESP32S3 Sense（基板+拡張、実測待ち） | 5.0 |
-| DTP502035 300mAh LiPo | 7.5 |
-| Adafruit 1862 JST-PH breakout | 0.7 |
-| φ15×3ネオジム×2 | 7.9 |
-| PTFEパッド・M2ねじ・配線/接着剤 | 2.5 |
-| **合計（φ15コア構成）** | **{total_mass:.1f}** |
+    for name, mass in FIXED_HEAD_COMPONENT_MASS_G.items():
+        content += f"| {name} | {mass:.1f} |\n"
+    total_mass = sum(m for _, m in mass_rows) + sum(FIXED_HEAD_COMPONENT_MASS_G.values())
+    content += f"| **合計（φ15コア構成）** | **{total_mass:.1f}** |\n"
+    content += """
+丸型LCD 13.0g、コア側ポケット、旧表示面の大型挿入部をすべて削除した。旧LCDがあった前面左上の外装は連続した平滑シェルで、大型の構造アイは印刷形状へ入れない。総重量は発泡LW-PLA外装を前提した概算で、実印刷後に実測へ置き換える。
 
-丸型LCD 13.0gとコア側ポケットを削除し、小型の固定黒アイ挿入部へ置き換えた。総重量は発泡LW-PLA外装と黒PETG挿入部を前提した概算で、実印刷後に実測へ置き換える。
-
-φ20×5磁石×2はφ15×3より約15.8g重いため、50〜60g目標ではφ15×3を本線とする。φ20は保持試験で必要と判明した場合だけ検討し、その場合は外装の薄肉化または小型化が必要になる。
+φ20×5磁石×2はφ15×3より約15.8g重いため、従来の50〜60g目標ではφ15×3を本線とする。LCD削除後の推定46.16gはこの従来目標を下回る。軽量化自体は有利だが、磁気保持と走行安定性への影響は未検証なので、保持試験で必要と判明した場合だけ磁石・パッド・外装またはバラスト条件を再評価する。
 
 ## マイク音孔・頭部電池コネクタ
 
@@ -1040,7 +928,6 @@ def write_notes(validation, mass_rows, magnetic_rows):
 - 磁石はマストへ引かれる方向に抜けるため、ポケット内で必ずエポキシ接着する。ポケット深さには0.3mmの接着剤/位置決め代を入れてある。左右で同じ磁化向きにし、同じX位置のマスト側と頭部側も同じ磁化向きに入れる。接着前にマスト側と吸着向きを合わせて確認する。
 - コア底面の3箇所のランドに厚さ0.8mmのPTFEドットを貼る。ランドは球面半径75へ倣っている。0.13mm厚のフッ素樹脂テープ1枚では所定の接触面にならないので使わない。
 - コスメティックシェルはfront/rearの2分割。ネック部の4つの径方向M2クリアランス穴をコア底のφ1.6パイロット穴へ合わせ、M2セルフタッピングねじで固定する。フレア開始位置はねじ頭挿入のため1.0mm上空へ逃がしてある。シームはBB-8のパネルラインとして扱う。周方向ラインと橙/灰パネルは印刷形状へ起こさず、塗装またはデカールで再現する。シェル壁は水平オフセットではなく外形全体の法線方向シェルで作り、浅いフレアでも公称壁厚を確保する。
-- 固定黒アイ挿入部は黒PETGで印刷し、フランジ下面をベッドへ置いて光学ドーム側を上にする。frontシェル裏側からメインアイベゼルへ入れ、フランジとベゼル背面の0.20mm隙間へ圧縮foam tapeまたは少量のシリコン接着剤を入れ、前方へ抜けないことを確認する。表示器は入らない。
 - XIAO拡張ボードはマイクが後方+Yへ来る向きで固定する。向きを変えると音響チムニーとマイク位置がずれるため、実機組立時は基板シルクとカメラFPCの向きで確認する。
 - XIAO SenseカメラはFPCを展開し、カメラモジュールだけを前面ポケットへ入れる。メイン基板/拡張基板はトレイ内に foam tape または薄いベルクロで固定する。
 - コスメティックシェルは見た目用であり、磁石・電装の保持はすべてインナーコア側に持たせている。外形を変えるときは `cosmetic_*` パラメータと bezel/antenna/panel 部分だけ変更すればよい。
@@ -1048,7 +935,7 @@ def write_notes(validation, mass_rows, magnetic_rows):
 ## 検証結果
 
 `cad/output/head_validation.json` にSTL watertight判定、部品体積、参照部品との交差体積、重量概算を出力した。参照部品は公称/販売者CADの簡略 envelopeであり、実機到着後に実測値へ更新する。特にXIAO Sense重量、拡張ボード実厚、JST-PH breakout半田高さは実測が必要。マイク音響特性そのものはCAD検証対象外で、ここでは音孔と通気路の機械干渉だけを確認している。
-""".replace("{total_mass:.1f}", f"{sum(m for _, m in mass_rows) + 5.0 + 7.5 + 0.7 + 7.9 + 2.5:.1f}")
+"""
     (ROOT / "head_notes.md").write_text(content, encoding="utf-8")
 
 
@@ -1063,7 +950,6 @@ def main():
     rear_cover = make_rear_cover()
     cosmetic_whole = make_cosmetic_shell_whole()
     cosmetic_front, cosmetic_rear = split_cosmetic_shell(cosmetic_whole)
-    fixed_eye, fixed_eye_info = make_fixed_eye_insert()
 
     shapes = {
         "aida_dummy_head_m20x5": export_shape(dummy20, "aida_dummy_head_m20x5"),
@@ -1073,7 +959,6 @@ def main():
         "aida_head_core_rear_cover": export_shape(rear_cover, "aida_head_core_rear_cover"),
         "aida_head_cosmetic_front": export_shape(cosmetic_front, "aida_head_cosmetic_front"),
         "aida_head_cosmetic_rear": export_shape(cosmetic_rear, "aida_head_cosmetic_rear"),
-        "aida_head_fixed_eye_insert": export_shape(fixed_eye, "aida_head_fixed_eye_insert"),
     }
 
     # STEP assemblies: dummy m20 and production core/cosmetic shell.  Individual
@@ -1088,7 +973,6 @@ def main():
     prod_assy.add(rear_cover.val(), name="rear_cover")
     prod_assy.add(cosmetic_front.val(), name="cosmetic_shell_front")
     prod_assy.add(cosmetic_rear.val(), name="cosmetic_shell_rear")
-    prod_assy.add(fixed_eye.val(), name="fixed_black_eye_insert")
     prod_assy.save(str(OUT / "aida_production_head_assembly.step"), "STEP")
 
     # Mesh assemblies for Rhino.  Use the same conformal gmsh meshes as the
@@ -1102,7 +986,6 @@ def main():
     cover_mesh = exported_meshes["aida_head_core_rear_cover"]
     cosmetic_front_mesh = exported_meshes["aida_head_cosmetic_front"]
     cosmetic_rear_mesh = exported_meshes["aida_head_cosmetic_rear"]
-    fixed_eye_mesh = exported_meshes["aida_head_fixed_eye_insert"]
     dummy20_mesh = exported_meshes["aida_dummy_head_m20x5"]
     dummy15_mesh = exported_meshes["aida_dummy_head_m15x3"]
     lid_mesh = exported_meshes["aida_dummy_ballast_lid"]
@@ -1113,7 +996,6 @@ def main():
             ("rear_cover", cover_mesh),
             ("cosmetic_shell_front", cosmetic_front_mesh),
             ("cosmetic_shell_rear", cosmetic_rear_mesh),
-            ("fixed_black_eye_insert", fixed_eye_mesh),
         ],
         OUT / "aida_production_head_assembly.3dm",
     )
@@ -1134,7 +1016,6 @@ def main():
         ("rear_cover", cover_mesh),
         ("cosmetic_front", cosmetic_front_mesh),
         ("cosmetic_rear", cosmetic_rear_mesh),
-        ("fixed_eye_insert", fixed_eye_mesh),
     ]
     interference = interference_checks(printed_for_interference, references)
 
@@ -1232,6 +1113,17 @@ def main():
         for name, row in stl_validation.items()
     }
 
+    production_printed_mass = sum(
+        printed_mass[name]
+        for name in (
+            "aida_head_core_m15x3",
+            "aida_head_core_rear_cover",
+            "aida_head_cosmetic_front",
+            "aida_head_cosmetic_rear",
+        )
+    )
+    fixed_component_mass = sum(FIXED_HEAD_COMPONENT_MASS_G.values())
+
     validation = {
         "params": asdict(P),
         "magnetic": {
@@ -1239,7 +1131,6 @@ def main():
             "dummy_m20": dummy20_info["magnet"],
             "dummy_m15": dummy15_info["magnet"],
         },
-        "fixed_eye_insert": fixed_eye_info,
         "microphone": {
             "port_center": list(microphone_port_center()),
             "duct": microphone_duct_dimensions(),
@@ -1251,6 +1142,9 @@ def main():
         },
         "printed_stl": stl_validation,
         "printed_mass_estimate_g": {k: round(v, 2) for k, v in printed_mass.items()},
+        "production_printed_mass_estimate_g": round(production_printed_mass, 2),
+        "fixed_component_mass_estimate_g": round(fixed_component_mass, 2),
+        "total_mass_estimate_g": round(production_printed_mass + fixed_component_mass, 2),
         "component_interference": interference,
         "printed_part_interference": printed_pair_interference,
         "reference_part_interference": reference_pair_interference,
@@ -1267,7 +1161,6 @@ def main():
         ("cover", cover_mesh),
         ("shell", cosmetic_front_mesh),
         ("shell", cosmetic_rear_mesh),
-        ("eye", fixed_eye_mesh),
         ("sphere", sphere_mesh),
     ]
     for name, mesh in references:
@@ -1297,7 +1190,6 @@ def main():
         ("リアカバー", printed_mass["aida_head_core_rear_cover"]),
         ("コスメティックシェル front", printed_mass["aida_head_cosmetic_front"]),
         ("コスメティックシェル rear", printed_mass["aida_head_cosmetic_rear"]),
-        ("固定黒アイ挿入部", printed_mass["aida_head_fixed_eye_insert"]),
     ]
     write_notes(validation, mass_rows, validation["magnetic"])
 

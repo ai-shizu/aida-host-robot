@@ -7,7 +7,6 @@ import frontUrl from './assets/aida_head_cosmetic_front_lowpoly.stl?url';
 import rearUrl from './assets/aida_head_cosmetic_rear_lowpoly.stl?url';
 import coreUrl from './assets/aida_head_core_m15x3_lowpoly.stl?url';
 import coverUrl from './assets/aida_head_core_rear_cover_lowpoly.stl?url';
-import eyeUrl from './assets/aida_head_fixed_eye_insert_lowpoly.stl?url';
 import {
   HEAD_VIEWER_REVISION,
   allPartMetadata,
@@ -21,7 +20,7 @@ import {
   validationFacts,
 } from './head-model.js';
 
-const stlUrls = { front: frontUrl, rear: rearUrl, core: coreUrl, cover: coverUrl, eye: eyeUrl };
+const stlUrls = { front: frontUrl, rear: rearUrl, core: coreUrl, cover: coverUrl };
 const clamp01 = value => Math.max(0, Math.min(1, value));
 
 class ProductionHeadScene {
@@ -32,7 +31,7 @@ class ProductionHeadScene {
     this.explode = 0;
     this.internalsVisible = true;
     this.sphereVisible = true;
-    this.selected = 'fixedEye';
+    this.selected = 'shellFront';
     this.parts = new Map();
     this.labels = [];
     this.scene = new THREE.Scene();
@@ -230,7 +229,7 @@ class ProductionHeadScene {
     const showInternals = mode !== 'outer' && this.internalsVisible;
     for (const [id, record] of this.parts) {
       const kind = record.meta.kind;
-      record.group.visible = kind === 'shell' || kind === 'eye' || kind === 'core' || showInternals;
+      record.group.visible = kind === 'shell' || kind === 'core' || showInternals;
       if (kind === 'shell') {
         for (const mesh of record.meshes) {
           mesh.material.opacity = shellOpacity;
@@ -279,9 +278,8 @@ class ProductionHeadScene {
       const active = partId === id;
       for (const mesh of record.meshes) {
         if (mesh.material?.emissive) {
-          const eye = record.meta.kind === 'eye';
-          mesh.material.emissive.set(active ? (eye ? '#071322' : '#2d65b7') : (eye ? '#020407' : '#000000'));
-          mesh.material.emissiveIntensity = active ? (eye ? 0.12 : 0.24) : (eye ? 0.04 : 0);
+          mesh.material.emissive.set(active ? '#2d65b7' : '#000000');
+          mesh.material.emissiveIntensity = active ? 0.24 : 0;
         }
       }
     }
@@ -324,7 +322,7 @@ class ProductionHeadScene {
     const small = width < 680;
     for (const label of this.labels) {
       const record = this.parts.get(label.id);
-      const internalLabelInOuterMode = this.mode === 'outer' && !['shell', 'eye'].includes(record?.meta.kind);
+      const internalLabelInOuterMode = this.mode === 'outer' && record?.meta.kind !== 'shell';
       if (!record || !record.group.visible || small || internalLabelInOuterMode) {
         label.element.hidden = true;
         continue;
@@ -354,14 +352,14 @@ class ProductionHeadScene {
 const app = document.querySelector('#app');
 const parts = allPartMetadata();
 let scene;
-let selected = 'fixedEye';
+let selected = 'shellFront';
 app.innerHTML = `
   <header class="topbar">
     <a class="brand" href="./"><img src="/aida-icon.svg" alt=""><strong>AIDA</strong><span>Production Head CAD</span></a>
     <nav class="toplinks" aria-label="関連ページ"><a href="/">機構比較</a><a href="/studio.html">設計資料</a><a href="https://github.com/ai-shizu/aida-host-robot/pull/76" target="_blank" rel="noreferrer">PR #76 ↗</a></nav>
   </header>
   <main>
-    <section class="heading"><div><div class="eyebrow">LCD-LESS BB-8 HEAD / PRODUCTION CAD</div><h1>固定黒アイの頭部を、確認する。</h1><p>実CADのSTLを使う本番頭部ビューアー。透過・断面・分解で、XIAO、電池、マイク、磁石、固定アイの配置を確認できます。</p></div><div class="dimension"><strong>51.73</strong> g<span>推定頭部総重量 / ${HEAD_VIEWER_REVISION}</span></div></section>
+    <section class="heading"><div><div class="eyebrow">SMOOTH LCD-LESS HEAD / PRODUCTION CAD</div><h1>LCD跡を塞いだ頭部を、確認する。</h1><p>実CADのSTLを使う本番頭部ビューアー。透過・断面・分解で、XIAO、電池、マイク、磁石、平滑化した前面シェルの配置を確認できます。</p></div><div class="dimension"><strong>46.16</strong> g<span>推定頭部総重量 / ${HEAD_VIEWER_REVISION}</span></div></section>
     <div class="workbench head-workbench">
       <aside class="sidebar head-sidebar" aria-label="表示設定">
         <h2 class="section-label">表示モード</h2>
@@ -375,7 +373,7 @@ app.innerHTML = `
       <aside class="inspector" aria-label="選択した部品の説明"><div class="section-label">PART INSPECTOR</div><div id="part-detail" aria-live="polite"></div><div class="detail"><h3>検証済み / 未検証</h3><div class="fact-list">${validationFacts.map(([name, value]) => `<div class="fact"><span>${name}</span><strong>${value}</strong></div>`).join('')}</div></div><div class="detail"><h3>注意</h3><p>このビューアーは組立・配置確認用です。物理的な印刷fit、磁気保持、頭部電池の電圧低下、XIAO-only ESP-NOWの実機確認を示すものではありません。</p></div></aside>
     </div>
   </main>
-  <footer class="footer"><p>固定黒アイ・XIAO・DTP502035・JST-PH breakoutを含むLCDなし本番頭部。STEP/STLの製作マスターはcad/outputにあります。</p><a href="https://github.com/ai-shizu/aida-host-robot/pull/76" target="_blank" rel="noreferrer">PR #76を開く ↗</a></footer>`;
+  <footer class="footer"><p>XIAO・DTP502035・JST-PH breakoutを含む、旧LCD位置を平滑に閉じたLCDなし本番頭部。STEP/STLの製作マスターはcad/outputにあります。</p><a href="https://github.com/ai-shizu/aida-host-robot/pull/76" target="_blank" rel="noreferrer">PR #76を開く ↗</a></footer>`;
 
 function setPressed(selector, value, attribute) {
   document.querySelectorAll(selector).forEach(button => button.setAttribute('aria-pressed', button.dataset[attribute] === value));
@@ -415,7 +413,7 @@ function reset() {
   }
   setPressed('[data-mode]', 'xray', 'mode');
   setPressed('[data-view]', 'iso', 'view');
-  selectPart('fixedEye');
+  selectPart('shellFront');
 }
 
 try {

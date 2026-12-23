@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PURCHASE = ROOT / "docs" / "purchase-list-2026-12-09.md"
 DESIGN = ROOT / "docs" / "electrical-design-2026-12-09.md"
 LAYOUT = ROOT / "docs" / "electrical-layout-2026-12-09.json"
+HEAD_VALIDATION = ROOT / "cad" / "output" / "head_validation.json"
 YEAR_END = ROOT / "docs" / "year-end-purchase-risk-2026-12-17.md"
 ORDER_CHECKLIST = ROOT / "docs" / "order-checklist-2026-12-19.md"
 
@@ -988,14 +989,28 @@ def validate_layout() -> None:
         fail("head battery layout mismatch")
     if head["xiao_sense_stack"]["size"] != [22.5, 19.0, 8.8] or head["xiao_sense_stack"]["center"] != [3.0, -0.5, 16.0]:
         fail("XIAO layout mismatch")
-    fixed_eye = head["fixed_eye_insert"]
-    if fixed_eye["center_x"] != -9.0 or fixed_eye["center_z"] != 24.0 or fixed_eye["shaft_diameter"] != 42.76 or fixed_eye["flange_diameter"] != 46.2:
-        fail("fixed eye insert layout mismatch")
+    if "fixed_eye_insert" in head or head.get("former_lcd_face_area", {}).get("finish") != "continuous smooth cosmetic shell; no aperture, bezel, insert, or display":
+        fail("former LCD face area is not completely closed")
     if head["microphone_port"]["center"] != [3.7, 5.85, 20.4] or head["microphone_port"]["duct_inner_diameter"] != 3.6:
         fail("microphone port layout mismatch")
     validation_result = layout["validation_result"]
-    if validation_result.get("head_total_mass_estimate_g") != 51.73 or validation_result.get("microphone_bore_blocked_volume_mm3") != 0.0:
+    if validation_result.get("head_total_mass_estimate_g") != 46.16 or validation_result.get("microphone_bore_blocked_volume_mm3") != 0.0:
         fail("head validation metadata mismatch")
+    head_validation = json.loads(HEAD_VALIDATION.read_text(encoding="utf-8"))
+    if any("fixed_eye" in name for name in head_validation["printed_stl"]):
+        fail("fixed-eye STL remains in generated head validation")
+    if head_validation.get("total_mass_estimate_g") != validation_result["head_total_mass_estimate_g"]:
+        fail("head mass metadata does not match generated CAD validation")
+    if head_validation["microphone_bore"]["blocked_volume_mm3"] != validation_result["microphone_bore_blocked_volume_mm3"]:
+        fail("microphone bore metadata does not match generated CAD validation")
+    actual_counts = {
+        "head_component_interference_pairs": len(head_validation["component_interference"]),
+        "head_reference_interference_pairs": len(head_validation["reference_part_interference"]),
+        "head_printed_interference_pairs": len(head_validation["printed_part_interference"]),
+    }
+    for key, count in actual_counts.items():
+        if validation_result.get(key) != count:
+            fail(f"{key} metadata does not match generated CAD validation")
 
     esp32_carrier = layout.get("esp32_carrier")
     if esp32_carrier is None:
