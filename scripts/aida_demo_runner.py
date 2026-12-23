@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import math
 import secrets
@@ -17,6 +18,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from scripts.aida_ws_client import WsClientInputError  # noqa: E402
 from scripts.body_serial_bridge import (  # noqa: E402
     BodyStatusTracker,
     BridgeRuntimeError,
@@ -667,14 +669,78 @@ def build_parser() -> argparse.ArgumentParser:
         help="mock mode: latch bound after N ACTION/VEL commands; 0 disables the scenario latch",
     )
     parser.add_argument("--reply-listen-ms", type=int, default=80)
+    parser.add_argument(
+        "--ws-url",
+        help="live WebSocket decision source, e.g. ws://127.0.0.1:8000; --mode selects the body transport",
+    )
+    parser.add_argument("--session-id", help="existing session id for --ws-url (default: create via POST /v1/sessions)")
+    parser.add_argument(
+        "--ws-token-env",
+        default="AIDA_API_TOKEN",
+        help="environment variable holding the operator bearer token for --ws-url",
+    )
+    parser.add_argument("--decision-timeout", type=float, default=5.0, help="--ws-url: seconds to wait for a decision")
+    parser.add_argument("--ws-backoff-initial", type=float, default=0.5)
+    parser.add_argument("--ws-backoff-max", type=float, default=8.0)
+    parser.add_argument("--ws-max-reconnects", type=int, default=5)
     return parser
+
+
+def run_ws_demo(args: argparse.Namespace) -> int:
+    from scripts.aida_ws_client import (
+        WsClientConfig,
+        log_ws_summary,
+        read_token,
+        run_live_ws,
+        split_ws_url,
+    )
+
+    scenario = load_scenario(args.scenario)
+    if args.mode == "live" and not args.port:
+        raise DemoInputError("--port is required in live mode")
+    if args.decisions_json:
+        raise DemoInputError("--decisions-json cannot be combined with --ws-url")
+    if args.decision_timeout <= 0:
+        raise DemoInputError("--decision-timeout must be positive")
+    try:
+        split_ws_url(args.ws_url)
+        read_token(args.ws_token_env)
+    except WsClientInputError as error:
+        raise DemoInputError(str(error)) from None
+    gaze_map = parse_gaze_map(args.gaze_map) if args.gaze_map else scenario.gaze_map
+    config = WsClientConfig(
+        ws_url=args.ws_url,
+        session_id=args.session_id,
+        token_env=args.ws_token_env,
+        decision_timeout_s=args.decision_timeout,
+        backoff_initial_s=args.ws_backoff_initial,
+        backoff_max_s=args.ws_backoff_max,
+        max_reconnects=args.ws_max_reconnects,
+        auto_reset_bound=args.auto_reset_bound,
+        gaze_map=gaze_map,
+    )
+    clock = DemoClock(real_time=True)
+    logger = DemoLogger(clock, args.log_json)
+    transport = create_transport(args.mode, clock, scenario, args)
+    logger.log("mode", f"mode=ws: body transport {args.mode}; decision source {args.ws_url}")
+    try:
+        code, stats = asyncio.run(run_live_ws(config, scenario, transport, logger.log))
+    finally:
+        close = getattr(transport, "close", None)
+        if close is not None:
+            close()
+    log_ws_summary(logger, stats)
+    logger.close()
+    return code
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        if args.ws_url:
+            return run_ws_demo(args)
         return run_demo(args)
-    except (DemoInputError, MotionInputError, DecisionSourceError) as error:
+    except (DemoInputError, MotionInputError, DecisionSourceError, WsClientInputError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
     except (BridgeRuntimeError, OSError) as error:

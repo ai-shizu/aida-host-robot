@@ -194,6 +194,44 @@ branch aida/20261224-sprint4-hardware-bringup-and-polish。Sprint 3 branch の 3
 3. `SERVO 0`、±20deg、±60deg の measured angle から `servo-trim` を実行し、候補値の採否を記録する。採用した場合だけ定数を更新し、sync script、host test、demo dry-run を再実行する。
 4. `YAWBENCH`、0.15m latch/RESET、live demo runner を卓上で確認し、operator runbook へ反映する。
 
+## Sprint 5（2026-12-24）
+
+branch aida/20261224-sprint5-live-ws-client。Sprint 4 branch の 9c19904 から分岐しました。main への変更と PR 作成はしていません。
+
+### operator PC live WebSocket client
+
+- `scripts/aida_ws_client.py` を追加しました。判断層の `/v1/ws/{session_id}` へ `Authorization: Bearer` ヘッダーで接続し、トークンは環境変数（既定 `AIDA_API_TOKEN`）から読み、ログや URL には出しません。`--session-id` がなければ `POST /v1/sessions` でシナリオの参加者から session を作ります。
+- シナリオの turn ごとに `utterance` / `event` を送り、判断 turn で `{"type":"decision","payload":...}` を送ります。サーバーは要求応答型で、判断要求への返答として `decision.reaction` と最終 `decision` を返します。
+- `decision.reaction` の `reaction.motions` を即時実行し、同じ `decision_id` の最終 `decision` の `decision.remaining_motions` を reaction 終了後に順に実行します。reaction がない、または `decision_id` が一致しない最終判断では `decision.motions` を使います。
+- 送信は asyncio scheduler で行い、bridge の `plan_sequence`（手動 VEL keepalive を含む）と同じ時刻で送り、受信をブロックしません。動作中に新しい `decision.reaction` が来たら残りを捨てて `STOP` を送り、新しい reaction を始めます。置き換えられた古い判断の最終 `decision` は無視します。
+- 切断時は指数バックオフで再接続します。切断、判断待ちタイムアウト、不正 JSON / shape、サーバー `error` 応答では本体へ `STOP` を送ります。`bound=1` latch は自動解除せず、`RESET` は既存の `--auto-reset-bound` 指定時だけ送ります。4401/4403/4404 close は再接続せず終了コード 3 です。
+- `scripts/aida_demo_runner.py` に `--ws-url`、`--session-id`、`--ws-token-env`、`--decision-timeout`、`--ws-backoff-initial`、`--ws-backoff-max`、`--ws-max-reconnects` を追加しました。`--ws-url` 指定時は `--mode` が本体 transport を選びます。`--ws-url` なしの既存 mode は変えていません。
+- `scripts/aida_mock_ws_server.py`（127.0.0.1 のみ、記録済み判断の再生、切断・遅延・不正 message・認証の再現）と、in-process サーバーの WebSocket から記録した `scripts/demo/recorded_ws_decisions.json` を追加しました。実機記録ではありません。
+- `tests/test_aida_ws_client.py` に 15 件の offline test を追加しました。
+- 使い方は `docs/operator-ws-client.md` に記録しました。
+
+### 検証
+
+2026-12-24 にこの working tree で実行した結果です。
+
+- `/workspace/aida-venvs/pr76/bin/ruff check src tests scripts`: `All checks passed!`
+- `/workspace/aida-venvs/pr76/bin/pytest -o addopts='' -q`: `217 passed, 1 skipped, 1 warning, 4 subtests passed`
+- `/workspace/aida-venvs/pr76/bin/python scripts/validate_electrical_design.py`: `PASS electrical design validation`
+- `/workspace/aida-venvs/pr76/bin/python scripts/sync_body_control_constants.py --check`: `control_constants.h is current`
+- `make -C firmware/body test`: 全件 PASS
+- `make -C firmware/body test-sanitized`: 全件 PASS
+- `npm test`: `pass 19`
+- `npm run build`: `✓ built`
+- `scripts/aida_demo_runner.py --mode dry-run`: exit code 0、summary `turns=8 decisions=4 commands=20 status_queries=4 errors=0 bound_latches=0 resets=0` です。
+- mock server + mock body の `--ws-url ws://127.0.0.1:18765 --session-id demo-session --mode mock`: exit code 0、summary `turns=8 decisions=4 reactions=4 commands=28 safety_stops=0 reconnects=0 preempts=0 malformed=0 timeouts=0 decision_failures=0 errors=7 bound_latches=1 resets=0`。bound latch は報告のみで RESET は送っていません。
+- ローカル uvicorn の実 AIDA サーバー + mock body（`--auto-reset-bound`）: exit code 0、`created session`、summary `turns=8 decisions=4 reactions=4 commands=30 ... bound_latches=2 resets=2`。
+- `--drop-on-decision 2` の mock server + 単体 `aida_ws_client.py --mode dry-run`: exit code 0、`safety stop: websocket disconnected` の後に再接続し、summary `reconnects=1`。
+
+### 残っているもの
+
+- 外部サーバー、実機本体、実シリアルでの live WS 疎通は未確認です。
+- `tts` / `speech` の音声再生経路は未接続です。
+
 ## マイルストーン
 
 日付はすべて JST です。根拠となる実測がまだないため、各日付は提案です。
@@ -220,6 +258,7 @@ branch aida/20261224-sprint4-hardware-bringup-and-polish。Sprint 3 branch の 3
 
 ### 2026-12-24
 
+- Sprint 5: `scripts/aida_ws_client.py`、`scripts/aida_mock_ws_server.py`、runner の `--ws-url`、15 件の test、`docs/operator-ws-client.md` を追加した。PR は作成していない。
 - Sprint 4: `scripts/bringup_preflight.py`、synthetic bring-up log、servo trim sample、25件の test、`docs/bringup-preflight.md` を追加した。PR は作成していない。
 - Sprint 3: bridge に `SERVO` 出力、neck angle aliases、gaze map、±60deg clamp、telemetry parser、bound latch tracker、opt-in auto reset を追加した。
 - `scripts/aida_demo_runner.py` と `scripts/demo/first_meeting_scenario.json` を追加し、in-process server decision、decision replay、dry-run、mock、live transport、JSON Lines log を実装した。
@@ -244,7 +283,7 @@ branch aida/20261224-sprint4-hardware-bringup-and-polish。Sprint 3 branch の 3
 
 1. Sprint 4 / hardware bring-up の具体例に挙げた、purchase/electrical 文書追随、部品受入、6.0V rail 調整、no-ToF firmware 実機起動、BRINGUP_RESULT 取得を行う。
 2. 実機 log を `bringup_preflight.py analyze --strict` で確認し、`SERVO` と `YAWBENCH` の実測値から neck servo direction/pulse offset、`yaw_rate_to_wheel_delta`、software travel bound の半径を確定する。
-3. operator PC 向け live WebSocket client を作り、外部 server への認証、再接続、`decision.reaction` 即時実行、最終 `decision.remaining_motions` 続行を自動化する。Sprint 3 の runner は in-process HTTP decision と replay までをカバーしている。
+3. （Sprint 5 で host/mock 実装済み。実サーバー・実機での確認が残る）operator PC 向け live WebSocket client を作り、外部 server への認証、再接続、`decision.reaction` 即時実行、最終 `decision.remaining_motions` 続行を自動化する。Sprint 3 の runner は in-process HTTP decision と replay までをカバーしている。
 4. 卓上 demo の operator runbook を作り、ESTOP、充電、USB cable 配置、通信切断時の復旧、`bound=1` latch と `RESET` 運用を明記する。
 5. body 側 ESP-NOW peer を実装し、XIAO camera node と pairing、heartbeat、camera frame 受信を確認する。
 6. XIAO PDM mic の録音レベル確認、無線転送、server audio ingest、ASR 引擎接続を実装する。
