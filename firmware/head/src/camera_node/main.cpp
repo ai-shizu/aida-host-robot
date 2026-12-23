@@ -23,6 +23,7 @@ constexpr std::uint8_t kCameraStateUnavailable = 0;
 constexpr std::uint8_t kCameraStateIdle = 1;
 constexpr std::uint8_t kCameraStateStreaming = 2;
 constexpr std::uint8_t kCameraStateError = 3;
+constexpr std::uint32_t kStreamingTimeoutMs = 10000;
 
 struct CameraSettings {
     CameraFrameSize frame_size = CameraFrameSize::kQvga;
@@ -48,8 +49,9 @@ CameraSettings settings;
 PendingTransmission transmission;
 bool camera_ready = false;
 bool camera_init_failed = false;
-bool streaming_enabled = true;
+bool streaming_enabled = false;
 bool capture_once_requested = false;
+std::uint32_t streaming_started_ms = 0;
 bool sensor_apply_failed = false;
 std::uint8_t error_count = 0;
 std::uint16_t next_frame_id = 1;
@@ -209,6 +211,7 @@ void handle_camera_control(const DecodedPacket& packet) {
             break;
         case CameraAction::kStart:
             streaming_enabled = true;
+            streaming_started_ms = millis();
             break;
         case CameraAction::kCaptureOnce:
             capture_once_requested = true;
@@ -369,6 +372,10 @@ void loop() {
     }
 
     service_transmission(now_ms);
+
+    if (streaming_enabled && static_cast<std::uint32_t>(now_ms - streaming_started_ms) >= kStreamingTimeoutMs) {
+        streaming_enabled = false;
+    }
 
     const bool frame_due = static_cast<std::uint32_t>(now_ms - last_capture_ms) >= frame_interval_ms();
     if (camera_ready && espnow_link.has_body_peer() && !transmission.active &&

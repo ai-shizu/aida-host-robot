@@ -56,7 +56,7 @@ class MagneticCoupling:
 
     @property
     def head_inertia_z_kgm2(self) -> float:
-        # Waveshare/core mass is concentrated inside the 45.5 mm cosmetic head radius.
+        # Head electronics/core mass is concentrated inside the 45.5 mm cosmetic head radius.
         return 0.5 * self.head_mass_kg * 0.0455**2
 
     def lateral_force_n(self, offset_m: float) -> float:

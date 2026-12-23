@@ -2,6 +2,8 @@
 
 This document is the reference for the ESP-NOW binary protocol implemented by `lib/aida_core`. All integer fields are little endian. One packet must fit the ESP-NOW payload limit of 250 bytes.
 
+The 2026-12-23 production head has no round LCD. The head display role, face command, motion cue, and IMU telemetry remain in protocol version 1 for compatibility with the legacy display implementation. The production XIAO camera node does not execute face commands or emit IMU telemetry.
+
 ## Packet envelope
 
 | Offset | Size | Field | Value |
@@ -81,7 +83,7 @@ The display node maps motion cues to face expressions. Body motion execution rem
 | 5 | 1 | frames per second, 0 to 30; 0 keeps the current rate |
 | 6 | 2 | maximum chunk data bytes |
 
-The camera node clamps chunk data to the 214-byte maximum imposed by the chunk header and packet envelope. Defaults are QVGA, quality 12, 3 fps, and 200 data bytes per chunk. Start, capture once, and configure use the complete frame size and quality fields in the command.
+The camera node clamps chunk data to the 214-byte maximum imposed by the chunk header and packet envelope. Defaults are QVGA, quality 12, 3 fps, and 200 data bytes per chunk. Start, capture once, and configure use the complete frame size and quality fields in the command. The XIAO node boots with streaming stopped. `Start` enables streaming for at most 10 seconds, then the node returns to idle. `CaptureOnce` is the low-power normal path.
 
 ## Acknowledgement payload
 
@@ -106,7 +108,7 @@ Nodes acknowledge valid and invalid command messages. Telemetry and camera data 
 | 8 | 1 | current target face state |
 | 9 | 1 | error count, saturating at 255 |
 
-Both head nodes send one heartbeat per second. The display node reports an approximate battery voltage. The XIAO node reports 0 mV because it has no battery input in this profile.
+Both head nodes send one heartbeat per second. The display node reports an approximate battery voltage. The XIAO node reports 0 mV because the LCD-less production head has no battery voltage divider.
 
 ## IMU telemetry payload
 

@@ -1,13 +1,13 @@
 {
   "production_concept": "canon",
   "archive_note": "B/C/D are pre-selection visual archives and are not printable on the final microphone-duct core.",
-  "fixed_non_shell_mass_estimate_g": 50.09,
+  "fixed_non_shell_mass_estimate_g": 42.68,
   "mass_target_g": [
     50.0,
     60.0
   ],
   "interface": {
-    "display_center_xz": [
+    "main_eye_center_xz": [
       -9.0,
       24.0
     ],
@@ -31,9 +31,9 @@
         "front": true,
         "rear": true
       },
-      "shell_volume_mm3": 15123.2,
-      "shell_mass_estimate_g": 9.07,
-      "total_head_mass_estimate_g": 59.16,
+      "shell_volume_mm3": 15087.7,
+      "shell_mass_estimate_g": 9.05,
+      "total_head_mass_estimate_g": 51.73,
       "mass_target_pass": true,
       "bounds_mm": {
         "x": [
@@ -57,11 +57,6 @@
         },
         {
           "part": "rear_cover",
-          "intersection_volume_mm3": 0.0,
-          "pass": true
-        },
-        {
-          "part": "reference_waveshare_display",
           "intersection_volume_mm3": 0.0,
           "pass": true
         },
@@ -113,9 +108,9 @@
         "front": true,
         "rear": true
       },
-      "shell_volume_mm3": 13116.9,
+      "shell_volume_mm3": 13119.8,
       "shell_mass_estimate_g": 7.87,
-      "total_head_mass_estimate_g": 57.96,
+      "total_head_mass_estimate_g": 50.55,
       "mass_target_pass": true,
       "bounds_mm": {
         "x": [
@@ -134,16 +129,11 @@
       "interference": [
         {
           "part": "core",
-          "intersection_volume_mm3": 11.125,
+          "intersection_volume_mm3": 11.196,
           "pass": false
         },
         {
           "part": "rear_cover",
-          "intersection_volume_mm3": 0.0,
-          "pass": true
-        },
-        {
-          "part": "reference_waveshare_display",
           "intersection_volume_mm3": 0.0,
           "pass": true
         },
@@ -195,9 +185,9 @@
         "front": true,
         "rear": true
       },
-      "shell_volume_mm3": 15421.0,
+      "shell_volume_mm3": 15421.5,
       "shell_mass_estimate_g": 9.25,
-      "total_head_mass_estimate_g": 59.34,
+      "total_head_mass_estimate_g": 51.93,
       "mass_target_pass": true,
       "bounds_mm": {
         "x": [
@@ -216,16 +206,11 @@
       "interference": [
         {
           "part": "core",
-          "intersection_volume_mm3": 11.09,
+          "intersection_volume_mm3": 11.157,
           "pass": false
         },
         {
           "part": "rear_cover",
-          "intersection_volume_mm3": 0.0,
-          "pass": true
-        },
-        {
-          "part": "reference_waveshare_display",
           "intersection_volume_mm3": 0.0,
           "pass": true
         },
@@ -277,9 +262,9 @@
         "front": true,
         "rear": true
       },
-      "shell_volume_mm3": 14368.8,
+      "shell_volume_mm3": 14373.5,
       "shell_mass_estimate_g": 8.62,
-      "total_head_mass_estimate_g": 58.71,
+      "total_head_mass_estimate_g": 51.3,
       "mass_target_pass": true,
       "bounds_mm": {
         "x": [
@@ -298,16 +283,11 @@
       "interference": [
         {
           "part": "core",
-          "intersection_volume_mm3": 4.598,
+          "intersection_volume_mm3": 4.638,
           "pass": false
         },
         {
           "part": "rear_cover",
-          "intersection_volume_mm3": 0.0,
-          "pass": true
-        },
-        {
-          "part": "reference_waveshare_display",
           "intersection_volume_mm3": 0.0,
           "pass": true
         },
@@ -350,5 +330,5 @@
       "pass": false
     }
   },
-  "comparison_render": "/tmp/aida-head-pr/cad/renders/concepts/aida_head_concept_comparison.png"
+  "comparison_render": "/home/mech-user/aida-production-purchase/cad/renders/concepts/aida_head_concept_comparison.png"
 }

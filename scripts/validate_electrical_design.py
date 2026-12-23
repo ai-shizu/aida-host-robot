@@ -988,12 +988,13 @@ def validate_layout() -> None:
         fail("head battery layout mismatch")
     if head["xiao_sense_stack"]["size"] != [22.5, 19.0, 8.8] or head["xiao_sense_stack"]["center"] != [3.0, -0.5, 16.0]:
         fail("XIAO layout mismatch")
-    if head["display"]["center_x"] != -9.0 or head["display"]["center_z"] != 24.0 or head["display"]["pocket_diameter"] != 39.41:
-        fail("head display layout mismatch")
+    fixed_eye = head["fixed_eye_insert"]
+    if fixed_eye["center_x"] != -9.0 or fixed_eye["center_z"] != 24.0 or fixed_eye["shaft_diameter"] != 42.76 or fixed_eye["flange_diameter"] != 46.2:
+        fail("fixed eye insert layout mismatch")
     if head["microphone_port"]["center"] != [3.7, 5.85, 20.4] or head["microphone_port"]["duct_inner_diameter"] != 3.6:
         fail("microphone port layout mismatch")
     validation_result = layout["validation_result"]
-    if validation_result.get("head_total_mass_estimate_g") != 59.13 or validation_result.get("microphone_bore_blocked_volume_mm3") != 0.0:
+    if validation_result.get("head_total_mass_estimate_g") != 51.73 or validation_result.get("microphone_bore_blocked_volume_mm3") != 0.0:
         fail("head validation metadata mismatch")
 
     esp32_carrier = layout.get("esp32_carrier")

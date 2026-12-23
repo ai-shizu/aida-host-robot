@@ -14,7 +14,7 @@
 | `docs/head-retention-2026-12-05.md` | 磁気ヘッド保持の再評価。φ15磁石、総ギャップ約18mm、左右同極性、バラスト条件、実機試験で測る値を記載 |
 | `src/aida_server/` | LLMファシリテーターと高速判断層Jevのサーバー実装。FastAPI HTTP/WebSocket API、話題供給、共通点ハンター、参加者メモリ、BB-8動作コマンド、ベンチマークを含む |
 | `docs/server-decision-layer.md` | 判断層のセットアップ、API、レイテンシ計測、BB-8動作コマンド契約、プライバシー方針 |
-| `firmware/head/` | Waveshare丸液晶の顔表示ノードとXIAO ESP32S3 SenseカメラノードのPlatformIOファームウェア。ESP-NOW protocol、native test、wire format documentを含む |
+| `firmware/head/` | 本番頭部のXIAO ESP32S3 Senseカメラノードと、旧頭部案のWaveshare丸液晶ノードのPlatformIOファームウェア。ESP-NOW protocol、native test、wire format documentを含む |
 | `tests/` | 判断層のpytestとBB-8/無線給電シミュレーションのunittestベースのテスト |
 | `pyproject.toml`, `setup.py` | サーバー実装の依存関係、CLI entry point、pytest/Ruff設定とeditable install互換shim |
 | `.env.example` | サーバー判断層の環境変数例 |
@@ -250,7 +250,7 @@ make -C firmware/body test
 
 ## 頭部ファームウェア
 
-`firmware/head/`には、Waveshare ESP32-S3-Touch-LCD-1.28の顔表示ノードとSeeed XIAO ESP32S3 Senseのカメラノードがあります。ESP-NOW wire protocol、暗号化pairing、カメラframe分割、GC9A01A顔表示、QMI8658 IMU telemetry、native unit testを含みます。本体側モーター制御は`firmware/body/`に分かれています。
+`firmware/head/`には、本番頭部で使うSeeed XIAO ESP32S3 Senseのカメラノードと、旧頭部案のWaveshare ESP32-S3-Touch-LCD-1.28顔表示ノードがあります。2026-12-23の本番頭部は丸型LCDを持たないため、顔表示、頭部IMU、Waveshare内蔵分圧による電池計測は使いません。ESP-NOW wire protocol、暗号化pairing、カメラframe分割、native unit testを含みます。本体側モーター制御は`firmware/body/`に分かれています。
 
 PlatformIO Core 6.2以降でnative testを実行できます。embedded buildには`AIDA_ESP_NOW_PMK`と`AIDA_ESP_NOW_LMK`が必要です。
 
@@ -260,13 +260,13 @@ python3 -m venv ~/.platformio-venv
 ~/.platformio-venv/bin/pio test -d firmware/head -e native
 ```
 
-ESP-NOW key設定、Waveshare/XIAO向けbuild・flash・monitorコマンド、pairing、camera設定、表示状態、未検証事項、wire formatは[firmware/head/README.md](firmware/head/README.md)と[firmware/head/docs/wire-protocol.md](firmware/head/docs/wire-protocol.md)を参照してください。
+ESP-NOW key設定、XIAO向けbuild・flash・monitorコマンド、pairing、camera設定、旧Waveshareノードの扱い、未検証事項、wire formatは[firmware/head/README.md](firmware/head/README.md)と[firmware/head/docs/wire-protocol.md](firmware/head/docs/wire-protocol.md)を参照してください。
 
 ## 内部駆動ユニットと磁気ヘッドCAD
 
 `cad/generate_drive_unit.py`は、ESP32/電源・ドライバキャリア用M2ボス、IMUリム、VL53L4CD×3棚を持つモーターフレーム、4個印刷するモーターポッド、18650電池ボックス用のキール/トレイ、φ20×5/φ15×3磁石用マストをCadQueryで生成します。キールには内寸52.0×24.0×11.0mmのバラストキャビティがあり、内部ユニット(ホイール除く)を約400g級へ調整します。既定はアクリ屋の150mm球(厚さ2.5mm)です。NUOLUX球に合わせるときは`sphere_outer_diameter` / `shell_thickness`を変更して再生成します。
 
-`cad/generate_head_parts.py`は、12/21保持試験用のφ20×5/φ15×3ダミー頭部とバラスト室、φ15×3磁石を使う量産機能インナーコア、Waveshare丸液晶・XIAO Sense・502030 LiPoの収納、交換式BB-8風コスメティックシェルを生成します。頭部の主なクリアランスは、コア底面の一般クリアランス1.50mm、磁石内側縁クリアランス0.35mm、コア/外装ドーム間0.50mmです。磁石は左右同極性で、マスト側の追加沈み代12.0mmを含めた総磁石面間ギャップを約18mmに設定し、吸引力を1N級へ抑えます。印刷目安はコア/ダミーがPETGで3 walls・15〜20% infill、外装がLW-PLAで2〜3 walls・infill 0%です。磁石ポケット内はエポキシ接着、コア底面3箇所には約1mm厚のPTFEパッドを貼ります。詳細な寸法、重量budget、組立手順は`cad/head_notes.md`、磁気保持の再評価は[docs/head-retention-2026-12-05.md](docs/head-retention-2026-12-05.md)を参照してください。
+`cad/generate_head_parts.py`は、12/21保持試験用のφ20×5/φ15×3ダミー頭部とバラスト室、φ15×3磁石を使う量産機能インナーコア、XIAO Sense・502030 LiPoの収納、固定黒アイ挿入部、交換式BB-8風コスメティックシェルを生成します。丸型LCDとそのポケットは廃止しました。頭部の主なクリアランスは、コア底面の一般クリアランス1.50mm、磁石内側縁クリアランス0.35mm、コア/外装ドーム間0.50mmです。磁石は左右同極性で、マスト側の追加沈み代12.0mmを含めた総磁石面間ギャップを約18mmに設定し、吸引力を1N級へ抑えます。印刷目安はコア/ダミーがPETGで3 walls・15〜20% infill、外装がLW-PLAで2〜3 walls・infill 0%です。磁石ポケット内はエポキシ接着、コア底面3箇所には約1mm厚のPTFEパッドを貼ります。詳細な寸法、重量budget、組立手順は`cad/head_notes.md`、磁気保持の再評価は[docs/head-retention-2026-12-05.md](docs/head-retention-2026-12-05.md)を参照してください。
 
 再生成はリポジトリのルートで実行します。
 

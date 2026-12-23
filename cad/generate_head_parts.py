@@ -16,27 +16,25 @@ from __future__ import annotations
 import itertools
 import json
 import math
+import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import cadquery as cq
 import matplotlib.pyplot as plt
-from matplotlib import font_manager
 import numpy as np
 import trimesh
+from matplotlib import font_manager
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
-import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from generate_drive_unit import (  # noqa: E402
     DriveParams,
     box,
     capsule_plate_xy,
-    cyl_x,
     cyl_z,
     intersection_volume_mm3,
     mast_dimensions,
-    rotz,
     union_all,
     write_3dm,
 )
@@ -81,22 +79,18 @@ class HeadParams:
     wall: float = 1.4
     rear_cover_thickness: float = 1.2
 
-    # Face layout.  The main display is left/high and the camera is right and
-    # slightly lower, close to BB-8's asymmetric photoreceptor arrangement.
-    display_center_x: float = -9.0
-    display_center_z: float = 24.0
+    # Face layout.  The fixed black main eye is left/high and the camera is
+    # right and slightly lower, close to BB-8's asymmetric photoreceptor
+    # arrangement.  There is no display pod in the functional core.
+    main_eye_center_x: float = -9.0
+    main_eye_center_z: float = 24.0
     camera_center_x: float = 20.0
     camera_center_z: float = 22.0
-    display_pod_radius: float = 21.0
-    display_pod_depth: float = 13.0
     camera_pod_radius: float = 6.5
     camera_pod_depth: float = 12.0
-    face_pod_front_y: float = -26.0
+    camera_pod_front_y: float = -26.0
 
     # Component envelopes, based on vendor mechanical models/datasheets.
-    display_outer_diameter: float = 38.51
-    display_depth: float = 8.4
-    display_clearance: float = 0.45
     camera_module_size: float = 8.4
     camera_module_depth: float = 6.5
     battery_size: tuple[float, float, float] = (38.0, 21.0, 6.2)  # DTP502035 plus tolerance/initial-swelling allowance, x/y/z flat
@@ -133,6 +127,16 @@ class HeadParams:
     camera_bezel_outer_radius: float = 7.0
     camera_bezel_inner_radius: float = 4.8
     camera_bezel_depth: float = 11.0
+
+    # Fixed black eye insert.  The insert is a separate black printed part
+    # retained from the rear of the front cosmetic shell; no LCD is used.
+    fixed_eye_radial_clearance: float = 0.22
+    fixed_eye_flange_overlap: float = 1.5
+    fixed_eye_flange_thickness: float = 1.2
+    fixed_eye_foam_gap: float = 0.20
+    fixed_eye_dome_radius: float = 15.5
+    fixed_eye_cap_sphere_radius: float = 120.0
+    fixed_eye_cap_protrusion: float = 0.70
 
     # Fasteners and print assumptions.
     screw_clearance_m2: float = 2.2
@@ -326,14 +330,14 @@ def gmsh_surface_mesh(step_path, min_size=0.20, max_size=1.20):
         gmsh.model.occ.synchronize()
         gmsh.option.setNumber("Mesh.MeshSizeMin", min_size)
         gmsh.option.setNumber("Mesh.MeshSizeMax", max_size)
-        gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 24)
+        gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 48)
         gmsh.model.mesh.generate(2)
         tags, coords, _ = gmsh.model.mesh.getNodes()
         vertices = np.asarray(coords, dtype=float).reshape(-1, 3)
         index = {int(tag): i for i, tag in enumerate(tags)}
         types, _, node_tags = gmsh.model.mesh.getElements(2)
         triangles = []
-        for element_type, nodes in zip(types, node_tags):
+        for element_type, nodes in zip(types, node_tags, strict=False):
             if element_type != 2:  # triangle
                 continue
             tri = np.asarray(nodes, dtype=np.uint64).reshape(-1, 3)
@@ -425,24 +429,20 @@ def make_core_front(magnet_diameter=15.0, magnet_thickness=3.0):
     tray = box((P.tray_width, P.tray_depth, tray_h), (0, tray_center_y, tray_center_z))
     tray = tray.edges("|Y").fillet(2.5)
 
-    display_center_y = P.face_pod_front_y + P.display_pod_depth / 2.0
-    camera_center_y = P.face_pod_front_y + P.camera_pod_depth / 2.0
-    display_pod = cyl_y(
-        P.display_pod_radius,
-        P.display_pod_depth,
-        (P.display_center_x, display_center_y, P.display_center_z),
-    )
+    camera_center_y = P.camera_pod_front_y + P.camera_pod_depth / 2.0
     camera_pod = cyl_y(
         P.camera_pod_radius,
         P.camera_pod_depth,
         (P.camera_center_x, camera_center_y, P.camera_center_z),
     )
 
-    # Short bridges make the two pods, tray and circular magnetic base one
+    # Short bridges make the camera pod, tray and circular magnetic base one
     # printable solid without making the whole core a heavy rectangular block.
+    # The removed round display leaves the front-left volume empty; the black
+    # BB-8 eye is carried by the cosmetic shell instead of this core.
     bridge = box((30.0, 17.0, 8.0), (-1.0, -14.0, 8.0))
     camera_bridge = box((14.0, 12.0, 12.0), (15.0, -15.0, 24.0))
-    core = union_all([base, tray, display_pod, camera_pod, bridge, camera_bridge])
+    core = union_all([base, tray, camera_pod, bridge, camera_bridge])
 
     # Spherical underside, magnet pockets and PTFE-pad lands.
     core = cut_for_sphere(core, P.general_shell_clearance)
@@ -464,49 +464,9 @@ def make_core_front(magnet_diameter=15.0, magnet_thickness=3.0):
     cavity_h = cavity_top - cavity_bottom
     core = core.cut(box((inner_w, cavity_depth, cavity_h), (0, cavity_y, cavity_bottom + cavity_h / 2.0)))
 
-    # Display aperture and pocket.  The USB-C tab is rotated towards +X; the
-    # pocket leaves room for the tab and a short plug/service access when the
-    # rear cover is open.  UI rotation is a firmware concern, not mechanical.
-    display_face_y = P.face_pod_front_y + 0.6
-    display_pocket_radius = P.display_outer_diameter / 2.0 + P.display_clearance
-    pocket_depth = P.display_depth + 0.7
-    pocket_center_y = display_face_y + pocket_depth / 2.0
-    core = core.cut(
-        cyl_y(
-            display_pocket_radius,
-            pocket_depth,
-            (P.display_center_x, pocket_center_y, P.display_center_z),
-        )
-    )
-    # Open the full pocket diameter at the front.  A smaller retaining lip
-    # would make the round board impossible to install: the rear tray opening
-    # is much shorter than the board diameter.  The board is therefore fixed
-    # with removable foam tape/silicone adhesive inside the close-fitting pocket.
-    core = core.cut(
-        cyl_y(
-            display_pocket_radius,
-            8.0,
-            (P.display_center_x, P.face_pod_front_y + 2.0, P.display_center_z),
-        )
-    )
-    # USB/tab relief extending +X from the circular board outline.
-    tab_x = P.display_center_x + P.display_outer_diameter / 2.0 + 2.0
-    core = core.cut(
-        box(
-            (7.0, pocket_depth, 15.0),
-            (tab_x, pocket_center_y, P.display_center_z),
-        )
-    )
-    core = core.cut(
-        box(
-            (12.0, pocket_depth + 3.0, 10.0),
-            (tab_x + 3.0, pocket_center_y + 1.0, P.display_center_z),
-        )
-    )
-
     # Camera module pocket and circular lens aperture.  The Sense camera is
     # used unfolded on its FPC; the main XIAO stack stays inside the tray.
-    camera_face_y = P.face_pod_front_y + 0.5
+    camera_face_y = P.camera_pod_front_y + 0.5
     cam_pocket_depth = P.camera_module_depth + 0.8
     cam_pocket_center_y = camera_face_y + cam_pocket_depth / 2.0
     core = core.cut(
@@ -519,7 +479,7 @@ def make_core_front(magnet_diameter=15.0, magnet_thickness=3.0):
         cyl_y(
             4.0,
             7.0,
-            (P.camera_center_x, P.face_pod_front_y + 1.5, P.camera_center_z),
+            (P.camera_center_x, P.camera_pod_front_y + 1.5, P.camera_center_z),
         )
     )
     # FPC exit relief below the camera module.
@@ -575,7 +535,6 @@ def make_core_front(magnet_diameter=15.0, magnet_thickness=3.0):
         "magnet": magnet_info,
         "pad_positions": pad_positions,
         "cover_boss_positions": boss_positions,
-        "display_face_y": display_face_y,
         "camera_face_y": camera_face_y,
     }
 
@@ -599,6 +558,23 @@ def shell_surface_y_on_dome(x, z, radius, center_z):
     dz = z - center_z
     rem = radius * radius - x * x - dz * dz
     return -math.sqrt(max(0.0, rem))
+
+
+def face_bezel_dimensions(x, z, depth):
+    surface_y = shell_surface_y_on_dome(
+        x,
+        z,
+        P.cosmetic_outer_radius,
+        P.cosmetic_sphere_center_z,
+    )
+    front_y = surface_y - 0.65
+    rear_y = min(surface_y + depth - 0.65, surface_y + 5.2, P.camera_pod_front_y - 0.6)
+    return {
+        "surface_y": surface_y,
+        "front_y": front_y,
+        "rear_y": rear_y,
+        "height": rear_y - front_y,
+    }
 
 
 def make_cosmetic_shell_whole():
@@ -647,15 +623,14 @@ def make_cosmetic_shell_whole():
     # follows the Ø150 mm curvature instead of becoming a second friction ring.
     shell = cut_for_sphere(shell, 1.20)
 
-    # Shallow cosmetic trim bezels.  The functional display and camera remain
-    # supported by the inner core; deep tunnels here only add mass and create
-    # thin intersections with the curved dome.
+    # Shallow cosmetic trim bezels.  The camera remains supported by the inner
+    # core, while the fixed black eye is a separate insert retained by the
+    # front shell.  Deep tunnels here only add mass and create thin
+    # intersections with the curved dome.
     def bezel(outer_r, inner_r, depth, x, z):
-        surface_y = shell_surface_y_on_dome(x, z, R, cz)
-        front_y = surface_y - 0.65
-        rear_y = min(surface_y + depth - 0.65, surface_y + 5.2, P.face_pod_front_y - 0.6)
-        height = rear_y - front_y
-        cy = (front_y + rear_y) / 2.0
+        dims = face_bezel_dimensions(x, z, depth)
+        height = dims["height"]
+        cy = (dims["front_y"] + dims["rear_y"]) / 2.0
         outer_c = cyl_y(outer_r, height, (x, cy, z))
         inner_c = cyl_y(inner_r, height + 1.0, (x, cy, z))
         return outer_c.cut(inner_c)
@@ -664,8 +639,8 @@ def make_cosmetic_shell_whole():
         P.main_bezel_outer_radius,
         P.main_bezel_inner_radius,
         P.main_bezel_depth,
-        P.display_center_x,
-        P.display_center_z,
+        P.main_eye_center_x,
+        P.main_eye_center_z,
     )
     cam_bezel = bezel(
         P.camera_bezel_outer_radius,
@@ -683,7 +658,7 @@ def make_cosmetic_shell_whole():
         cyl_y(
             P.main_bezel_inner_radius,
             55.0,
-            (P.display_center_x, -22.5, P.display_center_z),
+            (P.main_eye_center_x, -22.5, P.main_eye_center_z),
         )
     )
     shell = shell.cut(
@@ -691,6 +666,29 @@ def make_cosmetic_shell_whole():
             P.camera_bezel_inner_radius,
             55.0,
             (P.camera_center_x, -22.5, P.camera_center_z),
+        )
+    )
+
+    # Rear-entry seat for the fixed eye flange.  A plain cylinder flange would
+    # otherwise intersect the curved dome material behind the shallow bezel.
+    # The seat leaves axial and radial clearance for print tolerance and foam.
+    eye_dims = face_bezel_dimensions(P.main_eye_center_x, P.main_eye_center_z, P.main_bezel_depth)
+    flange_seat_radius = (
+        P.main_bezel_inner_radius
+        + P.fixed_eye_flange_overlap
+        + P.fixed_eye_radial_clearance
+    )
+    flange_seat_front_y = eye_dims["rear_y"] + P.fixed_eye_foam_gap - 0.05
+    flange_seat_depth = P.fixed_eye_flange_thickness + 0.15
+    shell = shell.cut(
+        cyl_y(
+            flange_seat_radius,
+            flange_seat_depth,
+            (
+                P.main_eye_center_x,
+                flange_seat_front_y + flange_seat_depth / 2.0,
+                P.main_eye_center_z,
+            ),
         )
     )
 
@@ -727,6 +725,68 @@ def make_cosmetic_shell_whole():
     return shell
 
 
+def make_fixed_eye_insert():
+    dims = face_bezel_dimensions(P.main_eye_center_x, P.main_eye_center_z, P.main_bezel_depth)
+    shaft_radius = P.main_bezel_inner_radius - P.fixed_eye_radial_clearance
+    shaft_front_y = dims["front_y"] + 0.05
+    shaft_rear_y = dims["rear_y"] + P.fixed_eye_foam_gap
+    shaft_height = shaft_rear_y - shaft_front_y
+    shaft_center_y = (shaft_front_y + shaft_rear_y) / 2.0
+
+    insert = cyl_y(
+        shaft_radius,
+        shaft_height,
+        (P.main_eye_center_x, shaft_center_y, P.main_eye_center_z),
+    )
+
+    flange_radius = P.main_bezel_inner_radius + P.fixed_eye_flange_overlap
+    flange_front_y = shaft_rear_y
+    flange_center_y = flange_front_y + P.fixed_eye_flange_thickness / 2.0
+    flange = cyl_y(
+        flange_radius,
+        P.fixed_eye_flange_thickness,
+        (P.main_eye_center_x, flange_center_y, P.main_eye_center_z),
+    )
+    insert = insert.union(flange)
+
+    # A shallow spherical cap makes the black insert read as BB-8's optical
+    # lens instead of a flat blanking plug.  The cap is clipped to a central
+    # cylinder so the outer registration rim remains cylindrical and printable.
+    cap_front_y = shaft_front_y - P.fixed_eye_cap_protrusion
+    cap_sphere_center_y = cap_front_y + P.fixed_eye_cap_sphere_radius
+    cap_slab_rear_y = shaft_front_y + 1.6
+    cap_slab_front_y = cap_front_y - 0.2
+    cap_slab_height = cap_slab_rear_y - cap_slab_front_y
+    cap = sphere(
+        P.fixed_eye_cap_sphere_radius,
+        (P.main_eye_center_x, cap_sphere_center_y, P.main_eye_center_z),
+    )
+    cap_clip = cyl_y(
+        P.fixed_eye_dome_radius,
+        cap_slab_height,
+        (
+            P.main_eye_center_x,
+            (cap_slab_front_y + cap_slab_rear_y) / 2.0,
+            P.main_eye_center_z,
+        ),
+    )
+    insert = insert.union(cap.intersect(cap_clip))
+
+    metadata = {
+        "shaft_radius": shaft_radius,
+        "shaft_front_y": shaft_front_y,
+        "shaft_rear_y": shaft_rear_y,
+        "flange_radius": flange_radius,
+        "flange_front_y": flange_front_y,
+        "flange_rear_y": flange_front_y + P.fixed_eye_flange_thickness,
+        "radial_clearance_per_side": P.fixed_eye_radial_clearance,
+        "foam_gap_to_bezel_rear": P.fixed_eye_foam_gap,
+        "cap_protrusion": P.fixed_eye_cap_protrusion,
+        "bezel": dims,
+    }
+    return insert, metadata
+
+
 def split_cosmetic_shell(shell):
     ysplit = P.cosmetic_split_y
     front_cutter = box((120.0, 90.0, 100.0), (0, ysplit - 45.0, 20.0))
@@ -738,22 +798,6 @@ def split_cosmetic_shell(shell):
 
 def make_reference_meshes(core_info):
     refs = []
-    # Waveshare board simplified as the official Ø38.51 x 8.4 envelope plus the
-    # USB-C tab protrusion towards +X.
-    display_face_y = core_info["display_face_y"]
-    disp_center_y = display_face_y + P.display_depth / 2.0
-    disp = trimesh.creation.cylinder(
-        radius=P.display_outer_diameter / 2.0,
-        height=P.display_depth,
-        sections=64,
-    )
-    # trimesh cylinder is z-axis; rotate z to y.
-    disp.apply_transform(trimesh.transformations.rotation_matrix(math.radians(90), [1, 0, 0]))
-    disp.apply_translation((P.display_center_x, disp_center_y, P.display_center_z))
-    tab = trimesh.creation.box((4.0, P.display_depth, 14.0))
-    tab.apply_translation((P.display_center_x + P.display_outer_diameter / 2.0 + 2.0, disp_center_y, P.display_center_z))
-    refs.append(("reference_waveshare_display", trimesh.boolean.union([disp, tab])))
-
     camera_face_y = core_info["camera_face_y"]
     cam = trimesh.creation.box((8.0, P.camera_module_depth, 8.0))
     cam.apply_translation((P.camera_center_x, camera_face_y + P.camera_module_depth / 2.0, P.camera_center_z))
@@ -762,7 +806,7 @@ def make_reference_meshes(core_info):
     lens.apply_translation((P.camera_center_x, camera_face_y - 0.5, P.camera_center_z))
     refs.append(("reference_camera_module", trimesh.boolean.union([cam, lens])))
 
-    # Layered tray contents: battery immediately behind the display, XIAO stack
+    # Layered tray contents: battery low in the tray, XIAO stack above and
     # behind it.  Both keep >=0.8 mm nominal clearance in y.
     bat_size = P.battery_size
     bat = trimesh.creation.box(bat_size)
@@ -871,7 +915,7 @@ def render_views(items, output_prefix, lim=58):
         "shell": "#e8e5dc",
         "dummy": "#72a7d8",
         "lid": "#4f8fdd",
-        "display": "#101010",
+        "eye": "#05070a",
         "camera": "#303030",
         "battery": "#7a4fc9",
         "xiao": "#1f77b4",
@@ -921,15 +965,16 @@ def estimate_cosmetic_shell_mass(volume_mm3):
 
 
 def write_notes(validation, mass_rows, magnetic_rows):
-    content = f"""# AIDA 磁気ヘッド CADメモ（2026-12-05）
+    content = f"""# AIDA 磁気ヘッド CADメモ（2026-12-23）
 
 コード: `cad/generate_head_parts.py`（CadQuery）。単位はすべてmm。座標は球心を(0,0,-75)に置き、z=0をØ150球の頂点、顔の正面を-Yとする。
 
 ## 構成
 
 1. **12/21保持試験ダミー頭部**: φ20×5用とφ15×3用の2種類。マストと同じ2個オフセット磁石ポケットを持ち、上部にバラスト室とフタを持つ。
-2. **量産機能インナーコア**: φ15×3磁石、低摩擦パッドランド、Waveshare丸液晶、XIAO Senseカメラ/PDMマイク、DTP502035 LiPo、JST-PH電池 breakout を保持する。スピーカーは本体側配置へ移したため頭部には置かない。外観は後から変更しない前提の機能部品。
+2. **量産機能インナーコア**: φ15×3磁石、低摩擦パッドランド、XIAO Senseカメラ/PDMマイク、DTP502035 LiPo、JST-PH電池 breakout を保持する。丸型LCDとそのポケットは廃止した。スピーカーは本体側配置へ移したため頭部には置かない。外観は後から変更しない前提の機能部品。
 3. **交換式BB-8風コスメティックシェル（本番=概念A「劇中ドーム」）**: 半球ドーム、短円筒/逆円錐の下部遷移、大型メインアイベゼル、小型カメラポート、塗装/デカールで表現する周方向パネルライン、2本のアンテナソケットを持つ。front/rearの2分割で、機能コアを分解せず外装を変えやすくした。
+4. **固定黒アイ挿入部**: 大型メインアイベゼルへ後方から入れる別印刷の黒い光学レンズ形状。表示器ではなく、浅い球面キャップと後方フランジを持つ固定部品。
 
 ## 主要寸法・クリアランス
 
@@ -944,7 +989,8 @@ def write_notes(validation, mass_rows, magnetic_rows):
 | 推定磁石面間ギャップ（コア） | {magnetic_rows['production']['estimated_total_magnet_gap']:.2f} |
 | φ20ダミー磁石間隔 / 推定ギャップ | {magnetic_rows['dummy_m20']['spacing']:.1f} / {magnetic_rows['dummy_m20']['estimated_total_magnet_gap']:.2f} |
 | φ15ダミー磁石間隔 / 推定ギャップ | {magnetic_rows['dummy_m15']['spacing']:.1f} / {magnetic_rows['dummy_m15']['estimated_total_magnet_gap']:.2f} |
-| Waveshare収納 envelope | Ø{P.display_outer_diameter:.2f}×{P.display_depth:.1f}、ポケット径{(P.display_outer_diameter + 2*P.display_clearance):.2f} |
+| 固定黒アイ挿入部 | 軸径{(2*(P.main_bezel_inner_radius-P.fixed_eye_radial_clearance)):.2f}、フランジ径{(2*(P.main_bezel_inner_radius+P.fixed_eye_flange_overlap)):.2f}、片側半径隙間{P.fixed_eye_radial_clearance:.2f} |
+| 固定黒アイレンズ | 中央球面キャップ径{(2*P.fixed_eye_dome_radius):.1f}、前面突出{P.fixed_eye_cap_protrusion:.2f} |
 | XIAO Sense envelope | {P.xiao_sense_size[0]:.1f}×{P.xiao_sense_size[1]:.1f}×{P.xiao_sense_size[2]:.1f}（カメラはFPCを展開） |
 | DTP502035 LiPo envelope | {P.battery_size[0]:.1f}×{P.battery_size[1]:.1f}×{P.battery_size[2]:.1f} |
 | JST-PH breakout envelope | {P.head_battery_breakout_size[0]:.1f}×{P.head_battery_breakout_size[1]:.1f}×{P.head_battery_breakout_size[2]:.1f}、中心{P.head_battery_breakout_center}、プラグ/線曲げは+Xへ10mm |
@@ -963,15 +1009,14 @@ def write_notes(validation, mass_rows, magnetic_rows):
 """
     for name, mass in mass_rows:
         content += f"| {name} | {mass:.1f} |\n"
-    content += """| Waveshare ESP32-S3-Touch-LCD-1.28 | 13.0 |
-| XIAO ESP32S3 Sense（基板+拡張、実測待ち） | 5.0 |
+    content += """| XIAO ESP32S3 Sense（基板+拡張、実測待ち） | 5.0 |
 | DTP502035 300mAh LiPo | 7.5 |
 | Adafruit 1862 JST-PH breakout | 0.7 |
 | φ15×3ネオジム×2 | 7.9 |
 | PTFEパッド・M2ねじ・配線/接着剤 | 2.5 |
 | **合計（φ15コア構成）** | **{total_mass:.1f}** |
 
-印刷部品はトレイ天面低下とコスメティックシェル0.85mm化で従来案比約1.1g軽い。Product Engineer側の約62g見積もりへ同じ差分を当てると約60.9gになる。
+丸型LCD 13.0gとコア側ポケットを削除し、小型の固定黒アイ挿入部へ置き換えた。総重量は発泡LW-PLA外装と黒PETG挿入部を前提した概算で、実印刷後に実測へ置き換える。
 
 φ20×5磁石×2はφ15×3より約15.8g重いため、50〜60g目標ではφ15×3を本線とする。φ20は保持試験で必要と判明した場合だけ検討し、その場合は外装の薄肉化または小型化が必要になる。
 
@@ -995,7 +1040,7 @@ def write_notes(validation, mass_rows, magnetic_rows):
 - 磁石はマストへ引かれる方向に抜けるため、ポケット内で必ずエポキシ接着する。ポケット深さには0.3mmの接着剤/位置決め代を入れてある。左右で同じ磁化向きにし、同じX位置のマスト側と頭部側も同じ磁化向きに入れる。接着前にマスト側と吸着向きを合わせて確認する。
 - コア底面の3箇所のランドに厚さ0.8mmのPTFEドットを貼る。ランドは球面半径75へ倣っている。0.13mm厚のフッ素樹脂テープ1枚では所定の接触面にならないので使わない。
 - コスメティックシェルはfront/rearの2分割。ネック部の4つの径方向M2クリアランス穴をコア底のφ1.6パイロット穴へ合わせ、M2セルフタッピングねじで固定する。フレア開始位置はねじ頭挿入のため1.0mm上空へ逃がしてある。シームはBB-8のパネルラインとして扱う。周方向ラインと橙/灰パネルは印刷形状へ起こさず、塗装またはデカールで再現する。シェル壁は水平オフセットではなく外形全体の法線方向シェルで作り、浅いフレアでも公称壁厚を確保する。
-- Waveshare基板はUSB-Cタブが+Xを向く向きで、前面からポケットへ入れて薄いfoam tapeまたはシリコン接着剤で固定する。顔表示の回転はファーム側で合わせる。充電/書込みはリアカバーを開けて行う。
+- 固定黒アイ挿入部は黒PETGで印刷し、フランジ下面をベッドへ置いて光学ドーム側を上にする。frontシェル裏側からメインアイベゼルへ入れ、フランジとベゼル背面の0.20mm隙間へ圧縮foam tapeまたは少量のシリコン接着剤を入れ、前方へ抜けないことを確認する。表示器は入らない。
 - XIAO拡張ボードはマイクが後方+Yへ来る向きで固定する。向きを変えると音響チムニーとマイク位置がずれるため、実機組立時は基板シルクとカメラFPCの向きで確認する。
 - XIAO SenseカメラはFPCを展開し、カメラモジュールだけを前面ポケットへ入れる。メイン基板/拡張基板はトレイ内に foam tape または薄いベルクロで固定する。
 - コスメティックシェルは見た目用であり、磁石・電装の保持はすべてインナーコア側に持たせている。外形を変えるときは `cosmetic_*` パラメータと bezel/antenna/panel 部分だけ変更すればよい。
@@ -1003,7 +1048,7 @@ def write_notes(validation, mass_rows, magnetic_rows):
 ## 検証結果
 
 `cad/output/head_validation.json` にSTL watertight判定、部品体積、参照部品との交差体積、重量概算を出力した。参照部品は公称/販売者CADの簡略 envelopeであり、実機到着後に実測値へ更新する。特にXIAO Sense重量、拡張ボード実厚、JST-PH breakout半田高さは実測が必要。マイク音響特性そのものはCAD検証対象外で、ここでは音孔と通気路の機械干渉だけを確認している。
-""".replace("{total_mass:.1f}", f"{sum(m for _, m in mass_rows) + 13.0 + 5.0 + 7.5 + 0.7 + 7.9 + 2.5:.1f}")
+""".replace("{total_mass:.1f}", f"{sum(m for _, m in mass_rows) + 5.0 + 7.5 + 0.7 + 7.9 + 2.5:.1f}")
     (ROOT / "head_notes.md").write_text(content, encoding="utf-8")
 
 
@@ -1018,6 +1063,7 @@ def main():
     rear_cover = make_rear_cover()
     cosmetic_whole = make_cosmetic_shell_whole()
     cosmetic_front, cosmetic_rear = split_cosmetic_shell(cosmetic_whole)
+    fixed_eye, fixed_eye_info = make_fixed_eye_insert()
 
     shapes = {
         "aida_dummy_head_m20x5": export_shape(dummy20, "aida_dummy_head_m20x5"),
@@ -1027,6 +1073,7 @@ def main():
         "aida_head_core_rear_cover": export_shape(rear_cover, "aida_head_core_rear_cover"),
         "aida_head_cosmetic_front": export_shape(cosmetic_front, "aida_head_cosmetic_front"),
         "aida_head_cosmetic_rear": export_shape(cosmetic_rear, "aida_head_cosmetic_rear"),
+        "aida_head_fixed_eye_insert": export_shape(fixed_eye, "aida_head_fixed_eye_insert"),
     }
 
     # STEP assemblies: dummy m20 and production core/cosmetic shell.  Individual
@@ -1041,6 +1088,7 @@ def main():
     prod_assy.add(rear_cover.val(), name="rear_cover")
     prod_assy.add(cosmetic_front.val(), name="cosmetic_shell_front")
     prod_assy.add(cosmetic_rear.val(), name="cosmetic_shell_rear")
+    prod_assy.add(fixed_eye.val(), name="fixed_black_eye_insert")
     prod_assy.save(str(OUT / "aida_production_head_assembly.step"), "STEP")
 
     # Mesh assemblies for Rhino.  Use the same conformal gmsh meshes as the
@@ -1054,6 +1102,7 @@ def main():
     cover_mesh = exported_meshes["aida_head_core_rear_cover"]
     cosmetic_front_mesh = exported_meshes["aida_head_cosmetic_front"]
     cosmetic_rear_mesh = exported_meshes["aida_head_cosmetic_rear"]
+    fixed_eye_mesh = exported_meshes["aida_head_fixed_eye_insert"]
     dummy20_mesh = exported_meshes["aida_dummy_head_m20x5"]
     dummy15_mesh = exported_meshes["aida_dummy_head_m15x3"]
     lid_mesh = exported_meshes["aida_dummy_ballast_lid"]
@@ -1064,6 +1113,7 @@ def main():
             ("rear_cover", cover_mesh),
             ("cosmetic_shell_front", cosmetic_front_mesh),
             ("cosmetic_shell_rear", cosmetic_rear_mesh),
+            ("fixed_black_eye_insert", fixed_eye_mesh),
         ],
         OUT / "aida_production_head_assembly.3dm",
     )
@@ -1084,6 +1134,7 @@ def main():
         ("rear_cover", cover_mesh),
         ("cosmetic_front", cosmetic_front_mesh),
         ("cosmetic_rear", cosmetic_rear_mesh),
+        ("fixed_eye_insert", fixed_eye_mesh),
     ]
     interference = interference_checks(printed_for_interference, references)
 
@@ -1188,6 +1239,7 @@ def main():
             "dummy_m20": dummy20_info["magnet"],
             "dummy_m15": dummy15_info["magnet"],
         },
+        "fixed_eye_insert": fixed_eye_info,
         "microphone": {
             "port_center": list(microphone_port_center()),
             "duct": microphone_duct_dimensions(),
@@ -1215,12 +1267,11 @@ def main():
         ("cover", cover_mesh),
         ("shell", cosmetic_front_mesh),
         ("shell", cosmetic_rear_mesh),
+        ("eye", fixed_eye_mesh),
         ("sphere", sphere_mesh),
     ]
     for name, mesh in references:
-        if name == "reference_waveshare_display":
-            production_items.append(("display", mesh))
-        elif name == "reference_camera_module":
+        if name == "reference_camera_module":
             production_items.append(("camera", mesh))
         elif name == "reference_dtp502035_lipo":
             production_items.append(("battery", mesh))
@@ -1246,6 +1297,7 @@ def main():
         ("リアカバー", printed_mass["aida_head_core_rear_cover"]),
         ("コスメティックシェル front", printed_mass["aida_head_cosmetic_front"]),
         ("コスメティックシェル rear", printed_mass["aida_head_cosmetic_rear"]),
+        ("固定黒アイ挿入部", printed_mass["aida_head_fixed_eye_insert"]),
     ]
     write_notes(validation, mass_rows, validation["magnetic"])
 
