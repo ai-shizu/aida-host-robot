@@ -13,6 +13,7 @@ import numpy as np
 from matplotlib import font_manager
 
 from simulate_bb8 import json_ready
+from simulation.controller import HEAD_SAFE_WAYPOINT_DURATION_S
 from simulation.drive_architectures import compare_architectures
 
 ROOT = Path(__file__).resolve().parent
@@ -89,14 +90,14 @@ def main() -> int:
     args.outdir.mkdir(parents=True, exist_ok=True)
 
     normal = compare_architectures(move_duration_s=1.5)
-    head_safe = compare_architectures(move_duration_s=3.0)
+    head_safe = compare_architectures(move_duration_s=HEAD_SAFE_WAYPOINT_DURATION_S)
     normal_rows = flatten_translation(normal)
     safe_rows = flatten_translation(head_safe)
     write_summary_plot(normal_rows, args.outdir / "drive_architecture_summary.png")
 
     payload = {
         "normal_1p5s_waypoint": normal,
-        "head_safe_3s_waypoint": head_safe,
+        "head_safe_3p5s_waypoint": head_safe,
         "normal_table": normal_rows,
         "head_safe_table": safe_rows,
     }

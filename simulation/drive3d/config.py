@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
+from ..model import PRODUCTION_HEAD_MASS_KG
+
 
 @dataclass(frozen=True)
 class MagnetSpec:
@@ -71,7 +73,7 @@ class Drive3DParameters:
     shell_mass_kg: float = 0.22
     chassis_mass_kg: float = 0.40
     wheel_mass_kg: float = 0.015
-    head_mass_kg: float = 0.058
+    head_mass_kg: float = PRODUCTION_HEAD_MASS_KG
     chassis_com_below_center_m: float = 0.025
     # Ballast is additional mass in the low keel cavity.  It shifts the
     # chassis COM downward instead of only scaling the total mass.

@@ -77,10 +77,10 @@ BodyControllerConfig withoutHeadRetentionStartup() {
 void test_generated_constants_match_ballasted_production_drive() {
     expect_near(constants::kSphereRadiusM, 0.075f, 1e-7f, "production sphere radius");
     expect_near(constants::kWheelRadiusM, 0.01905f, 1e-7f, "production omni wheel radius");
-    expect_near(constants::kLqrVelocityGain, 2.37486647f, 1e-6f, "ballasted production LQR velocity gain");
-    expect_near(constants::kLqrTiltGain, 1.60605841f, 1e-6f, "ballasted production LQR tilt gain");
-    expect_near(constants::kLqrTiltRateGain, 0.149755328f, 1e-6f, "ballasted production LQR tilt-rate gain");
-    expect_near(constants::kTranslationalInputCoefficient, 2.57722203f, 1e-6f, "ballasted production translational coefficient");
+    expect_near(constants::kLqrVelocityGain, 2.36087743f, 1e-6f, "ballasted production LQR velocity gain");
+    expect_near(constants::kLqrTiltGain, 1.61124164f, 1e-6f, "ballasted production LQR tilt gain");
+    expect_near(constants::kLqrTiltRateGain, 0.149721785f, 1e-6f, "ballasted production LQR tilt-rate gain");
+    expect_near(constants::kTranslationalInputCoefficient, 2.61529649f, 1e-6f, "ballasted production translational coefficient");
 }
 
 void test_lqr_uses_simulation_gains_and_saturation() {

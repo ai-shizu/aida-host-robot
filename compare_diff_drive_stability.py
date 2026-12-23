@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, replace
@@ -111,6 +112,132 @@ def run_alignment_sensitivity(seeds: tuple[int, ...], jobs: int) -> list[dict[st
         return list(executor.map(_alignment_sensitivity_worker, payloads, chunksize=1))
 
 
+def _yaw_servo_feedback_sensitivity_worker(payload: tuple[str, float, tuple[int, ...]]) -> dict[str, object]:
+    feedback, initial_yaw_deg, seeds = payload
+    params = with_measures(
+        replace(
+            StabilityParameters(),
+            yaw_servo_feedback=feedback,
+            yaw_servo_angle_limit_rad=math.radians(180.0),
+            initial_head_yaw_rad=math.radians(initial_yaw_deg),
+        ),
+        ("mast_yaw_servo",),
+    )
+    rows = [
+        evaluate_run(
+            simulate_stability_case(params, scenario=COMBINED_SCENARIO, seed=seed),
+            params,
+        )
+        for seed in seeds
+    ]
+    return {
+        "yaw_servo_feedback": feedback,
+        "initial_head_yaw_error_deg": initial_yaw_deg,
+        "head_detach_seed_count": int(sum(row.head_detach_count > 0 for row in rows)),
+        "final_abs_yaw_error_deg_median": float(np.median([row.final_abs_yaw_error_deg for row in rows])),
+        "final_window_rms_yaw_error_deg_median": float(
+            np.median([row.final_window_rms_yaw_error_deg for row in rows])
+        ),
+        "max_head_effective_before_detach_mm_median": float(
+            np.median([row.max_head_effective_before_detach_mm for row in rows])
+        ),
+        "max_head_effective_before_detach_mm_min": float(
+            min(row.max_head_effective_before_detach_mm for row in rows)
+        ),
+        "max_head_effective_before_detach_mm_max": float(
+            max(row.max_head_effective_before_detach_mm for row in rows)
+        ),
+    }
+
+
+def run_yaw_servo_feedback_sensitivity(seeds: tuple[int, ...], jobs: int) -> list[dict[str, object]]:
+    payloads = [
+        (feedback, initial_yaw_deg, seeds)
+        for feedback in ("open_loop_chassis", "ideal_head")
+        for initial_yaw_deg in (-15.0, -5.0, 0.0, 5.0, 15.0, 30.0, 45.0, 60.0)
+    ]
+    if jobs <= 1:
+        return [_yaw_servo_feedback_sensitivity_worker(payload) for payload in payloads]
+    with ProcessPoolExecutor(max_workers=jobs) as executor:
+        return list(executor.map(_yaw_servo_feedback_sensitivity_worker, payloads, chunksize=1))
+
+
+def _servo_rate_sensitivity_worker(payload: tuple[float, tuple[int, ...]]) -> dict[str, object]:
+    rate_limit, seeds = payload
+    params = with_measures(
+        replace(
+            StabilityParameters(),
+            yaw_servo_rate_limit_rad_s=rate_limit,
+            yaw_servo_angle_limit_rad=math.radians(90.0),
+        ),
+        ("mast_yaw_servo",),
+    )
+    rows = [
+        evaluate_run(
+            simulate_stability_case(params, scenario=COMBINED_SCENARIO, seed=seed),
+            params,
+        )
+        for seed in seeds
+    ]
+    return {
+        "yaw_servo_rate_limit_rad_s": rate_limit,
+        "head_detach_seed_count": int(sum(row.head_detach_count > 0 for row in rows)),
+        "max_abs_yaw_error_deg_median": float(np.median([row.max_abs_yaw_error_deg for row in rows])),
+        "max_abs_yaw_error_deg_min": float(min(row.max_abs_yaw_error_deg for row in rows)),
+        "max_abs_yaw_error_deg_max": float(max(row.max_abs_yaw_error_deg for row in rows)),
+        "final_abs_yaw_error_deg_median": float(np.median([row.final_abs_yaw_error_deg for row in rows])),
+        "max_head_effective_before_detach_mm_median": float(
+            np.median([row.max_head_effective_before_detach_mm for row in rows])
+        ),
+    }
+
+
+def run_servo_rate_sensitivity(seeds: tuple[int, ...], jobs: int) -> list[dict[str, object]]:
+    payloads = [(rate_limit, seeds) for rate_limit in (2.0, 3.0, 5.0, 9.52)]
+    if jobs <= 1:
+        return [_servo_rate_sensitivity_worker(payload) for payload in payloads]
+    with ProcessPoolExecutor(max_workers=jobs) as executor:
+        return list(executor.map(_servo_rate_sensitivity_worker, payloads, chunksize=1))
+
+
+def _servo_angle_sensitivity_worker(payload: tuple[float, tuple[int, ...]]) -> dict[str, object]:
+    angle_limit_deg, seeds = payload
+    params = with_measures(
+        replace(StabilityParameters(), yaw_servo_angle_limit_rad=math.radians(angle_limit_deg)),
+        ("mast_yaw_servo",),
+    )
+    rows = [
+        evaluate_run(
+            simulate_stability_case(params, scenario=COMBINED_SCENARIO, seed=seed),
+            params,
+        )
+        for seed in seeds
+    ]
+    return {
+        "yaw_servo_angle_limit_deg": angle_limit_deg,
+        "head_detach_seed_count": int(sum(row.head_detach_count > 0 for row in rows)),
+        "max_abs_yaw_error_deg_median": float(np.median([row.max_abs_yaw_error_deg for row in rows])),
+        "final_abs_yaw_error_deg_median": float(np.median([row.final_abs_yaw_error_deg for row in rows])),
+        "max_head_effective_before_detach_mm_median": float(
+            np.median([row.max_head_effective_before_detach_mm for row in rows])
+        ),
+        "max_head_effective_before_detach_mm_min": float(
+            min(row.max_head_effective_before_detach_mm for row in rows)
+        ),
+        "max_head_effective_before_detach_mm_max": float(
+            max(row.max_head_effective_before_detach_mm for row in rows)
+        ),
+    }
+
+
+def run_servo_angle_sensitivity(seeds: tuple[int, ...], jobs: int) -> list[dict[str, object]]:
+    payloads = [(angle_limit_deg, seeds) for angle_limit_deg in (0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 45.0, 60.0, 90.0)]
+    if jobs <= 1:
+        return [_servo_angle_sensitivity_worker(payload) for payload in payloads]
+    with ProcessPoolExecutor(max_workers=jobs) as executor:
+        return list(executor.map(_servo_angle_sensitivity_worker, payloads, chunksize=1))
+
+
 def run_parallel_campaign(seeds: tuple[int, ...], jobs: int) -> dict[str, object]:
     cases = campaign_cases()
     if jobs <= 1:
@@ -131,6 +258,9 @@ def run_parallel_campaign(seeds: tuple[int, ...], jobs: int) -> dict[str, object
         "cases": rows,
         "low_cg_sensitivity": run_low_cg_sensitivity(seeds, jobs),
         "magnet_alignment_sensitivity": run_alignment_sensitivity(seeds, jobs),
+        "yaw_servo_feedback_sensitivity": run_yaw_servo_feedback_sensitivity(seeds, jobs),
+        "servo_rate_sensitivity": run_servo_rate_sensitivity(seeds, jobs),
+        "servo_angle_sensitivity": run_servo_angle_sensitivity(seeds, jobs),
     }
 
 

@@ -86,10 +86,13 @@ def test_comparison_contains_head_safe_and_liquid_numbers():
     result = compare_tilted_tri_omni()
     tri = result["tri_omni"]
     assert tri["forward_runs"]["normal_1p5s"]["metrics"]["tracks_forward"]
+    head_safe = tri["forward_runs"]["head_safe_4s"]["metrics"]
+    assert head_safe["max_speed_m_s"] < 0.055
+    assert head_safe["max_acceleration_m_s2"] < 0.06
     assert tri["torque_capacity"]["min_nm"] < result["production_diff"]["torque_capacity_nm"]
     assert tri["torque_capacity"]["min_over_max"] == pytest.approx(np.sqrt(3.0) / 2.0, abs=0.001)
     liquid = result["liquid_ballast"]
     assert liquid["max_static_torque_mnm"] == liquid_ballast_metrics(PhysicalParameters())["max_static_torque_mnm"]
     assert liquid["max_static_torque_mnm"] == pytest.approx(2.801736)
-    assert liquid["system_cg_shift_mm"] == pytest.approx(0.308091, abs=1e-6)
+    assert liquid["system_cg_shift_mm"] == pytest.approx(0.312077, abs=1e-6)
     assert liquid["fraction_of_30mnm_drive_budget"] < 0.1

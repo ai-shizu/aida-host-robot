@@ -19,7 +19,15 @@ from scipy.linalg import eigvals, solve_continuous_are
 
 from .controller import MinimumJerkReference2D
 from .drive_architectures import MagneticCoupling
-from .model import PhysicalParameters, linearized_plant
+from .model import (
+    PRODUCTION_DIFF_COM_OFFSET_M,
+    PRODUCTION_DIFF_INTERNAL_INERTIA_KGM2,
+    PRODUCTION_DIFF_INTERNAL_MASS_KG,
+    PRODUCTION_DIFF_WHEEL_RADIUS_M,
+    PRODUCTION_HEAD_MASS_KG,
+    PhysicalParameters,
+    linearized_plant,
+)
 
 
 @dataclass(frozen=True)
@@ -28,14 +36,14 @@ class StabilityParameters:
 
     sphere_radius_m: float = 0.075
     shell_mass_kg: float = 0.22
-    internal_mass_kg: float = 0.607
-    head_mass_kg: float = 0.058
-    com_offset_m: float = 0.030
-    internal_inertia_kgm2: float = 0.0011
+    internal_mass_kg: float = PRODUCTION_DIFF_INTERNAL_MASS_KG
+    head_mass_kg: float = PRODUCTION_HEAD_MASS_KG
+    com_offset_m: float = PRODUCTION_DIFF_COM_OFFSET_M
+    internal_inertia_kgm2: float = PRODUCTION_DIFF_INTERNAL_INERTIA_KGM2
     rolling_damping_n_s_per_m: float = 0.08
     tilt_damping_nm_s_per_rad: float = 0.0015
     torque_limit_nm: float = 0.030
-    wheel_radius_m: float = 0.016
+    wheel_radius_m: float = PRODUCTION_DIFF_WHEEL_RADIUS_M
     gravity_m_s2: float = 9.81
 
     caster_tilt_stiffness_nm_per_rad: float = 0.0
@@ -49,8 +57,11 @@ class StabilityParameters:
     imu_sway_damping_scale: float = 0.0
 
     yaw_servo: bool = False
+    yaw_servo_feedback: str = "open_loop_chassis"
+    initial_head_yaw_rad: float = 0.0
     yaw_servo_time_constant_s: float = 0.055
     yaw_servo_rate_limit_rad_s: float = 5.0
+    yaw_servo_angle_limit_rad: float = math.radians(60.0)
     head_yaw_damping_nm_s_per_rad: float = 0.00012
 
     magnet_spacing_m: float = 0.0165
@@ -82,6 +93,10 @@ class StabilityParameters:
             raise ValueError("reference_profile must be trapezoid or s_curve")
         if not 0.0 <= self.magnet_yaw_residual_alignment <= 1.0:
             raise ValueError("magnet_yaw_residual_alignment must be between 0 and 1")
+        if self.yaw_servo_feedback not in {"open_loop_chassis", "ideal_head"}:
+            raise ValueError("yaw_servo_feedback must be open_loop_chassis or ideal_head")
+        if self.yaw_servo_angle_limit_rad < 0.0:
+            raise ValueError("yaw_servo_angle_limit_rad must be nonnegative")
         if self.magnet_lateral_force_scale <= 0.0:
             raise ValueError("magnet_lateral_force_scale must be positive")
 
@@ -173,7 +188,7 @@ MEASURES: dict[str, MeasureSpec] = {
     "mast_yaw_servo": MeasureSpec(
         key="mast_yaw_servo",
         label="マスト頭部ヨーサーボ",
-        rationale="磁石列を頭部へ追従させ、ヨー中の磁気結合ずれを減らす",
+        rationale="磁石列をシャーシヨーへ逆方向へ回し、±60°の角度制限内で磁気結合ずれを減らす",
         apply=lambda p: replace(p, yaw_servo=True),
     ),
     "light_head": MeasureSpec(
@@ -576,7 +591,13 @@ def simulate_stability_case(
         dydt = (vy, y_ddot, omega_y, theta_y_ddot)
 
         if params.yaw_servo:
-            desired_servo = wrap_pi(head_yaw - chassis_yaw)
+            if params.yaw_servo_feedback == "ideal_head":
+                desired_servo = wrap_pi(head_yaw - chassis_yaw)
+            else:
+                desired_servo = wrap_pi(-chassis_yaw)
+            desired_servo = float(
+                np.clip(desired_servo, -params.yaw_servo_angle_limit_rad, params.yaw_servo_angle_limit_rad)
+            )
             servo_rate = (desired_servo - servo_angle) / params.yaw_servo_time_constant_s
             servo_rate = float(
                 np.clip(servo_rate, -params.yaw_servo_rate_limit_rad_s, params.yaw_servo_rate_limit_rad_s)
@@ -650,6 +671,7 @@ def simulate_stability_case(
         )
 
     initial = np.zeros(15)
+    initial[12] = params.initial_head_yaw_rad
     integration_dt_s = 0.001
     sample_interval = int(round(dt_s / integration_dt_s))
     if not math.isclose(sample_interval * integration_dt_s, dt_s, rel_tol=0.0, abs_tol=1e-12):
@@ -748,6 +770,8 @@ class ScenarioMetrics:
     max_speed_m_s: float
     max_control_torque_mnm: float
     max_abs_yaw_error_deg: float
+    final_abs_yaw_error_deg: float
+    final_window_rms_yaw_error_deg: float
     max_servo_angle_deg: float
     finite: bool
 
@@ -793,6 +817,10 @@ def evaluate_run(run: StabilityRun, params: StabilityParameters) -> ScenarioMetr
             np.max(np.linalg.norm(np.column_stack((run.torque_x_nm, run.torque_y_nm)), axis=1)) * 1000.0
         ),
         max_abs_yaw_error_deg=float(np.rad2deg(np.max(np.abs(run.yaw_error_rad)))),
+        final_abs_yaw_error_deg=float(np.rad2deg(abs(run.yaw_error_rad[-1]))),
+        final_window_rms_yaw_error_deg=float(
+            np.rad2deg(np.sqrt(np.mean(run.yaw_error_rad[final_window] ** 2)))
+        ),
         max_servo_angle_deg=float(np.rad2deg(np.max(np.abs(run.servo_angle_rad)))),
         finite=bool(np.all(np.isfinite(state))),
     )

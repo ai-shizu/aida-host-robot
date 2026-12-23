@@ -25,6 +25,15 @@ from dataclasses import dataclass
 
 import numpy as np
 
+PRODUCTION_HEAD_MASS_G = 46.16
+PRODUCTION_HEAD_MASS_KG = PRODUCTION_HEAD_MASS_G / 1000.0
+PRODUCTION_DIFF_WHEEL_RADIUS_M = 0.016
+PRODUCTION_DIFF_TRACK_WIDTH_M = 0.050
+PRODUCTION_DIFF_WHEEL_STAGGER_M = 0.0065
+PRODUCTION_DIFF_INTERNAL_MASS_KG = 0.607
+PRODUCTION_DIFF_COM_OFFSET_M = 0.030
+PRODUCTION_DIFF_INTERNAL_INERTIA_KGM2 = 0.0011
+
 
 @dataclass(frozen=True)
 class PhysicalParameters:
@@ -36,7 +45,7 @@ class PhysicalParameters:
     radius_m: float = 0.075
     shell_mass_kg: float = 0.22
     internal_mass_kg: float = 0.637
-    payload_mass_kg: float = 0.058  # magnetic head, treated as translational payload
+    payload_mass_kg: float = PRODUCTION_HEAD_MASS_KG  # magnetic head, treated as translational payload
     com_offset_m: float = 0.0347
     internal_inertia_kgm2: float = 0.0012  # about the internal assembly's own COM
 

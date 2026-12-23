@@ -18,13 +18,24 @@ from scipy.integrate import solve_ivp
 from scipy.linalg import eigvals, solve_continuous_are
 
 from .controller import MinimumJerkReference2D
-from .model import PhysicalParameters, linearized_plant, planar_dynamics
+from .model import (
+    PRODUCTION_DIFF_COM_OFFSET_M,
+    PRODUCTION_DIFF_INTERNAL_INERTIA_KGM2,
+    PRODUCTION_DIFF_INTERNAL_MASS_KG,
+    PRODUCTION_DIFF_TRACK_WIDTH_M,
+    PRODUCTION_DIFF_WHEEL_RADIUS_M,
+    PRODUCTION_HEAD_MASS_KG,
+    PhysicalParameters,
+    linearized_plant,
+    planar_dynamics,
+)
 
 
 @dataclass(frozen=True)
 class ActuatorGeometry:
     sphere_outer_radius_m: float = 0.075
     wheel_radius_m: float = 0.01905
+    diff_wheel_radius_m: float = PRODUCTION_DIFF_WHEEL_RADIUS_M
     wheel_horizontal_radius_m: float = 0.05264
     motor_rated_torque_nm: float = 0.0343
     motor_rated_speed_rad_s: float = 18.8495559215
@@ -32,14 +43,14 @@ class ActuatorGeometry:
     wheel_shell_friction: float = 0.8
     omni_axial_friction: float = 0.03
     omni_preload_normal_n: float = 1.0
-    diff_track_width_m: float = 0.055
+    diff_track_width_m: float = PRODUCTION_DIFF_TRACK_WIDTH_M
     shell_ground_friction: float = 0.8
     shell_ground_contact_radius_m: float = 0.002
 
 
 @dataclass(frozen=True)
 class MagneticCoupling:
-    head_mass_kg: float = 0.058
+    head_mass_kg: float = PRODUCTION_HEAD_MASS_KG
     magnet_spacing_m: float = 0.0165
     normal_force_n: float = 1.01
     lateral_offsets_m: tuple[float, ...] = (0.005, 0.010, 0.015, 0.020)
@@ -48,6 +59,7 @@ class MagneticCoupling:
     head_shell_friction: float = 0.15
     pad_effective_radius_m: float = 0.012
     torque_scale: float = 1.0
+    yaw_friction_scale: float = 1.0
     gravity_m_s2: float = 9.81
 
     @property
@@ -93,7 +105,7 @@ class MagneticCoupling:
     def breakaway_friction_torque_nm(self, radius_m: float | None = None) -> float:
         radius = self.pad_effective_radius_m if radius_m is None else radius_m
         normal = self.head_mass_kg * self.gravity_m_s2 + self.normal_force_n
-        return self.head_shell_friction * normal * radius
+        return self.head_shell_friction * normal * radius * self.yaw_friction_scale
 
 
 @dataclass(frozen=True)
@@ -116,8 +128,13 @@ class ArchitectureSpec:
 
 
 def production_plant_params() -> PhysicalParameters:
-    """Planar plant parameters for the current lead-ballasted 150 mm design."""
-    return PhysicalParameters()
+    """Planar plant parameters for the production two-wheel differential design."""
+    return replace(
+        PhysicalParameters(),
+        internal_mass_kg=PRODUCTION_DIFF_INTERNAL_MASS_KG,
+        com_offset_m=PRODUCTION_DIFF_COM_OFFSET_M,
+        internal_inertia_kgm2=PRODUCTION_DIFF_INTERNAL_INERTIA_KGM2,
+    )
 
 
 def architecture_specs(
@@ -127,22 +144,23 @@ def architecture_specs(
     plant = production_plant_params() if plant is None else plant
     geometry = ActuatorGeometry() if geometry is None else geometry
     radius = geometry.sphere_outer_radius_m
-    motor_force = geometry.motor_rated_torque_nm / geometry.wheel_radius_m
+    omni_motor_force = geometry.motor_rated_torque_nm / geometry.wheel_radius_m
+    diff_motor_force = geometry.motor_rated_torque_nm / geometry.diff_wheel_radius_m
     omni_traction_force = min(
-        motor_force,
+        omni_motor_force,
         geometry.wheel_shell_friction * geometry.omni_preload_normal_n,
     )
     cross_axis_torque = 2.0 * radius * omni_traction_force
 
     diff_normal_per_wheel = plant.internal_mass_kg * plant.gravity_m_s2 / 2.0
     diff_traction_force = min(
-        motor_force,
+        diff_motor_force,
         geometry.wheel_shell_friction * diff_normal_per_wheel,
     )
     diff_axis_torque = 2.0 * radius * diff_traction_force
     diff_yaw_torque = diff_traction_force * geometry.diff_track_width_m
     diff_yaw_rate = (
-        geometry.motor_rated_speed_rad_s * geometry.wheel_radius_m / (geometry.diff_track_width_m / 2.0)
+        geometry.motor_rated_speed_rad_s * geometry.diff_wheel_radius_m / (geometry.diff_track_width_m / 2.0)
     )
 
     # Omni rollers are ideally free along their axles.  The parasitic value is
@@ -521,6 +539,7 @@ def compare_architectures(
     mast_yaw_cases = {
         "nominal_total_pair_r12mm": coupling,
         "low_friction_radius_r8mm": replace(coupling, pad_effective_radius_m=0.008),
+        "lubricated_ptfe_x022": replace(coupling, yaw_friction_scale=0.22),
         "per_magnet_interpretation_x2": replace(coupling, torque_scale=2.0),
         "optimistic_x2_r8mm": replace(coupling, torque_scale=2.0, pad_effective_radius_m=0.008),
     }

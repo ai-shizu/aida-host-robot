@@ -19,6 +19,8 @@ from .controller import MinimumJerkReference2D
 from .drive_architectures import BenchmarkLQR
 from .model import PhysicalParameters, planar_dynamics
 
+HEAD_SAFE_100MM_WAYPOINT_DURATION_S = 4.0
+
 
 @dataclass(frozen=True)
 class TriOmniActuator:
@@ -364,7 +366,11 @@ def compare_tilted_tri_omni() -> dict[str, object]:
     diff_capacity = diff_drive_capacity_nm(actuator, diff_plant.internal_mass_kg)
     force_limit = actuator.force_limit_n(tri_plant.internal_mass_kg)
     runs = {}
-    for label, duration in (("head_safe_3s", 3.0), ("normal_1p5s", 1.5), ("aggressive_0p8s", 0.8)):
+    for label, duration in (
+        ("head_safe_4s", HEAD_SAFE_100MM_WAYPOINT_DURATION_S),
+        ("normal_1p5s", 1.5),
+        ("aggressive_0p8s", 0.8),
+    ):
         run = simulate_tri_forward(tri_plant, actuator, move_duration_s=duration)
         runs[label] = {
             "metrics": evaluate_tri_forward(run, tri_plant, actuator),
