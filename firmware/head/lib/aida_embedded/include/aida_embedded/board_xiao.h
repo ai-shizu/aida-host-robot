@@ -19,5 +19,8 @@ inline constexpr int kCameraPclkPin = 13;
 inline constexpr int kCameraPowerPin = -1;
 inline constexpr int kCameraResetPin = -1;
 inline constexpr int kStatusLedPin = 21;
+// Sense expansion board PDM microphone (Seeed wiki: CLK GPIO42, DATA GPIO41).
+inline constexpr int kMicPdmClockPin = 42;
+inline constexpr int kMicPdmDataPin = 41;
 
 }  // namespace aida::boards::xiao

@@ -9,6 +9,9 @@
 #include "aida/protocol.h"
 #include "aida_embedded/board_xiao.h"
 #include "aida_embedded/espnow_link.h"
+#if defined(AIDA_HEAD_AUDIO_SENDER)
+#include "aida_embedded/head_audio_sender.h"
+#endif
 
 using aida::embedded::EspNowLink;
 using aida::embedded::ReceivedPacket;
@@ -57,6 +60,9 @@ std::uint8_t error_count = 0;
 std::uint16_t next_frame_id = 1;
 std::uint32_t last_capture_ms = 0;
 std::uint32_t last_heartbeat_ms = 0;
+#if defined(AIDA_HEAD_AUDIO_SENDER)
+aida::embedded::HeadAudioSender head_audio_sender;
+#endif
 
 framesize_t to_framesize(CameraFrameSize frame_size) {
     switch (frame_size) {
@@ -360,6 +366,9 @@ void setup() {
     } else if (camera_init_failed) {
         send_error_event(ErrorSeverity::kError, 0x0207, "camera init failed");
     }
+#if defined(AIDA_HEAD_AUDIO_SENDER)
+    head_audio_sender.begin();
+#endif
 }
 
 void loop() {
@@ -388,6 +397,10 @@ void loop() {
         send_heartbeat(now_ms);
         last_heartbeat_ms = now_ms;
     }
+
+#if defined(AIDA_HEAD_AUDIO_SENDER)
+    head_audio_sender.loop(now_ms);
+#endif
 
     update_status_led(now_ms);
     delay(1);

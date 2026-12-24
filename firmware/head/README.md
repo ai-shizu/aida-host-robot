@@ -11,6 +11,8 @@ lib/aida_display    旧頭部案のGC9A01A rendererとQMI8658 reader
 src/camera_node     本番XIAOカメラ/マイクノード
 src/display_node    旧Waveshare顔表示ノード。本番では不使用
 test/test_protocol  native unit tests
+test/test_head_audio  頭部音声フレーム encoder と streaming 状態機械の host unit tests
+tools/              host 用 UDP emitter（Python decoder との相互運用 test 用）
 docs/               wire protocol reference
 ```
 
@@ -78,7 +80,7 @@ Camera defaultはQVGA JPEG、quality 12、3 fps、chunk data最大200 byteです
 
 ## Production function and limits
 
-XIAOカメラノードはcamera capture、PDMマイク搭載ハードウェア、ESP-NOW heartbeatを担当します。マイク音声の無線転送は未実装です。カメラ連続配信は300mAh頭部バッテリーの連続放電上限を超える可能性があるため、要求時撮影または短時間配信に制限します。
+XIAOカメラノードはcamera capture、PDMマイク搭載ハードウェア、ESP-NOW heartbeatを担当します。マイク音声の無線転送は、opt-in の `xiao_camera_audio` environment で実装しています（既定の `xiao_camera` には入りません）。詳細は[頭部音声フレーム形式](../../docs/head-audio-protocol.md)を参照してください。カメラ連続配信は300mAh頭部バッテリーの連続放電上限を超える可能性があるため、要求時撮影または短時間配信に制限します。
 
 XIAOにはWaveshare丸LCD基板が持っていた電池分圧がありません。現在のheartbeatの`battery_mv=0`は計測故障ではなく、電圧計測回路がないことを示します。頭部IMUもないため、頭部姿勢は本体側のサーボ指令と外部観測から扱います。
 
