@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run a scripted first-meeting demo from server decisions to body serial commands."""
+"""Run a scripted first-meeting demo from server decisions to body control commands."""
 
 from __future__ import annotations
 
@@ -45,6 +45,7 @@ from scripts.body_serial_bridge import (  # noqa: E402
     send_plan,
     validate_gaze_map,
 )
+from scripts.body_udp_transport import UdpBodyTransport  # noqa: E402
 
 DEFAULT_SCENARIO = Path(__file__).resolve().parent / "demo" / "first_meeting_scenario.json"
 DECISION_TRIGGERS = {"silence", "laughter", "manual", "interval", "startup"}
@@ -541,7 +542,17 @@ def create_transport(
         if latch_after == 0:
             latch_after = None
         return MockBodySerial(clock, latch_after_motion_commands=latch_after)
+    if getattr(args, "transport", "serial") == "udp":
+        try:
+            return UdpBodyTransport(args.body_host, args.body_port)
+        except ValueError as error:
+            raise DemoInputError(str(error)) from None
     return open_serial_port(args.port, args.baud)
+
+
+def validate_body_transport_args(args: argparse.Namespace) -> None:
+    if args.mode == "live" and getattr(args, "transport", "serial") == "serial" and not args.port:
+        raise DemoInputError("--port is required in live mode")
 
 
 def _ingest_event_only(source: object, event: dict[str, Any]) -> None:
@@ -599,8 +610,7 @@ class ListSource:
 
 def run_demo(args: argparse.Namespace) -> int:
     scenario = load_scenario(args.scenario)
-    if args.mode == "live" and not args.port:
-        raise DemoInputError("--port is required in live mode")
+    validate_body_transport_args(args)
     if args.mock_latch_after is not None and args.mock_latch_after < 0:
         raise DemoInputError("--mock-latch-after must be zero or a positive integer")
 
@@ -632,7 +642,11 @@ def run_demo(args: argparse.Namespace) -> int:
             + {
                 "dry-run": "no serial port opened; body replies are simulated",
                 "mock": "in-memory Sprint 2 no-ToF body",
-                "live": f"serial port {args.port}",
+                "live": (
+                    f"udp body {args.body_host}:{args.body_port}"
+                    if getattr(args, "transport", "serial") == "udp"
+                    else f"serial port {args.port}"
+                ),
             }[args.mode],
         )
         with source:
@@ -754,7 +768,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenario", type=Path, default=DEFAULT_SCENARIO, help="scenario JSON path")
     parser.add_argument("--mode", choices=("dry-run", "mock", "live"), default="dry-run")
-    parser.add_argument("--port", help="serial port for live mode, such as /dev/ttyACM0")
+    parser.add_argument("--transport", choices=("serial", "udp"), default="serial", help="live body control transport")
+    parser.add_argument("--port", help="serial port for live serial mode, such as /dev/ttyACM0")
+    parser.add_argument("--body-host", default="127.0.0.1", help="body host for --transport udp")
+    parser.add_argument("--body-port", type=int, default=47030, help="body UDP control port")
     parser.add_argument("--baud", type=int, default=115200)
     parser.add_argument("--decisions-json", type=Path, help="recorded decision JSON/JSONL to replay instead of the server")
     parser.add_argument("--gaze-map", help="participant-to-neck-angle map such as 'a=-35,b=35'")
@@ -837,8 +854,7 @@ def run_ws_demo(args: argparse.Namespace) -> int:
     )
 
     scenario = load_scenario(args.scenario)
-    if args.mode == "live" and not args.port:
-        raise DemoInputError("--port is required in live mode")
+    validate_body_transport_args(args)
     if args.decisions_json:
         raise DemoInputError("--decisions-json cannot be combined with --ws-url")
     if args.decision_timeout <= 0:

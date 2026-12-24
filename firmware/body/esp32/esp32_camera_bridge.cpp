@@ -5,6 +5,7 @@
 #include <Arduino.h>
 
 #include "aida/camera_stream.h"
+#include "esp32_wifi_station.h"
 
 #ifndef AIDA_BODY_CAMERA_BRIDGE
 #define AIDA_BODY_CAMERA_BRIDGE 0
@@ -13,10 +14,18 @@
 #define AIDA_BODY_CAMERA_BRIDGE_UDP 0
 #endif
 #ifndef AIDA_BODY_CAMERA_WIFI_SSID
+#ifdef AIDA_BODY_WIFI_SSID
+#define AIDA_BODY_CAMERA_WIFI_SSID AIDA_BODY_WIFI_SSID
+#else
 #define AIDA_BODY_CAMERA_WIFI_SSID ""
 #endif
+#endif
 #ifndef AIDA_BODY_CAMERA_WIFI_PASSWORD
+#ifdef AIDA_BODY_WIFI_PASSWORD
+#define AIDA_BODY_CAMERA_WIFI_PASSWORD AIDA_BODY_WIFI_PASSWORD
+#else
 #define AIDA_BODY_CAMERA_WIFI_PASSWORD ""
+#endif
 #endif
 #ifndef AIDA_BODY_CAMERA_PC_HOST
 #define AIDA_BODY_CAMERA_PC_HOST ""
@@ -84,11 +93,7 @@ bool Esp32CameraBridge::begin() {
     const char* ssid = AIDA_BODY_CAMERA_WIFI_SSID;
     const char* host = AIDA_BODY_CAMERA_PC_HOST;
     if (ssid[0] != '\0' && host[0] != '\0') {
-        WiFi.persistent(false);
-        if (WiFi.getMode() != WIFI_STA && WiFi.getMode() != WIFI_AP_STA) {
-            WiFi.mode(WIFI_STA);
-        }
-        WiFi.begin(ssid, AIDA_BODY_CAMERA_WIFI_PASSWORD);
+        beginAidaWifiStation(ssid, AIDA_BODY_CAMERA_WIFI_PASSWORD);
         udp_ = new WiFiUDP();
         udp_started_ = true;
     } else {

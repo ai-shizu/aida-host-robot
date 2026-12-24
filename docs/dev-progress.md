@@ -39,11 +39,11 @@ owner decision として次の構成を記録します。購入文書、CAD、�
 
 | サブシステム | 状態 | 確認した証跡 | 残件 |
 | --- | --- | --- | --- |
-| body firmware | 一部実装 | `firmware/body/core/body_controller.cpp`、`firmware/body/core/motion_primitives.cpp`、`firmware/body/tests/test_body_control.cpp`、`firmware/body/esp32/main.cpp` | 制御 core と USB serial bench は host test 済み。Sprint 2 で PR #50/#53 の 2輪差動レイアウト（esp32-s3-devkitc-1-diff）と HS-5065MG 首振りサーボ出力を `firmware/body/esp32/main.cpp` へ移植した。no-ToF build も追加した。既定 env は cross4 prototype のまま。サーボ方向、yaw coupling、実機動作は未検証 |
+| body firmware | 一部実装 | `firmware/body/core/body_controller.cpp`、`firmware/body/core/motion_primitives.cpp`、`firmware/body/tests/test_body_control.cpp`、`firmware/body/esp32/main.cpp` | 制御 core と USB serial bench は host test 済み。Sprint 2 で PR #50/#53 の 2輪差動レイアウト（esp32-s3-devkitc-1-diff）と HS-5065MG 首振りサーボ出力を `firmware/body/esp32/main.cpp` へ移植した。no-ToF build も追加した。Sprint 14 で opt-in Wi-Fi UDP control（`esp32-s3-wifi-control`、host/localhost test 済み）を追加した。既定 env は cross4 prototype のまま。サーボ方向、yaw coupling、実機動作、実機 Wi-Fi は未検証 |
 | head XIAO firmware | 一部実装 | `firmware/head/src/camera_node/main.cpp`、`firmware/head/lib/aida_embedded/src/espnow_link.cpp`、`firmware/head/docs/wire-protocol.md`、`firmware/head/platformio.ini` | XIAO camera node、camera fragmentation、ESP-NOW transport はある。PDM microphone の音声転送はない。実機 camera power、brownout、質量、磁気保持は未検証 |
 | server decision layer | 実装済み | `src/aida_server/api.py`、`src/aida_server/facilitator.py`、`src/aida_server/jev.py`、`src/aida_server/models.py`、`tests/test_api.py`、`tests/test_pipeline.py` | HTTP/WebSocket API、2段階 decision stream、fallback、participant memory は実装済み。外部 LLM 接続の実測性能はデモ前に再確認する |
 | body から head への ESP-NOW | 一部実装だがエンドツーエンドは未成立 | head 側は `firmware/head/lib/aida_embedded/src/espnow_link.cpp`、body 側に対応実装がないことは `firmware/body/` の `espnow` 検索で確認 | body 側 peer、pairing、camera control、heartbeat 受信、camera frame reassembly がない |
-| robot から server への link | 一部実装 | `scripts/body_serial_bridge.py`、`scripts/aida_demo_runner.py`、`tests/test_body_serial_bridge.py`、`tests/test_aida_demo_runner.py`、`src/aida_server/api.py` | server decision をファイル、stdin、または in-process demo から body serial へ変換できる。Sprint 3 で SERVO、gaze map、telemetry 解釈、mock E2E を追加した。live WebSocket client、認証済み外部 server への再接続、server からの直接受信、robot 側 telemetry upload はない |
+| robot から server への link | 一部実装 | `scripts/body_serial_bridge.py`、`scripts/aida_demo_runner.py`、`tests/test_body_serial_bridge.py`、`tests/test_aida_demo_runner.py`、`src/aida_server/api.py` | server decision をファイル、stdin、または in-process demo から body serial / Wi-Fi UDP へ変換できる。Sprint 3 で SERVO、gaze map、telemetry 解釈、mock E2E を追加した。Sprint 14 で operator PC から body への UDP control transport、token、keepalive、preflight STATUS check を追加した。live WebSocket client、認証済み外部 server への再接続、server からの直接受信、robot 側 telemetry upload はない |
 | audio path | 未実装 | `src/aida_server/asr.py` は ASR テキストからの keyword 抽出、`src/aida_server/tts.py` は `tts.speak` 計画だけ。`firmware/head/README.md` と `docs/hardware-bringup-2026-12-09.md` は mic 転送未実装と記録 | XIAO PDM mic 取り込み、無線転送、server 音声 ingest、ASR 引擎、TTS 合成、body への転送、MAX98357A 再生がない |
 | hardware bring-up | 一部実装 | `firmware/body/esp32/bringup_main.cpp`、`firmware/body/esp32/bringup_config.h`、`docs/hardware-bringup-2026-12-09.md`、`measurements/templates/` | 手順と BRINGUP_RESULT 出力はある。実部品未到着のため配線、方向、電源、磁気保持、走行の実測は未完了。XIAO bring-up firmware に mic 確認 command はない |
 | purchase | 一部完了 | `docs/aida-production-purchase-decision-2026-12-22.xlsx`、`docs/aida-purchase-university-handoff-2026-12-22.md`、この文書の 2026-12-23 確定構成 | 2026-12-23 owner decision は確定済み。既存 purchase/electrical 文書の追随、発注、納期確認、受入検査は未完 |
@@ -480,6 +480,51 @@ branch aida/20261224-sprint13-camera-bridge-and-unified-demo。PR #82 merge 後�
 - 統合 demo の body はメモリ内 mock で、実機 serial と実機 speaker は未接続。
 - CI workflow への camera bridge test の追記は、workflow scope の制約のため行っていません。
 
+## Sprint 14（2026-12-24）
+
+branch aida/20261224-sprint14-wifi-control-bridge。Sprint 13 を含む main（2664728）から分岐しました。
+
+### operator PC → body Wi-Fi UDP control bridge
+
+- `firmware/body/core/wifi_control_bridge.{h,cpp}` を追加しました。Arduino に依存しない C++17 core が datagram framing、sequence 番号、任意 token、malformed/oversize 入力、link watchdog、Wi-Fi disconnect を扱います。形式は `[#<seq> ][@<token> ]<command line>` で、1 datagram に 1 command、上限 192 byte です。応答行には request に sequence があれば `#<seq> ` を付けます。
+- token は定時間比較し、不一致または欠落では command を実行せず `error unauthorized` を返します。token 自体は応答へ出しません。既定 1500 ms の watchdog または Wi-Fi disconnect で 1 回だけ link loss を出し、caller が `controller.stopMotion()`、manual velocity clear、`manual_velocity_active=false` を実行します。有効な datagram が session を再開しますが、動きは自動再開しません。
+- `firmware/body/esp32/main.cpp` の command handler を `handleCommandLine(char*, Print&)` へ分離し、USB serial と UDP が同じ解釈と応答を使うようにしました。周期 telemetry は従来どおり USB serial にだけ出します。UDP 経路では `YAWBENCH` と `WHEELBENCH` を `error bench commands disabled on wifi` で拒否します。
+- opt-in PlatformIO env `esp32-s3-wifi-control` を追加しました。production 1/18 layout（differential2、no-ToF）を継承し、port 47030 を使います。SSID、password、token は `PLATFORMIO_BUILD_FLAGS` の build 環境だけから渡します。`firmware/body/secrets.env.example` を追加し、`firmware/body/secrets.env` を gitignore へ入れました。
+- TTS UDP、camera UDP、ESP-NOW head link、body control を 1 つに入れる coexistence compile env `esp32-s3-wireless-demo` も追加しました。optional adapter は `esp32_wifi_station.h` の one-shot Wi-Fi STA starter を共有します。ESP-NOW channel と infrastructure Wi-Fi channel の衝突は compile では解決できないため、実機確認項目です。
+- host test `firmware/body/tests/test_wifi_control_bridge.cpp` と、同じ core を使う UDP emulator `firmware/body/tools/wifi_control_body_emu.cpp` を `firmware/body/Makefile` の `test` / `test-sanitized` / `wifi-control-tool` へ組み込みました。
+
+### operator PC transport、mock、preflight
+
+- `scripts/body_udp_transport.py` を追加しました。`write(bytes)`、`read(n)`、`in_waiting`、`close()` の pyserial 型 interface、sequence 番号、300 ms `STATUS` keepalive、受信 buffer、link state、idempotent query の timeout/retry、単発 command CLI を持ちます。token は `AIDA_BODY_CONTROL_TOKEN` 環境変数から読み、ログへ出しません。
+- `scripts/aida_mock_udp_body.py` を追加しました。localhost の mock body が production `STATUS`（`tof_en=0 servo_ready=1 bound=0`）、`VEL` 1 秒 deadman、link-loss stop、token reject、packet loss、silent mode を再現します。
+- `scripts/body_serial_bridge.py`、`scripts/aida_demo_runner.py`、`scripts/aida_preflight.py` に `--transport serial|udp`、`--body-host`、`--body-port`（既定 47030）を追加しました。serial の既定動作は変えていません。preflight の live UDP check は 1 回の `STATUS` で `tof_en=0`、`servo_ready=1`、`bound=0` を確認し、timeout または値不一致を FAIL にします。
+- `tests/test_body_udp_transport.py` を追加しました。`VEL` / `SERVO` / `STOP` / `ESTOP` / `STATUS` round trip、token reject、deadman、PC silence による link-loss stop と再接続、packet loss retry、bridge CLI、runner live UDP、preflight PASS/FAIL、C++ emulator interop を localhost で確認します。
+
+### docs
+
+- `docs/body-wifi-control-bridge.md` を追加し、datagram、port、認証、watchdog、build/flash、PC usage、ESP-NOW 共存リスク、実機未確認項目を書きました。
+- `docs/tabletop-demo-runbook.md` を 2 mode 運用へ更新しました。机上 bring-up は USB serial、球殻を閉じた本番デモは Wi-Fi UDP です。
+- `docs/body-serial-bridge.md` と `firmware/body/README.md` に UDP transport への案内を追加しました。
+
+### 検証
+
+2026-12-24 にこの working tree で実行した結果です。
+
+- `ruff check src tests scripts`: `All checks passed!`
+- `pytest -o addopts='' -q`: 441 passed、1 skipped、1 warning、4 subtests passed。新規 UDP test 16 件を含む
+- `make -C firmware/body test`: body 制御 64 件 PASS、Wi-Fi control 9/9 PASS（52 checks）、camera bridge 8/8 PASS（188 checks）、TTS audio 23/23 PASS（890 checks）、head link 17/17 PASS（168 checks）
+- `make -C firmware/body test-sanitized`: 同じく全件 PASS。ASan / UBSan の報告なし
+- `cd firmware/body && pio run -e esp32-s3-wifi-control -e esp32-s3-devkitc-1-diff-notof -e esp32-s3-camera-bridge -e esp32-s3-tts-audio -e esp32-s3-wireless-demo`: 5 succeeded。credential は shell 環境の dummy 値だけを使い、file へ書いていない。`esp32-s3-wifi-control` は RAM 15.0%（49036 / 327680 byte）、Flash 24.6%（823041 / 3342336 byte）。`esp32-s3-wireless-demo` は RAM 18.8%、Flash 25.0%
+- `npm test`: tests 19、pass 19、fail 0
+
+### 残っているもの
+
+- 実 AP への接続、RSSI、UDP 往復遅延、packet loss、球殻内アンテナ影響は未確認です。
+- infrastructure Wi-Fi と ESP-NOW head link の channel 共存は未確認です。AP channel 固定または head link 側の追随が必要になる可能性があります。
+- token 有り firmware の実機起動時間、reconnect 時間、link loss での実車輪停止距離は未確認です。
+- TTS、camera、body control を同時に流した場合の実機 CPU 負荷と UDP drop は未確認です。
+- robot から server への telemetry upload はまだありません。
+
 ## マイルストーン
 
 日付はすべて JST です。根拠となる実測がまだないため、各日付は提案です。
@@ -493,7 +538,7 @@ branch aida/20261224-sprint13-camera-bridge-and-unified-demo。PR #82 merge 後�
 | 2027-01-08 | no-ToF body 統合（提案） | ToF なしで起動できる production firmware、software travel bounds、operator ESTOP 手順を host test と実機で確認する |
 | 2027-01-09 | head XIAO bring-up（提案） | camera capture、ESP-NOW pairing、PDM mic level、battery runtime、brownout 有無を確認する |
 | 2027-01-10 | body-head 内部無線（提案） | body peer が heartbeat と camera frame を受信し、head command の ack を確認する |
-| 2027-01-11 | server-body live integration（提案） | operator PC が WebSocket decision stream を受け、`decision.reaction` と `remaining_motions` を正しい順で body へ送る |
+| 2027-01-11 | server-body live integration（提案） | operator PC が WebSocket decision stream を受け、`decision.reaction` と `remaining_motions` を正しい順で body へ送る。Wi-Fi UDP control の実機往復、watchdog stop、ESP-NOW channel 共存も確認する |
 | 2027-01-12 | audio input integration（提案） | XIAO mic 音声が server へ届き、ASR 結果が utterance として Facilitator に入る |
 | 2027-01-13 | audio output integration（提案） | server の `tts.speak` から合成音声を作り、MAX98357A と speaker で通常声量再生する |
 | 2027-01-14 | motion-audio 結合試験（提案） | decision、身体動作、頭部方向、発話が同一シナリオで連続動作する |
@@ -506,6 +551,7 @@ branch aida/20261224-sprint13-camera-bridge-and-unified-demo。PR #82 merge 後�
 
 ### 2026-12-24
 
+- Sprint 14: operator PC → body Wi-Fi UDP control bridge、Python transport/mock/preflight、C++ emulator interop、2 mode runbook を追加した。
 - Sprint 13: body → operator PC カメラ映像ブリッジ（ACAM protocol、C++ packetizer、opt-in ESP32-S3 adapter、Python receiver）と、動作・音声・カメラを通す統合 E2E demo `scripts/aida_unified_demo.py` を追加した。
 - Sprint 11: body 側 MAX98357A TTS 再生経路（protocol、C++ core、opt-in ESP32-S3 adapter）と operator PC `BodySpeakerTtsSink`、`--tts-mode body-udp` を host test 付きで追加した。PR は作成していない。
 - Sprint 10: body 側 ESP-NOW peer（pairing、heartbeat、camera frame 受信）とホストテスト・ESP32-S3 アダプタを追加した（CI workflow 追記は `workflow` scope 制約のため分離）。

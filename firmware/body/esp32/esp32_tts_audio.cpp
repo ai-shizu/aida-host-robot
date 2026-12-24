@@ -6,6 +6,7 @@
 #include <driver/i2s.h>
 
 #include "board_config.h"
+#include "esp32_wifi_station.h"
 
 #ifndef AIDA_BODY_TTS_AUDIO
 #define AIDA_BODY_TTS_AUDIO 0
@@ -14,10 +15,18 @@
 #define AIDA_BODY_TTS_UDP 0
 #endif
 #ifndef AIDA_BODY_TTS_WIFI_SSID
+#ifdef AIDA_BODY_WIFI_SSID
+#define AIDA_BODY_TTS_WIFI_SSID AIDA_BODY_WIFI_SSID
+#else
 #define AIDA_BODY_TTS_WIFI_SSID ""
 #endif
+#endif
 #ifndef AIDA_BODY_TTS_WIFI_PASSWORD
+#ifdef AIDA_BODY_WIFI_PASSWORD
+#define AIDA_BODY_TTS_WIFI_PASSWORD AIDA_BODY_WIFI_PASSWORD
+#else
 #define AIDA_BODY_TTS_WIFI_PASSWORD ""
+#endif
 #endif
 #ifndef AIDA_BODY_TTS_UDP_PORT
 #define AIDA_BODY_TTS_UDP_PORT 47010
@@ -68,9 +77,7 @@ bool Esp32TtsAudio::begin(bool audio_ready) {
 #if AIDA_BODY_TTS_UDP
     const char* ssid = AIDA_BODY_TTS_WIFI_SSID;
     if (ssid[0] != '\0') {
-        WiFi.persistent(false);
-        WiFi.mode(WIFI_STA);
-        WiFi.begin(ssid, AIDA_BODY_TTS_WIFI_PASSWORD);
+        beginAidaWifiStation(ssid, AIDA_BODY_TTS_WIFI_PASSWORD);
         auto* udp = new WiFiUDP();
         udp_ = udp;
         if (udp->begin(static_cast<std::uint16_t>(AIDA_BODY_TTS_UDP_PORT))) {

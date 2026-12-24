@@ -6,7 +6,7 @@
 - 首振り: HS-5065MG（可動範囲 ±60 deg）。
 - 本体電源: split-rail。5V logic rail は Pololu D30V30F5（9538）、モーター/サーボ電源は Pololu 4.2-15V 3A adjustable step-down（9642）を 6.0V に調整して使う。
 - 主電源: 保護回路付き 18650（KEEPPOWER P1832J）2 直列 7.4V。高電流ラインは 5A ヒューズ（ILF-18-5A）と XT30 で切り離せる。
-- 縁安全: 1/18 デモでは ToF を使わない。no-ToF build（`esp32-s3-devkitc-1-diff-notof`）の software travel bound（guard 原点から 0.15 m、保守的な仮値）とオペレータ監視で代替する。
+- 縁安全: 1/18 デモでは ToF を使わない。no-ToF build（USB bench は `esp32-s3-devkitc-1-diff-notof`、Wi-Fi 本番は `esp32-s3-wifi-control`）の software travel bound（guard 原点から 0.15 m、保守的な仮値）とオペレータ監視で代替する。
 
 この runbook の手順のうち、実機での電圧、動作、通信はまだ確認されていません。実機で確認できていない項目は「実機未確認」と書きます。
 
@@ -20,9 +20,14 @@ repo root で実行します。interpreter は `/workspace/aida-venvs/pr76/bin/p
 # 机上確認（実機なし）
 python scripts/aida_preflight.py --mode mock
 
-# 実機 bring-up / デモ当日
+# 実機 bring-up / デモ当日（USB serial の bench 経路）
 export AIDA_API_TOKEN=...   # サーバーの operator token。画面共有やログに値を出さない
 python scripts/aida_preflight.py --mode live --serial-port /dev/ttyACM0 \
+  --server-url http://127.0.0.1:8000 --ws-url ws://127.0.0.1:8000 --session-id <session_id>
+
+# 球殻を閉じた本番デモ（Wi-Fi UDP 経路、実機未確認）
+export AIDA_BODY_CONTROL_TOKEN=...   # body control token。画面共有やログに値を出さない
+python scripts/aida_preflight.py --mode live --transport udp --body-host <body-ip> \
   --server-url http://127.0.0.1:8000 --ws-url ws://127.0.0.1:8000 --session-id <session_id>
 
 # machine-readable
@@ -33,7 +38,8 @@ python scripts/aida_preflight.py --mode mock --json
 | --- | --- |
 | `python_version` / `python_imports` / `live_dependencies` | Python 3.10 以上、server 依存、`websockets` / `pyserial`（`live` で欠けると FAIL、`mock` では WARN） |
 | `repo_sync_body_control_constants` / `repo_validate_electrical_design` | `sync_body_control_constants.py --check` と `validate_electrical_design.py`。`--skip-repo-checks` で省略可 |
-| `serial_port` | `--serial-port` を開いて閉じるだけ（コマンドは送らない）。未指定なら USB serial 候補を列挙。`live` で見つからなければ FAIL |
+| `serial_port` | `--transport serial` のとき。`--serial-port` を開いて閉じるだけ（コマンドは送らない）。未指定なら USB serial 候補を列挙。`live` で見つからなければ FAIL |
+| `body_udp_status` | `--transport udp` のとき。`--body-host` と `--body-port` へ 1 回だけ `STATUS` を送り、`tof_en=0`、`servo_ready=1`、`bound=0` を確認。timeout または値不一致なら FAIL |
 | `server_health` / `server_token` / `server_auth` / `server_session` | `--server-url` 指定時。`GET /health`、`--token-env`（既定 `AIDA_API_TOKEN`）の有無、operator 認証（`GET /v1/metrics/latency` または `--session-id` の `GET /v1/sessions/<id>`） |
 | `websocket` | `--ws-url` 指定時。`/v1/ws/<session_id>` へ Bearer 認証で接続し、受理を確認して正常に閉じる。4401 は認証失敗、4404 は未知 session |
 
@@ -108,18 +114,27 @@ python scripts/aida_audio_pipeline.py --wav input.wav --asr-mode http --asr-url 
 | `RESET` | `stopMotion`、速度指令クリア、latch した fault の解除を行う。no-ToF 走行範囲 latch（`bound=1`）も解除し、現在位置を新しい原点にする |
 
 - `VEL` は deadman 扱いで、1 秒以内に再送しないと自動停止します。
-- 異常時は、まず `STOP` または `ESTOP` を送り、止まらなければ XT30 を外すか USB を抜きます（`docs/hardware-bringup-2026-12-09.md` は異常時に USB を抜くとしています）。
+- 異常時は、まず `STOP` または `ESTOP` を送ります。止まらなければ XT30 を外します。USB bench では cable を抜く方法も使えますが、球殻を閉じた本番デモでは XT30 を優先します。
 - 実機を動かす間は software bound に依存せず、オペレータが卓上を監視し、いつでも停止できるようにします。
 - bridge / runner は最後に `STOP` を送るのが既定です。
 
-## 3. 卓上デモ時の USB 配線・設置・可動域確認
+## 3. 卓上デモ時の配線・設置・可動域確認
 
-1. 本体と operator PC は USB serial（115200 baud、例 `/dev/ttyACM0`）でつなぐ。robot から server への無線の常時リンクは未実装です。
-2. USB cable が本体を引っ張らないよう、余裕を持たせて固定する。本体が動く範囲で cable が張らないか、開始前に手で動かして確かめる。
+制御 transport は用途で分けます。
+
+| 運用 | body control transport |
+| --- | --- |
+| 机上 bring-up、配線確認、bench | USB serial（115200 baud、例 `/dev/ttyACM0`） |
+| 球殻を閉じた本番デモ | Wi-Fi UDP control bridge（既定 port 47030、実機未確認） |
+
+手順:
+
+1. 机上 bring-up では本体と operator PC を USB serial でつなぐ。USB cable が本体を引っ張らないよう、余裕を持たせて固定する。本体が動く範囲で cable が張らないか、開始前に手で動かして確かめる。
+2. 本番デモでは球殻を閉じる前に body control firmware へ Wi-Fi 設定を書き込み、operator PC から `python scripts/aida_preflight.py --mode live --transport udp --body-host <body-ip>` で `STATUS` を確認する。Wi-Fi と ESP-NOW channel 共存は実機未確認なので、先に rehearsal で確認する。
 3. 頭部は磁石で保持する。開始前に頭部が正しい向きで載っているか、首振りで干渉や異音がないか目と耳で確認する（実機未確認）。
 4. 首振りは ±60 deg に clamp される。`SERVO 0`、`SERVO +25`、`SERVO -25` で中心と方向を確認する（`docs/hardware-bringup-2026-12-09.md`）。
 5. 走行範囲は卓の縁までの距離より software travel bound（0.15 m、仮値）が小さくなるよう、開始位置を卓の中央付近に置く。半径は実機の卓上寸法で未調整です。
-6. 開始位置で `STATUS` を送り、`tof_en=0`、`servo_ready=1`、`bound=0` を確認する。
+6. 開始位置で `STATUS` を送り、`tof_en=0`、`servo_ready=1`、`bound=0` を確認する。本番デモでは同じ確認を UDP 経由で行う。
 
 ## 4. 通信断・タイムアウト・サーバーエラー時の復旧手順
 
@@ -133,7 +148,7 @@ python scripts/aida_audio_pipeline.py --wav input.wav --asr-mode http --asr-url 
 復旧手順:
 
 1. 本体が止まっていることを目で確認する。動いていれば `STOP`、止まらなければ `ESTOP`、XT30 を外す。
-2. 終了コード 3 の場合は、`aida_preflight.py --mode live --server-url ... --ws-url ... --session-id ...` で `server_health`、`server_token`、`websocket` を確認する。4401/4403 は `AIDA_API_TOKEN` がサーバーの operator token と一致するか、4404 は session id を確認する。サーバーは `AIDA_API_TOKEN` 未設定だと起動ごとにランダムな token を作るので、デモでは固定しておく。
+2. 終了コード 3 の場合は、使っている transport を指定した `aida_preflight.py --mode live [--transport udp --body-host <body-ip>] --server-url ... --ws-url ... --session-id ...` で body link、`server_health`、`server_token`、`websocket` を確認する。4401/4403 は `AIDA_API_TOKEN` がサーバーの operator token と一致するか、4404 は session id を確認する。サーバーは `AIDA_API_TOKEN` 未設定だと起動ごとにランダムな token を作るので、デモでは固定しておく。
 3. 終了コード 2 の場合はログの `safety stop` 理由（timeout、malformed、server error）を確認し、サーバーのログを見る。
 4. `STATUS` で `bound=0` を確認し、本体を開始位置へ戻してから再開する。
 5. サーバーが復旧しない場合は、記録済み判断の再生（`--decisions-json`）または `--mode mock` に切り替えるかは発表責任者が判断する。
@@ -147,7 +162,7 @@ python scripts/aida_audio_pipeline.py --wav input.wav --asr-mode http --asr-url 
 手順:
 
 1. runner を止め、本体が停止していることを確認する。
-2. 本体の位置、卓の縁までの距離、頭部の保持、USB cable の張りを目で確認する。原因（原点からの移動、odometry のずれ）をメモする。
+2. 本体の位置、卓の縁までの距離、頭部の保持、使っている transport（USB cable の張りまたは Wi-Fi link state）を目で確認する。原因（原点からの移動、odometry のずれ）をメモする。
 3. 本体を安全な開始位置（卓の中央付近）へ手で戻す。
 4. `RESET` を送る。`RESET` は現在位置を新しい原点にするので、戻した後に送る。
 5. `STATUS` を送り、`bound=0` を確認する。`bound=1` のままなら再開しない。
@@ -163,16 +178,18 @@ python scripts/aida_audio_pipeline.py --wav input.wav --asr-mode http --asr-url 
 - [ ] デモ手順どおりの通し rehearsal を行い、`--auto-reset-bound` を付けない運用を確認
 - [ ] 本体 18650（予備含む）と頭部 battery を充電
 - [ ] 予備 USB cable を用意
-- [ ] ESTOP を担当する人と、停止手段（`STOP` / `ESTOP` / XT30 / USB）を決める
+- [ ] Wi-Fi rehearsal で UDP `STATUS`、`VEL` 往復、link watchdog stop、ESP-NOW head link を確認（実機未確認）
+- [ ] ESTOP を担当する人と、停止手段（`STOP` / `ESTOP` / XT30）を決める
 - [ ] コードと firmware を freeze し、branch と commit を記録
 
 ### 当日（2027-01-18 13:00 JST）
 
 - [ ] 9642 の 6.0V rail と 9538 の 5V rail を実測（負荷接続前に 6.0V）
 - [ ] 充電済み cell を装着し、XT30 を接続
-- [ ] `python scripts/aida_preflight.py --mode live --serial-port /dev/ttyACM0 --server-url <server> --ws-url <ws> [--session-id <id>]` で FAIL なし
-- [ ] USB cable の余裕、頭部の保持、首振りの干渉なしを確認
-- [ ] `STATUS` で `tof_en=0`、`servo_ready=1`、`bound=0`
+- [ ] USB bench では `python scripts/aida_preflight.py --mode live --serial-port /dev/ttyACM0 --server-url <server> --ws-url <ws> [--session-id <id>]` で FAIL なし
+- [ ] 本番デモでは `python scripts/aida_preflight.py --mode live --transport udp --body-host <body-ip> --server-url <server> --ws-url <ws> [--session-id <id>]` で FAIL なし（実機未確認）
+- [ ] 頭部の保持、首振りの干渉なしを確認。USB bench では cable の余裕も確認
+- [ ] 使う transport で `STATUS` を送り、`tof_en=0`、`servo_ready=1`、`bound=0`
 - [ ] 開始位置が卓の中央付近で、縁まで 0.15 m 以上ある
 - [ ] 停止担当者が `STOP` / `ESTOP` をすぐ送れる位置にいる
 - [ ] 終了後に `STOP` を送り、XT30 を外す
@@ -180,6 +197,7 @@ python scripts/aida_audio_pipeline.py --wav input.wav --asr-mode http --asr-url 
 ## 関連文書
 
 - `docs/operator-ws-client.md`: live WebSocket client
-- `docs/body-serial-bridge.md`: serial bridge、bound latch、`RESET`
+- `docs/body-serial-bridge.md`: serial / UDP bridge、bound latch、`RESET`
+- `docs/body-wifi-control-bridge.md`: Wi-Fi UDP control bridge の形式、認証、watchdog、build
 - `docs/bringup-preflight.md`: bring-up log 解析と servo trim
 - `docs/hardware-bringup-2026-12-09.md`: hardware bring-up 手順

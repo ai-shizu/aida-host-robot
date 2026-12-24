@@ -10,3 +10,7 @@
 #include "../core/tof_safety.cpp"
 #include "../core/types.cpp"
 #include "../core/wheel_velocity_controller.cpp"
+
+#if defined(AIDA_BODY_WIFI_CONTROL) && AIDA_BODY_WIFI_CONTROL
+#include "../core/wifi_control_bridge.cpp"
+#endif
