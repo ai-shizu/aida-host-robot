@@ -399,7 +399,7 @@ async def _ws_handshake(uri: str, token: str, timeout_s: float) -> tuple[str, st
         )
     except InvalidStatus as error:
         return "rejected", f"HTTP {error.response.status_code}"
-    except (TimeoutError, OSError) as error:
+    except (asyncio.TimeoutError, TimeoutError, OSError) as error:
         return "unreachable", type(error).__name__
     except ConnectionClosed as error:
         code = getattr(getattr(error, "rcvd", None), "code", None)
@@ -408,7 +408,7 @@ async def _ws_handshake(uri: str, token: str, timeout_s: float) -> tuple[str, st
         # The server may accept and then close with 4401/4404; wait briefly for that close.
         try:
             await asyncio.wait_for(websocket.recv(), timeout=min(1.0, timeout_s))
-        except TimeoutError:
+        except (asyncio.TimeoutError, TimeoutError):
             pass
         except ConnectionClosed as error:
             code = getattr(getattr(error, "rcvd", None), "code", None)
