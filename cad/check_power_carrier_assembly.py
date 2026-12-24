@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Check power-carrier soldering-iron access and screw underside clearance.
 
+The final-BOM carrier carries only the D30V30F5 and DRV8833; the D24V22F6 was removed because the purchased Pololu 9642/D30V30MAS servo supply now mounts in the lower-chassis nose cage instead of on the carrier.
+
 The check uses the manufacturers' STEP meshes.  A 3 mm diameter, 15 mm long
 cylindrical iron tip is placed normal to each module solder plane.  Because the
 cylinder axis is normal to the board, intersection reduces to overlap between
@@ -56,17 +58,6 @@ MODULES = {
         "flip_z": False,
         "pads": [(1.27, y) for y in (1.27, 3.81, 6.35, 8.89, 11.43, 13.97, 16.51, 19.05)]
         + [(11.43, y) for y in (1.27, 3.81, 6.35, 8.89, 11.43, 13.97, 16.51, 19.05)],
-    },
-    "d24v22f6": {
-        "url": "https://www.pololu.com/file/0J1413/d24v22fx-step-down-voltage-regulator.step",
-        "board_top_mm": 1.0,
-        "board_width_mm": 17.78,
-        "board_length_mm": 17.78,
-        "center_x_mm": 17.78,
-        "carrier_z_offset_mm": 1.27,
-        "flip_x": False,
-        "flip_z": False,
-        "pads": [(x, 1.27) for x in (1.27, 3.81, 6.35, 8.89, 11.43)],
     },
 }
 
@@ -221,7 +212,7 @@ def main():
                 rows.append(row)
                 all_rows.append(row)
             bottom_rows = []
-            screw_indexes = {"d30v30f5": (0, 1), "d24v22f6": (2, 3)}.get(module_name, ())
+            screw_indexes = {"d30v30f5": (0, 1)}.get(module_name, ())
             hole_labels = ("left_lower", "left_upper", "right_upper", "right_lower")
             mounting_holes = DiffDriveParams().power_carrier_mounting_holes
             for screw_index in screw_indexes:
@@ -255,6 +246,7 @@ def main():
         for bottom_row in summary.get("bottom_screw_clearance", [])
     ]
     result = {
+        "final_bom_scope": "D30V30F5 and DRV8833 only; Pololu 9642/D30V30MAS is intentionally off-carrier in the integrated lower-chassis cage",
         "tip_cylinder": {"diameter_mm": TIP_RADIUS_MM * 2.0, "length_mm": TIP_LENGTH_MM},
         "method": {
             "axis": "normal to the module solder plane",
