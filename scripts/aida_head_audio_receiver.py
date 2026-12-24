@@ -406,6 +406,10 @@ def listen_udp(
     """Receive UDP datagrams until end-of-stream, idle timeout, frame limit, or overall timeout."""
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
+        try:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 20)
+        except OSError:
+            pass
         sock.bind((host, port))
         bound_port = sock.getsockname()[1]
         if on_bound is not None:
@@ -523,7 +527,7 @@ def run_self_test(*, verbose: bool = True) -> tuple[int, dict[str, Any]]:
     thread.start()
     if not ready.wait(5.0):
         return 1, {"self_test": "FAIL", "reason": "listener did not bind"}
-    send_frames_udp(plan, "127.0.0.1", ports[0])
+    send_frames_udp(plan, "127.0.0.1", ports[0], interval_s=0.001)
     thread.join(20.0)
 
     checks: dict[str, bool] = {}
