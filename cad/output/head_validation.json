@@ -19,18 +19,11 @@
     "tray_top_z": 32.2,
     "wall": 1.4,
     "rear_cover_thickness": 1.2,
-    "display_center_x": -9.0,
-    "display_center_z": 24.0,
     "camera_center_x": 20.0,
     "camera_center_z": 22.0,
-    "display_pod_radius": 21.0,
-    "display_pod_depth": 13.0,
     "camera_pod_radius": 6.5,
     "camera_pod_depth": 12.0,
-    "face_pod_front_y": -26.0,
-    "display_outer_diameter": 38.51,
-    "display_depth": 8.4,
-    "display_clearance": 0.45,
+    "camera_pod_front_y": -26.0,
     "camera_module_size": 8.4,
     "camera_module_depth": 6.5,
     "battery_size": [
@@ -81,9 +74,6 @@
     "cosmetic_dome_base_z": 6.0,
     "core_cosmetic_clearance": 0.5,
     "cosmetic_split_y": 2.0,
-    "main_bezel_outer_radius": 23.1,
-    "main_bezel_inner_radius": 21.6,
-    "main_bezel_depth": 12.0,
     "camera_bezel_outer_radius": 7.0,
     "camera_bezel_inner_radius": 4.8,
     "camera_bezel_depth": 11.0,
@@ -198,7 +188,7 @@
     "aida_dummy_head_m20x5": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 51224.1,
+      "volume_mm3": 51227.1,
       "bounds_mm": {
         "x": [
           -28.0,
@@ -217,7 +207,7 @@
     "aida_dummy_head_m15x3": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 53898.8,
+      "volume_mm3": 53899.9,
       "bounds_mm": {
         "x": [
           -28.0,
@@ -236,7 +226,7 @@
     "aida_dummy_ballast_lid": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 3209.3,
+      "volume_mm3": 3209.2,
       "bounds_mm": {
         "x": [
           -17.55,
@@ -255,7 +245,7 @@
     "aida_head_core_m15x3": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 23440.5,
+      "volume_mm3": 22926.2,
       "bounds_mm": {
         "x": [
           -30.5,
@@ -293,7 +283,7 @@
     "aida_head_cosmetic_front": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 7772.1,
+      "volume_mm3": 8290.1,
       "bounds_mm": {
         "x": [
           -45.5,
@@ -333,21 +323,17 @@
     "aida_dummy_head_m20x5": 27.95,
     "aida_dummy_head_m15x3": 29.41,
     "aida_dummy_ballast_lid": 1.75,
-    "aida_head_core_m15x3": 12.79,
+    "aida_head_core_m15x3": 12.51,
     "aida_head_core_rear_cover": 0.67,
-    "aida_head_cosmetic_front": 4.66,
+    "aida_head_cosmetic_front": 4.97,
     "aida_head_cosmetic_rear": 4.41
   },
+  "production_printed_mass_estimate_g": 22.56,
+  "fixed_component_mass_estimate_g": 23.6,
+  "total_mass_estimate_g": 46.16,
   "component_interference": [
     {
       "printed_part": "core",
-      "reference_part": "reference_waveshare_display",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "printed_part": "core",
       "reference_part": "reference_camera_module",
       "intersection_volume_mm3": 0.0,
       "pass": true,
@@ -384,16 +370,9 @@
     {
       "printed_part": "core",
       "reference_part": "reference_ptfe_contact_pads",
-      "intersection_volume_mm3": 16.021,
+      "intersection_volume_mm3": 15.99,
       "pass": true,
       "intentional_contact": true
-    },
-    {
-      "printed_part": "rear_cover",
-      "reference_part": "reference_waveshare_display",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
     },
     {
       "printed_part": "rear_cover",
@@ -439,13 +418,6 @@
     },
     {
       "printed_part": "cosmetic_front",
-      "reference_part": "reference_waveshare_display",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "printed_part": "cosmetic_front",
       "reference_part": "reference_camera_module",
       "intersection_volume_mm3": 0.0,
       "pass": true,
@@ -485,13 +457,6 @@
       "intersection_volume_mm3": 0.0,
       "pass": true,
       "intentional_contact": true
-    },
-    {
-      "printed_part": "cosmetic_rear",
-      "reference_part": "reference_waveshare_display",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
     },
     {
       "printed_part": "cosmetic_rear",
@@ -575,36 +540,6 @@
     }
   ],
   "reference_part_interference": [
-    {
-      "part_a": "reference_waveshare_display",
-      "part_b": "reference_camera_module",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "part_a": "reference_waveshare_display",
-      "part_b": "reference_dtp502035_lipo",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "part_a": "reference_waveshare_display",
-      "part_b": "reference_xiao_sense_stack",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "part_a": "reference_waveshare_display",
-      "part_b": "reference_head_battery_breakout",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "part_a": "reference_waveshare_display",
-      "part_b": "reference_head_battery_plug_wire",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
     {
       "part_a": "reference_camera_module",
       "part_b": "reference_dtp502035_lipo",

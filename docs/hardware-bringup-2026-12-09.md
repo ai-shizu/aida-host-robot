@@ -1,6 +1,6 @@
 # ハードウェア bring-up 手順（2026-12-09）
 
-対象は2輪差速台車+首振りサーボの本体、Waveshare丸LCDヘッド、XIAO ESP32S3 Senseカメラヘッドです。各項目を1つずつ確認し、シリアルに出る `BRINGUP_RESULT` と `BRINGUP_CAL` を記録します。`BRINGUP_RESULT` は配線 (`wiring`)、方向 (`direction`)、符号 (`measured_sign` / `configured_sign`)、対応するキャリブレーションキーを機械可読な1行で出します。
+対象は2輪差速台車+首振りサーボの本体と、XIAO ESP32S3 Senseだけを搭載するLCDなし本番ヘッドです。Waveshare丸LCD用の手順は旧頭部案の参照です。各項目を1つずつ確認し、シリアルに出る `BRINGUP_RESULT` と `BRINGUP_CAL` を記録します。`BRINGUP_RESULT` は配線 (`wiring`)、方向 (`direction`)、符号 (`measured_sign` / `configured_sign`)、対応するキャリブレーションキーを機械可読な1行で出します。
 
 ## 安全
 
@@ -84,27 +84,11 @@ ESP-NOW鍵を設定してからビルドします。`secrets.env` はcommitし�
 cp firmware/head/secrets.env.example firmware/head/secrets.env
 # PMK/LMKを32桁hexへ設定
 cd firmware/head
-pio run -e waveshare_display_bringup -t upload --upload-port /dev/ttyACM0
-pio run -e xiao_camera_bringup -t upload --upload-port /dev/ttyACM1
-pio device monitor -e waveshare_display_bringup --port /dev/ttyACM0 -b 115200
-pio device monitor -e xiao_camera_bringup --port /dev/ttyACM1 -b 115200
+pio run -e xiao_camera_bringup -t upload --upload-port /dev/ttyACM0
+pio device monitor -e xiao_camera_bringup --port /dev/ttyACM0 -b 115200
 ```
 
-### 5. 丸LCD display
-
-Waveshareノードで実行します。
-
-```text
-DISPLAY 3000
-```
-
-neutral → happy → concerned の順に顔が変わることを確認します。
-
-- 何も出なければLCD SPI、CS/DC/RST、backlight、電源を確認します。
-- 顔が回転していれば `cfg.offset_rotation`、色が反転していれば `cfg.invert`、RGB/BGRが違えば `cfg.rgb_order` を記録して更新します。
-- firmwareは描画可否を外部取得できないため `wiring=observe` / `direction=observe` です。
-
-### 6. Camera
+### 5. Camera
 
 XIAOノードで実行します。
 
@@ -116,17 +100,25 @@ CAMERA
 - `init_failed` ならFPCの向き、SCCB/データピン、PSRAM有効化を確認します。`capture_failed` ならXCLK/VSYNC/HREF/PCLKを確認します。
 - 画像が上下左右逆なら `vflip_hmirror` の設定候補を記録します。露出が合わなければ `jpeg_quality` と露出設定の根拠にします。
 
+### 6. PDM microphone
+
+XIAO Senseの内蔵PDMマイクを使います。現行bring-up firmwareにはマイク確認コマンドがないため、音声入力経路を実装するときに録音レベル確認を追加します。音響チムニーとfoam ringの組立後は、音道が塞がれていないことを実機録音で確認します。音声転送は未実装です。
+
 ### 7. ESP-NOW
 
-displayノードとcameraノードの両方を起動し、片方ずつ次を実行します。現状のbody制御にはESP-NOW responderがないため、2台のヘッドノード同士で無線リンクを確認します。
+現状のbody制御にはESP-NOW responderがないため、本番構成だけでは無線リンクの終端確認ができません。body側responderを実装してから次を確認します。
 
 ```text
 ESPNOW 4000
 ```
 
-- `tx_accepted>0` はESP-NOW送信初期化が通ったこと、`rx_valid>0` はもう1台のvalid packetを受信したことを意味します。`wiring=ok` は無線リンク確認を表し、配線確認ではありません。
+- `tx_accepted>0` はESP-NOW送信初期化が通ったこと、`rx_valid>0` はbodyのvalid packetを受信したことを意味します。`wiring=ok` は無線リンク確認を表し、配線確認ではありません。
 - `first_peer` と双方の `own_mac` を記録します。body MACを固定する場合は `AIDA_BODY_MAC`、channelは `AIDA_ESP_NOW_CHANNEL` に入れます。
 - `rx_valid=0` なら両ノードのPMK/LMK、channel、USBシリアル選択、アンテナ/距離を確認します。broadcast pairing packet自体は暗号化されませんが、unicast peerには同じPMK/LMKが必要です。
+
+### 旧Waveshare丸LCD手順
+
+`waveshare_display` と `waveshare_display_bringup` は旧頭部案の参照実装です。本番頭部には搭載しないため、本番bring-upでは使いません。顔表示、QMI8658、Waveshare内蔵分圧による電池電圧計測は本番構成では確認できません。
 
 ## 記録フォーマット
 
@@ -136,4 +128,4 @@ ESPNOW 4000
 date, board serial, test, BRINGUP_RESULT line, observed motion/image, adopted calibration key=value
 ```
 
-特に `kMotorDirectionSign`、`kEncoderDirectionSign`、IMU axis/sign、ToF address/order、サーボzero/direction/us-per-degree、display rotation/invert、camera orientation、ESP-NOW MAC/channelは、後続の制御firmwareへそのまま入れる値です。
+特に `kMotorDirectionSign`、`kEncoderDirectionSign`、IMU axis/sign、ToF address/order、サーボzero/direction/us-per-degree、camera orientation、ESP-NOW MAC/channelは、後続の制御firmwareへそのまま入れる値です。

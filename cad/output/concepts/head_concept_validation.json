@@ -1,21 +1,13 @@
 {
   "production_concept": "canon",
   "archive_note": "B/C/D are pre-selection visual archives and are not printable on the final microphone-duct core.",
-  "fixed_non_shell_mass_estimate_g": 50.09,
-  "mass_target_g": [
-    50.0,
-    60.0
-  ],
+  "fixed_non_shell_mass_estimate_g": 36.78,
+  "mass_upper_limit_g": 60.0,
   "interface": {
-    "display_center_xz": [
-      -9.0,
-      24.0
-    ],
     "camera_center_xz": [
       20.0,
       22.0
     ],
-    "main_open_radius": 21.6,
     "camera_open_radius": 4.8,
     "neck_radius": 32.5,
     "magnet_core": "existing aida_head_core_m15x3; two offset phi15x3 magnets"
@@ -31,10 +23,10 @@
         "front": true,
         "rear": true
       },
-      "shell_volume_mm3": 15123.2,
-      "shell_mass_estimate_g": 9.07,
-      "total_head_mass_estimate_g": 59.16,
-      "mass_target_pass": true,
+      "shell_volume_mm3": 15641.0,
+      "shell_mass_estimate_g": 9.38,
+      "total_head_mass_estimate_g": 46.16,
+      "mass_upper_limit_pass": true,
       "bounds_mm": {
         "x": [
           -45.5,
@@ -57,11 +49,6 @@
         },
         {
           "part": "rear_cover",
-          "intersection_volume_mm3": 0.0,
-          "pass": true
-        },
-        {
-          "part": "reference_waveshare_display",
           "intersection_volume_mm3": 0.0,
           "pass": true
         },
@@ -105,7 +92,7 @@
     },
     "compact": {
       "title": "B. まん丸コンパクト",
-      "description": "一回り小さく、目の比率を大きく見せる最も愛嬌寄りの案。装飾は最小限。",
+      "description": "一回り小さく、滑らかな面構成を強調する最も愛嬌寄りの案。装飾は最小限。",
       "production_printable": false,
       "archive_only": true,
       "stl_watertight": true,
@@ -113,10 +100,10 @@
         "front": true,
         "rear": true
       },
-      "shell_volume_mm3": 13116.9,
-      "shell_mass_estimate_g": 7.87,
-      "total_head_mass_estimate_g": 57.96,
-      "mass_target_pass": true,
+      "shell_volume_mm3": 14321.8,
+      "shell_mass_estimate_g": 8.59,
+      "total_head_mass_estimate_g": 45.37,
+      "mass_upper_limit_pass": true,
       "bounds_mm": {
         "x": [
           -44.32,
@@ -134,16 +121,11 @@
       "interference": [
         {
           "part": "core",
-          "intersection_volume_mm3": 11.125,
+          "intersection_volume_mm3": 11.195,
           "pass": false
         },
         {
           "part": "rear_cover",
-          "intersection_volume_mm3": 0.0,
-          "pass": true
-        },
-        {
-          "part": "reference_waveshare_display",
           "intersection_volume_mm3": 0.0,
           "pass": true
         },
@@ -187,7 +169,7 @@
     },
     "low_wide": {
       "title": "C. ワイド低頭",
-      "description": "扁平な球冠で幅広・低重心に見せる案。太い橙のアイラインを正面に巻く。",
+      "description": "扁平な球冠で幅広・低重心に見せる案。太い橙ラインを正面に巻く。",
       "production_printable": false,
       "archive_only": true,
       "stl_watertight": true,
@@ -195,10 +177,10 @@
         "front": true,
         "rear": true
       },
-      "shell_volume_mm3": 15421.0,
-      "shell_mass_estimate_g": 9.25,
-      "total_head_mass_estimate_g": 59.34,
-      "mass_target_pass": true,
+      "shell_volume_mm3": 16393.0,
+      "shell_mass_estimate_g": 9.84,
+      "total_head_mass_estimate_g": 46.62,
+      "mass_upper_limit_pass": true,
       "bounds_mm": {
         "x": [
           -49.36,
@@ -216,16 +198,11 @@
       "interference": [
         {
           "part": "core",
-          "intersection_volume_mm3": 11.09,
+          "intersection_volume_mm3": 11.158,
           "pass": false
         },
         {
           "part": "rear_cover",
-          "intersection_volume_mm3": 0.0,
-          "pass": true
-        },
-        {
-          "part": "reference_waveshare_display",
           "intersection_volume_mm3": 0.0,
           "pass": true
         },
@@ -277,17 +254,17 @@
         "front": true,
         "rear": true
       },
-      "shell_volume_mm3": 14368.8,
-      "shell_mass_estimate_g": 8.62,
-      "total_head_mass_estimate_g": 58.71,
-      "mass_target_pass": true,
+      "shell_volume_mm3": 15112.2,
+      "shell_mass_estimate_g": 9.07,
+      "total_head_mass_estimate_g": 45.85,
+      "mass_upper_limit_pass": true,
       "bounds_mm": {
         "x": [
           -43.5,
           43.5
         ],
         "y": [
-          -43.49,
+          -43.5,
           43.5
         ],
         "z": [
@@ -298,16 +275,11 @@
       "interference": [
         {
           "part": "core",
-          "intersection_volume_mm3": 4.598,
+          "intersection_volume_mm3": 4.638,
           "pass": false
         },
         {
           "part": "rear_cover",
-          "intersection_volume_mm3": 0.0,
-          "pass": true
-        },
-        {
-          "part": "reference_waveshare_display",
           "intersection_volume_mm3": 0.0,
           "pass": true
         },
@@ -350,5 +322,5 @@
       "pass": false
     }
   },
-  "comparison_render": "/tmp/aida-head-pr/cad/renders/concepts/aida_head_concept_comparison.png"
+  "comparison_render": "/home/mech-user/aida-production-purchase/cad/renders/concepts/aida_head_concept_comparison.png"
 }

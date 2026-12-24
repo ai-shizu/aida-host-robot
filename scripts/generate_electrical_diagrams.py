@@ -183,30 +183,24 @@ def body_signals():
 
 def head_power():
     fig, ax = new_figure(14, 8)
-    ax.text(7, 7.65, "AIDA頭部電源ハーネス", ha="center", va="center", fontsize=16, weight="bold")
+    ax.text(7, 7.65, "AIDA頭部電源ハーネス（LCDなし本番頭部）", ha="center", va="center", fontsize=15, weight="bold")
 
-    box(ax, 0.5, 3.5, 2.5, 1.2, "DTP502035(PHR)", ["38×21×6.2 (0,-6,7.8)", "3.7V 300mAh"], COLORS["powerbox"], fontsize=8)
-    box(ax, 3.8, 3.6, 1.6, 1.0, "JST-PH", ["Adafruit 1862", "脱着点"], "#ffffff", fontsize=9)
-    box(ax, 6.2, 3.4, 2.0, 1.4, "分岐アダプタ", ["PH分岐", "+ / -"], COLORS["warning"], fontsize=9)
-    box(ax, 10.0, 5.2, 3.0, 1.2, "Waveshare display", ["center X-9/Z24", "MX1.25 +を導通確認", "BAT_ADC GPIO1"], COLORS["signalbox"], fontsize=8)
-    box(ax, 10.0, 1.6, 3.0, 1.2, "XIAO ESP32S3 Sense", ["stack (3,-0.5,16)", "BAT+はUSB遠側 / BAT-はUSB近側"], COLORS["signalbox"], fontsize=8)
+    box(ax, 0.6, 3.5, 2.6, 1.3, "DTP502035(PHR)", ["3.7V 300mAh", "連続300mA上限"], COLORS["powerbox"], fontsize=9)
+    box(ax, 4.2, 3.5, 2.1, 1.3, "Adafruit 1862", ["JST-PH breakout", "脱着・充電IF"], COLORS["warning"], fontsize=9)
+    box(ax, 9.4, 3.5, 3.4, 1.3, "XIAO ESP32S3 Sense", ["BATパッドへ直接配線", "USB近側BAT− / 遠側BAT+"], COLORS["signalbox"], fontsize=8)
 
-    wire(ax, [(3.0, 4.28), (3.8, 4.28)], COLORS["power"], "BAT+")
-    wire(ax, [(3.0, 3.98), (3.8, 3.98)], COLORS["ground"], "BAT−")
-    wire(ax, [(5.4, 4.28), (6.2, 4.28)], COLORS["power"], "+")
-    wire(ax, [(5.4, 3.98), (6.2, 3.98)], COLORS["ground"], "−")
-    wire(ax, [(8.2, 4.62), (8.8, 4.62), (8.8, 5.98), (10.0, 5.98)], COLORS["power"], "+")
-    wire(ax, [(8.2, 4.42), (8.65, 4.42), (8.65, 5.78), (10.0, 5.78)], COLORS["ground"], "−")
-    wire(ax, [(8.2, 3.72), (8.8, 3.72), (8.8, 2.38), (10.0, 2.38)], COLORS["power"], "+")
-    wire(ax, [(8.2, 3.52), (8.65, 3.52), (8.65, 2.18), (10.0, 2.18)], COLORS["ground"], "−")
+    wire(ax, [(3.2, 4.45), (4.2, 4.45)], COLORS["power"], "BAT+", lw=2.6)
+    wire(ax, [(3.2, 3.85), (4.2, 3.85)], COLORS["ground"], "BAT−", lw=2.6)
+    wire(ax, [(6.3, 4.45), (9.4, 4.45)], COLORS["power"], "+", lw=2.6)
+    wire(ax, [(6.3, 3.85), (9.4, 3.85)], COLORS["ground"], "−", lw=2.6)
 
-    box(ax, 3.4, 0.4, 3.0, 1.0, "Adafruit Micro Lipo", ["100mA only", "500mA jumper禁止"], "#ffffff", fontsize=9)
-    wire(ax, [(4.9, 1.4), (4.9, 3.6)], COLORS["control"], "charging only", dashed=True)
+    box(ax, 0.6, 1.35, 3.2, 1.0, "Adafruit 100mA charger", ["外した電池へ直接接続", "500mAジャンパは使わない"], "#ffffff", fontsize=8)
+    wire(ax, [(1.9, 3.5), (1.9, 2.35)], COLORS["control"], "charging only\nafter disconnect", dashed=True, fontsize=7)
 
-    box(ax, 8.9, 0.35, 4.3, 0.9, "禁止事項", ["バッテリー接続中はWaveshare/XIAOのUSB-Cへ接続しない"], COLORS["warning"], fontsize=9)
-    ax.text(7, 0.05, "カメラ連続配信はしない。要求時撮影または短時間配信に制限する。", ha="center", fontsize=9)
+    box(ax, 8.8, 1.25, 4.2, 1.1, "禁止事項", ["バッテリー接続中はXIAOのUSB-Cへ接続しない"], COLORS["warning"], fontsize=9)
+    ax.text(7, 0.55, "Waveshare MX1.25分岐とPicoBladeハーネスは使わない。線色ではなくテスターで極性を確認する。", ha="center", fontsize=9)
+    ax.text(7, 0.15, "カメラ連続配信はしない。要求時撮影または10秒以内の短時間配信に制限する。", ha="center", fontsize=9)
     save(fig, "head-power-harness.svg")
-
 
 def resistor(ax, x1, y1, x2, y2, label):
     ax.plot([x1, x2], [y1, y2], color=COLORS["control"], linewidth=2)

@@ -13,6 +13,7 @@ The production purchase decision branch is pushed to GitHub.
 - Generator: `scripts/generate_production_purchase_workbook_2026-12-22.py`
 - Validation JSON: `docs/aida-production-purchase-decision-2026-12-22-validation.json`
 - Validation result: 50 order rows, item total 77,498 JPY, shipping/fee estimate 8,805 JPY, landed total estimate 86,303 JPY
+- Head redesign branch: `devin/20261223-bb8-head-no-display` (LCD-less BB-8 head CAD/docs)
 - Orders placed: none
 - Payments made: none
 
@@ -63,7 +64,7 @@ The quantity column in `発注チェック` is formatted as `発注数量 × 販
 
 `ILF-18-5A` is purchased so it can be measured early. Its fit in the current reserved volume is still physically unverified. PR #74 could not prove a real ILF/XT30 implementation inside the PR #73-series volume. PR #73 and PR #74 are not adopted by the current 5 V + 6 V design. Measure the fuse and XT30 assembly when it arrives, and change the placement before printing if it does not fit.
 
-Removing the round LCD is a design change, not only a purchasing change. The head loses the face display, head IMU, and the display module's built-in battery voltage ADC. The current head CAD still has a large eye/display aperture, and the firmware still has a display-node design. Head CAD redesign, fixed black-eye/camera placement, XIAO-only ESP-NOW behavior, head mass, and battery monitoring remain future work. Do not treat that redesign as completed.
+Removing the round LCD is a design change, not only a purchasing change. The head loses the face display, head IMU, and the display module's built-in battery voltage ADC. The LCD-less BB-8 head redesign is carried on branch `devin/20261223-bb8-head-no-display`: the round-display pocket is removed from the functional core, the former LCD face area is closed as a continuous smooth cosmetic shell with no aperture, bezel, or display-surface insert, and the XIAO camera/PDM microphone remain. CAD validation passes for watertight STL output, printed/reference-part interference, M2 screw clearance, and the microphone acoustic bore. Physical printing fit, XIAO-only ESP-NOW behavior, camera power consumption/brownout behavior, head mass, and battery monitoring still require hardware verification. Camera firmware now boots with streaming stopped and limits `Start` streaming to 10 seconds, but this is not yet hardware-tested. The Waveshare display node remains only as legacy reference firmware.
 
 PR #68, the current 5 V + 6 V power-carrier CAD, is still unmerged. Printing, adoption, and merge require separate user approval.
 

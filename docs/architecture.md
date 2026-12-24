@@ -9,7 +9,7 @@
 5. **実行できる設計ビューアと説明アニメーション**: `viewer/`、`index.html` のAIDA Design Studio、`explainer.html` のmechanism explainer
 6. **提出資料に書かれたシステム設計**: BB-8式球体、磁気結合ヘッド、Wi-Fi/BLEリンク
 7. **2026-12 部品表のインターフェースたたき台**: 球側 ESP32-S3、DRV8833、エンコーダ、IMU、ToF、ESP-NOW、電源分離
-8. **実行できる頭部ファームウェア**: `firmware/head/` のdisplay node、camera node、wire protocol、ESP-NOW transport
+8. **実行できる頭部ファームウェア**: `firmware/head/` のcamera node、wire protocol、ESP-NOW transport。display nodeは旧頭部案の参照実装
 9. **実行できる球側本体ファームウェア**: `firmware/body/` の制御コア、ESP32 hardware adapter、安全停止、serial velocity commands
 
 したがって図も「実装済み」「設計」「たたき台」を分けて示す。部品表のほうが提出資料より具体的な部品を示す箇所では部品表を優先する。ピン割当はたたき台であり、ファームウェア実装時に変わり得る。未マージの実装予定や、根拠のない配線・プロトコルは図に含めない。各ノードと矢印の根拠は末尾の[トレーサビリティ](#トレーサビリティ)に対応づけている。
@@ -176,7 +176,7 @@ flowchart LR
   subgraph ROBOT["AIDAロボット"]
     direction LR
     BALL["BALL: 球体ユニット<br/>ESP32-S3-DevKitC-1<br/>DRV8833×2 + エンコーダ付きモーター×4<br/>ICM-42688-P / VL53L4CD×3<br/>2S 18650 + 5Vレギュレータ<br/>CAD: frame / pod×4 / keel / mast"]
-    HEAD["HEAD: 頭部ユニット<br/>Waveshare ESP32-S3-Touch-LCD-1.28<br/>XIAO ESP32S3 Sense<br/>I2Sマイク / I2Sアンプ<br/>頭部LiPo"]
+    HEAD["HEAD: LCDなし頭部ユニット<br/>XIAO ESP32S3 Sense<br/>PDMマイク<br/>頭部LiPo"]
 
     BALL <-->|ESP-NOW wire protocol（頭部側実装、球側未実装）| HEAD
     BALL ---|球殻越しの磁気結合| HEAD
@@ -303,7 +303,7 @@ flowchart TB
 
 ### 6.2 磁気ヘッドシェルCAD
 
-`cad/generate_head_parts.py` は、磁気ヘッドの印刷部品をCadQueryで生成する。φ20×5/φ15×3ダミー頭部とバラスト室、量産機能インナーコア、リアカバー、交換式BB-8風front/rearコスメティックシェルを出力し、総磁石面間ギャップ約18mmの保持条件に合わせ、Waveshare表示器・XIAO Sense・502030 LiPoの簡略envelopeと球殻参照に対して干渉を検証する。
+`cad/generate_head_parts.py` は、磁気ヘッドの印刷部品をCadQueryで生成する。φ20×5/φ15×3ダミー頭部とバラスト室、量産機能インナーコア、リアカバー、旧LCD位置を平滑に閉じた交換式BB-8風front/rearコスメティックシェルを出力し、総磁石面間ギャップ約18mmの保持条件に合わせ、XIAO Sense・502030 LiPo・電池breakoutの簡略envelopeと球殻参照に対して干渉を検証する。
 
 ```mermaid
 flowchart TB
@@ -311,7 +311,7 @@ flowchart TB
   DUMMY["DUMMY: make_dummy_head<br/>m20/m15保持試験頭部 + ballast lid"]
   CORECAD["CORECAD: make_core_front + rear_cover<br/>機能インナーコア"]
   SHELLCAD["SHELLCAD: cosmetic shell front/rear<br/>交換式BB-8風外装"]
-  REFCAD["REFCAD: reference meshes + sphere<br/>Waveshare/XIAO/LiPo/球殻"]
+  REFCAD["REFCAD: reference meshes + sphere<br/>XIAO/LiPo/breakout/球殻"]
   HEXPORT["HEXPORT: export_shape<br/>STL/STEP/3DM"]
   HVALID["HVALID: validate_stls + interference<br/>watertight・交差体積・重量概算"]
   HRENDER["HRENDER: render_views"]
@@ -408,9 +408,11 @@ flowchart LR
 
 ## 8. 頭部ファームウェアとインターフェース
 
+2026-12-23の本番頭部は丸型LCDを持たない。本番で使うhead firmwareはXIAO camera nodeだけである。Waveshare display node、GC9A01A renderer、QMI8658 readerは旧頭部案の参照実装として残る。この節とトレーサビリティで`DISPAPP`、`WAVE`、`LCD`、`IMU`、顔表示を指す部分は、本番構成ではなくその参照実装を示す。`FaceCommand`、`MotionCue`、`dim_face`のserver contractはまだ本番頭部へ合わせて整理していない。現行XIAO nodeは顔命令を受けてもunsupported acknowledgementを返す。
+
 ### 8.1 頭部ファームウェア（実装済み）
 
-`firmware/head/` は、Waveshare display nodeとXIAO camera nodeを1つのPlatformIO projectでビルドする。ESP32非依存のwire protocolとcamera fragmentation、face modelを`aida_core`へ置き、ESP-NOW transportとboard pin profileを`aida_embedded`、display/IMU driverを`aida_display`へ分ける。球側body制御は実装済みだがESP-NOW peerは未実装である。head nodeはbody peerをpairingし、暗号化unicastでheartbeat・ack・telemetry・camera frameを送る設計である。
+`firmware/head/` は、XIAO camera nodeと旧Waveshare display nodeを1つのPlatformIO projectでビルドする。ESP32非依存のwire protocolとcamera fragmentation、face modelを`aida_core`へ置き、ESP-NOW transportとboard pin profileを`aida_embedded`、旧display/IMU driverを`aida_display`へ分ける。球側body制御は実装済みだがESP-NOW peerは未実装である。head nodeはbody peerをpairingし、暗号化unicastでheartbeat・ack・telemetry・camera frameを送る設計である。
 
 ```mermaid
 flowchart LR
@@ -441,20 +443,21 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  XIAO["XIAO: XIAO ESP32S3 Sense<br/>camera node<br/>画像はbody peerへESP-NOW送信"]
-  WAVE["WAVE: Waveshare ESP32-S3-Touch-LCD-1.28<br/>顔表示・頭部制御・IMU"]
-  MIC["MIC: INMP441 I2Sマイク"]
-  AMP["AMP: MAX98357A I2Sアンプ"]
-  SPK["SPK: 小型スピーカー<br/>頭部/球側は未決定"]
-  LIPO["LIPO: 502030 LiPo 200mAh<br/>頭部独立電源候補"]
+  XIAO["XIAO: XIAO ESP32S3 Sense<br/>camera + PDM microphone node<br/>画像はbody peerへESP-NOW送信"]
+  BODY["BODY: 球側ESP32-S3<br/>ESP-NOW peerは未実装"]
+  LIPO["LIPO: DTP502035 300mAh<br/>頭部独立電源"]
+  PH["PH: Adafruit JST-PH breakout<br/>充電・脱着インターフェース"]
+  MIC["MIC: XIAO内蔵PDMマイク<br/>音声転送は未実装"]
+  CAM["CAM: XIAO Sense OV camera"]
 
-  MIC -.->|I2S: BCLK/LRC/DOUT + 3.3V| WAVE
-  WAVE -.->|I2S: BCLK/LRC/DIN + 5V| AMP
-  AMP --> SPK
-  LIPO -.->|独立電源候補| WAVE
+  LIPO --> PH
+  PH -->|BAT padsへ直接配線| XIAO
+  CAM --> XIAO
+  MIC --> XIAO
+  XIAO <-.->|ESP-NOW heartbeat/camera frame<br/>body peer未実装| BODY
 ```
 
-頭部インターフェースでは、XIAOは画像取得・圧縮・送信に集中させ、実装済みcamera nodeがbody peerへESP-NOWでJPEG frameを送る。I2S音声はWaveshare側に寄せる候補で、マイクとアンプがBCLK/LRCを共有できるかはファームウェアで確認する。音声経路と詳細な頭部内配線は未確定なため、矢印は点線のままにする。
+頭部インターフェースでは、XIAOは画像取得・圧縮・送信に集中させ、実装済みcamera nodeがbody peerへESP-NOWでJPEG frameを送る。camera nodeは起動時streaming停止で、`Start`は10秒で自動停止し、通常は`CaptureOnce`を使う。本番頭部にWaveshare丸LCD、頭部IMU、INMP441はない。音声出力のMAX98357Aとスピーカーは球体側へ置く。XIAO内蔵PDMマイクの音声転送と、頭部バッテリー電圧計測は未実装である。
 
 頭部無線給電シミュレーションは、このLiPo候補とは別に、球側マストからバッテリーなしで給電する解析案を示す。ただしコイル、インバータ、整流、発熱、効率は未実測なので、現時点では配線たたき台のLiPo候補を置き換えない。
 
@@ -518,11 +521,11 @@ sequenceDiagram
   alt 介入が必要
     S-->>R: 最終decision応答 speech + tts.speak + remaining_motions
     R->>R: TTS計画とapproach/turn_to/nod等を頭部と球体へ配分
-    R->>P: 通常声量TTS・顔表示・非言語音を提示
+    R->>P: 通常声量TTSと頭部/球体の動作を提示
     R->>P: テーブル上の接近や退避を提示
   else 盛り上がっている
-    S-->>R: retreat / dim_faceを含む最終decision応答
-    R->>P: テーブルの脇へ退避して顔の明かりを落とす
+    S-->>R: retreatを含む最終decision応答
+    R->>P: テーブルの脇へ退避する
   end
 
   R->>R: ToFが縁接近を検知したら本体側で減速停止
@@ -767,16 +770,16 @@ sequenceDiagram
 | 図の要素 | `main` 上の根拠 |
 | --- | --- |
 | `BODY` | 球側body制御は実装済みだがESP-NOW peerは未実装。外部終端としての役割はwire protocolの[`Roles and message types`](../firmware/head/docs/wire-protocol.md#L23-L47) |
-| `CAMAPP` | [`camera_node/main.cpp`](../firmware/head/src/camera_node/main.cpp#L1-L387) |
+| `CAMAPP` | [`camera_node/main.cpp`](../firmware/head/src/camera_node/main.cpp#L1-L394) |
 | `DISPAPP` | [`display_node/main.cpp`](../firmware/head/src/display_node/main.cpp#L1-L217) |
 | `CORE` | [`protocol.h`](../firmware/head/lib/aida_core/include/aida/protocol.h#L18-L257) と [`camera_stream.h`](../firmware/head/lib/aida_core/include/aida/camera_stream.h#L1-L132) |
 | `LINK` | [`EspNowLink`](../firmware/head/lib/aida_embedded/include/aida_embedded/espnow_link.h#L1-L74) と実装（[`espnow_link.cpp`](../firmware/head/lib/aida_embedded/src/espnow_link.cpp#L1-L302)） |
-| `CAM` | XIAO camera nodeのcapture/control処理（[`camera_node/main.cpp`](../firmware/head/src/camera_node/main.cpp#L180-L387)） |
+| `CAM` | XIAO camera nodeのcapture/control処理（[`camera_node/main.cpp`](../firmware/head/src/camera_node/main.cpp#L180-L394)） |
 | `LCD` | [`FaceRenderer`](../firmware/head/lib/aida_display/src/face_renderer.cpp#L1-L44) |
 | `IMU` | [`QMI8658 reader`](../firmware/head/lib/aida_display/src/qmi8658.cpp#L1-L130) |
 | `FWTEST` | [`test_protocol`](../firmware/head/test/test_protocol/test_core.cpp#L1-L572) |
 | `CAMAPP/DISPAPP --> CORE` | 両nodeがwire payloadをencode/decodeする処理（[`camera_node`](../firmware/head/src/camera_node/main.cpp#L77-L252)、[`display_node`](../firmware/head/src/display_node/main.cpp#L49-L126)） |
-| `CAMAPP/DISPAPP --> LINK` | 両nodeの`EspNowLink`生成とsend/receive loop（[`camera_node`](../firmware/head/src/camera_node/main.cpp#L42-L381)、[`display_node`](../firmware/head/src/display_node/main.cpp#L32-L212)） |
+| `CAMAPP/DISPAPP --> LINK` | 両nodeの`EspNowLink`生成とsend/receive loop（[`camera_node`](../firmware/head/src/camera_node/main.cpp#L42-L385)、[`display_node`](../firmware/head/src/display_node/main.cpp#L32-L212)） |
 | `LINK <--> BODY` | pairingとencrypted unicastの規約（[`wire-protocol.md`](../firmware/head/docs/wire-protocol.md#L172-L185)）。body側実装は未マージ |
 | `DISPAPP --> LCD/IMU` | display nodeのrenderer/IMU利用（[`display_node/main.cpp`](../firmware/head/src/display_node/main.cpp#L16-L217)） |
 | `FWTEST -.-> CORE` | native test対象（[`firmware/head/README.md`](../firmware/head/README.md#L11-L32)） |

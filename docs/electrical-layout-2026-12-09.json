@@ -95,15 +95,15 @@
     "reference_reference_interference_pairs": 433,
     "reference_reference_interference_failures": 0,
     "battery_shell_clearance_mm": 5.71,
-    "source": "corrected mechanical CAD PR #34/#48, corrected drawings 2026-12-11, PR #47 head_validation.json",
+    "source": "corrected mechanical CAD PR #34/#48, corrected drawings 2026-12-11, smooth-shell LCD-less head_validation.json 2026-12-23",
     "module_gap_mm": 2.54,
     "speaker_position": "x=25 mm validated interference-free; bracket is included in PR #48 mechanical CAD",
     "audio_amp_position": "validated interference-free; bracket is included in PR #48 mechanical CAD",
     "body_printed_parts_watertight": "5/5",
-    "head_component_interference_pairs": 28,
-    "head_reference_interference_pairs": 15,
+    "head_component_interference_pairs": 24,
+    "head_reference_interference_pairs": 10,
     "head_printed_interference_pairs": 6,
-    "head_total_mass_estimate_g": 59.13,
+    "head_total_mass_estimate_g": 46.16,
     "microphone_bore_blocked_volume_mm3": 0.0,
     "motor_tolerance_envelope": "MG12 maximum-length envelope 32 mm; wheel axial gap 0.80 mm, rear stop gap 0.50 mm in production CAD validation",
     "power_grid_candidate_note": "the grid coordinates are analysis-only; the original fixed-hole mounting is incompatible, and the PR #68 carrier-only fastening candidate is geometrically conditional but remains under manufacturing-drawing review"
@@ -269,16 +269,6 @@
         16.0
       ]
     },
-    "display": {
-      "part": "Waveshare ESP32-S3-Touch-LCD-1.28",
-      "outer_diameter": 38.51,
-      "depth": 8.4,
-      "center_x": -9.0,
-      "center_z": 24.0,
-      "pocket_diameter": 39.41,
-      "pocket_depth": 9.1,
-      "mounting_face": "front -Y"
-    },
     "microphone_port": {
       "center": [
         3.7,
@@ -288,6 +278,10 @@
       "duct_inner_diameter": 3.6,
       "duct_outer_diameter": 5.2,
       "shell_holes": "center Ø1.8 plus six Ø1.4 holes at radius 2 mm"
+    },
+    "former_lcd_face_area": {
+      "part": "none",
+      "finish": "continuous smooth cosmetic shell; no aperture, bezel, insert, or display"
     }
   },
   "body_controller_reference": {

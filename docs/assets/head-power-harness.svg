@@ -6,11 +6,11 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-10T15:58:05.251147</dc:date>
+    <dc:date>2026-12-23T11:11:25.725979</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
-      <dc:title>Matplotlib v3.10.9, https://matplotlib.org/</dc:title>
+      <dc:title>Matplotlib v3.6.3, https://matplotlib.org/</dc:title>
      </cc:Agent>
     </dc:creator>
    </cc:Work>
@@ -30,221 +30,148 @@ z
   </g>
   <g id="axes_1">
    <g id="patch_2">
-    <path d="M 41.49 261.9432 
-L 175.41 261.9432 
-Q 179.874 261.9432 179.874 257.508 
-L 179.874 196.524 
-Q 179.874 192.0888 175.41 192.0888 
-L 41.49 192.0888 
-Q 37.026 192.0888 37.026 196.524 
-L 37.026 257.508 
-Q 37.026 261.9432 41.49 261.9432 
+    <path d="M 47.07 261.9432 
+L 186.57 261.9432 
+Q 191.034 261.9432 191.034 257.508 
+L 191.034 190.98 
+Q 191.034 186.5448 186.57 186.5448 
+L 47.07 186.5448 
+Q 42.606 186.5448 42.606 190.98 
+L 42.606 257.508 
+Q 42.606 261.9432 47.07 261.9432 
 z
-" clip-path="url(#pc48253a257)" style="fill: #fff3f0; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p36a3efb1ad)" style="fill: #fff3f0; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_3">
-    <path d="M 225.63 256.3992 
-L 309.33 256.3992 
-Q 313.794 256.3992 313.794 251.964 
-L 313.794 202.068 
-Q 313.794 197.6328 309.33 197.6328 
-L 225.63 197.6328 
-Q 221.166 197.6328 221.166 202.068 
-L 221.166 251.964 
-Q 221.166 256.3992 225.63 256.3992 
+    <path d="M 247.95 261.9432 
+L 359.55 261.9432 
+Q 364.014 261.9432 364.014 257.508 
+L 364.014 190.98 
+Q 364.014 186.5448 359.55 186.5448 
+L 247.95 186.5448 
+Q 243.486 186.5448 243.486 190.98 
+L 243.486 257.508 
+Q 243.486 261.9432 247.95 261.9432 
 z
-" clip-path="url(#pc48253a257)" style="fill: #ffffff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p36a3efb1ad)" style="fill: #fff4cc; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_4">
-    <path d="M 359.55 267.4872 
-L 465.57 267.4872 
-Q 470.034 267.4872 470.034 263.052 
-L 470.034 190.98 
-Q 470.034 186.5448 465.57 186.5448 
-L 359.55 186.5448 
-Q 355.086 186.5448 355.086 190.98 
-L 355.086 263.052 
-Q 355.086 267.4872 359.55 267.4872 
+    <path d="M 538.11 261.9432 
+L 722.25 261.9432 
+Q 726.714 261.9432 726.714 257.508 
+L 726.714 190.98 
+Q 726.714 186.5448 722.25 186.5448 
+L 538.11 186.5448 
+Q 533.646 186.5448 533.646 190.98 
+L 533.646 257.508 
+Q 533.646 261.9432 538.11 261.9432 
 z
-" clip-path="url(#pc48253a257)" style="fill: #fff4cc; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p36a3efb1ad)" style="fill: #eef5ff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_5">
-    <path d="M 571.59 167.6952 
-L 733.41 167.6952 
-Q 737.874 167.6952 737.874 163.26 
-L 737.874 102.276 
-Q 737.874 97.8408 733.41 97.8408 
-L 571.59 97.8408 
-Q 567.126 97.8408 567.126 102.276 
-L 567.126 163.26 
-Q 567.126 167.6952 571.59 167.6952 
+    <path d="M 47.07 381.1392 
+L 220.05 381.1392 
+Q 224.514 381.1392 224.514 376.704 
+L 224.514 326.808 
+Q 224.514 322.3728 220.05 322.3728 
+L 47.07 322.3728 
+Q 42.606 322.3728 42.606 326.808 
+L 42.606 376.704 
+Q 42.606 381.1392 47.07 381.1392 
 z
-" clip-path="url(#pc48253a257)" style="fill: #eef5ff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p36a3efb1ad)" style="fill: #ffffff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_6">
-    <path d="M 571.59 367.2792 
-L 733.41 367.2792 
-Q 737.874 367.2792 737.874 362.844 
-L 737.874 301.86 
-Q 737.874 297.4248 733.41 297.4248 
-L 571.59 297.4248 
-Q 567.126 297.4248 567.126 301.86 
-L 567.126 362.844 
-Q 567.126 367.2792 571.59 367.2792 
+    <path d="M 504.63 386.6832 
+L 733.41 386.6832 
+Q 737.874 386.6832 737.874 382.248 
+L 737.874 326.808 
+Q 737.874 322.3728 733.41 322.3728 
+L 504.63 322.3728 
+Q 500.166 322.3728 500.166 326.808 
+L 500.166 382.248 
+Q 500.166 386.6832 504.63 386.6832 
 z
-" clip-path="url(#pc48253a257)" style="fill: #eef5ff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
-   </g>
-   <g id="patch_7">
-    <path d="M 203.31 433.8072 
-L 365.13 433.8072 
-Q 369.594 433.8072 369.594 429.372 
-L 369.594 379.476 
-Q 369.594 375.0408 365.13 375.0408 
-L 203.31 375.0408 
-Q 198.846 375.0408 198.846 379.476 
-L 198.846 429.372 
-Q 198.846 433.8072 203.31 433.8072 
-z
-" clip-path="url(#pc48253a257)" style="fill: #ffffff; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
-   </g>
-   <g id="patch_8">
-    <path d="M 510.21 436.5792 
-L 744.57 436.5792 
-Q 749.034 436.5792 749.034 432.144 
-L 749.034 387.792 
-Q 749.034 383.3568 744.57 383.3568 
-L 510.21 383.3568 
-Q 505.746 383.3568 505.746 387.792 
-L 505.746 432.144 
-Q 505.746 436.5792 510.21 436.5792 
-z
-" clip-path="url(#pc48253a257)" style="fill: #fff4cc; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p36a3efb1ad)" style="fill: #fff4cc; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="line2d_1">
-    <path d="M 178.2 217.0368 
-L 222.84 217.0368 
-" clip-path="url(#pc48253a257)" style="fill: none; stroke: #d62728; stroke-width: 2; stroke-linecap: round"/>
+    <path d="M 189.36 207.612 
+L 245.16 207.612 
+" clip-path="url(#p36a3efb1ad)" style="fill: none; stroke: #d62728; stroke-width: 2.6; stroke-linecap: round"/>
    </g>
    <g id="line2d_2">
-    <path d="M 178.2 233.6688 
-L 222.84 233.6688 
-" clip-path="url(#pc48253a257)" style="fill: none; stroke: #222222; stroke-width: 2; stroke-linecap: round"/>
+    <path d="M 189.36 240.876 
+L 245.16 240.876 
+" clip-path="url(#p36a3efb1ad)" style="fill: none; stroke: #222222; stroke-width: 2.6; stroke-linecap: round"/>
    </g>
    <g id="line2d_3">
-    <path d="M 312.12 217.0368 
-L 356.76 217.0368 
-" clip-path="url(#pc48253a257)" style="fill: none; stroke: #d62728; stroke-width: 2; stroke-linecap: round"/>
+    <path d="M 362.34 207.612 
+L 535.32 207.612 
+" clip-path="url(#p36a3efb1ad)" style="fill: none; stroke: #d62728; stroke-width: 2.6; stroke-linecap: round"/>
    </g>
    <g id="line2d_4">
-    <path d="M 312.12 233.6688 
-L 356.76 233.6688 
-" clip-path="url(#pc48253a257)" style="fill: none; stroke: #222222; stroke-width: 2; stroke-linecap: round"/>
+    <path d="M 362.34 240.876 
+L 535.32 240.876 
+" clip-path="url(#p36a3efb1ad)" style="fill: none; stroke: #222222; stroke-width: 2.6; stroke-linecap: round"/>
    </g>
    <g id="line2d_5">
-    <path d="M 468.36 198.1872 
-L 501.84 198.1872 
-L 501.84 122.7888 
-L 568.8 122.7888 
-" clip-path="url(#pc48253a257)" style="fill: none; stroke: #d62728; stroke-width: 2; stroke-linecap: round"/>
-   </g>
-   <g id="line2d_6">
-    <path d="M 468.36 209.2752 
-L 493.47 209.2752 
-L 493.47 133.8768 
-L 568.8 133.8768 
-" clip-path="url(#pc48253a257)" style="fill: none; stroke: #222222; stroke-width: 2; stroke-linecap: round"/>
-   </g>
-   <g id="line2d_7">
-    <path d="M 468.36 248.0832 
-L 501.84 248.0832 
-L 501.84 322.3728 
-L 568.8 322.3728 
-" clip-path="url(#pc48253a257)" style="fill: none; stroke: #d62728; stroke-width: 2; stroke-linecap: round"/>
-   </g>
-   <g id="line2d_8">
-    <path d="M 468.36 259.1712 
-L 493.47 259.1712 
-L 493.47 333.4608 
-L 568.8 333.4608 
-" clip-path="url(#pc48253a257)" style="fill: none; stroke: #222222; stroke-width: 2; stroke-linecap: round"/>
-   </g>
-   <g id="line2d_9">
-    <path d="M 284.22 376.704 
-L 284.22 254.736 
-" clip-path="url(#pc48253a257)" style="fill: none; stroke-dasharray: 7.4,3.2; stroke-dashoffset: 0; stroke: #9467bd; stroke-width: 2"/>
+    <path d="M 116.82 260.28 
+L 116.82 324.036 
+" clip-path="url(#p36a3efb1ad)" style="fill: none; stroke-dasharray: 7.4,3.2; stroke-dashoffset: 0; stroke: #9467bd; stroke-width: 2"/>
    </g>
    <g id="text_1">
-    <text style="font-weight: 700; font-size: 16px; font-family: 'Noto Sans CJK JP'; text-anchor: middle" x="401.4" y="34.86775" transform="rotate(-0 401.4 34.86775)">AIDA頭部電源ハーネス</text>
+    <text style="font: 700 15px 'Noto Sans CJK JP'; text-anchor: middle" x="401.4" y="34.576266" transform="rotate(-0 401.4 34.576266)">AIDA頭部電源ハーネス（LCDなし本番頭部）</text>
    </g>
    <g id="text_2">
-    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'" transform="translate(76.7625 218.854875)">DTP502035(PHR)</text>
-    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'" transform="translate(68.814375 229.2835)">38×21×6.2 (0,-6,7.8)</text>
-    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'" transform="translate(84.478125 239.712125)">3.7V 300mAh</text>
+    <text style="font: 9px 'Noto Sans CJK JP'" transform="translate(81.171562 215.062734)">DTP502035(PHR)</text>
+    <text style="font: 9px 'Noto Sans CJK JP'" transform="translate(89.851641 226.794937)">3.7V 300mAh</text>
+    <text style="font: 9px 'Noto Sans CJK JP'" transform="translate(84.424922 238.527141)">連続300mA上限</text>
    </g>
    <g id="text_3">
-    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(252.009141 217.834734)">JST-PH</text>
-    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(239.548359 229.566938)">Adafruit 1862</text>
-    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(253.98 241.299141)">脱着点</text>
+    <text style="font: 9px 'Noto Sans CJK JP'" transform="translate(275.818359 215.062734)">Adafruit 1862</text>
+    <text style="font: 9px 'Noto Sans CJK JP'" transform="translate(268.078359 226.794937)">JST-PH breakout</text>
+    <text style="font: 9px 'Noto Sans CJK JP'" transform="translate(277.4475 238.527141)">脱着・充電IF</text>
    </g>
    <g id="text_4">
-    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(385.56 217.834734)">分岐アダプタ</text>
-    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(397.435781 229.566938)">PH分岐</text>
-    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(404.720156 241.299141)">+ / -</text>
+    <text style="font: 8px 'Noto Sans CJK JP'" transform="translate(592.08 216.082875)">XIAO ESP32S3 Sense</text>
+    <text style="font: 8px 'Noto Sans CJK JP'" transform="translate(590.72375 226.5115)">BATパッドへ直接配線</text>
+    <text style="font: 8px 'Noto Sans CJK JP'" transform="translate(583.57125 236.940125)">USB近側BAT− / 遠側BAT+</text>
    </g>
    <g id="text_5">
-    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'" transform="translate(617.81625 119.372563)">Waveshare display</text>
-    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'" transform="translate(625.31125 129.841188)">center X-9/Z24</text>
-    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'" transform="translate(616.071875 140.269813)">MX1.25 +を導通確認</text>
-    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'" transform="translate(622.5275 150.698438)">BAT_ADC GPIO1</text>
+    <text style="fill: #d62728; font: 8px 'Noto Sans CJK JP'; text-anchor: middle" x="217.26" y="196.9091" transform="rotate(-0 217.26 196.9091)">BAT+</text>
    </g>
    <g id="text_6">
-    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'" transform="translate(614.4 324.190875)">XIAO ESP32S3 Sense</text>
-    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'" transform="translate(623.19625 334.6195)">stack (3,-0.5,16)</text>
-    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'" transform="translate(590.8275 345.048125)">BAT+はUSB遠側 / BAT-はUSB近側</text>
+    <text style="fill: #222222; font: 8px 'Noto Sans CJK JP'; text-anchor: middle" x="217.26" y="230.1731" transform="rotate(-0 217.26 230.1731)">BAT−</text>
    </g>
    <g id="text_7">
-    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #d62728" x="200.52" y="206.3339" transform="rotate(-0 200.52 206.3339)">BAT+</text>
+    <text style="fill: #d62728; font: 8px 'Noto Sans CJK JP'; text-anchor: middle" x="448.83" y="196.9091" transform="rotate(-0 448.83 196.9091)">+</text>
    </g>
    <g id="text_8">
-    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #222222" x="200.52" y="222.9659" transform="rotate(-0 200.52 222.9659)">BAT−</text>
+    <text style="fill: #222222; font: 8px 'Noto Sans CJK JP'; text-anchor: middle" x="448.83" y="230.1731" transform="rotate(-0 448.83 230.1731)">−</text>
    </g>
    <g id="text_9">
-    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #d62728" x="334.44" y="206.3339" transform="rotate(-0 334.44 206.3339)">+</text>
+    <text style="font: 8px 'Noto Sans CJK JP'" transform="translate(89.62375 343.563625)">Adafruit 100mA charger</text>
+    <text style="font: 8px 'Noto Sans CJK JP'" transform="translate(93.56 354.15975)">外した電池へ直接接続</text>
+    <text style="font: 8px 'Noto Sans CJK JP'" transform="translate(84.764375 364.588375)">500mAジャンパは使わない</text>
    </g>
    <g id="text_10">
-    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #222222" x="334.44" y="222.9659" transform="rotate(-0 334.44 222.9659)">−</text>
+    <text style="fill: #9467bd; font: 7px 'Noto Sans CJK JP'" transform="translate(94.678672 273.248288)">charging only</text>
+    <text style="fill: #9467bd; font: 7px 'Noto Sans CJK JP'" transform="translate(90.321172 281.684162)">after disconnect</text>
    </g>
    <g id="text_11">
-    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #d62728" x="501.84" y="133.1531" transform="rotate(-0 501.84 133.1531)">+</text>
+    <text style="font: 9px 'Noto Sans CJK JP'" transform="translate(601.02 351.212836)">禁止事項</text>
+    <text style="font: 9px 'Noto Sans CJK JP'" transform="translate(523.733203 362.945039)">バッテリー接続中はXIAOのUSB-Cへ接続しない</text>
    </g>
    <g id="text_12">
-    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #222222" x="493.47" y="135.9251" transform="rotate(-0 493.47 135.9251)">−</text>
+    <text style="font: 9px 'Noto Sans CJK JP'; text-anchor: middle" x="401.4" y="423.828" transform="rotate(-0 401.4 423.828)">Waveshare MX1.25分岐とPicoBladeハーネスは使わない。線色ではなくテスターで極性を確認する。</text>
    </g>
    <g id="text_13">
-    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #d62728" x="501.84" y="291.1571" transform="rotate(-0 501.84 291.1571)">+</text>
-   </g>
-   <g id="text_14">
-    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #222222" x="493.47" y="310.5611" transform="rotate(-0 493.47 310.5611)">−</text>
-   </g>
-   <g id="text_15">
-    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(244.413281 394.947563)">Adafruit Micro Lipo</text>
-    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(259.722422 406.679766)">100mA only</text>
-    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(244.651641 419.003719)">500mA jumper禁止</text>
-   </g>
-   <g id="text_16">
-    <text style="font-size: 8px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #9467bd" x="284.22" y="304.8496" transform="rotate(-0 284.22 304.8496)">charging only</text>
-   </g>
-   <g id="text_17">
-    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(609.39 406.652836)">禁止事項</text>
-    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'" transform="translate(507.407344 418.385039)">バッテリー接続中はWaveshare/XIAOのUSB-Cへ接続しない</text>
-   </g>
-   <g id="text_18">
-    <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'; text-anchor: middle" x="401.4" y="451.548" transform="rotate(-0 401.4 451.548)">カメラ連続配信はしない。要求時撮影または短時間配信に制限する。</text>
+    <text style="font: 9px 'Noto Sans CJK JP'; text-anchor: middle" x="401.4" y="446.004" transform="rotate(-0 401.4 446.004)">カメラ連続配信はしない。要求時撮影または10秒以内の短時間配信に制限する。</text>
    </g>
   </g>
  </g>
  <defs>
-  <clipPath id="pc48253a257">
+  <clipPath id="p36a3efb1ad">
    <rect x="10.8" y="10.8" width="781.2" height="443.52"/>
   </clipPath>
  </defs>
