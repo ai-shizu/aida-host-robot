@@ -438,6 +438,48 @@ branch aida/20261224-sprint12-asr-tts-adapters-and-e2e-harness。PR #81 merge �
 - 実機の MAX98357A / speaker での再生と通常声量の測定。
 - pipeline CLI は終了時に sink を閉じるため、再生中の body-udp 発話には STOP が送られます（Sprint 11 からの動作）。
 
+## Sprint 13（2026-12-24）
+
+branch aida/20261224-sprint13-camera-bridge-and-unified-demo。PR #82 merge 後の main（a62a32b）から分岐しました。
+
+### body → operator PC カメラ映像ブリッジ（ACAM）
+
+- firmware/body/core/camera_bridge_packetizer.{h,cpp} を追加しました。Sprint 10 の head link が再構成した JPEG フレームを、40 byte ヘッダー + payload + CRC16 trailer の UDP chunk（magic ACAM、既定 port 47020、既定 payload 1200 byte、フレーム上限 96 KiB）に分けます。各 chunk はフレーム全体の CRC32 と frame id、offset を持つので、欠落、順序入れ替わり、重複があっても受信側で再構成できます。Arduino に依存しない C++17 です。
+- firmware/body/tests/test_camera_bridge_packetizer.cpp（golden byte 列、複数 chunk の往復、上限、拒否、送信失敗時の連番、decode 拒否）と、host 用送出 tool firmware/body/tools/camera_bridge_emit.cpp（決定的な mock フレーム、欠落・重複・破損・順序入れ替えの注入、--udp 送信）を追加しました。
+- opt-in の ESP32-S3 adapter firmware/body/esp32/esp32_camera_bridge.{h,cpp} と camera_bridge_sources.cpp を追加し、PlatformIO env esp32-s3-camera-bridge（esp32-s3-head-link を extends）を追加しました。UDP 送信は -DAIDA_BODY_CAMERA_BRIDGE_UDP=1 と build 環境の Wi-Fi SSID / password、operator PC の IPv4 で有効になり、値は commit していません。default_envs は変えていません。
+- scripts/aida_camera_receiver.py を追加しました。ACAM の encode / decode、フレーム再構成（CRC16 と CRC32 の検証、timeout）、mock sender、--listen / --send-mock / --self-test の CLI を持ちます。tests/test_aida_camera_receiver.py は 34 件です。
+- simulation/drive3d/firmware.py の host 共有 library build から camera_bridge_packetizer.cpp を除外しました（head link、TTS と同じ扱い）。
+- 仕様は docs/camera-bridge-protocol.md に書きました。
+
+### 動作・音声・カメラの統合 E2E demo
+
+- scripts/aida_unified_demo.py を追加しました。scripts/demo/first_meeting_scenario.json の初対面シナリオ 8 ターンを、外部 network と hardware なしで通します。
+  - 各ターン: 模擬頭部音声（AIDA）を localhost UDP で送り、Sprint 8 receiver → energy VAD → localhost mock HTTP ASR → in-process の Facilitator 判断 server へ入れます。シナリオの silence / laughter event も入れます。
+  - 判断点（ターン 1、4、6、8）: 判断を両方の出力へ渡します。動作と首振りは serial bridge の plan_sequence / send_plan で、メモリ内の Sprint 2 no-ToF body（tof_en=0、software travel bound latch、bound= telemetry、RESET 解除）へ送ります。日本語の返答は mock VOICEVOX → BodySpeakerTtsSink で ATTS UDP frame にし、localhost で受信して Python で framing を確認し、C++ tts_audio_decode で再生結果を照合します。
+  - ターン 4 の返答中に参加者が話し始めた状況を作り、STOP（barge-in flag）送出、END なし、STOP 後の PCM なし、C++ 側の utterances_interrupted を確認します。
+  - 同じ実行中に、C++ camera_bridge_emit が localhost へ送る ACAM mock フレーム 3 枚を aida_camera_receiver で再構成し、元のフレームと byte 単位で一致することを確認します。
+  - JSON summary を出し、成功なら exit 0 です。
+- tests/test_aida_unified_demo.py（9 件）を追加しました。
+
+### 検証
+
+2026-12-24 にこの working tree で実行した結果です。
+
+- ruff check scripts/ tests/ simulation/: All checks passed
+- pytest: 425 passed、1 skipped（drive3d の GPU compile test、opt-in）。Sprint 12 時点の 416 passed から 9 件増え、camera receiver の 34 件と unified demo の 9 件を含みます
+- make -C firmware/body test: body 制御 64 件 PASS、camera bridge 8/8 PASS（188 checks）、TTS audio 23/23 PASS（890 checks）、head link 17/17 PASS（168 checks）
+- make -C firmware/body test-sanitized: 同じ結果で PASS、ASan / UBSan の報告なし
+- python scripts/aida_unified_demo.py: exit 0、ok: true、motion_commands_executed: true、audio_turns_verified: true、barge_in_verified: true、camera_frames_verified: true、bound_reset_verified: true。8 ターンすべてで頭部音声 frame の欠落なし、VAD 1 segment、mock ASR の書き起こしがシナリオ文と一致。判断 4 件で motion command 8 件、SERVO 4 件を送り、body error なし。ターン 4 で bound=1（state=fault、brake=1）を検出し、RESET 後に bound=0 を確認。ターン 1 の返答は ATTS 242 frame（START 1 / PCM 240 / END 1）で C++ 再生 sample が送信 PCM と一致、ターン 4 の barge-in は PCM 7 frame の後に STOP 3 frame、C++ 側 utterances_interrupted: 1。カメラは cpp:camera_bridge_emit から 15 datagram を受け、3/3 フレームが完成し byte 一致
+- python scripts/aida_camera_receiver.py --self-test: ok: true、frames_completed: 3（1 chunk 欠落のフレーム 1 枚は frames_incomplete: 1）
+- pio run --project-dir firmware/body -e esp32-s3-devkitc-1: SUCCESS。-e esp32-s3-camera-bridge（実行ごとに生成した dummy の ESP-NOW 鍵）: SUCCESS。PLATFORMIO_BUILD_FLAGS で UDP 送信を有効にした場合も SUCCESS
+- python scripts/sync_body_control_constants.py --check: control_constants.h is current
+
+### 残っているもの
+
+- 実機 body から operator PC への ACAM 転送、Wi-Fi STA と ESP-NOW の channel 共存、実カメラ JPEG での確認（hardware 待ち）。
+- 統合 demo の body はメモリ内 mock で、実機 serial と実機 speaker は未接続。
+- CI workflow への camera bridge test の追記は、workflow scope の制約のため行っていません。
+
 ## マイルストーン
 
 日付はすべて JST です。根拠となる実測がまだないため、各日付は提案です。
@@ -464,6 +506,7 @@ branch aida/20261224-sprint12-asr-tts-adapters-and-e2e-harness。PR #81 merge �
 
 ### 2026-12-24
 
+- Sprint 13: body → operator PC カメラ映像ブリッジ（ACAM protocol、C++ packetizer、opt-in ESP32-S3 adapter、Python receiver）と、動作・音声・カメラを通す統合 E2E demo `scripts/aida_unified_demo.py` を追加した。
 - Sprint 11: body 側 MAX98357A TTS 再生経路（protocol、C++ core、opt-in ESP32-S3 adapter）と operator PC `BodySpeakerTtsSink`、`--tts-mode body-udp` を host test 付きで追加した。PR は作成していない。
 - Sprint 10: body 側 ESP-NOW peer（pairing、heartbeat、camera frame 受信）とホストテスト・ESP32-S3 アダプタを追加した（CI workflow 追記は `workflow` scope 制約のため分離）。
 - Sprint 9: head firmware の音声フレーム encoder と streaming 状態機械、XIAO PDM mic の UDP sender（opt-in `xiao_camera_audio`）、host test、Python decoder との相互運用 test を追加した。PR は作成していない。

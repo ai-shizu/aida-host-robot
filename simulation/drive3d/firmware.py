@@ -19,7 +19,7 @@ OUTPUT_FLOAT_COUNT = 27
 def build_firmware_bridge(force: bool = False) -> Path:
     """Compile the body-control core as a host shared library."""
     BUILD_DIR.mkdir(parents=True, exist_ok=True)
-    excluded = {"head_link_receiver.cpp", "tts_audio_player.cpp"}
+    excluded = {"head_link_receiver.cpp", "tts_audio_player.cpp", "camera_bridge_packetizer.cpp"}
     sources = sorted(path for path in CORE_DIR.glob("*.cpp") if path.name not in excluded) + [BRIDGE_CPP]
     dependencies = sources + sorted(CORE_DIR.glob("*.h"))
     if LIB_PATH.exists() and not force:
