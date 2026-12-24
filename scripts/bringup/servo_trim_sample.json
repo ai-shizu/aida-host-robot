@@ -1,0 +1,28 @@
+{
+  "description": "SYNTHETIC example data for parser and calculator verification only. These are not hardware measurements.",
+  "sign_convention": "measured_deg positive means positive robot yaw, counterclockwise as seen from above; zero is face center",
+  "constants": {
+    "kNeckServoCenterPulseUs": 1500,
+    "kNeckServoZeroOffsetPulseUs": 0,
+    "kNeckServoPulseUsPerDegree": 10.0,
+    "kNeckServoDirectionSign": 1,
+    "kNeckServoMinPulseUs": 500,
+    "kNeckServoMaxPulseUs": 2400,
+    "kNeckServoMinAngleDeg": -60.0,
+    "kNeckServoMaxAngleDeg": 60.0
+  },
+  "observations": [
+    {
+      "commanded_deg": 0,
+      "measured_deg": 2.5
+    },
+    {
+      "commanded_deg": 25,
+      "measured_deg": 27.0
+    },
+    {
+      "commanded_deg": -25,
+      "measured_deg": -22.0
+    }
+  ]
+}

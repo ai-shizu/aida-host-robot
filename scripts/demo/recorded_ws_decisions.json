@@ -1,0 +1,504 @@
+{
+ "description": "Recorded from the in-process AIDA decision server WebSocket for the first_meeting_scenario. Not a live-robot recording.",
+ "decisions": [
+  [
+   {
+    "type": "decision.reaction",
+    "reaction": {
+     "decision_id": "db00730ca60045879051c59b7442d43d",
+     "session_id": "aida-9c463a3bdd47",
+     "mode": "topic_supply",
+     "motions": [
+      {
+       "action": "approach",
+       "target_participant_id": "b",
+       "intensity": 0.35,
+       "duration_ms": 300,
+       "linear_x": 0.15,
+       "linear_y": 0.0,
+       "head_yaw_rate_dps": null,
+       "keep_face_direction": true,
+       "reason": "発話生成を待たない先行反応: 話題供給の前に二人の間へ静かに入る"
+      }
+     ],
+     "priority": 0.48,
+     "ready_ms": 0.4,
+     "provisional": true,
+     "created_at": 1798048621.494118
+    }
+   },
+   {
+    "type": "decision",
+    "decision": {
+     "decision_id": "db00730ca60045879051c59b7442d43d",
+     "session_id": "aida-9c463a3bdd47",
+     "mode": "topic_supply",
+     "should_intervene": true,
+     "priority": 0.48,
+     "speech": {
+      "text": "この季節になると、食べたくなるものや見たくなる景色はありますか。",
+      "target_participant_id": "b",
+      "volume": "normal",
+      "rate": 1.0,
+      "tone": "warm",
+      "reason": "deterministic fallback"
+     },
+     "tts": {
+      "type": "tts.speak",
+      "text": "この季節になると、食べたくなるものや見たくなる景色はありますか。",
+      "voice": {
+       "volume": "normal",
+       "gain": 0.8,
+       "rate": 1.0,
+       "tone": "warm"
+      },
+      "target_participant_id": "b",
+      "reason": "deterministic fallback"
+     },
+     "motions": [
+      {
+       "action": "approach",
+       "target_participant_id": "b",
+       "intensity": 0.46599999999999997,
+       "duration_ms": 750,
+       "linear_x": 0.15,
+       "linear_y": 0.0,
+       "head_yaw_rate_dps": null,
+       "keep_face_direction": true,
+       "reason": "話題供給の前に二人の間へ静かに入る"
+      },
+      {
+       "action": "nod",
+       "target_participant_id": null,
+       "intensity": 0.4,
+       "duration_ms": 600,
+       "linear_x": null,
+       "linear_y": null,
+       "head_yaw_rate_dps": null,
+       "keep_face_direction": true,
+       "reason": "発話の合図になる頷き"
+      }
+     ],
+     "remaining_motions": [
+      {
+       "action": "approach",
+       "target_participant_id": "b",
+       "intensity": 0.46599999999999997,
+       "duration_ms": 450,
+       "linear_x": 0.15,
+       "linear_y": 0.0,
+       "head_yaw_rate_dps": null,
+       "keep_face_direction": true,
+       "reason": "話題供給の前に二人の間へ静かに入る"
+      },
+      {
+       "action": "nod",
+       "target_participant_id": null,
+       "intensity": 0.4,
+       "duration_ms": 600,
+       "linear_x": null,
+       "linear_y": null,
+       "head_yaw_rate_dps": null,
+       "keep_face_direction": true,
+       "reason": "発話の合図になる頷き"
+      }
+     ],
+     "topic": {
+      "topic_id": "seasonal-table",
+      "category": "季節",
+      "prompt": "この季節になると、食べたくなるものや見たくなる景色はありますか。",
+      "score": 0.76,
+      "matched_terms": [
+       "写真",
+       "旅行"
+      ],
+      "pressure": "low",
+      "followups": [
+       "子どもの頃から好きですか",
+       "今年はもう見ましたか"
+      ]
+     },
+     "common_ground": null,
+     "reasons": [
+      "開始直後の空気を整える"
+     ],
+     "trace": {
+      "stage_ms": {
+       "signals": 0.01,
+       "retrieve": 0.25,
+       "mode": 0.0,
+       "reaction": 0.04,
+       "llm_judgment": 0.0,
+       "speech": 0.03,
+       "motion": 0.02
+      },
+      "llm_ms": 0.0,
+      "total_ms": 0.54,
+      "reaction_ready_ms": 0.4,
+      "llm_used": false,
+      "llm_timed_out": false,
+      "fallback_used": true
+     },
+     "created_at": 1798048621.494287
+    }
+   }
+  ],
+  [
+   {
+    "type": "decision.reaction",
+    "reaction": {
+     "decision_id": "0ea989b254904e3f956fee501da37e49",
+     "session_id": "aida-9c463a3bdd47",
+     "mode": "common_ground",
+     "motions": [
+      {
+       "action": "turn_to",
+       "target_participant_id": "a",
+       "intensity": 0.35,
+       "duration_ms": 300,
+       "linear_x": null,
+       "linear_y": null,
+       "head_yaw_rate_dps": 55.0,
+       "keep_face_direction": false,
+       "reason": "発話生成を待たない先行反応: 共通点を伝える相手へ頭を向ける"
+      }
+     ],
+     "priority": 0.75,
+     "ready_ms": 0.39,
+     "provisional": true,
+     "created_at": 1798048621.4978032
+    }
+   },
+   {
+    "type": "decision",
+    "decision": {
+     "decision_id": "0ea989b254904e3f956fee501da37e49",
+     "session_id": "aida-9c463a3bdd47",
+     "mode": "common_ground",
+     "should_intervene": true,
+     "priority": 0.75,
+     "speech": {
+      "text": "ふたりとも旅行が好きみたいです。いちばん好きなところは何ですか？",
+      "target_participant_id": "a",
+      "volume": "normal",
+      "rate": 1.0,
+      "tone": "warm",
+      "reason": "deterministic fallback"
+     },
+     "tts": {
+      "type": "tts.speak",
+      "text": "ふたりとも旅行が好きみたいです。いちばん好きなところは何ですか？",
+      "voice": {
+       "volume": "normal",
+       "gain": 0.8,
+       "rate": 1.0,
+       "tone": "warm"
+      },
+      "target_participant_id": "a",
+      "reason": "deterministic fallback"
+     },
+     "motions": [
+      {
+       "action": "turn_to",
+       "target_participant_id": "a",
+       "intensity": 0.5875,
+       "duration_ms": 550,
+       "linear_x": null,
+       "linear_y": null,
+       "head_yaw_rate_dps": 55.0,
+       "keep_face_direction": false,
+       "reason": "共通点を伝える相手へ頭を向ける"
+      },
+      {
+       "action": "approach",
+       "target_participant_id": "a",
+       "intensity": 0.5875,
+       "duration_ms": 800,
+       "linear_x": 0.18,
+       "linear_y": 0.0,
+       "head_yaw_rate_dps": null,
+       "keep_face_direction": true,
+       "reason": "近づいて場に共有事実として差し込む"
+      },
+      {
+       "action": "nod",
+       "target_participant_id": null,
+       "intensity": 0.45,
+       "duration_ms": 650,
+       "linear_x": null,
+       "linear_y": null,
+       "head_yaw_rate_dps": null,
+       "keep_face_direction": true,
+       "reason": "共通点の提示に頷きを添える"
+      }
+     ],
+     "remaining_motions": [
+      {
+       "action": "turn_to",
+       "target_participant_id": "a",
+       "intensity": 0.5875,
+       "duration_ms": 250,
+       "linear_x": null,
+       "linear_y": null,
+       "head_yaw_rate_dps": 55.0,
+       "keep_face_direction": false,
+       "reason": "共通点を伝える相手へ頭を向ける"
+      },
+      {
+       "action": "approach",
+       "target_participant_id": "a",
+       "intensity": 0.5875,
+       "duration_ms": 800,
+       "linear_x": 0.18,
+       "linear_y": 0.0,
+       "head_yaw_rate_dps": null,
+       "keep_face_direction": true,
+       "reason": "近づいて場に共有事実として差し込む"
+      },
+      {
+       "action": "nod",
+       "target_participant_id": null,
+       "intensity": 0.45,
+       "duration_ms": 650,
+       "linear_x": null,
+       "linear_y": null,
+       "head_yaw_rate_dps": null,
+       "keep_face_direction": true,
+       "reason": "共通点の提示に頷きを添える"
+      }
+     ],
+     "topic": null,
+     "common_ground": {
+      "term": "旅行",
+      "participant_ids": [
+       "a",
+       "b"
+      ],
+      "score": 0.78,
+      "evidence": [
+       "アオイ: 旅行",
+       "ハル: 旅行"
+      ]
+     },
+     "reasons": [
+      "共通点「旅行」を検出"
+     ],
+     "trace": {
+      "stage_ms": {
+       "signals": 0.01,
+       "retrieve": 0.22,
+       "mode": 0.0,
+       "reaction": 0.03,
+       "llm_judgment": 0.0,
+       "speech": 0.02,
+       "motion": 0.03
+      },
+      "llm_ms": 0.0,
+      "total_ms": 0.52,
+      "reaction_ready_ms": 0.39,
+      "llm_used": false,
+      "llm_timed_out": false,
+      "fallback_used": true
+     },
+     "created_at": 1798048621.4979575
+    }
+   }
+  ],
+  [
+   {
+    "type": "decision.reaction",
+    "reaction": {
+     "decision_id": "0e45709019aa4139a846fac41712e95c",
+     "session_id": "aida-9c463a3bdd47",
+     "mode": "acknowledge",
+     "motions": [
+      {
+       "action": "joy",
+       "target_participant_id": "a",
+       "intensity": 0.35,
+       "duration_ms": 300,
+       "linear_x": 0.0,
+       "linear_y": 0.0,
+       "head_yaw_rate_dps": null,
+       "keep_face_direction": true,
+       "reason": "発話生成を待たない先行反応: 二人の笑いにだけ体で同調する"
+      }
+     ],
+     "priority": 0.72,
+     "ready_ms": 0.44,
+     "provisional": true,
+     "created_at": 1798048621.5016143
+    }
+   },
+   {
+    "type": "decision",
+    "decision": {
+     "decision_id": "0e45709019aa4139a846fac41712e95c",
+     "session_id": "aida-9c463a3bdd47",
+     "mode": "acknowledge",
+     "should_intervene": true,
+     "priority": 0.72,
+     "speech": null,
+     "tts": null,
+     "motions": [
+      {
+       "action": "joy",
+       "target_participant_id": "a",
+       "intensity": 0.5740000000000001,
+       "duration_ms": 700,
+       "linear_x": 0.0,
+       "linear_y": 0.0,
+       "head_yaw_rate_dps": null,
+       "keep_face_direction": true,
+       "reason": "二人の笑いにだけ体で同調する"
+      }
+     ],
+     "remaining_motions": [
+      {
+       "action": "joy",
+       "target_participant_id": "a",
+       "intensity": 0.5740000000000001,
+       "duration_ms": 400,
+       "linear_x": 0.0,
+       "linear_y": 0.0,
+       "head_yaw_rate_dps": null,
+       "keep_face_direction": true,
+       "reason": "二人の笑いにだけ体で同調する"
+      }
+     ],
+     "topic": null,
+     "common_ground": null,
+     "reasons": [
+      "二人の笑いが重なったため、体で笑いに同調する"
+     ],
+     "trace": {
+      "stage_ms": {
+       "signals": 0.01,
+       "retrieve": 0.26,
+       "mode": 0.0,
+       "reaction": 0.02,
+       "llm_judgment": 0.0,
+       "motion": 0.02
+      },
+      "llm_ms": 0.0,
+      "total_ms": 0.53,
+      "reaction_ready_ms": 0.44,
+      "llm_used": false,
+      "llm_timed_out": false,
+      "fallback_used": false
+     },
+     "created_at": 1798048621.5017211
+    }
+   }
+  ],
+  [
+   {
+    "type": "decision.reaction",
+    "reaction": {
+     "decision_id": "e0dce562439f40df81751253b22ac381",
+     "session_id": "aida-9c463a3bdd47",
+     "mode": "retreat",
+     "motions": [
+      {
+       "action": "retreat",
+       "target_participant_id": null,
+       "intensity": 0.35,
+       "duration_ms": 300,
+       "linear_x": -0.24,
+       "linear_y": 0.0,
+       "head_yaw_rate_dps": null,
+       "keep_face_direction": true,
+       "reason": "発話生成を待たない先行反応: 盛り上がっている場から静かに退避する"
+      }
+     ],
+     "priority": 0.82,
+     "ready_ms": 0.82,
+     "provisional": true,
+     "created_at": 1798048621.5051587
+    }
+   },
+   {
+    "type": "decision",
+    "decision": {
+     "decision_id": "e0dce562439f40df81751253b22ac381",
+     "session_id": "aida-9c463a3bdd47",
+     "mode": "retreat",
+     "should_intervene": true,
+     "priority": 0.82,
+     "speech": null,
+     "tts": null,
+     "motions": [
+      {
+       "action": "retreat",
+       "target_participant_id": null,
+       "intensity": 0.35,
+       "duration_ms": 1400,
+       "linear_x": -0.24,
+       "linear_y": 0.0,
+       "head_yaw_rate_dps": null,
+       "keep_face_direction": true,
+       "reason": "盛り上がっている場から静かに退避する"
+      },
+      {
+       "action": "dim_face",
+       "target_participant_id": null,
+       "intensity": 0.25,
+       "duration_ms": 500,
+       "linear_x": null,
+       "linear_y": null,
+       "head_yaw_rate_dps": null,
+       "keep_face_direction": true,
+       "reason": "介入しないことを顔の明かりで示す"
+      }
+     ],
+     "remaining_motions": [
+      {
+       "action": "retreat",
+       "target_participant_id": null,
+       "intensity": 0.35,
+       "duration_ms": 1100,
+       "linear_x": -0.24,
+       "linear_y": 0.0,
+       "head_yaw_rate_dps": null,
+       "keep_face_direction": true,
+       "reason": "盛り上がっている場から静かに退避する"
+      },
+      {
+       "action": "dim_face",
+       "target_participant_id": null,
+       "intensity": 0.25,
+       "duration_ms": 500,
+       "linear_x": null,
+       "linear_y": null,
+       "head_yaw_rate_dps": null,
+       "keep_face_direction": true,
+       "reason": "介入しないことを顔の明かりで示す"
+      }
+     ],
+     "topic": null,
+     "common_ground": null,
+     "reasons": [
+      "二人の会話が自立して盛り上がっているため「引く」"
+     ],
+     "trace": {
+      "stage_ms": {
+       "signals": 0.01,
+       "retrieve": 0.64,
+       "mode": 0.0,
+       "reaction": 0.03,
+       "llm_judgment": 0.0,
+       "motion": 0.02
+      },
+      "llm_ms": 0.0,
+      "total_ms": 0.93,
+      "reaction_ready_ms": 0.82,
+      "llm_used": false,
+      "llm_timed_out": false,
+      "fallback_used": false
+     },
+     "created_at": 1798048621.505279
+    }
+   }
+  ]
+ ]
+}

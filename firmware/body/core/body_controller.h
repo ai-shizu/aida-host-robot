@@ -1,9 +1,10 @@
 #pragma once
 
 #include "attitude_estimator.h"
-#include "cross_drive_kinematics.h"
+#include "drive_kinematics.h"
 #include "lqr_stabilizer.h"
 #include "motion_primitives.h"
+#include "neck_servo_controller.h"
 #include "slip_monitor.h"
 #include "tof_safety.h"
 #include "types.h"
@@ -50,11 +51,13 @@ struct BodyControllerConfig {
     float y_tilt_rate_sign = 1.0f;
 
     AttitudeConfig attitude;
-    CrossDriveConfig drive;
+    DriveConfig drive;
     LqrConfig lqr;
     SlipConfig slip;
     TofSafetyConfig tof;
     WheelPidConfig wheel_pid;
+    NeckServoConfig neck_servo;
+    NoTofGuardConfig no_tof_guard;
 };
 
 class BodyController {
@@ -67,6 +70,7 @@ class BodyController {
     bool startYawBench(float wheel_delta_rad_s, std::uint32_t duration_ms);
     bool startWheelBench(std::size_t wheel_index, float wheel_speed_rad_s, std::uint32_t duration_ms);
     void stopMotion();
+    void setNeckServoAngle(float angle_deg);
     void emergencyStop();
     bool emergencyStopActive() const;
     void setHeadRetentionCenteringEnabled(bool enabled);
@@ -81,6 +85,8 @@ class BodyController {
     };
 
     bool wheelBenchActive() const { return wheel_bench_mode_ != WheelBenchMode::Inactive; }
+    bool motionCommandsSuppressed() const;
+    bool noTofGuardActive() const { return !config_.tof.enabled; }
     float headRetentionReleaseProgress() const;
     float headRetentionBlend(float startup_value, float operation_value) const;
     void advanceReference(Vec2 desired_normalized, float dt_s, bool emergency);
@@ -90,11 +96,12 @@ class BodyController {
 
     BodyControllerConfig config_;
     AttitudeEstimator attitude_;
-    CrossDriveKinematics kinematics_;
+    DriveKinematics kinematics_;
     LqrStabilizer stabilizer_;
     SlipMonitor slip_monitor_;
     TofSafety tof_safety_;
     MotionPrimitiveSequencer primitives_;
+    NeckServoController neck_servo_;
     WheelArray<WheelVelocityController> wheel_controllers_{};
 
     Vec2 manual_command_;
@@ -127,6 +134,8 @@ class BodyController {
     WheelArray<float> wheel_bench_targets_rad_s_{};
     float wheel_bench_elapsed_s_ = 0.0f;
     float wheel_bench_duration_s_ = 0.0f;
+    Vec2 no_tof_origin_m_;
+    bool no_tof_bound_latched_ = false;
 };
 
 }  // namespace aida::body

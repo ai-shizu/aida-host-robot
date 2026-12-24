@@ -1,6 +1,6 @@
 # ハードウェア bring-up 手順（2026-12-09）
 
-対象は2輪差速台車+首振りサーボの本体と、XIAO ESP32S3 Senseだけを搭載するLCDなし本番ヘッドです。Waveshare丸LCD用の手順は旧頭部案の参照です。各項目を1つずつ確認し、シリアルに出る `BRINGUP_RESULT` と `BRINGUP_CAL` を記録します。`BRINGUP_RESULT` は配線 (`wiring`)、方向 (`direction`)、符号 (`measured_sign` / `configured_sign`)、対応するキャリブレーションキーを機械可読な1行で出します。
+対象は2輪差速台車+首振りサーボの本体と、XIAO ESP32S3 Senseだけを搭載するLCDなし本番ヘッドです。Waveshare丸LCD用の手順は旧頭部案の参照です。各項目を1つずつ確認し、シリアルに出る `BRINGUP_RESULT` と `BRINGUP_CAL` を記録します。`BRINGUP_RESULT` は配線 (`wiring`)、方向 (`direction`)、符号 (`measured_sign` / `configured_sign`)、対応するキャリブレーションキーを機械可読な1行で出します。保存したシリアルログのoffline解析、servo trim計算、到着時checklistには [bring-up preflight ツール](bringup-preflight.md) を使います。
 
 ## 安全
 

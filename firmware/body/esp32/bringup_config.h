@@ -33,7 +33,7 @@ inline constexpr std::array<float, kDriveWheelCount> kMotorDirectionSign{1.0f, 1
 inline constexpr std::array<float, kDriveWheelCount> kEncoderDirectionSign{1.0f, 1.0f};
 inline constexpr float kEncoderCountsPerOutputRevolution = 1400.0f;
 
-inline constexpr std::uint8_t kNeckServoPin = 15;
+inline constexpr std::uint8_t kNeckServoPin = 12;
 inline constexpr int kNeckServoCenterPulseUs = 1500;
 inline constexpr int kNeckServoZeroOffsetPulseUs = 0;
 inline constexpr int kNeckServoMinPulseUs = 500;
@@ -43,10 +43,10 @@ inline constexpr float kNeckServoMinAngleDeg = -60.0f;
 inline constexpr float kNeckServoMaxAngleDeg = 60.0f;
 inline constexpr int kNeckServoDirectionSign = 1;
 
-inline constexpr std::uint8_t kImuSckPin = 35;
-inline constexpr std::uint8_t kImuMisoPin = 37;
-inline constexpr std::uint8_t kImuMosiPin = 36;
-inline constexpr std::uint8_t kImuCsPin = 38;
+inline constexpr std::uint8_t kImuSckPin = 16;
+inline constexpr std::uint8_t kImuMisoPin = 21;
+inline constexpr std::uint8_t kImuMosiPin = 18;
+inline constexpr std::uint8_t kImuCsPin = 2;
 inline constexpr std::uint8_t kImuIntPin = 39;
 inline constexpr int kImuAccelAxisX = 0;
 inline constexpr int kImuAccelAxisY = 1;

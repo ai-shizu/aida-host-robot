@@ -35,6 +35,12 @@ bool TofSafety::tableClear(const TofArray<TofSample>& samples) const {
 }
 
 TofSafetyStatus TofSafety::update(const TofArray<TofSample>& samples, float dt_s) {
+    if (!config_.enabled) {
+        state_ = TofSafetyState::Clear;
+        braking_elapsed_s_ = 0.0f;
+        clear_elapsed_s_ = 0.0f;
+        return {TofSafetyState::Clear, false, false};
+    }
     const bool edge = edgeTriggered(samples);
     if (edge) {
         state_ = TofSafetyState::Braking;

@@ -1,0 +1,33 @@
+# SYNTHETIC sample data for parser verification only. These are not hardware measurements.
+# Format copied from firmware/body/esp32/bringup_main.cpp and firmware/body/tests/test_body_control.cpp.
+[2026-12-24 01:00:00.000] aida body bringup ready
+[2026-12-24 01:00:00.010] warning remove the shell and keep wheels clear before MOTOR tests
+[2026-12-24 01:00:00.020] commands: PINS | MOTOR <left|right|0|1> [duty] [ms] | ENCODER <left|right|0|1> [ms] | IMU [ms] | TOF <0|1|2|all> | SERVO [deg] [ms] | STOP | HELP
+BRINGUP_PIN node=body wheel=left motor_in=4,5 encoder_ab=8,9
+BRINGUP_PIN node=body wheel=right motor_in=6,7 encoder_ab=10,11
+BRINGUP_PIN node=body neck_servo gpio=12
+BRINGUP_PIN node=body imu spi_sck_miso_mosi_cs_int=16,21,18,2,39
+BRINGUP_PIN node=body tof i2c_sda_scl=47,48 xshut=40,41,42
+serial-monitor junk line that must be ignored
+# Synthetic first pass before harness correction. This exact line is copied from firmware/body/tests/test_body_control.cpp.
+[123450] BRINGUP_RESULT node=body test=motor index=0 wiring=ok measured_sign=- configured_sign=+ direction=mismatch calibration_key=kEncoderDirectionSign[0] calibration_value=-1 detail=encoder_delta=-214,duty=+0.20
+# Synthetic later retest after the harness correction.
+[123456] BRINGUP_RESULT node=body test=motor index=0 wiring=ok measured_sign=+ configured_sign=+ direction=match calibration_key=kEncoderDirectionSign[0] calibration_value=+1 detail=encoder_delta=+214,duty=+0.20
+BRINGUP_CAL node=body test=motor key=kMotorDirectionSign[0] value=+1 evidence=visual_positive_rotation_required
+BRINGUP_CAL node=body test=motor key=kEncoderCountsPerOutputRevolution value=1400 evidence=measure_one_output_revolution
+BRINGUP_RESULT node=body test=motor index=1 wiring=ok measured_sign=+ configured_sign=+ direction=match calibration_key=kEncoderDirectionSign[1] calibration_value=+1 detail=encoder_delta=+220,duty=+0.20
+BRINGUP_CAL node=body test=motor key=kMotorDirectionSign[1] value=+1 evidence=visual_positive_rotation_required
+BRINGUP_PROMPT rotate left wheel positive by hand now
+BRINGUP_RESULT node=body test=encoder index=0 wiring=ok measured_sign=+ configured_sign=+ direction=match calibration_key=kEncoderDirectionSign[0] calibration_value=+1 detail=encoder_delta=+180
+BRINGUP_PROMPT rotate right wheel positive by hand now
+BRINGUP_RESULT node=body test=encoder index=1 wiring=ok measured_sign=+ configured_sign=+ direction=match calibration_key=kEncoderDirectionSign[1] calibration_value=+1 detail=encoder_delta=+176
+BRINGUP_SAMPLE test=imu accel_raw_g=0.0100,-0.0200,0.9980 gyro_mean_dps=0.010,-0.020,0.030 gyro_peak_dps=1.0,-1.2,2.5
+BRINGUP_RESULT node=body test=imu index=-1 wiring=ok measured_sign=+ configured_sign=+ direction=match calibration_key=kImuAccelAxisZ calibration_value=2 detail=whoami=0x47,gravity_mg=998,dominant_axis=2
+BRINGUP_CAL node=body test=imu key=kImuAccelAxisZ value=2 evidence=gravity_dominant_axis_when_level
+BRINGUP_CAL node=body test=imu key=kImuAccelSignZ value=+1 evidence=up_is_positive_z
+BRINGUP_CAL node=body test=imu key=kImuGyroAxisZ value=match_accel_z_after_yaw_rotation evidence=rotate_body_positive_yaw
+BRINGUP_RESULT node=body test=tof index=0 wiring=fail measured_sign=0 configured_sign=0 direction=na calibration_key=kTofAddresses[0] calibration_value=0x30 detail=label=front,range_mm=0,range_status=255
+BRINGUP_CAL node=body test=tof key=edge_trigger_mm value=measure_table_edge evidence=record_table_and_edge_distances
+BRINGUP_RESULT node=body test=neck_servo index=-1 wiring=observe measured_sign=0 configured_sign=+ direction=observe calibration_key=kNeckServoDirectionSign calibration_value=+1 detail=commanded_deg=+0.0,pulse_us=1500
+BRINGUP_CAL node=body test=neck_servo key=kNeckServoZeroOffsetPulseUs value=measure_center_error_us evidence=command_SERVO_0_and_compare_center
+BRINGUP_CAL node=body test=neck_servo key=kNeckServoPulseUsPerDegree value=measure_us_per_degree evidence=compare_plus_and_minus_30deg
