@@ -6,10 +6,11 @@ Runs read-only checks and reports each as PASS / WARN / FAIL with a next-step hi
 - python: Python version and required runtime imports (websockets, pyserial).
 - repo_sync_body_control_constants / repo_validate_electrical_design: repository integrity.
 - serial_port: --serial-port validation or discovery of candidate USB serial ports.
+- body_udp_status: one read-only STATUS query when --transport udp is selected.
 - server_health / server_token / server_session: HTTP checks when --server-url is given.
 - websocket: handshake smoke check (connect + auth + clean close) when --ws-url is given.
 
-The tool never sends serial commands and never prints the bearer token value.
+The serial check never sends serial commands. UDP mode sends one read-only STATUS query. Secret values are never printed.
 Exit codes: 0 = no FAIL, 1 = one or more FAIL, 2 = CLI usage error.
 """
 
@@ -242,6 +243,58 @@ def check_serial(mode: str, serial_port: str | None) -> CheckResult:
     return CheckResult("serial_port", "PASS", "mock mode: no serial port required (none detected)")
 
 
+def check_udp_body(mode: str, host: str, port: int, timeout_s: float, redactor: Redactor) -> CheckResult:
+    """Send one live STATUS query over the Sprint 14 UDP control bridge."""
+    failure_status = "FAIL" if mode == "live" else "WARN"
+    try:
+        try:
+            from scripts.body_serial_bridge import parse_body_status
+            from scripts.body_udp_transport import DEFAULT_TOKEN_ENV, UdpBodyTransport
+        except ImportError:
+            from body_serial_bridge import parse_body_status
+            from body_udp_transport import DEFAULT_TOKEN_ENV, UdpBodyTransport
+    except ImportError as error:
+        return CheckResult("body_udp_status", failure_status, f"UDP transport module unavailable: {type(error).__name__}")
+
+    token = os.environ.get(DEFAULT_TOKEN_ENV, "").strip()
+    redactor.add(token)
+    try:
+        with UdpBodyTransport(host, port, token=token, keepalive_interval_s=None) as transport:
+            reply = transport.request("STATUS", timeout_s=min(timeout_s, 1.0), retries=1, idempotent=True)
+    except (ValueError, OSError, RuntimeError, TimeoutError) as error:
+        return CheckResult(
+            "body_udp_status",
+            failure_status,
+            f"STATUS over UDP failed at {host}:{port}: {type(error).__name__}",
+            "本体の Wi-Fi 制御 firmware、IP アドレス、UDP 47030 番ポート、token を確認してください。",
+        )
+    lines = list(reply.lines)
+    status = next((parse_body_status(line) for line in lines if parse_body_status(line) is not None), None)
+    if status is None:
+        detail = lines[0] if lines else "empty reply"
+        return CheckResult(
+            "body_udp_status",
+            failure_status,
+            f"STATUS reply was not production telemetry: {detail}",
+            "token が一致し、firmware が Sprint 14 の制御ブリッジか確認してください。",
+        )
+    problems = []
+    if status.tof_enabled is not False:
+        problems.append(f"tof_en={status.tof_enabled}")
+    if status.servo_ready is not True:
+        problems.append(f"servo_ready={status.servo_ready}")
+    if status.bound_latched is not False:
+        problems.append(f"bound={status.bound_latched}")
+    if problems:
+        return CheckResult(
+            "body_udp_status",
+            "FAIL",
+            "production status mismatch: " + ", ".join(problems),
+            "no-ToF production firmwareを書き込み、servo 初期化と RESET 手順を確認してください。",
+        )
+    return CheckResult("body_udp_status", "PASS", f"UDP STATUS ok at {host}:{port} (tof_en=0 servo_ready=1 bound=0)")
+
+
 def normalize_http_base(url: str) -> str:
     parts = urlsplit(url)
     if parts.scheme in {"ws", "wss"}:
@@ -469,7 +522,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--mode", choices=("mock", "live"), default="mock")
     parser.add_argument("--json", action="store_true", help="print machine-readable JSON")
     parser.add_argument("--skip-repo-checks", action="store_true", help="skip repository integrity checks")
+    parser.add_argument("--transport", choices=("serial", "udp"), default="serial", help="body control transport")
     parser.add_argument("--serial-port", help="serial port to validate, such as /dev/ttyACM0")
+    parser.add_argument("--body-host", default="127.0.0.1", help="body host for --transport udp")
+    parser.add_argument("--body-port", type=int, default=47030, help="body UDP control port")
     parser.add_argument("--server-url", help="HTTP base URL of the decision server, such as http://127.0.0.1:8000")
     parser.add_argument("--ws-url", help="ws://host:port or ws://host:port/v1/ws/<session_id>")
     parser.add_argument("--session-id", help="existing session id for server session and WebSocket checks")
@@ -481,7 +537,10 @@ def build_parser() -> argparse.ArgumentParser:
 def run_checks(args: argparse.Namespace, redactor: Redactor) -> list[CheckResult]:
     results = check_python(args.mode)
     results.extend(check_repo(args.skip_repo_checks))
-    results.append(check_serial(args.mode, args.serial_port))
+    if args.transport == "udp":
+        results.append(check_udp_body(args.mode, args.body_host, args.body_port, args.timeout, redactor))
+    else:
+        results.append(check_serial(args.mode, args.serial_port))
     if args.server_url:
         results.extend(check_server(args.server_url, args.session_id, args.token_env, args.timeout, redactor))
     if args.ws_url:

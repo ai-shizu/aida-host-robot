@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Translate server motion decisions into body firmware USB serial commands."""
+"""Translate server motion decisions into body firmware serial or UDP control commands."""
 
 from __future__ import annotations
 
@@ -590,6 +590,15 @@ def send_plan(
     return received
 
 
+def open_udp_port(host: str, port: int) -> object:
+    try:
+        from scripts.body_udp_transport import UdpBodyTransport
+    except ImportError:
+        from body_udp_transport import UdpBodyTransport
+
+    return UdpBodyTransport(host, port)
+
+
 def open_serial_port(port: str, baud: int) -> object:
     try:
         import serial
@@ -601,7 +610,10 @@ def open_serial_port(port: str, baud: int) -> object:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, help="JSON, JSON array, or JSON Lines input file; stdin when omitted")
-    parser.add_argument("--port", help="serial port such as /dev/ttyACM0; omit for dry run")
+    parser.add_argument("--transport", choices=("serial", "udp"), default="serial", help="body control transport")
+    parser.add_argument("--port", help="serial port such as /dev/ttyACM0; omit for dry run in serial mode")
+    parser.add_argument("--body-host", default="127.0.0.1", help="body host for --transport udp")
+    parser.add_argument("--body-port", type=int, default=47030, help="body UDP control port")
     parser.add_argument("--baud", type=int, default=115200)
     parser.add_argument("--stop-at-end", dest="stop_at_end", action="store_true", default=True)
     parser.add_argument("--no-stop-at-end", dest="stop_at_end", action="store_false")
@@ -630,13 +642,20 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {error}", file=sys.stderr)
         return 2
 
-    if not args.port:
+    if args.transport == "serial" and not args.port:
         print(format_dry_run(steps, stop_at_end=args.stop_at_end))
         return 0
 
     try:
-        with open_serial_port(args.port, args.baud) as serial_port:
-            send_plan(serial_port, steps, stop_at_end=args.stop_at_end, auto_reset_bound=args.auto_reset_bound)
+        if args.transport == "udp":
+            transport = open_udp_port(args.body_host, args.body_port)
+        else:
+            transport = open_serial_port(args.port, args.baud)
+        with transport as body_port:
+            send_plan(body_port, steps, stop_at_end=args.stop_at_end, auto_reset_bound=args.auto_reset_bound)
+    except ValueError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
     except (BridgeRuntimeError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 3

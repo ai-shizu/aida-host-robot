@@ -1,21 +1,30 @@
 # 本体シリアルブリッジ
 
-`scripts/body_serial_bridge.py` は、サーバー判断層の `MotionCommand` 列を本体ファームウェアの USB シリアル bench コマンドへ変換します。対象はデモ運用 PC と本体 ESP32-S3 を USB で結ぶ有線運用です。無線の robot から server への常時リンクはまだ実装していません。
+`scripts/body_serial_bridge.py` は、サーバー判断層の `MotionCommand` 列を本体ファームウェアの bench コマンドへ変換します。transport は USB serial（既定）と Wi-Fi UDP の 2 種類です。USB serial は机上 bring-up、Wi-Fi UDP は球殻を閉じた本番運用を想定します。無線経路の datagram、watchdog、認証は [`docs/body-wifi-control-bridge.md`](body-wifi-control-bridge.md) にまとめます。実機 Wi-Fi は未確認です。
 
 ## 使い方
 
-入力は JSON オブジェクト 1 件、JSON 配列、または JSON Lines です。`--input` を省略すると標準入力を読みます。`--port` を省略した場合は常にドライランで、シリアルポートを開きません。
+入力は JSON オブジェクト 1 件、JSON 配列、または JSON Lines です。`--input` を省略すると標準入力を読みます。serial transport で `--port` を省略した場合はドライランで、シリアルポートを開きません。UDP transport では serial の dry-run fallback を使わず、`--body-host`（既定 127.0.0.1）へ送ります。
 
 ```bash
 python scripts/body_serial_bridge.py --input decisions.jsonl
 cat decision.json | python scripts/body_serial_bridge.py
 ```
 
-実機へ送る場合だけポートを指定します。
+USB serial の実機へ送る場合はポートを指定します。
 
 ```bash
 python scripts/body_serial_bridge.py --input decisions.jsonl --port /dev/ttyACM0 --baud 115200
 ```
+
+Wi-Fi UDP の body control firmware へ送る場合は、serial port の代わりに `--transport udp` と本体の IP アドレスを指定します。token を使う場合は環境変数 `AIDA_BODY_CONTROL_TOKEN` に置きます。
+
+```bash
+export AIDA_BODY_CONTROL_TOKEN=<token>
+python scripts/body_serial_bridge.py --input decisions.jsonl --transport udp --body-host <body-ip> --body-port 47030
+```
+
+`--transport udp` のとき `--port` は使いません。`--body-port` の既定値は 47030 です。
 
 participant ごとの首振り角度だけを dry-run で確認する場合は、`--gaze-map` を付けます。
 
@@ -31,7 +40,7 @@ python scripts/body_serial_bridge.py --input decisions.jsonl --gaze-map "a=-35,b
 | ---: | --- |
 | 0 | 入力を変換し、ドライランまたは送信を完了した |
 | 2 | 入力 JSON、message shape、action、数値が不正だった |
-| 3 | シリアルポートを開けなかった、または pyserial がなかった |
+| 3 | transport を開けなかった、または pyserial がなかった |
 
 `pyserial` がない環境で `--port` を指定すると、dev dependencies を入れるように促すエラーで終了します。
 
@@ -123,7 +132,7 @@ tracker は recovery command を生成するだけで、既定では送信しま
 
 `scripts/aida_demo_runner.py` は、二人の初対面会話シナリオを server decision layer へ入力し、返ってきた motion をこの bridge の planner で body serial コマンドへ変換します。既定シナリオは `scripts/demo/first_meeting_scenario.json` です。participant、`gaze_map`、発話 turn、`events`、`decision` trigger（`startup`、`silence`、`laughter` など）を JSON で記述します。
 
-dry-run はシリアルポートを開かず、simulated body reply を使います。mock は Sprint 2 no-ToF body を模した in-memory peer で、`STATUS` が `tof_en=0` と `bound` を返します。live だけ実機の USB serial を開きます。
+dry-run は transport を開かず、simulated body reply を使います。mock は Sprint 2 no-ToF body を模した in-memory peer で、`STATUS` が `tof_en=0` と `bound` を返します。live は `--transport serial` なら実機の USB serial を開き、`--transport udp` なら Wi-Fi UDP endpoint へ送ります。
 
 ```bash
 python scripts/aida_demo_runner.py --mode dry-run
@@ -131,6 +140,7 @@ python scripts/aida_demo_runner.py --mode mock --auto-reset-bound
 python scripts/aida_demo_runner.py --mode mock --mock-latch-after 4 --log-json /tmp/aida-demo.jsonl
 python scripts/aida_demo_runner.py --mode dry-run --decisions-json recorded_decisions.json
 python scripts/aida_demo_runner.py --mode live --port /dev/ttyACM0 --baud 115200
+python scripts/aida_demo_runner.py --mode live --transport udp --body-host <body-ip> --body-port 47030
 ```
 
 既定では in-process の FastAPI app を `TestClient` で起動し、内部生成した random operator token で session 作成、utterance ingest、decision request を行います。token はログへ出しません。fastapi または httpx がない環境では `--decisions-json` を使うように促すエラーで終了します。
@@ -139,7 +149,7 @@ python scripts/aida_demo_runner.py --mode live --port /dev/ttyACM0 --baud 115200
 
 ログは turn、decision mode、speech、送信 `>`、受信 `<`、解析した status、bound latch、RESET recovery、最後の summary を時系列で出します。`--log-json <path>` を付けると同じイベントを JSON Lines でも書きます。dry-run と mock は virtual clock を使うため実時間では待ちません。live は実時間で motion を送出します。
 
-終了コードは bridge と同じで、正常終了が 0、scenario や decision JSON などの入力不正が 2、serial open または serial I/O 失敗が 3 です。
+終了コードは bridge と同じで、正常終了が 0、scenario や decision JSON などの入力不正が 2、transport open または transport I/O 失敗が 3 です。
 
 ## 安全上の制限
 
@@ -147,6 +157,6 @@ python scripts/aida_demo_runner.py --mode live --port /dev/ttyACM0 --baud 115200
 - Sprint 2 の no-ToF build では、代替として software travel bound が有効です。encoder odometry の推定位置が guard 原点から 0.15m を超えると motion を止め、`bound=1` latch と brake を入れます。0.15m は保守的な仮値で host test 済みですが、実機の卓上寸法と速度では未調整です。
 - `bound=1` の解除コマンドは `RESET` です。解除すると現在位置が新しい原点になります。自動 reset は便利ですが位置ずれを隠すことがあるため、既定は report-only とし、実機ではオペレータが周囲を確認してから使ってください。
 - no-ToF build は `AIDA_DISABLE_TOF_SAFETY` を持つ PlatformIO env です。ToF を外した量産構成で default env を使うと、invalid ToF fail-safe が起動または走行を妨げる可能性があります。
-- 実機を動かす間は、software bound に依存せずオペレータが卓上を監視し、いつでも `ESTOP` を出せる状態にしてください。USB cable が本体を引っ張らない配置も必要です。
+- 実機を動かす間は、software bound に依存せずオペレータが卓上を監視し、いつでも `ESTOP` を出せる状態にしてください。USB bring-up では cable が本体を引っ張らない配置も必要です。
 - `turn_to` の yaw 結合は未実測です。本体 firmware の `yaw_rate_to_wheel_delta` 既定値は 0 なので、現在の設定では `ACTION turn_to` を送っても車輪へ yaw 差は出ません。実測して `esp32/board_config.h` を更新するまでは、車輪を使った頭部方向制御は保証できません。neck servo 自体は `SERVO` と firmware neck controller で動きます。
-- USB serial は bench interface です。頭部 XIAO、サーバー、本体を結ぶ ESP-NOW または Wi-Fi 経由の常時リンクはまだありません。
+- USB serial は bench interface として残します。Sprint 14 の Wi-Fi UDP control bridge は opt-in で、認証 token、link watchdog、localhost test を持ちますが、実機 Wi-Fi、ESP-NOW channel 共存、実車輪での link-loss 停止距離は未確認です。

@@ -1,6 +1,6 @@
 # AIDA本体 ESP32制御ファームウェア
 
-BB-8式球体駆動の本体側制御です。対象はESP32-S3-DevKitC-1、クロス型4輪N20エンコーダ付きギアモーター、DRV8833×2、6軸IMU、VL53L4CD ToF×3です。BB-8再現を最優先に、静かで短い身体動作と転がり安定化の制御コアを実装します。現状のコマンド入力はUSBシリアルのbench interfaceで、サーバー判断層や頭部ファームウェアとの無線統合はまだ含まれていません。
+BB-8式球体駆動の本体側制御です。対象はESP32-S3-DevKitC-1、クロス型4輪N20エンコーダ付きギアモーター、DRV8833×2、6軸IMU、VL53L4CD ToF×3です。BB-8再現を最優先に、静かで短い身体動作と転がり安定化の制御コアを実装します。コマンド入力はUSBシリアルのbench interfaceに加え、opt-in build flag `AIDA_BODY_WIFI_CONTROL=1` で Wi-Fi UDP（既定47030）も使えます。UDP経路は`docs/body-wifi-control-bridge.md`を参照してください。実機Wi-Fiは未確認です。
 
 ## 構成
 
@@ -94,6 +94,19 @@ STATUS
 python3 scripts/parse_body_telemetry.py body-serial.log body.csv
 python3 scripts/replay_run_log.py body.csv --output-json replay-report.json --timeseries-csv replay-series.csv
 # CUDA/MJXが入っているhostでは --gpu を足す
+```
+
+
+## Wi-Fi UDP control（opt-in）
+
+`esp32-s3-wifi-control` env は production no-ToF differential2 layout へ Wi-Fi UDP control を追加します。USB serial は無効化せず、同じコマンド処理を共有します。1 datagram は `[#<seq> ][@<token> ]<command line>` です。token 照合、1500ms 既定の link watchdog、Wi-Fi disconnect 時の安全停止を持ちます。`YAWBENCH` と `WHEELBENCH` は wireless では拒否します。設定、認証、watchdog、operator PC 側の使い方は `docs/body-wifi-control-bridge.md` にまとめています。実機 Wi-Fi と ESP-NOW channel 共存は未確認です。
+
+```sh
+cd firmware/body
+# secrets.env は gitignore 済み。secrets.env.example をコピーして実値を入れる
+set -a; . ./secrets.env; set +a
+export PLATFORMIO_BUILD_FLAGS="-DAIDA_BODY_WIFI_SSID=\"$AIDA_BODY_WIFI_SSID\" -DAIDA_BODY_WIFI_PASSWORD=\"$AIDA_BODY_WIFI_PASSWORD\" -DAIDA_BODY_WIFI_CONTROL_TOKEN=\"$AIDA_BODY_WIFI_CONTROL_TOKEN\""
+pio run -e esp32-s3-wifi-control -t upload
 ```
 
 ## 2輪台車+首振りサーボ bring-up

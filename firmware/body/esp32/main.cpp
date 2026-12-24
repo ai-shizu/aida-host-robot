@@ -5,11 +5,14 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 
 #include "../core/body_firmware.h"
+#include "../core/wifi_control_bridge.h"
 #include "board_config.h"
 #include "esp32_board_hal.h"
 #include "esp32_head_link.h"
+#include "esp32_wifi_station.h"
 #if defined(AIDA_BODY_TTS_AUDIO) && AIDA_BODY_TTS_AUDIO
 #include "esp32_tts_audio.h"
 #endif
@@ -17,6 +20,29 @@
 #include "esp32_camera_bridge.h"
 #endif
 #include "production_peripherals.h"
+
+#ifndef AIDA_BODY_WIFI_CONTROL
+#define AIDA_BODY_WIFI_CONTROL 0
+#endif
+#if defined(AIDA_BODY_WIFI_CONTROL) && AIDA_BODY_WIFI_CONTROL
+#include <WiFi.h>
+#include <WiFiUdp.h>
+#ifndef AIDA_BODY_WIFI_SSID
+#define AIDA_BODY_WIFI_SSID ""
+#endif
+#ifndef AIDA_BODY_WIFI_PASSWORD
+#define AIDA_BODY_WIFI_PASSWORD ""
+#endif
+#ifndef AIDA_BODY_WIFI_CONTROL_PORT
+#define AIDA_BODY_WIFI_CONTROL_PORT 47030
+#endif
+#ifndef AIDA_BODY_WIFI_CONTROL_TOKEN
+#define AIDA_BODY_WIFI_CONTROL_TOKEN ""
+#endif
+#ifndef AIDA_BODY_WIFI_LINK_TIMEOUT_MS
+#define AIDA_BODY_WIFI_LINK_TIMEOUT_MS 1500
+#endif
+#endif
 
 namespace {
 
@@ -105,6 +131,169 @@ std::uint8_t pack_present_samples = 0;
 std::uint8_t driver_fault_samples = 0;
 std::uint32_t last_power_warning_ms = 0;
 
+void stopMotionActuators();
+void handleCommandLine(char* line, Print& out);
+
+#if defined(AIDA_BODY_WIFI_CONTROL) && AIDA_BODY_WIFI_CONTROL
+using aida::body::wifi_control::DatagramStatus;
+using aida::body::wifi_control::LinkEvent;
+using aida::body::wifi_control::Request;
+using aida::body::wifi_control::WifiControlBridge;
+
+WiFiUDP wifiControlUdp;
+
+WifiControlBridge makeWifiControlBridge() {
+    aida::body::wifi_control::Config config;
+    config.token = AIDA_BODY_WIFI_CONTROL_TOKEN;
+    config.link_timeout_ms = static_cast<std::uint32_t>(AIDA_BODY_WIFI_LINK_TIMEOUT_MS);
+    return WifiControlBridge(config);
+}
+
+WifiControlBridge wifiControlBridge = makeWifiControlBridge();
+bool wifi_control_started = false;
+const char* wifi_control_error = nullptr;
+
+class BufferPrint : public Print {
+public:
+    size_t write(uint8_t value) override {
+        buffer_.push_back(static_cast<char>(value));
+        return 1;
+    }
+
+    size_t write(const uint8_t* data, size_t size) override {
+        if (data == nullptr) {
+            return 0;
+        }
+        buffer_.append(reinterpret_cast<const char*>(data), size);
+        return size;
+    }
+
+    const std::string& str() const { return buffer_; }
+
+private:
+    std::string buffer_;
+};
+
+bool wirelessBenchCommand(const std::string& line) {
+    std::size_t end = 0;
+    while (end < line.size() && line[end] != ' ' && line[end] != '\t') {
+        ++end;
+    }
+    std::string command = line.substr(0, end);
+    for (char& value : command) {
+        value = static_cast<char>(std::tolower(static_cast<unsigned char>(value)));
+    }
+    return command == "yawbench" || command == "wheelbench";
+}
+
+bool beginWifiControl() {
+    const char* ssid = AIDA_BODY_WIFI_SSID;
+    if (ssid[0] == '\0') {
+        wifi_control_error = "wifi ssid not configured";
+        return false;
+    }
+    beginAidaWifiStation(ssid, AIDA_BODY_WIFI_PASSWORD);
+    if (!wifiControlUdp.begin(static_cast<std::uint16_t>(AIDA_BODY_WIFI_CONTROL_PORT))) {
+        wifi_control_error = "udp bind failed";
+        return false;
+    }
+    wifi_control_started = true;
+    wifi_control_error = nullptr;
+    return true;
+}
+
+void stopForWirelessLinkLoss() {
+    stopMotionActuators();
+    Serial.println(F("warn wifi control link lost; motion stopped"));
+}
+
+void appendSequencedReplies(std::string& payload, const Request& request, const std::string& raw) {
+    std::size_t position = 0;
+    while (position < raw.size()) {
+        std::size_t newline = raw.find('\n', position);
+        const bool has_newline = newline != std::string::npos;
+        const std::size_t end = has_newline ? newline : raw.size();
+        std::string line = raw.substr(position, end - position);
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+        if (!line.empty()) {
+            payload += WifiControlBridge::reply_line(request, line);
+            payload += '\n';
+        }
+        if (!has_newline) {
+            break;
+        }
+        position = newline + 1;
+    }
+}
+
+void sendWifiControlReply(const Request& request, const std::string& raw) {
+    std::string payload;
+    appendSequencedReplies(payload, request, raw);
+    if (payload.empty()) {
+        return;
+    }
+    if (!wifiControlUdp.beginPacket(wifiControlUdp.remoteIP(), wifiControlUdp.remotePort())) {
+        return;
+    }
+    wifiControlUdp.write(reinterpret_cast<const std::uint8_t*>(payload.data()), payload.size());
+    wifiControlUdp.endPacket();
+}
+
+void serviceWifiControl(std::uint32_t now_ms) {
+    if (!wifi_control_started) {
+        return;
+    }
+    if (wifiControlBridge.set_wifi_connected(WiFi.status() == WL_CONNECTED, now_ms) == LinkEvent::kLost) {
+        stopForWirelessLinkLoss();
+    }
+    if (wifiControlBridge.tick(now_ms) == LinkEvent::kLost) {
+        stopForWirelessLinkLoss();
+    }
+
+    constexpr int kMaxPacketsPerService = 4;
+    constexpr std::size_t kMaxDatagramBytes = aida::body::wifi_control::kDefaultMaxDatagramBytes;
+    std::uint8_t datagram[kMaxDatagramBytes];
+    for (int packet_index = 0; packet_index < kMaxPacketsPerService; ++packet_index) {
+        const int packet_size = wifiControlUdp.parsePacket();
+        if (packet_size <= 0) {
+            break;
+        }
+        if (packet_size > static_cast<int>(kMaxDatagramBytes)) {
+            while (wifiControlUdp.available() > 0) {
+                wifiControlUdp.read(datagram, sizeof(datagram));
+            }
+            wifiControlBridge.on_datagram(nullptr, kMaxDatagramBytes + 1, now_ms);
+            continue;
+        }
+        const int read = wifiControlUdp.read(datagram, sizeof(datagram));
+        if (read <= 0) {
+            continue;
+        }
+        Request request = wifiControlBridge.on_datagram(datagram, static_cast<std::size_t>(read), now_ms);
+        if (request.status != DatagramStatus::kAccepted) {
+            const std::string error = WifiControlBridge::error_text(request.status);
+            if (!error.empty()) {
+                sendWifiControlReply(request, error + "\n");
+            }
+            continue;
+        }
+
+        BufferPrint replies;
+        if (wirelessBenchCommand(request.command)) {
+            replies.println(F("error bench commands disabled on wifi"));
+        } else {
+            char command_line[kMaxDatagramBytes + 1];
+            std::strncpy(command_line, request.command.c_str(), sizeof(command_line) - 1);
+            command_line[sizeof(command_line) - 1] = '\0';
+            handleCommandLine(command_line, replies);
+        }
+        sendWifiControlReply(request, replies.str());
+    }
+}
+#endif
+
 const char* driveStateName(DriveState state) {
     switch (state) {
         case DriveState::Ready: return "ready";
@@ -134,126 +323,130 @@ bool actionFromName(const char* name, RobotAction& action) {
     return true;
 }
 
-void printHelp() {
-    Serial.println(F("commands: VEL <x> <y> | ACTION <nod|deny|joy|prompt|retreat|approach|hold|turn_to> [intensity] [duration_ms] | SERVO <angle_deg> | TONE <freq_hz> <duration_ms> | TONEOFF | YAWBENCH <wheel_delta_rad_s> <duration_ms> | WHEELBENCH <wheel_index> <speed_rad_s> <duration_ms> | STOP | RESET | STATUS"));
+void printHelp(Print& out) {
+    out.println(F("commands: VEL <x> <y> | ACTION <nod|deny|joy|prompt|retreat|approach|hold|turn_to> [intensity] [duration_ms] | SERVO <angle_deg> | TONE <freq_hz> <duration_ms> | TONEOFF | YAWBENCH <wheel_delta_rad_s> <duration_ms> | WHEELBENCH <wheel_index> <speed_rad_s> <duration_ms> | STOP | RESET | STATUS"));
 }
 
-void printStatus() {
-    Serial.print(F("time_ms="));
-    Serial.print(millis());
-    Serial.print(F(" state="));
-    Serial.print(driveStateName(latest_output.drive_state));
-    Serial.print(F(" ref_v="));
-    Serial.print(latest_output.reference_velocity_m_s.x, 3);
-    Serial.print(',');
-    Serial.print(latest_output.reference_velocity_m_s.y, 3);
-    Serial.print(F(" est_v="));
-    Serial.print(latest_output.estimated_velocity_m_s.x, 3);
-    Serial.print(',');
-    Serial.print(latest_output.estimated_velocity_m_s.y, 3);
-    Serial.print(F(" duty="));
+void printStatus(Print& out) {
+    out.print(F("time_ms="));
+    out.print(millis());
+    out.print(F(" state="));
+    out.print(driveStateName(latest_output.drive_state));
+    out.print(F(" ref_v="));
+    out.print(latest_output.reference_velocity_m_s.x, 3);
+    out.print(',');
+    out.print(latest_output.reference_velocity_m_s.y, 3);
+    out.print(F(" est_v="));
+    out.print(latest_output.estimated_velocity_m_s.x, 3);
+    out.print(',');
+    out.print(latest_output.estimated_velocity_m_s.y, 3);
+    out.print(F(" duty="));
     for (std::size_t index = 0; index < aida::body::kWheelCount; ++index) {
-        if (index != 0) Serial.print(',');
-        Serial.print(latest_output.motor_duty[index], 3);
+        if (index != 0) out.print(',');
+        out.print(latest_output.motor_duty[index], 3);
     }
-    Serial.print(F(" target_w="));
+    out.print(F(" target_w="));
     for (std::size_t index = 0; index < aida::body::kWheelCount; ++index) {
-        if (index != 0) Serial.print(',');
-        Serial.print(latest_output.target_wheel_speed_rad_s[index], 3);
+        if (index != 0) out.print(',');
+        out.print(latest_output.target_wheel_speed_rad_s[index], 3);
     }
-    Serial.print(F(" meas_w="));
+    out.print(F(" meas_w="));
     for (std::size_t index = 0; index < aida::body::kWheelCount; ++index) {
-        if (index != 0) Serial.print(',');
-        Serial.print(latest_output.measured_wheel_speed_rad_s[index], 3);
+        if (index != 0) out.print(',');
+        out.print(latest_output.measured_wheel_speed_rad_s[index], 3);
     }
     const aida::body::SensorFrame& sensors = firmware.lastSensorFrame();
-    Serial.print(F(" cmd_v="));
-    Serial.print(latest_output.command.normalized_velocity.x, 3);
-    Serial.print(',');
-    Serial.print(latest_output.command.normalized_velocity.y, 3);
-    Serial.print(F(" cmd_yaw="));
-    Serial.print(latest_output.command.yaw_rate_dps, 2);
-    Serial.print(F(" imu_a="));
-    Serial.print(sensors.imu.accel_m_s2.x, 3);
-    Serial.print(',');
-    Serial.print(sensors.imu.accel_m_s2.y, 3);
-    Serial.print(',');
-    Serial.print(sensors.imu.accel_m_s2.z, 3);
-    Serial.print(F(" imu_g="));
-    Serial.print(sensors.imu.gyro_rad_s.x, 4);
-    Serial.print(',');
-    Serial.print(sensors.imu.gyro_rad_s.y, 4);
-    Serial.print(',');
-    Serial.print(sensors.imu.gyro_rad_s.z, 4);
-    Serial.print(F(" imu_valid="));
-    Serial.print(sensors.imu.valid ? 1 : 0);
-    Serial.print(F(" tof_mm="));
+    out.print(F(" cmd_v="));
+    out.print(latest_output.command.normalized_velocity.x, 3);
+    out.print(',');
+    out.print(latest_output.command.normalized_velocity.y, 3);
+    out.print(F(" cmd_yaw="));
+    out.print(latest_output.command.yaw_rate_dps, 2);
+    out.print(F(" imu_a="));
+    out.print(sensors.imu.accel_m_s2.x, 3);
+    out.print(',');
+    out.print(sensors.imu.accel_m_s2.y, 3);
+    out.print(',');
+    out.print(sensors.imu.accel_m_s2.z, 3);
+    out.print(F(" imu_g="));
+    out.print(sensors.imu.gyro_rad_s.x, 4);
+    out.print(',');
+    out.print(sensors.imu.gyro_rad_s.y, 4);
+    out.print(',');
+    out.print(sensors.imu.gyro_rad_s.z, 4);
+    out.print(F(" imu_valid="));
+    out.print(sensors.imu.valid ? 1 : 0);
+    out.print(F(" tof_mm="));
     unsigned int tof_valid_mask = 0;
     for (std::size_t index = 0; index < aida::body::kTofCount; ++index) {
-        if (index != 0) Serial.print(',');
-        Serial.print(sensors.tof[index].range_mm);
+        if (index != 0) out.print(',');
+        out.print(sensors.tof[index].range_mm);
         if (sensors.tof[index].valid) tof_valid_mask |= 1U << index;
     }
-    Serial.print(F(" tof_valid="));
-    Serial.print(tof_valid_mask);
-    Serial.print(F(" hr="));
-    Serial.print(latest_output.head_retention.startup_active ? 1 : 0);
-    Serial.print(',');
-    Serial.print(latest_output.head_retention.centering_enabled ? 1 : 0);
-    Serial.print(',');
-    Serial.print(latest_output.head_retention.torque_scale, 3);
-    Serial.print(',');
-    Serial.print(latest_output.head_retention.torque_limit_nm * 1000.0f, 4);
-    Serial.print(',');
-    Serial.print(latest_output.head_retention.acceleration_limit_m_s2, 4);
-    Serial.print(',');
-    Serial.print(latest_output.head_retention.speed_limit_m_s, 4);
-    Serial.print(F(" tilt="));
-    Serial.print(latest_output.pitch_rad, 3);
-    Serial.print(',');
-    Serial.print(latest_output.roll_rad, 3);
-    Serial.print(F(" yaw_rate="));
-    Serial.print(latest_output.yaw_rate_rad_s, 4);
-    Serial.print(F(" slip="));
-    Serial.print(latest_output.slip_severity, 2);
-    Serial.print(F(" tof="));
-    Serial.print(static_cast<int>(latest_output.tof.state));
-    Serial.print(F(" brake="));
-    Serial.print(latest_output.brake_requested ? 1 : 0);
-    Serial.print(F(" tof_en="));
-    Serial.print(kTofSafetyEnabled ? 1 : 0);
-    Serial.print(F(" bound="));
-    Serial.print(latest_output.no_tof_bound_latched ? 1 : 0);
-    Serial.print(F(" pack_mv="));
-    Serial.print(peripherals.packVoltageMv());
-    Serial.print(F(" drv_fault="));
-    Serial.print(peripherals.driverFaultActive() ? 1 : 0);
-    Serial.print(F(" servo_ready="));
-    Serial.print(peripherals.servoReady() ? 1 : 0);
-    Serial.print(F(" servo_deg="));
-    Serial.print(latest_output.neck_servo.target_angle_deg, 2);
-    Serial.print(',');
-    Serial.print(latest_output.neck_servo.commanded_angle_deg, 2);
-    Serial.print(F(" audio_ready="));
-    Serial.println(peripherals.audioReady() ? 1 : 0);
+    out.print(F(" tof_valid="));
+    out.print(tof_valid_mask);
+    out.print(F(" hr="));
+    out.print(latest_output.head_retention.startup_active ? 1 : 0);
+    out.print(',');
+    out.print(latest_output.head_retention.centering_enabled ? 1 : 0);
+    out.print(',');
+    out.print(latest_output.head_retention.torque_scale, 3);
+    out.print(',');
+    out.print(latest_output.head_retention.torque_limit_nm * 1000.0f, 4);
+    out.print(',');
+    out.print(latest_output.head_retention.acceleration_limit_m_s2, 4);
+    out.print(',');
+    out.print(latest_output.head_retention.speed_limit_m_s, 4);
+    out.print(F(" tilt="));
+    out.print(latest_output.pitch_rad, 3);
+    out.print(',');
+    out.print(latest_output.roll_rad, 3);
+    out.print(F(" yaw_rate="));
+    out.print(latest_output.yaw_rate_rad_s, 4);
+    out.print(F(" slip="));
+    out.print(latest_output.slip_severity, 2);
+    out.print(F(" tof="));
+    out.print(static_cast<int>(latest_output.tof.state));
+    out.print(F(" brake="));
+    out.print(latest_output.brake_requested ? 1 : 0);
+    out.print(F(" tof_en="));
+    out.print(kTofSafetyEnabled ? 1 : 0);
+    out.print(F(" bound="));
+    out.print(latest_output.no_tof_bound_latched ? 1 : 0);
+    out.print(F(" pack_mv="));
+    out.print(peripherals.packVoltageMv());
+    out.print(F(" drv_fault="));
+    out.print(peripherals.driverFaultActive() ? 1 : 0);
+    out.print(F(" servo_ready="));
+    out.print(peripherals.servoReady() ? 1 : 0);
+    out.print(F(" servo_deg="));
+    out.print(latest_output.neck_servo.target_angle_deg, 2);
+    out.print(',');
+    out.print(latest_output.neck_servo.commanded_angle_deg, 2);
+    out.print(F(" audio_ready="));
+    out.println(peripherals.audioReady() ? 1 : 0);
 }
 
-void stopMotion() {
+void stopMotionActuators() {
     controller.stopMotion();
     controller.setVelocityCommand({});
     manual_velocity_active = false;
-    Serial.println(F("ok stop"));
 }
 
-bool rejectDuringEmergencyStop() {
+void stopMotion(Print& out) {
+    stopMotionActuators();
+    out.println(F("ok stop"));
+}
+
+bool rejectDuringEmergencyStop(Print& out) {
     if (!controller.emergencyStopActive()) {
         return false;
     }
-    Serial.println(F("error emergency stop active; reset required"));
+    out.println(F("error emergency stop active; reset required"));
     return true;
 }
 
-void handleSerialLine(char* line) {
+void handleCommandLine(char* line, Print& out) {
     for (char* cursor = line; *cursor != '\0'; ++cursor) {
         *cursor = static_cast<char>(std::tolower(static_cast<unsigned char>(*cursor)));
     }
@@ -266,10 +459,10 @@ void handleSerialLine(char* line) {
         const char* x_text = std::strtok(nullptr, " \t");
         const char* y_text = std::strtok(nullptr, " \t");
         if (x_text == nullptr || y_text == nullptr) {
-            Serial.println(F("error usage: VEL <x> <y>"));
+            out.println(F("error usage: VEL <x> <y>"));
             return;
         }
-        if (rejectDuringEmergencyStop()) {
+        if (rejectDuringEmergencyStop(out)) {
             return;
         }
         controller.stopMotion();
@@ -279,7 +472,7 @@ void handleSerialLine(char* line) {
         controller.setVelocityCommand({velocity_x, velocity_y});
         manual_velocity_active = std::fabs(velocity_x) > 0.001f || std::fabs(velocity_y) > 0.001f;
         last_manual_velocity_ms = millis();
-        Serial.println(F("ok vel"));
+        out.println(F("ok vel"));
         return;
     }
 
@@ -287,10 +480,10 @@ void handleSerialLine(char* line) {
         const char* action_text = std::strtok(nullptr, " \t");
         RobotAction action;
         if (action_text == nullptr || !actionFromName(action_text, action)) {
-            Serial.println(F("error unknown action"));
+            out.println(F("error unknown action"));
             return;
         }
-        if (rejectDuringEmergencyStop()) {
+        if (rejectDuringEmergencyStop(out)) {
             return;
         }
         MotionCommand motion;
@@ -302,26 +495,26 @@ void handleSerialLine(char* line) {
         controller.setVelocityCommand({});
         manual_velocity_active = false;
         if (!controller.startMotion(motion, micros())) {
-            Serial.println(F("error motion rejected"));
+            out.println(F("error motion rejected"));
             return;
         }
         controller.setHeadRetentionCenteringEnabled(true);
-        Serial.println(F("ok action"));
+        out.println(F("ok action"));
         return;
     }
 
     if (std::strcmp(command, "servo") == 0) {
         const char* angle_text = std::strtok(nullptr, " \t");
         if (angle_text == nullptr) {
-            Serial.println(F("error usage: SERVO <angle_deg>"));
+            out.println(F("error usage: SERVO <angle_deg>"));
             return;
         }
         if (!peripherals.servoReady()) {
-            Serial.println(F("error servo unavailable"));
+            out.println(F("error servo unavailable"));
             return;
         }
         controller.setNeckServoAngle(static_cast<float>(std::atof(angle_text)));
-        Serial.println(F("ok servo"));
+        out.println(F("ok servo"));
         return;
     }
 
@@ -329,23 +522,23 @@ void handleSerialLine(char* line) {
         const char* frequency_text = std::strtok(nullptr, " \t");
         const char* duration_text = std::strtok(nullptr, " \t");
         if (frequency_text == nullptr || duration_text == nullptr) {
-            Serial.println(F("error usage: TONE <freq_hz> <duration_ms>"));
+            out.println(F("error usage: TONE <freq_hz> <duration_ms>"));
             return;
         }
         if (!peripherals.startTone(
                 static_cast<float>(std::atof(frequency_text)),
                 static_cast<std::uint32_t>(std::strtoul(duration_text, nullptr, 10))
             )) {
-            Serial.println(F("error tone unavailable"));
+            out.println(F("error tone unavailable"));
             return;
         }
-        Serial.println(F("ok tone"));
+        out.println(F("ok tone"));
         return;
     }
 
     if (std::strcmp(command, "toneoff") == 0) {
         peripherals.stopTone();
-        Serial.println(F("ok toneoff"));
+        out.println(F("ok toneoff"));
         return;
     }
 
@@ -353,21 +546,21 @@ void handleSerialLine(char* line) {
         const char* delta_text = std::strtok(nullptr, " \t");
         const char* duration_text = std::strtok(nullptr, " \t");
         if (delta_text == nullptr || duration_text == nullptr) {
-            Serial.println(F("error usage: YAWBENCH <wheel_delta_rad_s> <duration_ms>"));
+            out.println(F("error usage: YAWBENCH <wheel_delta_rad_s> <duration_ms>"));
             return;
         }
-        if (rejectDuringEmergencyStop()) {
+        if (rejectDuringEmergencyStop(out)) {
             return;
         }
         if (!controller.startYawBench(
                 static_cast<float>(std::atof(delta_text)),
                 static_cast<std::uint32_t>(std::strtoul(duration_text, nullptr, 10))
             )) {
-            Serial.println(F("error yawbench unavailable"));
+            out.println(F("error yawbench unavailable"));
             return;
         }
         manual_velocity_active = false;
-        Serial.println(F("ok yawbench"));
+        out.println(F("ok yawbench"));
         return;
     }
 
@@ -376,10 +569,10 @@ void handleSerialLine(char* line) {
         const char* speed_text = std::strtok(nullptr, " \t");
         const char* duration_text = std::strtok(nullptr, " \t");
         if (wheel_text == nullptr || speed_text == nullptr || duration_text == nullptr) {
-            Serial.println(F("error usage: WHEELBENCH <wheel_index> <speed_rad_s> <duration_ms>"));
+            out.println(F("error usage: WHEELBENCH <wheel_index> <speed_rad_s> <duration_ms>"));
             return;
         }
-        if (rejectDuringEmergencyStop()) {
+        if (rejectDuringEmergencyStop(out)) {
             return;
         }
         if (!controller.startWheelBench(
@@ -387,22 +580,22 @@ void handleSerialLine(char* line) {
                 static_cast<float>(std::atof(speed_text)),
                 static_cast<std::uint32_t>(std::strtoul(duration_text, nullptr, 10))
             )) {
-            Serial.println(F("error wheelbench unavailable"));
+            out.println(F("error wheelbench unavailable"));
             return;
         }
         manual_velocity_active = false;
-        Serial.println(F("ok wheelbench"));
+        out.println(F("ok wheelbench"));
         return;
     }
 
     if (std::strcmp(command, "stop") == 0) {
-        stopMotion();
+        stopMotion(out);
         return;
     }
     if (std::strcmp(command, "estop") == 0) {
         controller.emergencyStop();
         manual_velocity_active = false;
-        Serial.println(F("ok estop"));
+        out.println(F("ok estop"));
         return;
     }
     if (std::strcmp(command, "reset") == 0) {
@@ -411,19 +604,23 @@ void handleSerialLine(char* line) {
         controller.setVelocityCommand({});
         controller.clearLatchedFaults();
         manual_velocity_active = false;
-        Serial.println(F("ok reset"));
+        out.println(F("ok reset"));
         return;
     }
     if (std::strcmp(command, "status") == 0) {
-        printStatus();
+        printStatus(out);
         return;
     }
     if (std::strcmp(command, "help") == 0) {
-        printHelp();
+        printHelp(out);
         return;
     }
-    Serial.println(F("error unknown command"));
-    printHelp();
+    out.println(F("error unknown command"));
+    printHelp(out);
+}
+
+void handleSerialLine(char* line) {
+    handleCommandLine(line, Serial);
 }
 
 void processSerial() {
@@ -482,6 +679,15 @@ void setup() {
         Serial.print(F("warn head link not started: "));
         Serial.println(headLink.lastError() != nullptr ? headLink.lastError() : "unknown");
     }
+#if defined(AIDA_BODY_WIFI_CONTROL) && AIDA_BODY_WIFI_CONTROL
+    if (beginWifiControl()) {
+        Serial.print(F("wifi control ready udp="));
+        Serial.println(static_cast<unsigned int>(AIDA_BODY_WIFI_CONTROL_PORT));
+    } else {
+        Serial.print(F("warn wifi control not started: "));
+        Serial.println(wifi_control_error != nullptr ? wifi_control_error : "unknown");
+    }
+#endif
 #if defined(AIDA_BODY_TTS_AUDIO) && AIDA_BODY_TTS_AUDIO
     if (ttsAudio.begin(peripherals.audioReady())) {
         Serial.println(F("tts audio ready"));
@@ -498,13 +704,16 @@ void setup() {
         Serial.println(cameraBridge.lastError() != nullptr ? cameraBridge.lastError() : "unknown");
     }
 #endif
-    printHelp();
+    printHelp(Serial);
     last_control_us = micros();
     last_telemetry_ms = millis();
 }
 
 void loop() {
     processSerial();
+#if defined(AIDA_BODY_WIFI_CONTROL) && AIDA_BODY_WIFI_CONTROL
+    serviceWifiControl(millis());
+#endif
     peripherals.service(millis());
     headLink.service(millis());
 #if defined(AIDA_BODY_CAMERA_BRIDGE) && AIDA_BODY_CAMERA_BRIDGE
@@ -576,6 +785,6 @@ void loop() {
     const std::uint32_t now_ms = millis();
     if (now_ms - last_telemetry_ms >= kTelemetryPeriodMs) {
         last_telemetry_ms = now_ms;
-        printStatus();
+        printStatus(Serial);
     }
 }
