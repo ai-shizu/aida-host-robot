@@ -298,6 +298,45 @@ branch aida/20261224-sprint8-head-audio-ingest-and-pr-checklist。Sprint 7 branc
 - 夜間 sprint は Sprint 8 で終了です。Sprint 1〜8 の branch はすべて push 済みで、PR は作成しておらず merge もしていません。`main` は `2e8158c` のままです。
 - レビューは `docs/pr-review-checklist-20261224.md` から始めてください。
 
+## Sprint 9（2026-12-24）
+
+branch aida/20261224-sprint9-head-pdm-audio-sender。Sprint 8 branch の 24b7951 から分岐しました。この時点で PR #58、#75、#76 は `main` に merge 済みで、Sprint 1〜8 をまとめた PR #78 が open です。この Sprint では `main` への変更、PR 作成、merge はしていません。
+
+### XIAO 頭部 PDM 音声の UDP 送信 firmware
+
+- `firmware/head/lib/aida_core/include/aida/head_audio_protocol.h` と `src/head_audio_protocol.cpp` を追加しました。Arduino に依存しない C++ で、`docs/head-audio-protocol.md` のフレーム（magic `AIDA`、version 1、flags、sequence、timestamp、sample rate、channels、bits、payload 長、reserved、PCM、CRC32 trailer、little endian）を encode します。あわせて、起動時停止・明示 start/stop・安全 timeout・停止時の end of stream 1 回送信を持つ `StreamController`、固定長フレームへ sample をまとめる `FrameAssembler`、serial command（`audio start` / `audio stop` / `audio status`）の解釈を入れました。CRC32 は既存の `aida::crc32_ieee` を使います。
+- `firmware/head/lib/aida_embedded/include/aida_embedded/head_audio_sender.h` と `src/head_audio_sender.cpp` を追加しました。XIAO ESP32S3 Sense の PDM mic（I2S0 PDM RX、CLK GPIO42 / DATA GPIO41）を 16 kHz / 16-bit mono で読み、20 ms（320 sample）ごとに Wi-Fi UDP で operator PC へ送ります。`ARDUINO` かつ `AIDA_HEAD_AUDIO_SENDER` のときだけ compile されます。
+- `firmware/head/src/camera_node/main.cpp` は `AIDA_HEAD_AUDIO_SENDER` が定義されたときだけ sender を呼びます。`firmware/head/platformio.ini` に opt-in の `xiao_camera_audio`（`xiao_camera` を extends）を追加しました。既存 environment の build 内容は変わりません。PDM pin は `board_xiao.h` に追加しました。
+- 頭部 battery（DTP502035、連続放電上限 300 mA）への配慮として、起動時は streaming 停止、開始は明示 command のみ、`AIDA_HEAD_AUDIO_MAX_STREAM_MS`（既定 10000 ms、camera の連続配信上限と同じ）で自動停止します。
+- Wi-Fi SSID、password、送信先 host は build flag で渡し、既定は空の placeholder です。SSID か送信先が空なら start を拒否します。秘密情報は commit していません。
+- `firmware/head/test/test_head_audio/test_head_audio.cpp` と `firmware/head/Makefile` を追加しました。header の byte 配置、flags、sequence と timestamp の最大値、最大 sample 数とその超過の拒否、buffer 不足・null の拒否、CRC 破損などの decode 拒否、起動時停止、明示停止、安全 timeout（millis 折り返しを含む）、sequence 折り返し、`FrameAssembler`、serial command 解釈を確認します。
+- `firmware/head/tools/head_audio_emit.cpp`（host 用 UDP emitter）と `tests/test_head_audio_firmware_interop.py` を追加しました。firmware と同じ C++ encoder と状態機械で作った実 UDP datagram を、`scripts/aida_head_audio_receiver.py` の decoder と `HeadAudioReceiver` で受け、sequence、timestamp、sample rate、PCM payload、統計、WAV が一致することを確認します。C++ 出力が Python の `encode_frame` と byte 単位で同一であることも確認します。g++ がない環境では skip します。
+- `docs/head-audio-protocol.md` に送信側 firmware のファイル、動作、build flag を追記し、`firmware/head/README.md` の「マイク音声の無線転送は未実装」を更新しました。
+
+### 検証
+
+- `ruff check src tests scripts`: PASS
+- `pytest -o addopts='' -q`: 305 passed, 1 skipped（新規の相互運用 test 8 件を含む。skip は既存の opt-in GPU compile test）
+- `scripts/validate_electrical_design.py`: PASS
+- `scripts/sync_body_control_constants.py --check`: PASS
+- `make -C firmware/body test` / `test-sanitized`: 各 64 件 PASS
+- `make -C firmware/head test` / `test-sanitized`: 各 17/17 件 PASS（158 checks）
+- `pio test -d firmware/head -e native`: 40 test cases succeeded（既存 23 件 + 新規 17 件）
+- `pio run -d firmware/head` の `waveshare_display`、`xiao_camera`、`waveshare_display_bringup`、`xiao_camera_bringup`、新規 `xiao_camera_audio`: すべて SUCCESS
+- `pio run --project-dir firmware/body -e esp32-s3-devkitc-1 -e esp32-s3-bringup`: SUCCESS
+- `scripts/aida_head_audio_receiver.py --self-test`: PASS、exit 0
+- `scripts/aida_preflight.py --mode mock`: PASS、exit 0
+- `scripts/aida_demo_runner.py --mode dry-run --tts-mode mock`: exit 0
+- `npm test`: 19 passed、`npm run build`: 成功
+
+### 残っているもの
+
+- XIAO 実機への書き込み、実 PDM mic の録音（legacy I2S PDM RX で 16 kHz / 16-bit が期待どおり取れるか、録音レベル、ノイズ）、実 Wi-Fi UDP 送信は未実施です。
+- Wi-Fi STA 接続と ESP-NOW（起動時に channel 固定）の共存、serial による start/stop、安全 timeout の実機動作は未確認です。
+- mic 取り込みと Wi-Fi 送信を続けたときの頭部 battery の消費電流、brownout、発熱は未計測です。
+- 開始・停止の制御は USB serial のみです。ESP-NOW や operator PC からの遠隔 start/stop はありません。
+- 実 ASR engine との接続は未実施です。
+
 ## マイルストーン
 
 日付はすべて JST です。根拠となる実測がまだないため、各日付は提案です。
@@ -324,6 +363,7 @@ branch aida/20261224-sprint8-head-audio-ingest-and-pr-checklist。Sprint 7 branc
 
 ### 2026-12-24
 
+- Sprint 9: head firmware の音声フレーム encoder と streaming 状態機械、XIAO PDM mic の UDP sender（opt-in `xiao_camera_audio`）、host test、Python decoder との相互運用 test を追加した。PR は作成していない。
 - Sprint 8: `scripts/aida_head_audio_receiver.py`、`tests/test_aida_head_audio_receiver.py`、`docs/head-audio-protocol.md`、`docs/pr-review-checklist-20261224.md` を追加した。PR は作成していない。
 - Sprint 7: `scripts/aida_audio_pipeline.py`、`tests/test_aida_audio_pipeline.py`、`docs/operator-audio-pipeline.md` を追加し、runner に `--tts-mode` / `--wav-input` / `--audio-fixture` を追加した。PR は作成していない。
 - Sprint 6: `scripts/aida_preflight.py`、`tests/test_aida_preflight.py`、`docs/tabletop-demo-runbook.md` を追加した。PR は作成していない。
@@ -355,6 +395,6 @@ branch aida/20261224-sprint8-head-audio-ingest-and-pr-checklist。Sprint 7 branc
 3. （Sprint 5 で host/mock 実装済み。実サーバー・実機での確認が残る）operator PC 向け live WebSocket client を作り、外部 server への認証、再接続、`decision.reaction` 即時実行、最終 `decision.remaining_motions` 続行を自動化する。Sprint 3 の runner は in-process HTTP decision と replay までをカバーしている。
 4. （Sprint 6 で作成済み。実機での手順確認が残る）卓上 demo の operator runbook（`docs/tabletop-demo-runbook.md`）と operator PC preflight（`scripts/aida_preflight.py`）を実機 bring-up と rehearsal で使い、結果を runbook へ反映する。
 5. body 側 ESP-NOW peer を実装し、XIAO camera node と pairing、heartbeat、camera frame 受信を確認する。
-6. （Sprint 7 で operator PC 側の WAV 再生、Mock ASR、utterance 送信、TTS sink と割り込み停止の土台を実装済み。Sprint 8 で頭部音声フレーム形式と operator PC 受信・mock 送信を実装済み）次は head firmware 側の送信実装、XIAO PDM mic の録音レベル確認、実 ASR エンジン接続を行う（2027-01-12 milestone）。
+6. （Sprint 7 で operator PC 側の WAV 再生、Mock ASR、utterance 送信、TTS sink と割り込み停止の土台を実装済み。Sprint 8 で頭部音声フレーム形式と operator PC 受信・mock 送信を実装済み。Sprint 9 で head firmware 側の送信実装を host test 付きで追加済み）次は XIAO 実機での PDM mic 録音と UDP 送信の確認、録音レベル確認、実 ASR エンジン接続を行う（2027-01-12 milestone）。
 7. （2027-01-13 milestone）TTS 合成と body/speaker 側再生経路を実装し、MAX98357A で通常声量を実測する。Sprint 7 の `CommandTtsSink` / `MockTtsSink` を接続先の差し替え点として使う。
 8. head 実重量、camera 消費電流、brownout、頭部 battery runtime、MNT0578 の保持力と横力を実測する。

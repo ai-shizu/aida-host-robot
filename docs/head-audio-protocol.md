@@ -1,10 +1,10 @@
-# XIAO ESP32S3 Sense 頭部 PDM 音声 → operator PC フレーム形式（Sprint 8）
+# XIAO ESP32S3 Sense 頭部 PDM 音声 → operator PC フレーム形式（Sprint 8、Sprint 9 で送信側を追加）
 
 2027-01-12 の audio input integration に向けた、頭部マイク音声を operator PC へ運ぶためのフレーム形式と受信側の仕様です。
 本番頭部は丸 LCD を持たない smooth cosmetic shell で、Seeed XIAO ESP32S3 Sense（camera と内蔵 PDM microphone）だけを搭載します。Waveshare 丸 LCD は使いません。
 
-現状、head firmware（`firmware/head/src/camera_node`）にはマイク音声の転送がありません（`firmware/head/README.md` の「マイク音声の無線転送は未実装です」）。
-この Sprint では、ESP32-S3 が UDP / TCP / serial のどれでも出しやすい固定長ヘッダーのフレーム形式と、operator PC 側の受信・WAV 書き出し・mock 送信を実装しました。送信側 firmware はまだ書いていません。
+Sprint 8 の時点では、head firmware（`firmware/head/src/camera_node`）にマイク音声の転送がありませんでした。Sprint 9 で opt-in の送信実装を追加しています。
+Sprint 8 では、ESP32-S3 が UDP / TCP / serial のどれでも出しやすい固定長ヘッダーのフレーム形式と、operator PC 側の受信・WAV 書き出し・mock 送信を実装しました。Sprint 9 で送信側 firmware（下記「送信側 firmware（Sprint 9）」）を追加しました。
 
 ## 音声形式
 
@@ -74,6 +74,52 @@ summary には `frames_received`、`frames_dropped`、`frames_duplicate`、`fram
 exit code は 0（正常）、1（正常なフレームを 1 つも受けなかった）、2（引数や入力 WAV が不正、bind 失敗）です。
 実際の頭部から受けるときは `--host 0.0.0.0` で待ち受けます。フレームに認証はないので、信頼できるネットワーク内だけで使ってください。
 
+## 送信側 firmware（Sprint 9）
+
+| 役割 | ファイル |
+| --- | --- |
+| フレーム encoder、streaming 状態機械、sample 組み立て、serial command 解釈（Arduino 非依存） | `firmware/head/lib/aida_core/include/aida/head_audio_protocol.h`、`firmware/head/lib/aida_core/src/head_audio_protocol.cpp` |
+| PDM mic 取り込み（I2S0 PDM RX、CLK GPIO42 / DATA GPIO41）と Wi-Fi UDP 送信 | `firmware/head/lib/aida_embedded/include/aida_embedded/head_audio_sender.h`、`firmware/head/lib/aida_embedded/src/head_audio_sender.cpp` |
+| camera node への組み込み（`AIDA_HEAD_AUDIO_SENDER` 定義時だけ有効） | `firmware/head/src/camera_node/main.cpp` |
+| PDM pin 定義 | `firmware/head/lib/aida_embedded/include/aida_embedded/board_xiao.h` |
+| host unit test | `firmware/head/test/test_head_audio/test_head_audio.cpp`、`firmware/head/Makefile` |
+| 相互運用 test 用の host UDP emitter | `firmware/head/tools/head_audio_emit.cpp` |
+| Python decoder との相互運用 test | `tests/test_head_audio_firmware_interop.py` |
+
+送信側は opt-in の PlatformIO environment `xiao_camera_audio` にだけ入ります。既存の `xiao_camera` など他の environment の build 内容は変わりません。
+
+```bash
+# host test（g++ のみ）
+make -C firmware/head test
+make -C firmware/head test-sanitized
+
+# ESP32 build（ESP-NOW key は既存どおり secrets.env か環境変数）
+pio run -d firmware/head -e xiao_camera_audio
+```
+
+送信側の動作:
+
+- 起動時は音声 streaming 停止です。USB serial に `audio start` を送ると開始し、`audio stop` で停止、`audio status` で状態を表示します（`AIDA_HEAD_AUDIO_SERIAL_CONTROL=0` で無効化）。
+- 停止時（明示停止、安全 timeout、mic 読み出しの連続失敗）は、書きかけの端数フレームがあればそれを送り、続けて payload なしの end of stream フレームを 1 つ送ります。sequence は開始ごとに 0 から振り直し、end of stream フレームも sequence を 1 つ使います。
+- 安全 timeout は `AIDA_HEAD_AUDIO_MAX_STREAM_MS`（既定 10000 ms、camera node の連続配信上限と同じ 10 秒）です。0 で無効になりますが、頭部 battery（DTP502035、連続放電上限 300 mA）のため本番では無効にしません。
+- 1 フレームは `AIDA_HEAD_AUDIO_FRAME_SAMPLES`（既定 320 sample = 20 ms）。1 datagram が Ethernet MTU に収まる 722 sample までに制限します。
+- Wi-Fi は streaming 開始時に初めて接続を試み、停止後も接続は維持します。ESP-NOW link は起動時に channel を `AIDA_ESP_NOW_CHANNEL`（既定 1）へ固定するため、接続先 AP の channel が違うと ESP-NOW との共存に影響しえます（実機未確認）。
+
+build flag（既定値はすべて placeholder で、秘密情報は commit しません）:
+
+| flag | 既定 | 意味 |
+| --- | --- | --- |
+| `AIDA_HEAD_AUDIO_WIFI_SSID` | `""` | 接続先 SSID。空なら接続しない |
+| `AIDA_HEAD_AUDIO_WIFI_PASSWORD` | `""` | Wi-Fi password |
+| `AIDA_HEAD_AUDIO_TARGET_HOST` | `""` | operator PC の IPv4 address または host 名。空なら start を拒否 |
+| `AIDA_HEAD_AUDIO_TARGET_PORT` | `47000` | 送信先 UDP port |
+| `AIDA_HEAD_AUDIO_MAX_STREAM_MS` | `10000` | 安全自動停止までの時間 |
+| `AIDA_HEAD_AUDIO_FRAME_SAMPLES` | `320` | 1 フレームの sample 数 |
+| `AIDA_HEAD_AUDIO_AUTOSTART` | `0` | bench 専用。1 にすると起動時に開始する |
+| `AIDA_HEAD_AUDIO_SERIAL_CONTROL` | `1` | serial の `audio start/stop/status` を有効にする |
+
+SSID と password は `platformio.ini` に書かず、手元の build で `PLATFORMIO_BUILD_FLAGS` 環境変数などから渡します。値を含む log は出しません。
+
 ## 確認済み（オフライン）
 
 - フレームの encode / decode の往復、magic・version・CRC32・長さ・奇数 payload・音声形式の不一致の拒否。
@@ -84,8 +130,10 @@ exit code は 0（正常）、1（正常なフレームを 1 つも受けなか�
 ## 未検証（実機・ネットワーク）
 
 - XIAO ESP32S3 Sense の実 PDM mic からの I2S 取り込み（PDM → PCM 変換、録音レベル、ノイズ、shell 内での音の通り）。
-- head firmware 側の送信実装（このフレーム形式で出すコードはまだない）。
+- head firmware 側の送信実装は Sprint 9 で書いたが、XIAO 実機への書き込みと実送信は未実施（compile と host test のみ）。
 - 実機から Wi-Fi UDP で送ったときの欠落、jitter、遅延。とくに大学ネットワークでの挙動。
 - 頭部 battery で mic 取り込みと Wi-Fi 送信を続けたときの消費電流、brownout、発熱。
+- Wi-Fi STA 接続と ESP-NOW（channel 固定）の共存、serial による start/stop、安全 timeout の実機動作。
+- I2S PDM RX（legacy driver）で 16 kHz / 16-bit PCM が期待どおり取れるか。
 - TCP / serial で運ぶ場合の切り出し処理。
 - 実際の ASR engine との接続（pipeline 側は Mock ASR のみ）。
