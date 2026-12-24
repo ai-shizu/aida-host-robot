@@ -10,6 +10,9 @@
 #include "board_config.h"
 #include "esp32_board_hal.h"
 #include "esp32_head_link.h"
+#if defined(AIDA_BODY_TTS_AUDIO) && AIDA_BODY_TTS_AUDIO
+#include "esp32_tts_audio.h"
+#endif
 #include "production_peripherals.h"
 
 namespace {
@@ -76,6 +79,9 @@ BodyFirmwareConfig makeFirmwareConfig() {
 Esp32BoardHal hal;
 ProductionPeripherals peripherals;
 aida::body::head_link::Esp32HeadLink headLink;
+#if defined(AIDA_BODY_TTS_AUDIO) && AIDA_BODY_TTS_AUDIO
+aida::body::tts::Esp32TtsAudio ttsAudio;
+#endif
 BodyController controller(makeControllerConfig());
 BodyFirmware firmware(hal, controller, makeFirmwareConfig());
 ControlOutput latest_output;
@@ -470,6 +476,14 @@ void setup() {
         Serial.print(F("warn head link not started: "));
         Serial.println(headLink.lastError() != nullptr ? headLink.lastError() : "unknown");
     }
+#if defined(AIDA_BODY_TTS_AUDIO) && AIDA_BODY_TTS_AUDIO
+    if (ttsAudio.begin(peripherals.audioReady())) {
+        Serial.println(F("tts audio ready"));
+    } else if (ttsAudio.enabled()) {
+        Serial.print(F("warn tts audio not started: "));
+        Serial.println(ttsAudio.lastError() != nullptr ? ttsAudio.lastError() : "unknown");
+    }
+#endif
     printHelp();
     last_control_us = micros();
     last_telemetry_ms = millis();
@@ -479,6 +493,9 @@ void loop() {
     processSerial();
     peripherals.service(millis());
     headLink.service(millis());
+#if defined(AIDA_BODY_TTS_AUDIO) && AIDA_BODY_TTS_AUDIO
+    ttsAudio.service(millis());
+#endif
 
     if (peripherals.enabled()) {
         const bool driver_fault = peripherals.driverFaultActive();

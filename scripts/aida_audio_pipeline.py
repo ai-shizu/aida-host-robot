@@ -654,13 +654,29 @@ class CommandTtsSink:
         self.cancel("pipeline closed")
 
 
-def make_tts_sink(mode: str, *, command: Sequence[str] | None = None, clock: Callable[[], float] = time.monotonic):
+def make_tts_sink(
+    mode: str,
+    *,
+    command: Sequence[str] | None = None,
+    clock: Callable[[], float] = time.monotonic,
+    body_tts: Mapping[str, Any] | None = None,
+):
     if mode == "none":
         return NullTtsSink()
     if mode == "mock":
         return MockTtsSink(clock)
     if mode == "command":
         return CommandTtsSink(command or ["espeak-ng", "-v", "ja"])
+    if mode == "body-udp":
+        # Imported lazily so mock/command modes do not depend on the body sink module.
+        try:
+            from scripts.aida_body_speaker_sink import BodySpeakerTtsSink
+        except ImportError:  # run directly as `python scripts/aida_audio_pipeline.py`
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            from aida_body_speaker_sink import BodySpeakerTtsSink
+
+        options = dict(body_tts or {})
+        return BodySpeakerTtsSink(clock=clock, **options)
     raise AudioInputError(f"unknown TTS mode {mode!r}")
 
 
@@ -812,8 +828,20 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--wav", type=Path, action="append", default=[], help="PCM WAV (16 kHz mono 16-bit), repeatable")
     parser.add_argument("--fixture", type=Path, help="JSON mapping WAV file name/stem to {speaker_id, text}")
     parser.add_argument("--turn", action="append", default=[], help="scripted 'speaker_id:text', repeatable")
-    parser.add_argument("--tts-mode", choices=("none", "mock", "command"), default="mock")
+    parser.add_argument("--tts-mode", choices=("none", "mock", "command", "body-udp"), default="mock")
     parser.add_argument("--tts-command", nargs="+", help="local TTS command for --tts-mode command (text appended)")
+    parser.add_argument("--body-tts-host", default="127.0.0.1", help="--tts-mode body-udp: body speaker host")
+    parser.add_argument("--body-tts-port", type=int, default=47010, help="--tts-mode body-udp: body speaker UDP port")
+    parser.add_argument(
+        "--body-tts-wav-dir",
+        type=Path,
+        help="--tts-mode body-udp: directory of synthesized 16 kHz mono 16-bit WAV files (<decision_id>.wav or <n>.wav)",
+    )
+    parser.add_argument(
+        "--body-tts-synth-command",
+        nargs="+",
+        help="--tts-mode body-udp: local synthesis command (text appended) writing a 16 kHz mono WAV to {output}",
+    )
     parser.add_argument("--server-url", help="AIDA server base URL, e.g. http://127.0.0.1:8000")
     parser.add_argument("--session-id", help="session id for --server-url")
     parser.add_argument("--token-env", default=DEFAULT_TOKEN_ENV)
@@ -849,7 +877,15 @@ def main(argv: list[str] | None = None) -> int:
             def items(self) -> list[SourceItem]:
                 return items
 
-        controller = TtsController(make_tts_sink(args.tts_mode, command=args.tts_command), log)
+        body_tts = None
+        if args.tts_mode == "body-udp":
+            body_tts = {
+                "host": args.body_tts_host,
+                "port": args.body_tts_port,
+                "wav_dir": args.body_tts_wav_dir,
+                "synth_command": args.body_tts_synth_command,
+            }
+        controller = TtsController(make_tts_sink(args.tts_mode, command=args.tts_command, body_tts=body_tts), log)
         if args.server_url:
             if not args.session_id:
                 raise AudioInputError("--server-url requires --session-id")
