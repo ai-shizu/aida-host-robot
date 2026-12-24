@@ -405,7 +405,7 @@ class LiveDecisionClient:
                 continue
             try:
                 raw = await asyncio.wait_for(ws.recv(), timeout=0.1)
-            except TimeoutError:
+            except (TimeoutError, asyncio.TimeoutError):
                 continue
             except asyncio.CancelledError:
                 raise
@@ -539,7 +539,7 @@ class LiveDecisionClient:
                 if waits:
                     return await asyncio.wait_for(self.inbox.get(), timeout=min(waits))
                 return await self.inbox.get()
-            except TimeoutError:
+            except (TimeoutError, asyncio.TimeoutError):
                 if self.reaction_deadline is not None and time.monotonic() >= self.reaction_deadline - 1e-3:
                     self.stats.timeouts += 1
                     self.stats.decision_failures += 1
@@ -595,7 +595,7 @@ class LiveDecisionClient:
                 return False
             try:
                 kind, value = await asyncio.wait_for(self.inbox.get(), timeout=TICK_S)
-            except TimeoutError:
+            except (TimeoutError, asyncio.TimeoutError):
                 continue
             if kind == "auth_closed":
                 raise WsClientError(f"websocket closed by server with code {value} (check token/session)")
