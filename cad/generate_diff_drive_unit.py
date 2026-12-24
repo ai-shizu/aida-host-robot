@@ -61,7 +61,8 @@ class DiffDriveParams(DriveParams):
     wheel_x_offset: float = 6.5  # stagger motor bodies so their rear ends do not overlap
     motor_face_gap: float = 0.8
     motor_rear_stop_gap: float = 0.5
-    motor_rear_stop_thickness: float = 1.8
+    motor_rear_stop_thickness: float = 2.5
+    motor_rear_stop_root_fillet_radius: float = 1.5
     motor_length_tolerance: float = 1.0
     wheel_arch_end_clearance: float = 0.5
 
@@ -118,15 +119,26 @@ class DiffDriveParams(DriveParams):
     mast_upper_bearing_bottom_z: float = 38.0
     mast_tower_bottom_z: float = 26.0
     mast_tower_top_z: float = 44.0
+    mast_bearing_entry_chamfer: float = 0.4
+    tower_post_size: float = 4.5
+    tower_post_x: float = 7.0
+    tower_post_y: float = 13.5
+    tower_post_root_fillet_radius: float = 2.5
+    tower_tie_lower_z: float = -10.0
+    tower_tie_upper_z: float = 7.5
+    tower_tie_height: float = 3.0
+    tower_frame_link_center_z: float = 24.0
+    tower_frame_link_height: float = 2.0
+    tower_frame_link_x_width: float = 2.4
     mast_coupler_bottom_z: float = 10.6
     mast_coupler_top_z: float = 17.5
-    mast_coupler_transition_top_z: float = 20.0
+    mast_coupler_transition_top_z: float = 20.85
     mast_coupler_radius: float = 11.5
     mast_coupler_horn_pocket_radius: float = 9.3
     mast_coupler_horn_pocket_depth: float = 4.8
     mast_coupler_flat_half_width: float = 10.8
-    mast_coupler_pin_z: float = 18.5
-    mast_shaft_bottom_z: float = 16.5
+    mast_coupler_pin_z: float = 19.35
+    mast_shaft_bottom_z: float = 17.35
 
     ubec_size_xyz: tuple[float, float, float] = (43.0, 7.0, 17.0)
 
@@ -532,6 +544,20 @@ def make_audio_retainers(p: DiffDriveParams, deck_top: float):
     return parts
 
 
+def rounded_fillet_x(length: float, radius: float, y_sign: float = 1.0, z_sign: float = 1.0):
+    """Quarter-round fillet extruded along X, extending into signed Y/Z."""
+    block = box((length, radius, radius), (0.0, y_sign * radius / 2.0, z_sign * radius / 2.0))
+    cutter = cyl_x(radius, length + 0.2, (0.0, y_sign * radius, z_sign * radius))
+    return block.cut(cutter)
+
+
+def rounded_fillet_y(length: float, radius: float, x_sign: float = 1.0, z_sign: float = 1.0):
+    """Quarter-round fillet extruded along Y, extending into signed X/Z."""
+    block = box((radius, length, radius), (x_sign * radius / 2.0, 0.0, z_sign * radius / 2.0))
+    cutter = cyl_y(radius, length + 0.2, (x_sign * radius, 0.0, z_sign * radius))
+    return block.cut(cutter)
+
+
 def make_diff_upper_frame(p: DiffDriveParams):
     """Deck, vertical HS-5065MG mount, audio retainers, and mast tower."""
     z0 = p.frame_bottom_z
@@ -593,14 +619,37 @@ def make_diff_upper_frame(p: DiffDriveParams):
     # Four slender truss posts carry the tower with much less high mass than
     # solid cheeks.  Their inner corners overlap the round tower by more than
     # 2 mm, while the deck bolt holes remain clear.
-    post_size = 4.5
+    post_size = p.tower_post_size
+    post_half = post_size / 2.0
     tower_post_height = p.mast_tower_top_z - deck_top
     tower_post_z = deck_top + tower_post_height / 2.0
-    for x in (-7.0, 7.0):
-        for y in (-13.5, 13.5):
+    fillet_r = p.tower_post_root_fillet_radius
+    for x in (-p.tower_post_x, p.tower_post_x):
+        for y in (-p.tower_post_y, p.tower_post_y):
             parts.append(box((post_size, post_size, tower_post_height), (x, y, tower_post_z)))
-    for y in (-13.5, 13.5):
-        parts.append(box((19.0, post_size, 3.0), (0.0, y, -10.0)))
+            for xsign in (-1.0, 1.0):
+                if xsign != -math.copysign(1.0, x):
+                    continue
+                face_x = x + xsign * post_half
+                parts.append(rounded_fillet_y(post_size, fillet_r, xsign).translate((face_x, y, deck_top)))
+            for ysign in (-1.0, 1.0):
+                if ysign != -math.copysign(1.0, y):
+                    continue
+                face_y = y + ysign * post_half
+                parts.append(rounded_fillet_x(post_size, fillet_r, ysign).translate((x, face_y, deck_top)))
+    for tie_z in (p.tower_tie_lower_z, p.tower_tie_upper_z):
+        for y in (-p.tower_post_y, p.tower_post_y):
+            parts.append(box((19.0, post_size, p.tower_tie_height), (0.0, y, tie_z)))
+    link_overlap = 1.25
+    link_y_len = 2.0 * (p.tower_post_y - post_half) + 2.0 * link_overlap
+    for xsign in (-1.0, 1.0):
+        link_x = xsign * (p.tower_post_x + post_half - p.tower_frame_link_x_width / 2.0)
+        parts.append(
+            box(
+                (p.tower_frame_link_x_width, link_y_len, p.tower_frame_link_height),
+                (link_x, 0.0, p.tower_frame_link_center_z),
+            )
+        )
     frame = union_all(parts)
 
     # Bearing seats.  The lower 6800ZZ enters from below and seats on the
@@ -625,6 +674,15 @@ def make_diff_upper_frame(p: DiffDriveParams):
             (0.0, 0.0, (upper_open_bottom + upper_open_top) / 2.0),
         )
     )
+    entry_chamfer = p.mast_bearing_entry_chamfer
+    lower_entry = cq.Workplane(
+        obj=cq.Solid.makeCone(bearing_outer_r + entry_chamfer, bearing_outer_r, entry_chamfer)
+    ).translate((0.0, 0.0, p.mast_tower_bottom_z))
+    upper_entry = cq.Workplane(
+        obj=cq.Solid.makeCone(bearing_outer_r, bearing_outer_r + entry_chamfer, entry_chamfer)
+    ).translate((0.0, 0.0, p.mast_tower_top_z - entry_chamfer))
+    frame = frame.cut(lower_entry)
+    frame = frame.cut(upper_entry)
     frame = frame.cut(cyl_z(5.15, p.mast_tower_top_z - deck_top + 2.0, (0.0, 0.0, (deck_top + p.mast_tower_top_z) / 2.0)))
 
     # M2 clearance holes through the printed ear-support strips.  Nuts sit
@@ -1253,6 +1311,12 @@ def make_diff_lower_chassis(p: DiffDriveParams):
                 (x_center, rear_y_center, floor_top + rear_h / 2.0),
             )
         )
+        stop_outer_face_y = rear_y - side * (p.motor_rear_stop_gap + p.motor_rear_stop_thickness)
+        stop_fillet_r = p.motor_rear_stop_root_fillet_radius
+        pad_len = stop_fillet_r + 0.4
+        pad_center_y = stop_outer_face_y - side * (pad_len / 2.0 - 0.2)
+        parts.append(box((10.0, pad_len, 2.0), (x_center, pad_center_y, floor_top - 1.0)))
+        parts.append(rounded_fillet_x(8.0, stop_fillet_r, -side).translate((x_center, stop_outer_face_y, floor_top)))
 
         # Side ears tie the cradle into the deep ballast tub/lower slab.
         for xsign in (side,):
@@ -1266,7 +1330,7 @@ def make_diff_lower_chassis(p: DiffDriveParams):
     # sequence.  The cuts extend slightly above the tub top so the openings
     # are real rather than sealed by a thin skin.
     for xsign in (-1, 1):
-        chassis = chassis.cut(box((13.0, 27.0, 15.0), (xsign * 22.5, 0, -54.0)))
+        chassis = chassis.cut(box((13.0, 27.0, 14.5), (xsign * 22.5, 0, -53.75)))
 
     # Wheel arches in both carrier side plates.  They are cylindrical because
     # the tire envelope is cylindrical; the 1.5 mm radial allowance covers
@@ -1423,7 +1487,8 @@ def make_mast_servo_coupler(p: DiffDriveParams):
         )
     )
 
-    # Horn pocket and central epoxy vent / alignment witness.
+    # Horn pocket and central epoxy vent / alignment witness.  The witness is
+    # closed at the torque web so epoxy escapes around the open horn pocket.
     coupler = coupler.cut(
         cyl_z(
             p.mast_coupler_horn_pocket_radius,
@@ -1435,7 +1500,6 @@ def make_mast_servo_coupler(p: DiffDriveParams):
             ),
         )
     )
-    coupler = coupler.cut(cyl_z(1.0, 6.0, (0.0, 0.0, p.mast_coupler_bottom_z + 3.0)))
 
     # M3 cross-pin joining the separate shaft inside the tapered root.
     coupler = coupler.cut(cyl_x(1.6, p.mast_coupler_radius * 2.0 + 2.0, (0.0, 0.0, p.mast_coupler_pin_z)))
@@ -1768,19 +1832,23 @@ def motor_overinsertion_checks(p: DiffDriveParams, lower_chassis_mesh):
 
 
 def mast_assembly_clearances(p: DiffDriveParams):
-    tower_post_inner_x = 7.0 - 4.5 / 2.0
-    tower_post_inner_y = 13.5 - 4.5 / 2.0
+    tower_post_inner_x = p.tower_post_x - p.tower_post_size / 2.0
+    tower_post_inner_y = p.tower_post_y - p.tower_post_size / 2.0
     service_gap = 2.0 * tower_post_inner_y
     insertion_width = 2.0 * p.mast_coupler_flat_half_width
     rotation_clearance = math.hypot(tower_post_inner_x, tower_post_inner_y) - p.mast_coupler_radius
     nut_edge_y = p.servo_hole_half_width + 2.3
     cage_post_inner_y = 7.1 - 2.2 / 2.0
+    frame_link_bottom = p.tower_frame_link_center_z - p.tower_frame_link_height / 2.0
+    upper_tie_top = p.tower_tie_upper_z + p.tower_tie_height / 2.0
     return {
         "coupler_service_gap_mm": round(service_gap, 2),
         "coupler_flat_insertion_width_mm": round(insertion_width, 2),
         "coupler_insertion_clearance_mm": round(service_gap - insertion_width, 2),
         "coupler_rotation_post_clearance_mm": round(rotation_clearance, 2),
         "servo_m2_nut_access_clearance_mm": round(cage_post_inner_y - nut_edge_y, 2),
+        "coupler_upper_tie_vertical_clearance_mm": round(p.mast_coupler_bottom_z - upper_tie_top, 2),
+        "coupler_frame_link_vertical_clearance_mm": round(frame_link_bottom - p.mast_coupler_transition_top_z, 2),
     }
 
 
@@ -1985,7 +2053,7 @@ XT30U嵌合対は電池トレイ前方の-Y側棚へ置き、幅3.5mm級の結�
 3. サーボ本体を上部フレームの開口へ落とし、耳下面をプレートへ当てる。+X側へケーブルを出し、M2×10ねじとM2ナット4組で固定する。ナットはプレート下面の開いた中央帯から入れる。
 4. `aida_diff_mast_servo_shaft` をタワー上から2個の軸受へ通し、下端がz≈25へ来る位置で保持する。
 5. ホーンポケットへエポキシを薄く塗る。`aida_diff_mast_horn_coupler` のフラットをY側へ向け、タワー柱間のX方向通路から横入れし、ホーン上方で正立させて中心へ合わせる。
-6. カップラーをホーンへ被せ、シャフトを下ろしてカップラーソケット底まで入れる。z=18.5のφ3横穴を合わせ、エポキシを付けたφ3×18mmダウェルピンを両端が面一になるまで挿す。遷移部上面z=20.0とタワー下面z=26.0の隙間が約6mmあることを確認して硬化させる。
+6. カップラーをホーンへ被せ、シャフトを下ろしてカップラーソケット底まで入れる。z={p.mast_coupler_pin_z:.2f}のφ3横穴を合わせ、エポキシを付けたφ3×18mmダウェルピンを両端が面一になるまで挿す。遷移部上面z={p.mast_coupler_transition_top_z:.2f}とタワー下面z={p.mast_tower_bottom_z:.1f}の隙間が約{p.mast_tower_bottom_z - p.mast_coupler_transition_top_z:.2f}mmあることを確認して硬化させる。
 7. `aida_diff_mast_cap_m15x3` を上からシャフトへ挿し、横穴を合わせてM3×16ねじ+M3ナットで締結する。手でキャップを回し、全周で固定部へ接触音がないことを確認する。
 8. φ15×3磁石2個を同じ磁化方向でキャップポケットへエポキシ固定する。頭部コア側磁石と向きを間違えない。
 9. 上部フレームを載せる前の裸の下部シャーシへモーターを入れ、両車輪を圧入する。次に前節の分割半田順により電源キャリア固定とD30V30F5/DRV8833の外面半田まで完了する。その後に上部フレームと下部シャーシをM3×10皿ねじ4本+M3ナットで締結する。皿頭は下部フランジ下面へ沈め、電池側へ張り出さない。最後に電池、ESP32キャリア、IMUを載せる。
@@ -2174,6 +2242,8 @@ def main():
     assert clearance_check["coupler_insertion_clearance_mm"] > 0.0
     assert clearance_check["coupler_rotation_post_clearance_mm"] > 0.0
     assert clearance_check["servo_m2_nut_access_clearance_mm"] > 0.0
+    assert clearance_check["coupler_upper_tie_vertical_clearance_mm"] > 0.0
+    assert clearance_check["coupler_frame_link_vertical_clearance_mm"] > 0.0
     motor_clearance_check = motor_tolerance_clearances(p)
     assert all(row["wheel_axial_gap_mm"] > 0.0 for row in motor_clearance_check)
     assert all(row["rear_stop_gap_mm"] > 0.0 for row in motor_clearance_check)

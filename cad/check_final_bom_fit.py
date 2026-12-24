@@ -153,7 +153,7 @@ def measure_ballast_floor_and_walls(mesh: trimesh.Trimesh) -> dict:
     """Ray-measure remaining material around the two fore/aft ballast pockets.
 
     Cavity nominal dimensions are x half-width 6.5, y half-width 13.5, floor
-    z=-61.5, and nominal side ligament 2.0 mm.  Rays start 0.05 mm inside the
+    z=-61.0, and nominal side ligament 2.0 mm.  Rays start 0.05 mm inside the
     material and the total cavity-surface-to-first-void distance is reported.
     """
     floor_rows = []
@@ -164,17 +164,17 @@ def measure_ballast_floor_and_walls(mesh: trimesh.Trimesh) -> dict:
         # Floor: start just below the cavity floor and cast downward.
         for xoff in np.linspace(-5.8, 5.8, 5):
             for y in np.linspace(-12.2, 12.2, 5):
-                origin = np.array([[cx + xoff, y, -61.56]], dtype=float)
+                origin = np.array([[cx + xoff, y, -61.06]], dtype=float)
                 direction = np.array([[0.0, 0.0, -1.0]])
                 locations, _, _ = ray.intersects_location(origin, direction, multiple_hits=True)
-                hit_z = min((float(row[2]) for row in locations if row[2] < -61.58), default=None)
-                thickness = None if hit_z is None else -61.5 - hit_z
+                hit_z = min((float(row[2]) for row in locations if row[2] < -61.08), default=None)
+                thickness = None if hit_z is None else -61.0 - hit_z
                 floor_rows.append(float(thickness) if thickness is not None else None)
 
         # Four cavity side walls.  Start just inside the nominal ligament and
         # cast outward.  The closest void may be the exterior, a wheel arch, or
         # another machined opening; all are conservative material boundaries.
-        z_rows = (-60.8, -59.0, -56.0, -52.0, -48.5)
+        z_rows = (-60.3, -59.0, -56.0, -52.0, -48.5)
         offsets = np.linspace(-10.5, 10.5, 5)
         wall_specs = []
         for end in (-1, 1):

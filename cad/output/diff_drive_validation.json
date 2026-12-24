@@ -47,7 +47,8 @@
     "wheel_x_offset": 6.5,
     "motor_face_gap": 0.8,
     "motor_rear_stop_gap": 0.5,
-    "motor_rear_stop_thickness": 1.8,
+    "motor_rear_stop_thickness": 2.5,
+    "motor_rear_stop_root_fillet_radius": 1.5,
     "motor_length_tolerance": 1.0,
     "wheel_arch_end_clearance": 0.5,
     "battery_bottom_z": -45.0,
@@ -99,15 +100,26 @@
     "mast_upper_bearing_bottom_z": 38.0,
     "mast_tower_bottom_z": 26.0,
     "mast_tower_top_z": 44.0,
+    "mast_bearing_entry_chamfer": 0.4,
+    "tower_post_size": 4.5,
+    "tower_post_x": 7.0,
+    "tower_post_y": 13.5,
+    "tower_post_root_fillet_radius": 2.5,
+    "tower_tie_lower_z": -10.0,
+    "tower_tie_upper_z": 7.5,
+    "tower_tie_height": 3.0,
+    "tower_frame_link_center_z": 24.0,
+    "tower_frame_link_height": 2.0,
+    "tower_frame_link_x_width": 2.4,
     "mast_coupler_bottom_z": 10.6,
     "mast_coupler_top_z": 17.5,
-    "mast_coupler_transition_top_z": 20.0,
+    "mast_coupler_transition_top_z": 20.85,
     "mast_coupler_radius": 11.5,
     "mast_coupler_horn_pocket_radius": 9.3,
     "mast_coupler_horn_pocket_depth": 4.8,
     "mast_coupler_flat_half_width": 10.8,
-    "mast_coupler_pin_z": 18.5,
-    "mast_shaft_bottom_z": 16.5,
+    "mast_coupler_pin_z": 19.35,
+    "mast_shaft_bottom_z": 17.35,
     "ubec_size_xyz": [
       43.0,
       7.0,
@@ -198,7 +210,9 @@
       "coupler_flat_insertion_width_mm": 21.6,
       "coupler_insertion_clearance_mm": 0.9,
       "coupler_rotation_post_clearance_mm": 0.71,
-      "servo_m2_nut_access_clearance_mm": 0.7
+      "servo_m2_nut_access_clearance_mm": 0.7,
+      "coupler_upper_tie_vertical_clearance_mm": 1.6,
+      "coupler_frame_link_vertical_clearance_mm": 2.15
     },
     "shell_sound_vent_pattern": {
       "status": "optional_after_undrilled_shell_acoustic_test",
@@ -600,7 +614,7 @@
     "aida_diff_upper_frame": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 22524.3,
+      "volume_mm3": 23049.1,
       "bounds_mm": {
         "x": [
           -22.0,
@@ -619,7 +633,7 @@
     "aida_diff_lower_chassis": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 39858.8,
+      "volume_mm3": 40294.7,
       "bounds_mm": {
         "x": [
           -45.9,
@@ -657,7 +671,7 @@
     "aida_diff_mast_servo_shaft": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 2563.6,
+      "volume_mm3": 2498.2,
       "bounds_mm": {
         "x": [
           -4.95,
@@ -668,7 +682,7 @@
           4.95
         ],
         "z": [
-          16.5,
+          17.35,
           52.0
         ]
       }
@@ -676,10 +690,10 @@
     "aida_diff_mast_horn_coupler": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 1737.0,
+      "volume_mm3": 1945.0,
       "bounds_mm": {
         "x": [
-          -11.5,
+          -11.49,
           11.5
         ],
         "y": [
@@ -688,7 +702,7 @@
         ],
         "z": [
           10.6,
-          19.96
+          20.8
         ]
       }
     }
@@ -722,16 +736,16 @@
       "name": "mast_servo_shaft",
       "max_radius_mm": 52.24,
       "shell_clearance_mm": 20.26,
-      "min_z_mm": 16.5,
+      "min_z_mm": 17.35,
       "max_z_mm": 52.0,
       "inside_inner_shell": true
     },
     {
       "name": "mast_horn_coupler",
-      "max_radius_mm": 20.94,
-      "shell_clearance_mm": 51.56,
+      "max_radius_mm": 21.4,
+      "shell_clearance_mm": 51.1,
       "min_z_mm": 10.6,
-      "max_z_mm": 19.96,
+      "max_z_mm": 20.8,
       "inside_inner_shell": true
     }
   ],

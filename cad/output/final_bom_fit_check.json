@@ -9,7 +9,7 @@
       "watertight": true,
       "nonmanifold_edge_count": 0,
       "solid_count_from_generator_step": 1,
-      "volume_mm3": 39858.8,
+      "volume_mm3": 40294.7,
       "bbox_mm": {
         "x": [
           -45.9,
@@ -32,7 +32,7 @@
           33.4,
           -21.399
         ],
-        "triangle_count": 12444,
+        "triangle_count": 12628,
         "face_sample_grid": "barycentric subdivision 4"
       }
     },
@@ -40,7 +40,7 @@
       "watertight": true,
       "nonmanifold_edge_count": 0,
       "solid_count_from_generator_step": 1,
-      "volume_mm3": 22524.3,
+      "volume_mm3": 23049.1,
       "bbox_mm": {
         "x": [
           -22.0,
@@ -63,7 +63,7 @@
           -15.75,
           44.0
         ],
-        "triangle_count": 5088,
+        "triangle_count": 6248,
         "face_sample_grid": "barycentric subdivision 4"
       }
     },
@@ -102,7 +102,7 @@
       "watertight": true,
       "nonmanifold_edge_count": 0,
       "solid_count_from_generator_step": 1,
-      "volume_mm3": 2563.6,
+      "volume_mm3": 2498.2,
       "bbox_mm": {
         "x": [
           -4.95,
@@ -113,7 +113,7 @@
           4.95
         ],
         "z": [
-          16.5,
+          17.35,
           52.0
         ]
       },
@@ -133,10 +133,10 @@
       "watertight": true,
       "nonmanifold_edge_count": 0,
       "solid_count_from_generator_step": 1,
-      "volume_mm3": 1737.0,
+      "volume_mm3": 1945.0,
       "bbox_mm": {
         "x": [
-          -11.5,
+          -11.49,
           11.5
         ],
         "y": [
@@ -145,18 +145,18 @@
         ],
         "z": [
           10.6,
-          19.96
+          20.8
         ]
       },
       "triangle_face_shell": {
-        "max_radius_mm": 20.94,
-        "shell_clearance_mm": 51.56,
+        "max_radius_mm": 21.403,
+        "shell_clearance_mm": 51.097,
         "max_point_xyz_mm": [
-          11.308,
-          -2.092,
-          17.5
+          -4.734,
+          1.759,
+          20.799
         ],
-        "triangle_count": 2068,
+        "triangle_count": 1810,
         "face_sample_grid": "barycentric subdivision 4"
       }
     }
@@ -171,7 +171,7 @@
           33.4,
           -21.399
         ],
-        "triangle_count": 12444,
+        "triangle_count": 12628,
         "face_sample_grid": "barycentric subdivision 4"
       },
       "aida_diff_upper_frame": {
@@ -182,7 +182,7 @@
           -15.75,
           44.0
         ],
-        "triangle_count": 5088,
+        "triangle_count": 6248,
         "face_sample_grid": "barycentric subdivision 4"
       },
       "aida_diff_mast_cap_m15x3": {
@@ -208,14 +208,14 @@
         "face_sample_grid": "barycentric subdivision 4"
       },
       "aida_diff_mast_horn_coupler": {
-        "max_radius_mm": 20.94,
-        "shell_clearance_mm": 51.56,
+        "max_radius_mm": 21.403,
+        "shell_clearance_mm": 51.097,
         "max_point_xyz_mm": [
-          11.308,
-          -2.092,
-          17.5
+          -4.734,
+          1.759,
+          20.799
         ],
-        "triangle_count": 2068,
+        "triangle_count": 1810,
         "face_sample_grid": "barycentric subdivision 4"
       }
     },
@@ -950,15 +950,15 @@
       "floor": 50,
       "wall": 200
     },
-    "floor_minimum_remaining_mm": 1.5,
+    "floor_minimum_remaining_mm": 2.0,
     "side_wall_minimum_remaining_mm": 2.0,
     "required_mm": 1.2,
     "pass": true
   },
   "spherical_relief": {
     "method": "same-generator CadQuery solid volume with and without the final radius-71.2 mm sphere intersection",
-    "unclipped_lower_volume_mm3": 39972.047,
-    "clipped_lower_volume_mm3": 39867.771,
+    "unclipped_lower_volume_mm3": 40407.873,
+    "clipped_lower_volume_mm3": 40303.597,
     "removed_volume_mm3": 104.275,
     "clip_sphere_radius_mm": 71.2,
     "nominal_shell_air_gap_mm": 1.3
