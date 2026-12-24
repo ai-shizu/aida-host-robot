@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "errors": [],
+  "item_rows": 50,
+  "item_total_jpy": 77498,
+  "shipping_estimate_jpy": 8805,
+  "landed_total_estimate_jpy": 86303,
+  "output": "/home/mech-user/aida-production-purchase/docs/aida-production-purchase-decision-2026-12-22.xlsx",
+  "generated_at": "2026-12-23T09:30:03"
+}
