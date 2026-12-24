@@ -79,12 +79,15 @@ bash scripts/run_mjx_rl_cloud.sh --smoke
 Important output lines from the completed run:
 
 ```text
-{"event": "cpp_parity", "ok": true, "message": "max_abs_error=1.11758709e-08"}
+{"event": "train_done", "checkpoint": "/workspace/aida-mjx-rl/results/mjx_rl/cloud_smoke/train/checkpoint.pkl", "metadata": {"obs_dim": 26, "action_dim": 3, "hidden_dim": 64, "smoke": true, "num_envs": 4, "num_steps": 8, "updates": 2, "total_env_steps": 64, "seed": 0}, "timing": {"wall_seconds": 110.83110670201131, "env_steps_per_second_after_compile": 6.960063337089535, "ppo_updates_per_second_after_compile": 3.4750797393029256, "rollout_seconds_first_update": 97.37171214699629, "ppo_seconds_first_update": 0.4022412399936002}, "final_metrics": {"update": 1.0, "mean_reward": -0.03843425214290619, "max_reward": 0.040205374360084534, "done_rate": 0.0, "success_rate": 0.0, "detach_rate": 0.0, "loss": 0.045460641384124756, "policy_loss": -0.002521827816963196, "value_loss": 0.09271006286144257, "entropy": -0.5424801707267761, "approx_kl": 6.157462485134602e-05, "rollout_seconds": 4.597659310005838, "ppo_seconds": 0.28776318099698983}}
+{"event": "eval_done", "policy": "checkpoint", "smoke": true, "scenario_count": 3, "detachment_count": 0, "success_count": 0, "mean_stop_position_error_m": 0.2002490268787369, "mean_abs_heading_error_deg": 38.748500998020525, "mean_abs_head_yaw_error_deg": 65.41118716537859, "max_head_lateral_mm": 1.0110840667039156, "wall_seconds": 30.542951162991812, "output": "/workspace/aida-mjx-rl/results/mjx_rl/cloud_smoke/eval"}
+{"event": "export_done", "output_dir": "/workspace/aida-mjx-rl/simulation/rl/export", "obs_dim": 26, "hidden_dim": 64, "action_dim": 3, "metadata": {"obs_dim": 26, "action_dim": 3, "hidden_dim": 64, "smoke": true, "num_envs": 4, "num_steps": 8, "updates": 2, "total_env_steps": 64, "seed": 0}, "test_vectors": 6}
+{"event": "cpp_parity", "ok": true, "message": "max_abs_error=1.49011612e-08"}
 AIDA_MJX_RL_CLOUD_OK output=/workspace/aida-mjx-rl/results/mjx_rl/cloud_smoke
 EXIT:0
 ```
 
-The generated cloud smoke summary reported 0 detachments in 3 smoke evaluation scenarios, mean stop position error 0.200225 m, mean absolute heading error 38.796 deg, mean absolute head yaw error 65.309 deg, and maximum head lateral offset 0.887 mm. Those values came from a two-update smoke checkpoint and do not represent a trained controller.
+The generated cloud smoke summary reported 0 detachments in 3 smoke evaluation scenarios, mean stop position error 0.200249 m, mean absolute heading error 38.749 deg, mean absolute head yaw error 65.411 deg, and maximum head lateral offset 1.011 mm. Those values came from a two-update smoke checkpoint and do not represent a trained controller.
 
 Command:
 
@@ -133,7 +136,7 @@ Assumptions:
 - The NVIDIA driver and CUDA 12 runtime accept the JAX CUDA 12 pip packages.
 - The T4 has enough memory for 512 vector environments. Reduce `NUM_ENVS` if the driver reports out-of-memory.
 
-Runtime was not measured on GPU. A 30 to 90 minute planning allowance is reasonable for the default run, but that is an estimate rather than a benchmark. The local CPU smoke is too small and too compilation-heavy to predict the T4 accurately.
+Runtime was not measured on GPU. Guess. Expect 15 to 60 minutes for the default run. The local CPU smoke is too small and too compilation-heavy to predict the T4 accurately.
 
 ## Physics and implementation notes
 
@@ -153,7 +156,3 @@ Runtime was not measured on GPU. A 30 to 90 minute planning allowance is reasona
 - The magnetic yaw torque is a compliant approximation. It does not model magnetization angle, shell thickness variation, or detailed 2D cross-axis coupling.
 - The head model excludes the LCD mass because the supplied mass budget was for the head without LCD.
 - No missing local Python dependencies remain. No external blocker prevents starting the cloud run.
-
-## Validation caveat
-
-The cloud smoke command was run end-to-end during final validation before the final servo-randomization and evaluation-compile cleanup. Those later changes are small and are covered by the final unit tests, syntax check, and standalone train/evaluate/export runs, but the exact cloud smoke output above is not from the final commit byte-for-byte.
