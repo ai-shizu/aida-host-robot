@@ -18,11 +18,12 @@ DEFAULT_OUTPUT = ROOT / "output" / "power_carrier_strength_check.json"
 
 # Conservative mass budget.  Module masses are manufacturer nominal values;
 # carrier mass uses FR-4 density about 1.85 g/cm3.  Pin headers, solder, and
-# short wires are deliberately over-budgeted instead of measured.
+# short wires are deliberately over-budgeted instead of measured.  The final
+# BOM moves the servo regulator off this carrier, so no D24V22F6/9642 module
+# mass is carried here; the wire allowance remains conservative.
 MASS_BUDGET_G = {
     "pcb32_73_carrier_58x24x1p2": 3.1,
     "d30v30f5": 3.3,
-    "d24v22f6": 2.3,
     "drv8833": 1.0,
     "pin_headers_solder_wires_allowance": 5.3,
 }
@@ -160,7 +161,8 @@ def main():
 
     result = {
         "decision_shape": {
-            "question": "Can the PR #68 power-carrier bosses and insulation be accepted before purchase?",
+            "question": "Can the final-BOM power-carrier bosses and insulation be accepted before printing?",
+            "final_bom_scope": "carrier now carries only D30V30F5 and DRV8833 because the purchased Pololu 9642/D30V30MAS servo regulator is mounted in the lower-chassis nose cage",
             "calculated_result": "operational strength passes the conservative 50 g sizing case if threads are formed cleanly and the annular boss is printed densely; insulation is geometrically promising but not closed without screw/header dimensional inspection",
             "purchase_blocker": False,
             "unclosed_before_print": "thread-forming torque, boss cracking, stripping torque, creep-driven preload loss, vibration, and drop resistance are not measurable from CAD",

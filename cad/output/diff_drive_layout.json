@@ -67,51 +67,6 @@
       "rotation_z_deg": 0.0
     },
     {
-      "name": "vl53l4cd_30",
-      "kind": "tof",
-      "size": [
-        17.8,
-        12.7,
-        2.3
-      ],
-      "center": [
-        36.373066958946424,
-        20.999999999999996,
-        -21.65
-      ],
-      "rotation_z_deg": 30.0
-    },
-    {
-      "name": "vl53l4cd_150",
-      "kind": "tof",
-      "size": [
-        17.8,
-        12.7,
-        2.3
-      ],
-      "center": [
-        -36.373066958946424,
-        20.999999999999996,
-        -21.65
-      ],
-      "rotation_z_deg": 150.0
-    },
-    {
-      "name": "vl53l4cd_300",
-      "kind": "tof",
-      "size": [
-        17.8,
-        12.7,
-        2.3
-      ],
-      "center": [
-        21.000000000000004,
-        -36.373066958946424,
-        -21.65
-      ],
-      "rotation_z_deg": 300.0
-    },
-    {
       "name": "power_carrier",
       "kind": "carrier",
       "size": [
@@ -157,17 +112,17 @@
       "rotation_z_deg": 0.0
     },
     {
-      "name": "d24v22f6_servo",
+      "name": "pololu9642_d30v30mas_servo",
       "kind": "regulator",
       "size": [
-        17.78,
-        8.0,
-        17.78
+        26.0,
+        15.8,
+        9.2
       ],
       "center": [
-        17.78,
-        -39.2,
-        -37.23
+        45.0,
+        23.4,
+        -17.4
       ],
       "rotation_z_deg": 0.0
     }
@@ -346,41 +301,6 @@
           5.08,
           8.89
         ]
-      },
-      {
-        "name": "D24V22F6 edge",
-        "xz_mm": [
-          10.16,
-          -6.35
-        ]
-      },
-      {
-        "name": "D24V22F6 edge",
-        "xz_mm": [
-          12.7,
-          -6.35
-        ]
-      },
-      {
-        "name": "D24V22F6 edge",
-        "xz_mm": [
-          15.24,
-          -6.35
-        ]
-      },
-      {
-        "name": "D24V22F6 edge",
-        "xz_mm": [
-          17.78,
-          -6.35
-        ]
-      },
-      {
-        "name": "D24V22F6 edge",
-        "xz_mm": [
-          20.32,
-          -6.35
-        ]
       }
     ],
     "wire_allowances": [
@@ -399,18 +319,18 @@
         "constraint": "D30V30F5 wiring exits only toward +z; the box is the full module-width 10 mm bend allowance."
       },
       {
-        "name": "d24v22f6_negz_wire_10mm",
+        "name": "pololu9642_vin_gnd_vout_wire_allowance",
         "size": [
-          11.5,
-          3.0,
-          10.0
+          5.1,
+          13.0,
+          6.0
         ],
         "center": [
-          15.25,
-          -36.7,
-          -51.12
+          29.35,
+          23.5,
+          -16.5
         ],
-        "constraint": "D24V22F6 wiring exits only toward -z within the used-terminal width plus solder margin; outward protrusion past the module solder plane is limited to 2 mm and inward routing may use the carrier gap."
+        "constraint": "D30V30MAS VIN/GND/VOUT wires leave the rear pin edge, bend upward, then route back along the open positive-Y nose channel; keep them out of the battery insertion sweep."
       }
     ],
     "checks": {
@@ -451,28 +371,7 @@
       "insulation_radius_mm": 2.5,
       "assumed_terminal_copper_pad_radius_mm": 0.9,
       "max_conductive_radius_for_0p5mm_gap_mm": 2.58,
-      "empty_lands": [
-        {
-          "name": "D24V22F6 second GND empty land",
-          "carrier_relative_xz_mm": [
-            10.16,
-            4.318
-          ],
-          "module_local_xy_mm": [
-            1.27,
-            11.938
-          ],
-          "nearest_lattice_row_z_mm": 3.81,
-          "off_grid_error_mm": 0.508,
-          "requirement": "no pin insertion, no solder, no jumper, and no added carrier hole; leave the manufacturer land empty",
-          "nearest_screw_position": "right_upper",
-          "horizontal_center_distance_mm": 4.572,
-          "nominal_vertical_air_gap_mm": 1.44,
-          "no_horizontal_overlap_if_land_outer_radius_below_mm": 2.572,
-          "edge_distance_formula": "sqrt(max(0, horizontal_center_distance - screw_head_radius - land_outer_radius)^2 + nominal_vertical_air_gap^2)",
-          "land_outer_radius_status": "not dimensioned in the official dimension diagram and not separable as copper geometry in the official STEP; measure before assembly"
-        }
-      ],
+      "empty_lands": [],
       "support_hull_area_mm2": 541.9,
       "rows": [
         {
@@ -576,10 +475,10 @@
             -44.85
           ],
           "boss_diameter_mm": 4.0,
-          "nearest_terminal_center_distance_mm": 5.08,
-          "terminal_pad_edge_clearance_mm": 2.18,
-          "header_plastic_clearance_mm": 1.81,
-          "insulation_circle_clearance_mm": 2.58,
+          "nearest_terminal_center_distance_mm": 20.32,
+          "terminal_pad_edge_clearance_mm": 17.42,
+          "header_plastic_clearance_mm": 17.05,
+          "insulation_circle_clearance_mm": 17.82,
           "carrier_center_to_edge_mm": 3.6,
           "carrier_edge_ligament_mm": 2.35,
           "wheel": [
@@ -602,17 +501,16 @@
         "Install the motors and press both wheels before carrier mounting; a wheel cannot pass the fixed carrier during press fitting.",
         "Remove the modules, mount the empty carrier outside the installed wheels with four M2x8 low-head screws while the screw heads are fully accessible.",
         "Reinsert the modules onto the fixed pins and solder the exposed module outer faces before installing the upper frame, battery, or closing shell; no carrier-backside soldering is needed after mounting.",
-        "Leave the D24V22F6 second GND empty: remove that pin from a continuous header; no pin, solder, jumper, or added carrier hole.",
+        "Leave the former D24V22F6 carrier area empty: the purchased Pololu 9642/D30V30MAS is not soldered to this carrier and is wired from its nose-cage position.",
         "Complete this soldering before closing the acrylic shell; hot tool access relies on the open hemisphere, not on in-shell service access."
       ],
       "bottom_side_evidence": {
         "method": "exact projected-triangle clearance against manufacturer STEP triangles below each module underside; edge clearance is center distance minus the 2.0 mm screw-head radius",
         "d30v30f5": "minimum horizontal edge clearance 0.697 mm at left_lower and 4.943 mm at left_upper",
-        "d24v22f6": "minimum horizontal edge clearance 3.474 mm at right_lower and 5.406 mm at right_upper",
         "minimum_horizontal_edge_clearance_mm": 0.697,
         "required_horizontal_edge_clearance_mm": 0.5
       },
-      "soldering_access": "carrier underside pin/wire joints are completed before mounting; after mounting only the 27 exposed module outer-face header pads remain, and no carrier-backside soldering is needed",
+      "soldering_access": "carrier underside pin/wire joints are completed before mounting; after mounting only the 22 exposed module outer-face header pads remain, and no carrier-backside soldering is needed",
       "soldering_scope": {
         "before_carrier_mounting": [
           "all pin-header solder joints on the PCB32-73 carrier underside",
@@ -621,26 +519,22 @@
         ],
         "after_carrier_mounting": [
           "5 D30V30F5 edge pads plus the optional PG pad if that pin is populated",
-          "16 DRV8833 pads",
-          "5 D24V22F6 edge pads"
+          "16 DRV8833 pads"
         ],
         "not_remaining_after_mounting": "no carrier-underside pad, wire, or trimming operation"
       },
       "soldering_iron_access": {
         "tip_cylinder": "3 mm diameter x 15 mm length, normal to the module solder plane",
-        "method": "triangle-face projection/intersection check against official STEP meshes for D30V30F5, DRV8833, and D24V22F6, plus watertight intersection checks against the lower-chassis mesh; the end face may be offset within 0.5 mm while covering the target pad, and the intended pin/fillet contact zone is excluded",
-        "target_pad_count": 27,
+        "method": "triangle-face projection/intersection check against official STEP meshes for D30V30F5 and DRV8833, plus watertight intersection checks against the lower-chassis mesh; the end face may be offset within 0.5 mm while covering the target pad, and the intended pin/fillet contact zone is excluded",
+        "target_pad_count": 22,
         "minimum_adjacent_square_pin_clearance_mm": 0.087,
         "minimum_component_triangle_radial_margin_mm": {
           "d30v30f5": 0.74,
-          "drv8833": 0.58,
-          "d24v22f6": 0.48
+          "drv8833": 0.58
         },
         "assembly_condition": "perform with the working-side shell hemisphere absent; motors and wheels may remain installed because they stay inboard of the outward tip cylinders"
       },
       "unverified_physical_conditions": [
-        "D24V22F6裏面は公式STEP上で右2ねじ直下の突起なしだが、実物のはんだ盛り・実装個体差・部品高さを組立前に目視実測する。",
-        "D24V22F6第2GNDの空きランド外径は公式寸法図に無く、外縁間の厳密な3D距離は組立前に実測する。",
         "ピンヘッダのピン長・樹脂厚公差・ねじ頭高さ・印刷ボス位置は初号機で実測する。",
         "車輪を1回転させた下側ボスとの実測最小隙間が1.5mm以上であることを組立後に確認する。",
         "実部品での挿入/ストリップトルク・振動・落下・半田付け試験は未実施である。",

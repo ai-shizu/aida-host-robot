@@ -238,8 +238,8 @@
 <text x="56.6" y="69.7" font-size="10" fill="#b33791">D30V30F5</text>
 <rect x="216.2" y="56.7" width="101.6" height="162.6" fill="#2277aa" fill-opacity="0.10" stroke="#2277aa" stroke-width="1.4"/>
 <text x="219.2" y="69.7" font-size="10" fill="#2277aa">DRV8833</text>
-<rect x="338.1" y="56.7" width="142.2" height="142.2" fill="#227722" fill-opacity="0.10" stroke="#227722" stroke-width="1.4"/>
-<text x="341.1" y="69.7" font-size="10" fill="#227722">D24V22F6</text>
+<rect x="338.1" y="56.7" width="142.2" height="142.2" fill="#888888" fill-opacity="0.10" stroke="#888888" stroke-width="1.4"/>
+<text x="341.1" y="69.7" font-size="10" fill="#888888">9642 off-carrier open area</text>
 <circle cx="63.8" cy="66.9" r="2.4" fill="#d62728"/>
 <circle cx="84.1" cy="66.9" r="2.4" fill="#d62728"/>
 <circle cx="104.4" cy="66.9" r="2.4" fill="#d62728"/>
@@ -262,13 +262,6 @@
 <circle cx="307.6" cy="107.5" r="2.4" fill="#1f77b4"/>
 <circle cx="307.6" cy="87.2" r="2.4" fill="#1f77b4"/>
 <circle cx="307.6" cy="66.9" r="2.4" fill="#1f77b4"/>
-<circle cx="348.3" cy="188.8" r="2.4" fill="#2ca02c"/>
-<circle cx="368.6" cy="188.8" r="2.4" fill="#2ca02c"/>
-<circle cx="388.9" cy="188.8" r="2.4" fill="#2ca02c"/>
-<circle cx="409.2" cy="188.8" r="2.4" fill="#2ca02c"/>
-<circle cx="429.6" cy="188.8" r="2.4" fill="#2ca02c"/>
-<circle cx="348.3" cy="103.5" r="4.1" fill="none" stroke="#9467bd" stroke-width="1.5"/>
-<line x1="344.3" x2="352.3" y1="99.5" y2="107.5" stroke="#9467bd" stroke-width="1"/>
 <circle cx="63.8" cy="188.8" r="20.0" fill="none" stroke="#ff7f0e" stroke-dasharray="4 3" stroke-width="1.2"/>
 <circle cx="63.8" cy="188.8" r="16.0" fill="none" stroke="#ff7f0e" stroke-width="1.5"/>
 <circle cx="63.8" cy="188.8" r="10.0" fill="white" stroke="#d62728" stroke-width="2"/>

@@ -47,7 +47,8 @@
     "wheel_x_offset": 6.5,
     "motor_face_gap": 0.8,
     "motor_rear_stop_gap": 0.5,
-    "motor_rear_stop_thickness": 1.8,
+    "motor_rear_stop_thickness": 2.5,
+    "motor_rear_stop_root_fillet_radius": 1.5,
     "motor_length_tolerance": 1.0,
     "wheel_arch_end_clearance": 0.5,
     "battery_bottom_z": -45.0,
@@ -99,15 +100,26 @@
     "mast_upper_bearing_bottom_z": 38.0,
     "mast_tower_bottom_z": 26.0,
     "mast_tower_top_z": 44.0,
+    "mast_bearing_entry_chamfer": 0.4,
+    "tower_post_size": 4.5,
+    "tower_post_x": 7.0,
+    "tower_post_y": 13.5,
+    "tower_post_root_fillet_radius": 2.5,
+    "tower_tie_lower_z": -10.0,
+    "tower_tie_upper_z": 7.5,
+    "tower_tie_height": 3.0,
+    "tower_frame_link_center_z": 24.0,
+    "tower_frame_link_height": 2.0,
+    "tower_frame_link_x_width": 2.4,
     "mast_coupler_bottom_z": 10.6,
     "mast_coupler_top_z": 17.5,
-    "mast_coupler_transition_top_z": 20.0,
+    "mast_coupler_transition_top_z": 20.85,
     "mast_coupler_radius": 11.5,
     "mast_coupler_horn_pocket_radius": 9.3,
     "mast_coupler_horn_pocket_depth": 4.8,
     "mast_coupler_flat_half_width": 10.8,
-    "mast_coupler_pin_z": 18.5,
-    "mast_shaft_bottom_z": 16.5,
+    "mast_coupler_pin_z": 19.35,
+    "mast_shaft_bottom_z": 17.35,
     "ubec_size_xyz": [
       43.0,
       7.0,
@@ -136,7 +148,47 @@
       -6.25
     ],
     "audio_amp_bracket_clearance": 0.35,
-    "audio_amp_bracket_wall": 2.0
+    "audio_amp_bracket_wall": 2.0,
+    "battery_actual_length": 75.0,
+    "battery_actual_width": 40.0,
+    "battery_actual_height": 18.0,
+    "pololu9642_board_size_xyz": [
+      15.2,
+      25.4,
+      9.0
+    ],
+    "pololu9642_envelope_size_xyz": [
+      15.8,
+      26.0,
+      9.2
+    ],
+    "pololu9642_center_xy": [
+      45.0,
+      23.4
+    ],
+    "pololu9642_pcb_bottom_z": -20.5,
+    "pololu9642_bottom_component_depth": 1.5,
+    "tof_adopted": false,
+    "fuse3369_virtual_size_xyz": [
+      20.0,
+      12.0,
+      40.0
+    ],
+    "fuse3369_center": [
+      43.5,
+      -26.2,
+      -13.0
+    ],
+    "xt30u_mated_size_xyz": [
+      20.1,
+      10.2,
+      5.6
+    ],
+    "xt30u_center": [
+      41.5,
+      -14.5,
+      -17.7
+    ]
   },
   "derived": {
     "inner_radius": 72.5,
@@ -158,7 +210,9 @@
       "coupler_flat_insertion_width_mm": 21.6,
       "coupler_insertion_clearance_mm": 0.9,
       "coupler_rotation_post_clearance_mm": 0.71,
-      "servo_m2_nut_access_clearance_mm": 0.7
+      "servo_m2_nut_access_clearance_mm": 0.7,
+      "coupler_upper_tie_vertical_clearance_mm": 1.6,
+      "coupler_frame_link_vertical_clearance_mm": 2.15
     },
     "shell_sound_vent_pattern": {
       "status": "optional_after_undrilled_shell_acoustic_test",
@@ -560,18 +614,18 @@
     "aida_diff_upper_frame": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 25722.6,
+      "volume_mm3": 23049.1,
       "bounds_mm": {
         "x": [
-          -47.67,
-          47.67
+          -22.0,
+          31.4
         ],
         "y": [
-          -47.67,
-          31.56
+          -27.0,
+          27.0
         ],
         "z": [
-          -20.5,
+          -19.25,
           44.0
         ]
       }
@@ -579,11 +633,11 @@
     "aida_diff_lower_chassis": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 34740.2,
+      "volume_mm3": 40294.7,
       "bounds_mm": {
         "x": [
           -45.9,
-          44.0
+          60.0
         ],
         "y": [
           -34.5,
@@ -591,7 +645,7 @@
         ],
         "z": [
           -63.0,
-          -20.5
+          -12.4
         ]
       }
     },
@@ -617,7 +671,7 @@
     "aida_diff_mast_servo_shaft": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 2563.6,
+      "volume_mm3": 2498.2,
       "bounds_mm": {
         "x": [
           -4.95,
@@ -628,7 +682,7 @@
           4.95
         ],
         "z": [
-          16.5,
+          17.35,
           52.0
         ]
       }
@@ -636,10 +690,10 @@
     "aida_diff_mast_horn_coupler": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 1737.0,
+      "volume_mm3": 1945.0,
       "bounds_mm": {
         "x": [
-          -11.5,
+          -11.49,
           11.5
         ],
         "y": [
@@ -648,7 +702,7 @@
         ],
         "z": [
           10.6,
-          19.96
+          20.8
         ]
       }
     }
@@ -656,18 +710,18 @@
   "printed_part_max_radius": [
     {
       "name": "frame",
-      "max_radius_mm": 55.41,
-      "shell_clearance_mm": 17.09,
-      "min_z_mm": -20.5,
+      "max_radius_mm": 47.64,
+      "shell_clearance_mm": 24.86,
+      "min_z_mm": -19.25,
       "max_z_mm": 44.0,
       "inside_inner_shell": true
     },
     {
       "name": "lower_chassis",
-      "max_radius_mm": 72.08,
-      "shell_clearance_mm": 0.42,
+      "max_radius_mm": 71.2,
+      "shell_clearance_mm": 1.3,
       "min_z_mm": -63.0,
-      "max_z_mm": -20.5,
+      "max_z_mm": -12.4,
       "inside_inner_shell": true
     },
     {
@@ -682,16 +736,16 @@
       "name": "mast_servo_shaft",
       "max_radius_mm": 52.24,
       "shell_clearance_mm": 20.26,
-      "min_z_mm": 16.5,
+      "min_z_mm": 17.35,
       "max_z_mm": 52.0,
       "inside_inner_shell": true
     },
     {
       "name": "mast_horn_coupler",
-      "max_radius_mm": 20.94,
-      "shell_clearance_mm": 51.56,
+      "max_radius_mm": 21.4,
+      "shell_clearance_mm": 51.1,
       "min_z_mm": 10.6,
-      "max_z_mm": 19.96,
+      "max_z_mm": 20.8,
       "inside_inner_shell": true
     }
   ],
@@ -729,11 +783,11 @@
       "inside_inner_shell": true
     },
     {
-      "name": "reference_battery_box",
-      "max_radius_mm": 65.69,
-      "shell_clearance_mm": 6.81,
+      "name": "reference_battery_box_box18650_t74",
+      "max_radius_mm": 65.64,
+      "shell_clearance_mm": 6.86,
       "min_z_mm": -45.0,
-      "max_z_mm": -24.5,
+      "max_z_mm": -27.0,
       "inside_inner_shell": true
     },
     {
@@ -817,30 +871,6 @@
       "inside_inner_shell": true
     },
     {
-      "name": "reference_vl53l4cd_30",
-      "max_radius_mm": 56.13,
-      "shell_clearance_mm": 16.37,
-      "min_z_mm": -22.8,
-      "max_z_mm": -20.5,
-      "inside_inner_shell": true
-    },
-    {
-      "name": "reference_vl53l4cd_150",
-      "max_radius_mm": 56.13,
-      "shell_clearance_mm": 16.37,
-      "min_z_mm": -22.8,
-      "max_z_mm": -20.5,
-      "inside_inner_shell": true
-    },
-    {
-      "name": "reference_vl53l4cd_300",
-      "max_radius_mm": 56.13,
-      "shell_clearance_mm": 16.37,
-      "min_z_mm": -22.8,
-      "max_z_mm": -20.5,
-      "inside_inner_shell": true
-    },
-    {
       "name": "reference_power_carrier",
       "max_radius_mm": 66.79,
       "shell_clearance_mm": 5.71,
@@ -865,11 +895,43 @@
       "inside_inner_shell": true
     },
     {
-      "name": "reference_d24v22f6_servo",
-      "max_radius_mm": 68.59,
-      "shell_clearance_mm": 3.91,
-      "min_z_mm": -46.12,
-      "max_z_mm": -28.34,
+      "name": "reference_pololu9642_d30v30mas_servo",
+      "max_radius_mm": 69.48,
+      "shell_clearance_mm": 3.02,
+      "min_z_mm": -22.0,
+      "max_z_mm": -12.8,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_xt30u_mated_pair",
+      "max_radius_mm": 58.84,
+      "shell_clearance_mm": 13.66,
+      "min_z_mm": -20.5,
+      "max_z_mm": -14.9,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_fuse3369_virtual_body",
+      "max_radius_mm": 70.63,
+      "shell_clearance_mm": 1.87,
+      "min_z_mm": -33.0,
+      "max_z_mm": 7.0,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_fuse3369_lower_lead_allowance",
+      "max_radius_mm": 64.57,
+      "shell_clearance_mm": 7.93,
+      "min_z_mm": -45.0,
+      "max_z_mm": -33.0,
+      "inside_inner_shell": true
+    },
+    {
+      "name": "reference_fuse3369_upper_lead_allowance",
+      "max_radius_mm": 57.2,
+      "shell_clearance_mm": 15.3,
+      "min_z_mm": 7.0,
+      "max_z_mm": 19.0,
       "inside_inner_shell": true
     },
     {
@@ -913,11 +975,11 @@
       "inside_inner_shell": true
     },
     {
-      "name": "reference_d24v22f6_negz_wire_10mm",
-      "max_radius_mm": 71.06,
-      "shell_clearance_mm": 1.44,
-      "min_z_mm": -56.12,
-      "max_z_mm": -46.12,
+      "name": "reference_pololu9642_vin_gnd_vout_wire_allowance",
+      "max_radius_mm": 47.94,
+      "shell_clearance_mm": 24.56,
+      "min_z_mm": -19.5,
+      "max_z_mm": -13.5,
       "inside_inner_shell": true
     },
     {
@@ -1120,7 +1182,7 @@
     },
     {
       "printed_part": "frame",
-      "reference_part": "reference_battery_box",
+      "reference_part": "reference_battery_box_box18650_t74",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1188,24 +1250,6 @@
     },
     {
       "printed_part": "frame",
-      "reference_part": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "frame",
-      "reference_part": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "frame",
-      "reference_part": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "frame",
       "reference_part": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1224,7 +1268,31 @@
     },
     {
       "printed_part": "frame",
-      "reference_part": "reference_d24v22f6_servo",
+      "reference_part": "reference_pololu9642_d30v30mas_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_fuse3369_upper_lead_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1260,7 +1328,7 @@
     },
     {
       "printed_part": "frame",
-      "reference_part": "reference_d24v22f6_negz_wire_10mm",
+      "reference_part": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1338,7 +1406,7 @@
     },
     {
       "printed_part": "lower_chassis",
-      "reference_part": "reference_battery_box",
+      "reference_part": "reference_battery_box_box18650_t74",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1404,24 +1472,6 @@
     },
     {
       "printed_part": "lower_chassis",
-      "reference_part": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "lower_chassis",
-      "reference_part": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "lower_chassis",
-      "reference_part": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "lower_chassis",
       "reference_part": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1440,7 +1490,31 @@
     },
     {
       "printed_part": "lower_chassis",
-      "reference_part": "reference_d24v22f6_servo",
+      "reference_part": "reference_pololu9642_d30v30mas_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.455,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_fuse3369_upper_lead_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1476,7 +1550,7 @@
     },
     {
       "printed_part": "lower_chassis",
-      "reference_part": "reference_d24v22f6_negz_wire_10mm",
+      "reference_part": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1554,7 +1628,7 @@
     },
     {
       "printed_part": "mast_cap",
-      "reference_part": "reference_battery_box",
+      "reference_part": "reference_battery_box_box18650_t74",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1620,24 +1694,6 @@
     },
     {
       "printed_part": "mast_cap",
-      "reference_part": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "mast_cap",
-      "reference_part": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "mast_cap",
-      "reference_part": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "mast_cap",
       "reference_part": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1656,7 +1712,31 @@
     },
     {
       "printed_part": "mast_cap",
-      "reference_part": "reference_d24v22f6_servo",
+      "reference_part": "reference_pololu9642_d30v30mas_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_cap",
+      "reference_part": "reference_fuse3369_upper_lead_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1692,7 +1772,7 @@
     },
     {
       "printed_part": "mast_cap",
-      "reference_part": "reference_d24v22f6_negz_wire_10mm",
+      "reference_part": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1770,7 +1850,7 @@
     },
     {
       "printed_part": "mast_servo_shaft",
-      "reference_part": "reference_battery_box",
+      "reference_part": "reference_battery_box_box18650_t74",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1836,24 +1916,6 @@
     },
     {
       "printed_part": "mast_servo_shaft",
-      "reference_part": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "mast_servo_shaft",
-      "reference_part": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "mast_servo_shaft",
-      "reference_part": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "mast_servo_shaft",
       "reference_part": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1872,7 +1934,31 @@
     },
     {
       "printed_part": "mast_servo_shaft",
-      "reference_part": "reference_d24v22f6_servo",
+      "reference_part": "reference_pololu9642_d30v30mas_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_servo_shaft",
+      "reference_part": "reference_fuse3369_upper_lead_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1908,7 +1994,7 @@
     },
     {
       "printed_part": "mast_servo_shaft",
-      "reference_part": "reference_d24v22f6_negz_wire_10mm",
+      "reference_part": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -1986,7 +2072,7 @@
     },
     {
       "printed_part": "mast_horn_coupler",
-      "reference_part": "reference_battery_box",
+      "reference_part": "reference_battery_box_box18650_t74",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2052,24 +2138,6 @@
     },
     {
       "printed_part": "mast_horn_coupler",
-      "reference_part": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "mast_horn_coupler",
-      "reference_part": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "mast_horn_coupler",
-      "reference_part": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "printed_part": "mast_horn_coupler",
       "reference_part": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -2088,7 +2156,31 @@
     },
     {
       "printed_part": "mast_horn_coupler",
-      "reference_part": "reference_d24v22f6_servo",
+      "reference_part": "reference_pololu9642_d30v30mas_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "printed_part": "mast_horn_coupler",
+      "reference_part": "reference_fuse3369_upper_lead_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2124,7 +2216,7 @@
     },
     {
       "printed_part": "mast_horn_coupler",
-      "reference_part": "reference_d24v22f6_negz_wire_10mm",
+      "reference_part": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2192,7 +2284,7 @@
     },
     {
       "reference_a": "reference_wheel_left",
-      "reference_b": "reference_battery_box",
+      "reference_b": "reference_battery_box_box18650_t74",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2258,24 +2350,6 @@
     },
     {
       "reference_a": "reference_wheel_left",
-      "reference_b": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_wheel_left",
-      "reference_b": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_wheel_left",
-      "reference_b": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_wheel_left",
       "reference_b": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -2294,7 +2368,31 @@
     },
     {
       "reference_a": "reference_wheel_left",
-      "reference_b": "reference_d24v22f6_servo",
+      "reference_b": "reference_pololu9642_d30v30mas_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_left",
+      "reference_b": "reference_fuse3369_upper_lead_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2330,7 +2428,7 @@
     },
     {
       "reference_a": "reference_wheel_left",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2396,7 +2494,7 @@
     },
     {
       "reference_a": "reference_motor_left",
-      "reference_b": "reference_battery_box",
+      "reference_b": "reference_battery_box_box18650_t74",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2462,24 +2560,6 @@
     },
     {
       "reference_a": "reference_motor_left",
-      "reference_b": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_motor_left",
-      "reference_b": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_motor_left",
-      "reference_b": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_motor_left",
       "reference_b": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -2498,7 +2578,31 @@
     },
     {
       "reference_a": "reference_motor_left",
-      "reference_b": "reference_d24v22f6_servo",
+      "reference_b": "reference_pololu9642_d30v30mas_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_left",
+      "reference_b": "reference_fuse3369_upper_lead_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2534,7 +2638,7 @@
     },
     {
       "reference_a": "reference_motor_left",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2588,7 +2692,7 @@
     },
     {
       "reference_a": "reference_wheel_right",
-      "reference_b": "reference_battery_box",
+      "reference_b": "reference_battery_box_box18650_t74",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2654,24 +2758,6 @@
     },
     {
       "reference_a": "reference_wheel_right",
-      "reference_b": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_wheel_right",
-      "reference_b": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_wheel_right",
-      "reference_b": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_wheel_right",
       "reference_b": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -2690,7 +2776,31 @@
     },
     {
       "reference_a": "reference_wheel_right",
-      "reference_b": "reference_d24v22f6_servo",
+      "reference_b": "reference_pololu9642_d30v30mas_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_wheel_right",
+      "reference_b": "reference_fuse3369_upper_lead_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2726,7 +2836,7 @@
     },
     {
       "reference_a": "reference_wheel_right",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2780,7 +2890,7 @@
     },
     {
       "reference_a": "reference_motor_right",
-      "reference_b": "reference_battery_box",
+      "reference_b": "reference_battery_box_box18650_t74",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2846,24 +2956,6 @@
     },
     {
       "reference_a": "reference_motor_right",
-      "reference_b": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_motor_right",
-      "reference_b": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_motor_right",
-      "reference_b": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_motor_right",
       "reference_b": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -2882,7 +2974,31 @@
     },
     {
       "reference_a": "reference_motor_right",
-      "reference_b": "reference_d24v22f6_servo",
+      "reference_b": "reference_pololu9642_d30v30mas_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_motor_right",
+      "reference_b": "reference_fuse3369_upper_lead_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2918,7 +3034,7 @@
     },
     {
       "reference_a": "reference_motor_right",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -2971,187 +3087,193 @@
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_yaw_servo_body",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_yaw_servo_output",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_yaw_servo_horn",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_mast_bearing_lower",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_mast_bearing_upper",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_body_speaker_lf_k2828b112a",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_audio_amp_dev14809",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_esp32_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_esp32_s3_devkitc",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_icm42688_imu",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
-      "reference_b": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_battery_box",
-      "reference_b": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_battery_box",
-      "reference_b": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_drv8833",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_d30v30f5_logic",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
-      "reference_b": "reference_d24v22f6_servo",
+      "reference_a": "reference_battery_box_box18650_t74",
+      "reference_b": "reference_pololu9642_d30v30mas_servo",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
+      "reference_b": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box_box18650_t74",
+      "reference_b": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box_box18650_t74",
+      "reference_b": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box_box18650_t74",
+      "reference_b": "reference_fuse3369_upper_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_power_carrier_m2x8_head_left_lower",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_power_carrier_m2x8_head_left_upper",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_power_carrier_m2x8_head_right_upper",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_power_carrier_m2x8_head_right_lower",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_d30v30f5_posz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_a": "reference_battery_box_box18650_t74",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_frame_m3x10_screw_-13_-12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_frame_m3_nut_-13_-12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_frame_m3x10_screw_-13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_frame_m3_nut_-13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_frame_m3x10_screw_+13_-12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_frame_m3_nut_+13_-12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_frame_m3x10_screw_+13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_battery_box",
+      "reference_a": "reference_battery_box_box18650_t74",
       "reference_b": "reference_frame_m3_nut_+13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -3212,24 +3334,6 @@
     },
     {
       "reference_a": "reference_yaw_servo_body",
-      "reference_b": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_yaw_servo_body",
-      "reference_b": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_yaw_servo_body",
-      "reference_b": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_yaw_servo_body",
       "reference_b": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -3248,7 +3352,31 @@
     },
     {
       "reference_a": "reference_yaw_servo_body",
-      "reference_b": "reference_d24v22f6_servo",
+      "reference_b": "reference_pololu9642_d30v30mas_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_body",
+      "reference_b": "reference_fuse3369_upper_lead_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3284,7 +3412,7 @@
     },
     {
       "reference_a": "reference_yaw_servo_body",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3386,24 +3514,6 @@
     },
     {
       "reference_a": "reference_yaw_servo_output",
-      "reference_b": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_yaw_servo_output",
-      "reference_b": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_yaw_servo_output",
-      "reference_b": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_yaw_servo_output",
       "reference_b": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -3422,7 +3532,31 @@
     },
     {
       "reference_a": "reference_yaw_servo_output",
-      "reference_b": "reference_d24v22f6_servo",
+      "reference_b": "reference_pololu9642_d30v30mas_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_output",
+      "reference_b": "reference_fuse3369_upper_lead_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3458,7 +3592,7 @@
     },
     {
       "reference_a": "reference_yaw_servo_output",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3554,24 +3688,6 @@
     },
     {
       "reference_a": "reference_yaw_servo_horn",
-      "reference_b": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_yaw_servo_horn",
-      "reference_b": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_yaw_servo_horn",
-      "reference_b": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_yaw_servo_horn",
       "reference_b": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -3590,7 +3706,31 @@
     },
     {
       "reference_a": "reference_yaw_servo_horn",
-      "reference_b": "reference_d24v22f6_servo",
+      "reference_b": "reference_pololu9642_d30v30mas_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_yaw_servo_horn",
+      "reference_b": "reference_fuse3369_upper_lead_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3626,7 +3766,7 @@
     },
     {
       "reference_a": "reference_yaw_servo_horn",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3716,24 +3856,6 @@
     },
     {
       "reference_a": "reference_mast_bearing_lower",
-      "reference_b": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_mast_bearing_lower",
-      "reference_b": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_mast_bearing_lower",
-      "reference_b": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_mast_bearing_lower",
       "reference_b": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -3752,7 +3874,31 @@
     },
     {
       "reference_a": "reference_mast_bearing_lower",
-      "reference_b": "reference_d24v22f6_servo",
+      "reference_b": "reference_pololu9642_d30v30mas_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_lower",
+      "reference_b": "reference_fuse3369_upper_lead_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3788,7 +3934,7 @@
     },
     {
       "reference_a": "reference_mast_bearing_lower",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3872,24 +4018,6 @@
     },
     {
       "reference_a": "reference_mast_bearing_upper",
-      "reference_b": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_mast_bearing_upper",
-      "reference_b": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_mast_bearing_upper",
-      "reference_b": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_mast_bearing_upper",
       "reference_b": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -3908,7 +4036,31 @@
     },
     {
       "reference_a": "reference_mast_bearing_upper",
-      "reference_b": "reference_d24v22f6_servo",
+      "reference_b": "reference_pololu9642_d30v30mas_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_mast_bearing_upper",
+      "reference_b": "reference_fuse3369_upper_lead_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -3944,7 +4096,7 @@
     },
     {
       "reference_a": "reference_mast_bearing_upper",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4022,24 +4174,6 @@
     },
     {
       "reference_a": "reference_body_speaker_lf_k2828b112a",
-      "reference_b": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_body_speaker_lf_k2828b112a",
-      "reference_b": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_body_speaker_lf_k2828b112a",
-      "reference_b": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_body_speaker_lf_k2828b112a",
       "reference_b": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -4058,7 +4192,31 @@
     },
     {
       "reference_a": "reference_body_speaker_lf_k2828b112a",
-      "reference_b": "reference_d24v22f6_servo",
+      "reference_b": "reference_pololu9642_d30v30mas_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_body_speaker_lf_k2828b112a",
+      "reference_b": "reference_fuse3369_upper_lead_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4094,7 +4252,7 @@
     },
     {
       "reference_a": "reference_body_speaker_lf_k2828b112a",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4166,24 +4324,6 @@
     },
     {
       "reference_a": "reference_audio_amp_dev14809",
-      "reference_b": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_audio_amp_dev14809",
-      "reference_b": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_audio_amp_dev14809",
-      "reference_b": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_audio_amp_dev14809",
       "reference_b": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -4202,7 +4342,31 @@
     },
     {
       "reference_a": "reference_audio_amp_dev14809",
-      "reference_b": "reference_d24v22f6_servo",
+      "reference_b": "reference_pololu9642_d30v30mas_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_audio_amp_dev14809",
+      "reference_b": "reference_fuse3369_upper_lead_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4238,7 +4402,7 @@
     },
     {
       "reference_a": "reference_audio_amp_dev14809",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4304,24 +4468,6 @@
     },
     {
       "reference_a": "reference_esp32_carrier",
-      "reference_b": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_esp32_carrier",
-      "reference_b": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_esp32_carrier",
-      "reference_b": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_esp32_carrier",
       "reference_b": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -4340,7 +4486,31 @@
     },
     {
       "reference_a": "reference_esp32_carrier",
-      "reference_b": "reference_d24v22f6_servo",
+      "reference_b": "reference_pololu9642_d30v30mas_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_carrier",
+      "reference_b": "reference_fuse3369_upper_lead_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4376,7 +4546,7 @@
     },
     {
       "reference_a": "reference_esp32_carrier",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4436,24 +4606,6 @@
     },
     {
       "reference_a": "reference_esp32_s3_devkitc",
-      "reference_b": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_esp32_s3_devkitc",
-      "reference_b": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_esp32_s3_devkitc",
-      "reference_b": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_esp32_s3_devkitc",
       "reference_b": "reference_power_carrier",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -4472,7 +4624,31 @@
     },
     {
       "reference_a": "reference_esp32_s3_devkitc",
-      "reference_b": "reference_d24v22f6_servo",
+      "reference_b": "reference_pololu9642_d30v30mas_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_esp32_s3_devkitc",
+      "reference_b": "reference_fuse3369_upper_lead_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4508,7 +4684,7 @@
     },
     {
       "reference_a": "reference_esp32_s3_devkitc",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4557,24 +4733,6 @@
     {
       "reference_a": "reference_esp32_s3_devkitc",
       "reference_b": "reference_frame_m3_nut_+13_+12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_icm42688_imu",
-      "reference_b": "reference_vl53l4cd_30",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_icm42688_imu",
-      "reference_b": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_icm42688_imu",
-      "reference_b": "reference_vl53l4cd_300",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4598,7 +4756,31 @@
     },
     {
       "reference_a": "reference_icm42688_imu",
-      "reference_b": "reference_d24v22f6_servo",
+      "reference_b": "reference_pololu9642_d30v30mas_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_icm42688_imu",
+      "reference_b": "reference_fuse3369_upper_lead_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4634,7 +4816,7 @@
     },
     {
       "reference_a": "reference_icm42688_imu",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -4682,348 +4864,6 @@
     },
     {
       "reference_a": "reference_icm42688_imu",
-      "reference_b": "reference_frame_m3_nut_+13_+12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_vl53l4cd_150",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_power_carrier",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_drv8833",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_d30v30f5_logic",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_d24v22f6_servo",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_d30v30f5_posz_wire_10mm",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_frame_m3x10_screw_-13_-12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_frame_m3_nut_-13_-12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_frame_m3x10_screw_-13_+12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_frame_m3_nut_-13_+12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_frame_m3x10_screw_+13_-12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_frame_m3_nut_+13_-12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_frame_m3x10_screw_+13_+12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_30",
-      "reference_b": "reference_frame_m3_nut_+13_+12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_150",
-      "reference_b": "reference_vl53l4cd_300",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_150",
-      "reference_b": "reference_power_carrier",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_150",
-      "reference_b": "reference_drv8833",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_150",
-      "reference_b": "reference_d30v30f5_logic",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_150",
-      "reference_b": "reference_d24v22f6_servo",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_150",
-      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_150",
-      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_150",
-      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_150",
-      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_150",
-      "reference_b": "reference_d30v30f5_posz_wire_10mm",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_150",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_150",
-      "reference_b": "reference_frame_m3x10_screw_-13_-12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_150",
-      "reference_b": "reference_frame_m3_nut_-13_-12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_150",
-      "reference_b": "reference_frame_m3x10_screw_-13_+12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_150",
-      "reference_b": "reference_frame_m3_nut_-13_+12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_150",
-      "reference_b": "reference_frame_m3x10_screw_+13_-12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_150",
-      "reference_b": "reference_frame_m3_nut_+13_-12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_150",
-      "reference_b": "reference_frame_m3x10_screw_+13_+12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_150",
-      "reference_b": "reference_frame_m3_nut_+13_+12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_300",
-      "reference_b": "reference_power_carrier",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_300",
-      "reference_b": "reference_drv8833",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_300",
-      "reference_b": "reference_d30v30f5_logic",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_300",
-      "reference_b": "reference_d24v22f6_servo",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_300",
-      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_300",
-      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_300",
-      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_300",
-      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_300",
-      "reference_b": "reference_d30v30f5_posz_wire_10mm",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_300",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_300",
-      "reference_b": "reference_frame_m3x10_screw_-13_-12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_300",
-      "reference_b": "reference_frame_m3_nut_-13_-12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_300",
-      "reference_b": "reference_frame_m3x10_screw_-13_+12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_300",
-      "reference_b": "reference_frame_m3_nut_-13_+12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_300",
-      "reference_b": "reference_frame_m3x10_screw_+13_-12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_300",
-      "reference_b": "reference_frame_m3_nut_+13_-12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_300",
-      "reference_b": "reference_frame_m3x10_screw_+13_+12",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "reference_a": "reference_vl53l4cd_300",
       "reference_b": "reference_frame_m3_nut_+13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -5042,7 +4882,31 @@
     },
     {
       "reference_a": "reference_power_carrier",
-      "reference_b": "reference_d24v22f6_servo",
+      "reference_b": "reference_pololu9642_d30v30mas_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_power_carrier",
+      "reference_b": "reference_fuse3369_upper_lead_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -5078,7 +4942,7 @@
     },
     {
       "reference_a": "reference_power_carrier",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -5138,7 +5002,31 @@
     },
     {
       "reference_a": "reference_drv8833",
-      "reference_b": "reference_d24v22f6_servo",
+      "reference_b": "reference_pololu9642_d30v30mas_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_drv8833",
+      "reference_b": "reference_fuse3369_upper_lead_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -5174,7 +5062,7 @@
     },
     {
       "reference_a": "reference_drv8833",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -5228,7 +5116,31 @@
     },
     {
       "reference_a": "reference_d30v30f5_logic",
-      "reference_b": "reference_d24v22f6_servo",
+      "reference_b": "reference_pololu9642_d30v30mas_servo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_logic",
+      "reference_b": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_logic",
+      "reference_b": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_logic",
+      "reference_b": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_d30v30f5_logic",
+      "reference_b": "reference_fuse3369_upper_lead_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -5264,7 +5176,7 @@
     },
     {
       "reference_a": "reference_d30v30f5_logic",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -5317,85 +5229,481 @@
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f6_servo",
+      "reference_a": "reference_pololu9642_d30v30mas_servo",
+      "reference_b": "reference_xt30u_mated_pair",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_pololu9642_d30v30mas_servo",
+      "reference_b": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_pololu9642_d30v30mas_servo",
+      "reference_b": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_pololu9642_d30v30mas_servo",
+      "reference_b": "reference_fuse3369_upper_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_pololu9642_d30v30mas_servo",
       "reference_b": "reference_power_carrier_m2x8_head_left_lower",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f6_servo",
+      "reference_a": "reference_pololu9642_d30v30mas_servo",
       "reference_b": "reference_power_carrier_m2x8_head_left_upper",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f6_servo",
+      "reference_a": "reference_pololu9642_d30v30mas_servo",
       "reference_b": "reference_power_carrier_m2x8_head_right_upper",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f6_servo",
+      "reference_a": "reference_pololu9642_d30v30mas_servo",
       "reference_b": "reference_power_carrier_m2x8_head_right_lower",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f6_servo",
+      "reference_a": "reference_pololu9642_d30v30mas_servo",
       "reference_b": "reference_d30v30f5_posz_wire_10mm",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f6_servo",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_a": "reference_pololu9642_d30v30mas_servo",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f6_servo",
+      "reference_a": "reference_pololu9642_d30v30mas_servo",
       "reference_b": "reference_frame_m3x10_screw_-13_-12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f6_servo",
+      "reference_a": "reference_pololu9642_d30v30mas_servo",
       "reference_b": "reference_frame_m3_nut_-13_-12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f6_servo",
+      "reference_a": "reference_pololu9642_d30v30mas_servo",
       "reference_b": "reference_frame_m3x10_screw_-13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f6_servo",
+      "reference_a": "reference_pololu9642_d30v30mas_servo",
       "reference_b": "reference_frame_m3_nut_-13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f6_servo",
+      "reference_a": "reference_pololu9642_d30v30mas_servo",
       "reference_b": "reference_frame_m3x10_screw_+13_-12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f6_servo",
+      "reference_a": "reference_pololu9642_d30v30mas_servo",
       "reference_b": "reference_frame_m3_nut_+13_-12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f6_servo",
+      "reference_a": "reference_pololu9642_d30v30mas_servo",
       "reference_b": "reference_frame_m3x10_screw_+13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f6_servo",
+      "reference_a": "reference_pololu9642_d30v30mas_servo",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_xt30u_mated_pair",
+      "reference_b": "reference_fuse3369_virtual_body",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_xt30u_mated_pair",
+      "reference_b": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_xt30u_mated_pair",
+      "reference_b": "reference_fuse3369_upper_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_xt30u_mated_pair",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_xt30u_mated_pair",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_xt30u_mated_pair",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_xt30u_mated_pair",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_xt30u_mated_pair",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_xt30u_mated_pair",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_xt30u_mated_pair",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_xt30u_mated_pair",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_xt30u_mated_pair",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_xt30u_mated_pair",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_xt30u_mated_pair",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_xt30u_mated_pair",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_xt30u_mated_pair",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_xt30u_mated_pair",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_virtual_body",
+      "reference_b": "reference_fuse3369_lower_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_virtual_body",
+      "reference_b": "reference_fuse3369_upper_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_virtual_body",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_virtual_body",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_virtual_body",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_virtual_body",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_virtual_body",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_virtual_body",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_virtual_body",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_virtual_body",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_virtual_body",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_virtual_body",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_virtual_body",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_virtual_body",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_virtual_body",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_virtual_body",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_lower_lead_allowance",
+      "reference_b": "reference_fuse3369_upper_lead_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_lower_lead_allowance",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_lower_lead_allowance",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_lower_lead_allowance",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_lower_lead_allowance",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_lower_lead_allowance",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_lower_lead_allowance",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_lower_lead_allowance",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_lower_lead_allowance",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_lower_lead_allowance",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_lower_lead_allowance",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_lower_lead_allowance",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_lower_lead_allowance",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_lower_lead_allowance",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_lower_lead_allowance",
+      "reference_b": "reference_frame_m3_nut_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_upper_lead_allowance",
+      "reference_b": "reference_power_carrier_m2x8_head_left_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_upper_lead_allowance",
+      "reference_b": "reference_power_carrier_m2x8_head_left_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_upper_lead_allowance",
+      "reference_b": "reference_power_carrier_m2x8_head_right_upper",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_upper_lead_allowance",
+      "reference_b": "reference_power_carrier_m2x8_head_right_lower",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_upper_lead_allowance",
+      "reference_b": "reference_d30v30f5_posz_wire_10mm",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_upper_lead_allowance",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_upper_lead_allowance",
+      "reference_b": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_upper_lead_allowance",
+      "reference_b": "reference_frame_m3_nut_-13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_upper_lead_allowance",
+      "reference_b": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_upper_lead_allowance",
+      "reference_b": "reference_frame_m3_nut_-13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_upper_lead_allowance",
+      "reference_b": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_upper_lead_allowance",
+      "reference_b": "reference_frame_m3_nut_+13_-12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_upper_lead_allowance",
+      "reference_b": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "reference_a": "reference_fuse3369_upper_lead_allowance",
       "reference_b": "reference_frame_m3_nut_+13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -5426,7 +5734,7 @@
     },
     {
       "reference_a": "reference_power_carrier_m2x8_head_left_lower",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -5498,7 +5806,7 @@
     },
     {
       "reference_a": "reference_power_carrier_m2x8_head_left_upper",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -5564,7 +5872,7 @@
     },
     {
       "reference_a": "reference_power_carrier_m2x8_head_right_upper",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -5624,7 +5932,7 @@
     },
     {
       "reference_a": "reference_power_carrier_m2x8_head_right_lower",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -5678,7 +5986,7 @@
     },
     {
       "reference_a": "reference_d30v30f5_posz_wire_10mm",
-      "reference_b": "reference_d24v22f6_negz_wire_10mm",
+      "reference_b": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
@@ -5731,49 +6039,49 @@
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f6_negz_wire_10mm",
+      "reference_a": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "reference_b": "reference_frame_m3x10_screw_-13_-12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f6_negz_wire_10mm",
+      "reference_a": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "reference_b": "reference_frame_m3_nut_-13_-12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f6_negz_wire_10mm",
+      "reference_a": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "reference_b": "reference_frame_m3x10_screw_-13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f6_negz_wire_10mm",
+      "reference_a": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "reference_b": "reference_frame_m3_nut_-13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f6_negz_wire_10mm",
+      "reference_a": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "reference_b": "reference_frame_m3x10_screw_+13_-12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f6_negz_wire_10mm",
+      "reference_a": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "reference_b": "reference_frame_m3_nut_+13_-12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f6_negz_wire_10mm",
+      "reference_a": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "reference_b": "reference_frame_m3x10_screw_+13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
-      "reference_a": "reference_d24v22f6_negz_wire_10mm",
+      "reference_a": "reference_pololu9642_vin_gnd_vout_wire_allowance",
       "reference_b": "reference_frame_m3_nut_+13_+12",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -5985,28 +6293,7 @@
     "insulation_radius_mm": 2.5,
     "assumed_terminal_copper_pad_radius_mm": 0.9,
     "max_conductive_radius_for_0p5mm_gap_mm": 2.58,
-    "empty_lands": [
-      {
-        "name": "D24V22F6 second GND empty land",
-        "carrier_relative_xz_mm": [
-          10.16,
-          4.318
-        ],
-        "module_local_xy_mm": [
-          1.27,
-          11.938
-        ],
-        "nearest_lattice_row_z_mm": 3.81,
-        "off_grid_error_mm": 0.508,
-        "requirement": "no pin insertion, no solder, no jumper, and no added carrier hole; leave the manufacturer land empty",
-        "nearest_screw_position": "right_upper",
-        "horizontal_center_distance_mm": 4.572,
-        "nominal_vertical_air_gap_mm": 1.44,
-        "no_horizontal_overlap_if_land_outer_radius_below_mm": 2.572,
-        "edge_distance_formula": "sqrt(max(0, horizontal_center_distance - screw_head_radius - land_outer_radius)^2 + nominal_vertical_air_gap^2)",
-        "land_outer_radius_status": "not dimensioned in the official dimension diagram and not separable as copper geometry in the official STEP; measure before assembly"
-      }
-    ],
+    "empty_lands": [],
     "support_hull_area_mm2": 541.9,
     "rows": [
       {
@@ -6110,10 +6397,10 @@
           -44.85
         ],
         "boss_diameter_mm": 4.0,
-        "nearest_terminal_center_distance_mm": 5.08,
-        "terminal_pad_edge_clearance_mm": 2.18,
-        "header_plastic_clearance_mm": 1.81,
-        "insulation_circle_clearance_mm": 2.58,
+        "nearest_terminal_center_distance_mm": 20.32,
+        "terminal_pad_edge_clearance_mm": 17.42,
+        "header_plastic_clearance_mm": 17.05,
+        "insulation_circle_clearance_mm": 17.82,
         "carrier_center_to_edge_mm": 3.6,
         "carrier_edge_ligament_mm": 2.35,
         "wheel": [
@@ -6136,17 +6423,16 @@
       "Install the motors and press both wheels before carrier mounting; a wheel cannot pass the fixed carrier during press fitting.",
       "Remove the modules, mount the empty carrier outside the installed wheels with four M2x8 low-head screws while the screw heads are fully accessible.",
       "Reinsert the modules onto the fixed pins and solder the exposed module outer faces before installing the upper frame, battery, or closing shell; no carrier-backside soldering is needed after mounting.",
-      "Leave the D24V22F6 second GND empty: remove that pin from a continuous header; no pin, solder, jumper, or added carrier hole.",
+      "Leave the former D24V22F6 carrier area empty: the purchased Pololu 9642/D30V30MAS is not soldered to this carrier and is wired from its nose-cage position.",
       "Complete this soldering before closing the acrylic shell; hot tool access relies on the open hemisphere, not on in-shell service access."
     ],
     "bottom_side_evidence": {
       "method": "exact projected-triangle clearance against manufacturer STEP triangles below each module underside; edge clearance is center distance minus the 2.0 mm screw-head radius",
       "d30v30f5": "minimum horizontal edge clearance 0.697 mm at left_lower and 4.943 mm at left_upper",
-      "d24v22f6": "minimum horizontal edge clearance 3.474 mm at right_lower and 5.406 mm at right_upper",
       "minimum_horizontal_edge_clearance_mm": 0.697,
       "required_horizontal_edge_clearance_mm": 0.5
     },
-    "soldering_access": "carrier underside pin/wire joints are completed before mounting; after mounting only the 27 exposed module outer-face header pads remain, and no carrier-backside soldering is needed",
+    "soldering_access": "carrier underside pin/wire joints are completed before mounting; after mounting only the 22 exposed module outer-face header pads remain, and no carrier-backside soldering is needed",
     "soldering_scope": {
       "before_carrier_mounting": [
         "all pin-header solder joints on the PCB32-73 carrier underside",
@@ -6155,26 +6441,22 @@
       ],
       "after_carrier_mounting": [
         "5 D30V30F5 edge pads plus the optional PG pad if that pin is populated",
-        "16 DRV8833 pads",
-        "5 D24V22F6 edge pads"
+        "16 DRV8833 pads"
       ],
       "not_remaining_after_mounting": "no carrier-underside pad, wire, or trimming operation"
     },
     "soldering_iron_access": {
       "tip_cylinder": "3 mm diameter x 15 mm length, normal to the module solder plane",
-      "method": "triangle-face projection/intersection check against official STEP meshes for D30V30F5, DRV8833, and D24V22F6, plus watertight intersection checks against the lower-chassis mesh; the end face may be offset within 0.5 mm while covering the target pad, and the intended pin/fillet contact zone is excluded",
-      "target_pad_count": 27,
+      "method": "triangle-face projection/intersection check against official STEP meshes for D30V30F5 and DRV8833, plus watertight intersection checks against the lower-chassis mesh; the end face may be offset within 0.5 mm while covering the target pad, and the intended pin/fillet contact zone is excluded",
+      "target_pad_count": 22,
       "minimum_adjacent_square_pin_clearance_mm": 0.087,
       "minimum_component_triangle_radial_margin_mm": {
         "d30v30f5": 0.74,
-        "drv8833": 0.58,
-        "d24v22f6": 0.48
+        "drv8833": 0.58
       },
       "assembly_condition": "perform with the working-side shell hemisphere absent; motors and wheels may remain installed because they stay inboard of the outward tip cylinders"
     },
     "unverified_physical_conditions": [
-      "D24V22F6裏面は公式STEP上で右2ねじ直下の突起なしだが、実物のはんだ盛り・実装個体差・部品高さを組立前に目視実測する。",
-      "D24V22F6第2GNDの空きランド外径は公式寸法図に無く、外縁間の厳密な3D距離は組立前に実測する。",
       "ピンヘッダのピン長・樹脂厚公差・ねじ頭高さ・印刷ボス位置は初号機で実測する。",
       "車輪を1回転させた下側ボスとの実測最小隙間が1.5mm以上であることを組立後に確認する。",
       "実部品での挿入/ストリップトルク・振動・落下・半田付け試験は未実施である。",

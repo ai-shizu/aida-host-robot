@@ -61,7 +61,8 @@ class DiffDriveParams(DriveParams):
     wheel_x_offset: float = 6.5  # stagger motor bodies so their rear ends do not overlap
     motor_face_gap: float = 0.8
     motor_rear_stop_gap: float = 0.5
-    motor_rear_stop_thickness: float = 1.8
+    motor_rear_stop_thickness: float = 2.5
+    motor_rear_stop_root_fillet_radius: float = 1.5
     motor_length_tolerance: float = 1.0
     wheel_arch_end_clearance: float = 0.5
 
@@ -118,15 +119,26 @@ class DiffDriveParams(DriveParams):
     mast_upper_bearing_bottom_z: float = 38.0
     mast_tower_bottom_z: float = 26.0
     mast_tower_top_z: float = 44.0
+    mast_bearing_entry_chamfer: float = 0.4
+    tower_post_size: float = 4.5
+    tower_post_x: float = 7.0
+    tower_post_y: float = 13.5
+    tower_post_root_fillet_radius: float = 2.5
+    tower_tie_lower_z: float = -10.0
+    tower_tie_upper_z: float = 7.5
+    tower_tie_height: float = 3.0
+    tower_frame_link_center_z: float = 24.0
+    tower_frame_link_height: float = 2.0
+    tower_frame_link_x_width: float = 2.4
     mast_coupler_bottom_z: float = 10.6
     mast_coupler_top_z: float = 17.5
-    mast_coupler_transition_top_z: float = 20.0
+    mast_coupler_transition_top_z: float = 20.85
     mast_coupler_radius: float = 11.5
     mast_coupler_horn_pocket_radius: float = 9.3
     mast_coupler_horn_pocket_depth: float = 4.8
     mast_coupler_flat_half_width: float = 10.8
-    mast_coupler_pin_z: float = 18.5
-    mast_shaft_bottom_z: float = 16.5
+    mast_coupler_pin_z: float = 19.35
+    mast_shaft_bottom_z: float = 17.35
 
     ubec_size_xyz: tuple[float, float, float] = (43.0, 7.0, 17.0)
 
@@ -143,6 +155,35 @@ class DiffDriveParams(DriveParams):
     audio_amp_center: tuple[float, float, float] = (0.0, -20.0, -6.25)
     audio_amp_bracket_clearance: float = 0.35
     audio_amp_bracket_wall: float = 2.0
+
+    # Final purchased-BOM hardware.  The tray keeps the older 86.8 mm
+    # insertion length, while the ordered box18650-t74 is modeled at its
+    # actual 75 x 40 x 18 mm size against the -X stop.
+    battery_actual_length: float = 75.0
+    battery_actual_width: float = 40.0
+    battery_actual_height: float = 18.0
+
+    # Pololu D30V30MAS fine-adjust regulator used as the 6 V servo rail.
+    # Local board axes are width x length x normal.  The conservative envelope
+    # adds a 0.3 mm-per-side planar assembly margin and keeps the
+    # double-sided component height inside one 9.2 mm overall zone.
+    pololu9642_board_size_xyz: tuple[float, float, float] = (15.2, 25.4, 9.0)
+    pololu9642_envelope_size_xyz: tuple[float, float, float] = (15.8, 26.0, 9.2)
+    pololu9642_center_xy: tuple[float, float] = (45.0, 23.4)
+    pololu9642_pcb_bottom_z: float = -20.5
+    pololu9642_bottom_component_depth: float = 1.5
+
+    # The VL53L4CD carriers were removed from the purchased BOM.  The arms are
+    # therefore omitted instead of carrying unused mass and pilot holes.
+    tof_adopted: bool = False
+
+    # Conservative virtual envelopes for the inline fuse holder and the mated
+    # XT30U pair.  Aemon does not publish the 3369 body dimensions, so the
+    # fuse box is deliberately larger than the expected rigid body.
+    fuse3369_virtual_size_xyz: tuple[float, float, float] = (20.0, 12.0, 40.0)
+    fuse3369_center: tuple[float, float, float] = (43.5, -26.2, -13.0)
+    xt30u_mated_size_xyz: tuple[float, float, float] = (20.1, 10.2, 5.6)
+    xt30u_center: tuple[float, float, float] = (41.5, -14.5, -17.7)
 
     @property
     def frame_bottom_z(self) -> float:
@@ -190,15 +231,17 @@ def diff_electronics_layout(p: DiffDriveParams):
         entry
         for entry in entries
         if entry["name"] not in {"power_carrier", "drv8833_1", "drv8833_2", "buck_regulator_5v"}
+        and not entry["name"].startswith("vl53l4cd")
     ]
     for entry in entries:
         if entry["name"] == "icm42688_imu":
             entry["center"] = [0.0, 21.5, -14.7]
 
     # PR #45 freezes the power carrier as a 58 x 24 mm PCB32-73 section.
-    # The final lattice layout mounts one DRV8833, one D30V30F5, and one
-    # D24V22F6 on 2.54 mm pin-header spacing.  The y coordinates include that
-    # physical standoff; do not collapse them onto the carrier surface.
+    # The final lattice layout mounts one DRV8833 and one D30V30F5 on
+    # 2.54 mm pin-header spacing.  The purchased Pololu 9642/D30V30MAS servo
+    # regulator is off-carrier in the nose cage.  The y coordinates include
+    # the physical header standoff; do not collapse them onto the carrier surface.
     entries.extend(
         [
             {
@@ -223,10 +266,16 @@ def diff_electronics_layout(p: DiffDriveParams):
                 "rotation_z_deg": 0.0,
             },
             {
-                "name": "d24v22f6_servo",
+                "name": "pololu9642_d30v30mas_servo",
                 "kind": "regulator",
-                "size": [17.78, 8.0, 17.78],
-                "center": [17.78, -39.2, p.power_carrier_center_z + 1.27],
+                "size": [p.pololu9642_envelope_size_xyz[1], p.pololu9642_envelope_size_xyz[0], p.pololu9642_envelope_size_xyz[2]],
+                "center": [
+                    p.pololu9642_center_xy[0],
+                    p.pololu9642_center_xy[1],
+                    p.pololu9642_pcb_bottom_z
+                    - p.pololu9642_bottom_component_depth
+                    + p.pololu9642_envelope_size_xyz[2] / 2.0,
+                ],
                 "rotation_z_deg": 0.0,
             },
         ]
@@ -269,6 +318,111 @@ def servo_vertical_dimensions(p: DiffDriveParams):
         "horn_bottom": output_top,
         "horn_top": output_top + p.servo_horn_height,
     }
+
+
+def pololu9642_local_xy_to_global(p: DiffDriveParams, x: float, y: float) -> tuple[float, float]:
+    """Map D30V30MAS board-local x/y to the horizontal nose-mount pose.
+
+    Board-local +y runs from the pin edge toward the far end.  The mount puts
+    that direction along global +X so the solder terminals face the carrier
+    and battery wiring.  Board-local -x, the output-trimmer long edge in the
+    D30V30MAS product photographs, faces global +Y for screwdriver access.
+    """
+    width, length, _ = p.pololu9642_board_size_xyz
+    cx, cy = p.pololu9642_center_xy
+    return cx + (y - length / 2.0), cy - (x - width / 2.0)
+
+
+def pololu9642_mounting_hole_center(p: DiffDriveParams) -> tuple[float, float]:
+    # The single M2 hole is 2.2 mm from the far end and the adjacent long edge
+    # on Pololu drawing 0J2035.
+    width, length, _ = p.pololu9642_board_size_xyz
+    return pololu9642_local_xy_to_global(p, width - 2.2, length - 2.2)
+
+
+def pololu9642_envelope_center(p: DiffDriveParams) -> tuple[float, float, float]:
+    cx, cy = p.pololu9642_center_xy
+    bottom = p.pololu9642_pcb_bottom_z - p.pololu9642_bottom_component_depth
+    return cx, cy, bottom + p.pololu9642_envelope_size_xyz[2] / 2.0
+
+
+def pololu9642_trimmer_access(p: DiffDriveParams):
+    """Return the output-trimmer target and a 40 mm straight screwdriver mesh.
+
+    The official STEP keeps two family trimmer positions.  On the single-output
+    D30V30MAS the populated output potentiometer is the position farther from
+    the pin edge, with its slot on the board-local -x long edge.  The access
+    cylinder is 2.5 mm in diameter and represents only the straight shaft; the
+    handle stays outside the open shell during adjustment.
+    """
+    start_x, start_y = pololu9642_local_xy_to_global(p, 1.06, 10.79)
+    start = np.array([start_x, start_y + 0.2, p.pololu9642_pcb_bottom_z + 3.5], dtype=float)
+    direction = np.array([0.0, 1.0, 0.0])
+    mesh = trimesh.creation.cylinder(radius=1.25, height=40.0, sections=32)
+    mesh.apply_transform(z_to_vec_transform(direction))
+    mesh.apply_translation(start + direction * 20.0)
+    return {
+        "start_xyz_mm": start,
+        "direction_xyz": direction,
+        "length_mm": 40.0,
+        "diameter_mm": 2.5,
+        "mesh": mesh,
+        "description": "insert a precision screwdriver horizontally in +Y before closing the shell",
+    }
+
+
+def make_pololu9642_reference_mesh(p: DiffDriveParams) -> trimesh.Trimesh:
+    """Conservative D30V30MAS envelope with the real mounting-hole relief.
+
+    The overall box is the conservative component envelope.  Two voids are
+    intentional rather than clearance credit: the M2 through-hole itself, and
+    the corner bottom-side keep-out that the printed boss legitimately enters
+    because Pololu leaves that corner free of bottom-side parts.
+    """
+    width, length, height = p.pololu9642_envelope_size_xyz
+    center = pololu9642_envelope_center(p)
+    shape = box((length, width, height), center)
+    hole_x, hole_y = pololu9642_mounting_hole_center(p)
+    shape = shape.cut(cyl_z(1.25, height + 0.4, (hole_x, hole_y, center[2])))
+    envelope_bottom = center[2] - height / 2.0
+    relief_depth = p.pololu9642_bottom_component_depth + 0.15
+    shape = shape.cut(
+        cyl_z(
+            4.3,
+            relief_depth,
+            (hole_x, hole_y, envelope_bottom + relief_depth / 2.0 - 0.05),
+        )
+    )
+    mesh = cq_to_trimesh(shape.val(), tolerance=0.12)
+    mesh.process()
+    return mesh
+
+
+def make_xt30u_reference_mesh(p: DiffDriveParams) -> trimesh.Trimesh:
+    mesh = trimesh.creation.box(p.xt30u_mated_size_xyz)
+    mesh.apply_translation(p.xt30u_center)
+    return mesh
+
+
+def make_fuse3369_reference_meshes(p: DiffDriveParams):
+    body = trimesh.creation.box(p.fuse3369_virtual_size_xyz)
+    body.apply_translation(p.fuse3369_center)
+    rows = [("reference_fuse3369_virtual_body", body)]
+    fx, fy, fz = p.fuse3369_center
+    sx, sy, sz = p.fuse3369_virtual_size_xyz
+    # Representative straight sections of the flexible 90 mm factory leads.
+    # The rest of each lead is dressed through the printed wire guides; these
+    # boxes are deliberately larger than one 1.25 sq conductor.
+    for suffix, z0, z1 in (
+        ("lower_lead_allowance", fz - sz / 2.0 - 12.0, fz - sz / 2.0),
+        ("upper_lead_allowance", fz + sz / 2.0, fz + sz / 2.0 + 12.0),
+    ):
+        lead = trimesh.creation.box((5.0, 4.0, z1 - z0))
+        lead_x = 33.2 if suffix == "lower_lead_allowance" else fx
+        lead_y = -27.5 if suffix == "lower_lead_allowance" else fy
+        lead.apply_translation((lead_x, lead_y, (z0 + z1) / 2.0))
+        rows.append((f"reference_fuse3369_{suffix}", lead))
+    return rows
 
 
 def make_audio_retainers(p: DiffDriveParams, deck_top: float):
@@ -390,6 +544,20 @@ def make_audio_retainers(p: DiffDriveParams, deck_top: float):
     return parts
 
 
+def rounded_fillet_x(length: float, radius: float, y_sign: float = 1.0, z_sign: float = 1.0):
+    """Quarter-round fillet extruded along X, extending into signed Y/Z."""
+    block = box((length, radius, radius), (0.0, y_sign * radius / 2.0, z_sign * radius / 2.0))
+    cutter = cyl_x(radius, length + 0.2, (0.0, y_sign * radius, z_sign * radius))
+    return block.cut(cutter)
+
+
+def rounded_fillet_y(length: float, radius: float, x_sign: float = 1.0, z_sign: float = 1.0):
+    """Quarter-round fillet extruded along Y, extending into signed X/Z."""
+    block = box((radius, length, radius), (x_sign * radius / 2.0, 0.0, z_sign * radius / 2.0))
+    cutter = cyl_y(radius, length + 0.2, (x_sign * radius, 0.0, z_sign * radius))
+    return block.cut(cutter)
+
+
 def make_diff_upper_frame(p: DiffDriveParams):
     """Deck, vertical HS-5065MG mount, audio retainers, and mast tower."""
     z0 = p.frame_bottom_z
@@ -400,10 +568,11 @@ def make_diff_upper_frame(p: DiffDriveParams):
 
     tof_thickness = 3.5
     zc = z0 + tof_thickness / 2.0
-    for angle in p.tof_angles_deg:
-        beam = box((32.0, 5.5, tof_thickness), (25.0, 0.0, zc))
-        pad = box((18.0, 14.0, tof_thickness), (p.tof_radius, 0.0, zc))
-        parts.append(union_all([beam, pad]).rotate((0, 0, 0), (0, 0, 1), angle))
+    if p.tof_adopted:
+        for angle in p.tof_angles_deg:
+            beam = box((32.0, 5.5, tof_thickness), (25.0, 0.0, zc))
+            pad = box((18.0, 14.0, tof_thickness), (p.tof_radius, 0.0, zc))
+            parts.append(union_all([beam, pad]).rotate((0, 0, 0), (0, 0, 1), angle))
 
     # One-piece ear support plate.  The servo body drops through its central
     # rectangular opening; only the protruding mounting ears rest on the end
@@ -450,14 +619,37 @@ def make_diff_upper_frame(p: DiffDriveParams):
     # Four slender truss posts carry the tower with much less high mass than
     # solid cheeks.  Their inner corners overlap the round tower by more than
     # 2 mm, while the deck bolt holes remain clear.
-    post_size = 4.5
+    post_size = p.tower_post_size
+    post_half = post_size / 2.0
     tower_post_height = p.mast_tower_top_z - deck_top
     tower_post_z = deck_top + tower_post_height / 2.0
-    for x in (-7.0, 7.0):
-        for y in (-13.5, 13.5):
+    fillet_r = p.tower_post_root_fillet_radius
+    for x in (-p.tower_post_x, p.tower_post_x):
+        for y in (-p.tower_post_y, p.tower_post_y):
             parts.append(box((post_size, post_size, tower_post_height), (x, y, tower_post_z)))
-    for y in (-13.5, 13.5):
-        parts.append(box((19.0, post_size, 3.0), (0.0, y, -10.0)))
+            for xsign in (-1.0, 1.0):
+                if xsign != -math.copysign(1.0, x):
+                    continue
+                face_x = x + xsign * post_half
+                parts.append(rounded_fillet_y(post_size, fillet_r, xsign).translate((face_x, y, deck_top)))
+            for ysign in (-1.0, 1.0):
+                if ysign != -math.copysign(1.0, y):
+                    continue
+                face_y = y + ysign * post_half
+                parts.append(rounded_fillet_x(post_size, fillet_r, ysign).translate((x, face_y, deck_top)))
+    for tie_z in (p.tower_tie_lower_z, p.tower_tie_upper_z):
+        for y in (-p.tower_post_y, p.tower_post_y):
+            parts.append(box((19.0, post_size, p.tower_tie_height), (0.0, y, tie_z)))
+    link_overlap = 1.25
+    link_y_len = 2.0 * (p.tower_post_y - post_half) + 2.0 * link_overlap
+    for xsign in (-1.0, 1.0):
+        link_x = xsign * (p.tower_post_x + post_half - p.tower_frame_link_x_width / 2.0)
+        parts.append(
+            box(
+                (p.tower_frame_link_x_width, link_y_len, p.tower_frame_link_height),
+                (link_x, 0.0, p.tower_frame_link_center_z),
+            )
+        )
     frame = union_all(parts)
 
     # Bearing seats.  The lower 6800ZZ enters from below and seats on the
@@ -482,6 +674,15 @@ def make_diff_upper_frame(p: DiffDriveParams):
             (0.0, 0.0, (upper_open_bottom + upper_open_top) / 2.0),
         )
     )
+    entry_chamfer = p.mast_bearing_entry_chamfer
+    lower_entry = cq.Workplane(
+        obj=cq.Solid.makeCone(bearing_outer_r + entry_chamfer, bearing_outer_r, entry_chamfer)
+    ).translate((0.0, 0.0, p.mast_tower_bottom_z))
+    upper_entry = cq.Workplane(
+        obj=cq.Solid.makeCone(bearing_outer_r, bearing_outer_r + entry_chamfer, entry_chamfer)
+    ).translate((0.0, 0.0, p.mast_tower_top_z - entry_chamfer))
+    frame = frame.cut(lower_entry)
+    frame = frame.cut(upper_entry)
     frame = frame.cut(cyl_z(5.15, p.mast_tower_top_z - deck_top + 2.0, (0.0, 0.0, (deck_top + p.mast_tower_top_z) / 2.0)))
 
     # M2 clearance holes through the printed ear-support strips.  Nuts sit
@@ -491,10 +692,11 @@ def make_diff_upper_frame(p: DiffDriveParams):
         for y in (-p.servo_hole_half_width, p.servo_hole_half_width):
             frame = frame.cut(cyl_z(screw_clearance_r, plate_thickness + 0.4, (x, y, plate_bottom + plate_thickness / 2.0)))
 
-    for angle in p.tof_angles_deg:
-        for radial in (p.tof_radius - 6.4, p.tof_radius + 6.4):
-            hole = cyl_z(p.tof_screw_pilot / 2.0, tof_thickness + 1.0, (radial, 3.85, zc))
-            frame = frame.cut(hole.rotate((0, 0, 0), (0, 0, 1), angle))
+    if p.tof_adopted:
+        for angle in p.tof_angles_deg:
+            for radial in (p.tof_radius - 6.4, p.tof_radius + 6.4):
+                hole = cyl_z(p.tof_screw_pilot / 2.0, tof_thickness + 1.0, (radial, 3.85, zc))
+                frame = frame.cut(hole.rotate((0, 0, 0), (0, 0, 1), angle))
 
     # Four vertical M3 clearance holes fastening the lower chassis flange.
     # They moved outward in Y to clear the servo cage and cable path.
@@ -544,32 +746,17 @@ def power_carrier_terminal_holes():
     for x in (-5.08, 5.08):
         for index in range(8):
             holes.append(("DRV8833", x, round(-8.89 + index * 2.54, 2)))
-    for x in (10.16, 12.70, 15.24, 17.78, 20.32):
-        holes.append(("D24V22F6 edge", x, -6.35))
     return holes
 
 
 def power_carrier_empty_lands():
-    return [
-        {
-            "name": "D24V22F6 second GND empty land",
-            "carrier_relative_xz_mm": [10.16, 4.318],
-            "module_local_xy_mm": [1.27, 11.938],
-            "nearest_lattice_row_z_mm": 3.81,
-            "off_grid_error_mm": 0.508,
-            "requirement": "no pin insertion, no solder, no jumper, and no added carrier hole; leave the manufacturer land empty",
-        }
-    ]
+    return []
 
 
 def power_wire_allowances(p: DiffDriveParams):
     entries = {entry["name"]: entry for entry in diff_electronics_layout(p)}
     d30 = entries["d30v30f5_logic"]
-    f6 = entries["d24v22f6_servo"]
     d30_wire_center_z = d30["center"][2] + d30["size"][2] / 2.0 + 10.0 / 2.0
-    f6_lower_edge_z = f6["center"][2] - f6["size"][2] / 2.0
-    f6_inner_y = f6["center"][1] + f6["size"][1] / 2.0
-    f6_wire_y_span = 3.0
     return [
         {
             "name": "d30v30f5_posz_wire_10mm",
@@ -578,10 +765,10 @@ def power_wire_allowances(p: DiffDriveParams):
             "constraint": "D30V30F5 wiring exits only toward +z; the box is the full module-width 10 mm bend allowance.",
         },
         {
-            "name": "d24v22f6_negz_wire_10mm",
-            "size": [11.5, f6_wire_y_span, 10.0],
-            "center": [15.25, f6_inner_y - f6_wire_y_span / 2.0, f6_lower_edge_z - 5.0],
-            "constraint": "D24V22F6 wiring exits only toward -z within the used-terminal width plus solder margin; outward protrusion past the module solder plane is limited to 2 mm and inward routing may use the carrier gap.",
+            "name": "pololu9642_vin_gnd_vout_wire_allowance",
+            "size": [5.1, 13.0, 6.0],
+            "center": [29.35, 23.5, -16.5],
+            "constraint": "D30V30MAS VIN/GND/VOUT wires leave the rear pin edge, bend upward, then route back along the open positive-Y nose channel; keep them out of the battery insertion sweep.",
         },
     ]
 
@@ -591,7 +778,6 @@ def power_carrier_header_rects():
         ("D30V30F5 header", -26.67, -13.97, 7.62, 10.16),
         ("DRV8833 left header", -6.35, -3.81, -10.16, 10.16),
         ("DRV8833 right header", 3.81, 6.35, -10.16, 10.16),
-        ("D24V22F6 header", 8.89, 21.59, -7.62, -5.08),
     ]
 
 
@@ -702,17 +888,16 @@ def power_carrier_mounting_checks(p: DiffDriveParams):
             "Install the motors and press both wheels before carrier mounting; a wheel cannot pass the fixed carrier during press fitting.",
             "Remove the modules, mount the empty carrier outside the installed wheels with four M2x8 low-head screws while the screw heads are fully accessible.",
             "Reinsert the modules onto the fixed pins and solder the exposed module outer faces before installing the upper frame, battery, or closing shell; no carrier-backside soldering is needed after mounting.",
-            "Leave the D24V22F6 second GND empty: remove that pin from a continuous header; no pin, solder, jumper, or added carrier hole.",
+            "Leave the former D24V22F6 carrier area empty: the purchased Pololu 9642/D30V30MAS is not soldered to this carrier and is wired from its nose-cage position.",
             "Complete this soldering before closing the acrylic shell; hot tool access relies on the open hemisphere, not on in-shell service access.",
         ],
         "bottom_side_evidence": {
             "method": "exact projected-triangle clearance against manufacturer STEP triangles below each module underside; edge clearance is center distance minus the 2.0 mm screw-head radius",
             "d30v30f5": "minimum horizontal edge clearance 0.697 mm at left_lower and 4.943 mm at left_upper",
-            "d24v22f6": "minimum horizontal edge clearance 3.474 mm at right_lower and 5.406 mm at right_upper",
             "minimum_horizontal_edge_clearance_mm": 0.697,
             "required_horizontal_edge_clearance_mm": 0.5,
         },
-        "soldering_access": "carrier underside pin/wire joints are completed before mounting; after mounting only the 27 exposed module outer-face header pads remain, and no carrier-backside soldering is needed",
+        "soldering_access": "carrier underside pin/wire joints are completed before mounting; after mounting only the 22 exposed module outer-face header pads remain, and no carrier-backside soldering is needed",
         "soldering_scope": {
             "before_carrier_mounting": [
                 "all pin-header solder joints on the PCB32-73 carrier underside",
@@ -722,25 +907,21 @@ def power_carrier_mounting_checks(p: DiffDriveParams):
             "after_carrier_mounting": [
                 "5 D30V30F5 edge pads plus the optional PG pad if that pin is populated",
                 "16 DRV8833 pads",
-                "5 D24V22F6 edge pads",
             ],
             "not_remaining_after_mounting": "no carrier-underside pad, wire, or trimming operation",
         },
         "soldering_iron_access": {
             "tip_cylinder": "3 mm diameter x 15 mm length, normal to the module solder plane",
-            "method": "triangle-face projection/intersection check against official STEP meshes for D30V30F5, DRV8833, and D24V22F6, plus watertight intersection checks against the lower-chassis mesh; the end face may be offset within 0.5 mm while covering the target pad, and the intended pin/fillet contact zone is excluded",
-            "target_pad_count": 27,
+            "method": "triangle-face projection/intersection check against official STEP meshes for D30V30F5 and DRV8833, plus watertight intersection checks against the lower-chassis mesh; the end face may be offset within 0.5 mm while covering the target pad, and the intended pin/fillet contact zone is excluded",
+            "target_pad_count": 22,
             "minimum_adjacent_square_pin_clearance_mm": 0.087,
             "minimum_component_triangle_radial_margin_mm": {
                 "d30v30f5": 0.74,
                 "drv8833": 0.58,
-                "d24v22f6": 0.48,
             },
             "assembly_condition": "perform with the working-side shell hemisphere absent; motors and wheels may remain installed because they stay inboard of the outward tip cylinders",
         },
         "unverified_physical_conditions": [
-            "D24V22F6裏面は公式STEP上で右2ねじ直下の突起なしだが、実物のはんだ盛り・実装個体差・部品高さを組立前に目視実測する。",
-            "D24V22F6第2GNDの空きランド外径は公式寸法図に無く、外縁間の厳密な3D距離は組立前に実測する。",
             "ピンヘッダのピン長・樹脂厚公差・ねじ頭高さ・印刷ボス位置は初号機で実測する。",
             "車輪を1回転させた下側ボスとの実測最小隙間が1.5mm以上であることを組立後に確認する。",
             "実部品での挿入/ストリップトルク・振動・落下・半田付け試験は未実施である。",
@@ -868,7 +1049,7 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams):
     for args in (
         ("D30V30F5", -17.78, 0.0, 17.78, 20.32, "#b33791"),
         ("DRV8833", 0.0, 0.0, 12.70, 20.32, "#2277aa"),
-        ("D24V22F6", 17.78, 1.27, 17.78, 17.78, "#227722"),
+        ("9642 off-carrier open area", 17.78, 1.27, 17.78, 17.78, "#888888"),
     ):
         svg.extend(rect_svg(*args))
     for name, x, z in power_carrier_terminal_holes():
@@ -951,6 +1132,88 @@ def write_power_carrier_mounting_drawing(p: DiffDriveParams):
     return path
 
 
+def make_final_bom_lower_mounts(p: DiffDriveParams):
+    """Integrated forward wings for the final purchased power BOM.
+
+    The positive-Y wing is the D30V30MAS regulator cage.  The negative-Y wing
+    is the inline-fuse cage plus an XT30U pocket.  Both reuse the lower-chassis
+    flange plane so no sixth printed part is needed.
+    """
+    parts = []
+    cutters = []
+    flange_z = -22.0
+
+    # Positive-Y regulator wing.  The top flange-plane material stays outside
+    # the regulator footprint; a lower floor closes the cage bottom with at
+    # least 0.3 mm clearance below the conservative bottom-component envelope.
+    parts.append(box((16.9, 17.0, 3.0), (23.45, 22.5, flange_z)))
+    parts.append(box((27.5, 1.9, 3.0), (45.75, 14.55, flange_z)))
+    parts.append(box((27.5, 1.9, 3.0), (45.75, 32.45, flange_z)))
+    parts.append(box((1.5, 19.4, 3.0), (59.25, 23.5, flange_z)))
+    parts.append(box((26.8, 16.8, 1.3), (45.1, 23.4, -22.85)))
+
+    hole_x, hole_y = pololu9642_mounting_hole_center(p)
+    boss = cyl_z(4.0, 5.5, (hole_x, hole_y, -23.25))
+    parts.append(boss)
+    cutters.append(cyl_z(p.electronics_screw_pilot / 2.0, 4.5, (hole_x, hole_y, -22.75)))
+
+    rail_height = 9.8
+    rail_z = -17.3
+    parts.append(box((27.5, 1.5, rail_height), (45.75, 14.35, rail_z)))
+    for x0, x1 in ((32.0, 38.5), (47.5, 59.5)):
+        parts.append(box((x1 - x0, 1.5, rail_height), ((x0 + x1) / 2.0, 32.65, rail_z)))
+    parts.append(box((1.5, 18.4, rail_height), (59.25, 23.5, rail_z)))
+
+    # Vertical cable-tie slots through the regulator cage floor.  Each accepts
+    # a nominal 3.5 mm wide tie; the pair at each x station wraps in the y/z
+    # plane without crossing the battery insertion corridor.
+    for x in (35.0, 53.0):
+        for y in (14.45, 32.45):
+            cutters.append(box((4.6, 2.2, 4.2), (x, y, -22.0)))
+
+    # Negative-Y XT30U shelf.  Its rear edge stops before the fuse envelope;
+    # the shelf top is the XT30U support plane.
+    parts.append(box((37.2, 11.5, 3.0), (35.6, -14.25, flange_z)))
+    parts.append(box((19.9, 1.4, 6.5), (42.35, -8.5, -17.25)))
+    parts.append(box((1.4, 11.5, 6.5), (52.7, -14.5, -17.25)))
+    parts.append(box((1.2, 11.5, 1.1), (30.7, -14.5, -19.95)))
+
+    # XT30U tie slots wrap in the x/z plane.  The 4.4 mm y dimension accepts
+    # the nominal 3.5 mm tie width with print clearance.
+    for x in (29.8, 53.0):
+        cutters.append(box((2.2, 4.4, 4.2), (x, -14.5, -22.0)))
+
+    # Two x-facing wire-guide eyes on the rear of the XT30U shelf.  They hold
+    # the battery, fuse, and regulator leads above the battery insertion sweep.
+    for x in (24.0, 28.0):
+        post = box((1.8, 5.0, 8.0), (x, -19.6, -16.6))
+        parts.append(post)
+        cutters.append(cyl_x(1.8, 2.2, (x, -19.6, -16.6)))
+
+    # Fuse-wing connector and top perimeter frame.  The center is open because
+    # the conservative vertical fuse envelope passes through the flange plane.
+    parts.append(box((17.5, 13.3, 3.0), (23.75, -26.15, flange_z)))
+    parts.append(box((25.0, 1.5, 3.0), (43.5, -33.25, flange_z)))
+    parts.append(box((25.0, 1.0, 3.0), (43.5, -19.5, flange_z)))
+    parts.append(box((1.1, 14.7, 3.0), (55.05, -26.2, flange_z)))
+    parts.append(box((2.5, 4.0, 3.0), (55.25, -26.2, flange_z)))
+
+    # Lower fuse shelf.  It is completely below the virtual fuse body and is
+    # clipped only at the outer spherical relief if required.
+    parts.append(box((24.0, 12.0, 1.3), (43.5, -26.2, -34.05)))
+    cutters.append(box((6.8, 5.6, 2.2), (33.2, -27.5, -34.0)))
+
+    # Two x-end strap posts.  The through slots take horizontal cable ties
+    # around the vertical fuse body; the flat tie width is vertical in the
+    # 4.4 mm dimension and its thickness fits the 1.8 mm y dimension.
+    for x in (32.15, 54.85):
+        parts.append(box((1.7, 4.0, 14.1), (x, -26.2, -27.55)))
+        for z in (-22.7, -29.0):
+            cutters.append(box((2.1, 1.8, 4.4), (x, -26.2, z)))
+
+    return parts, cutters
+
+
 def make_diff_lower_chassis(p: DiffDriveParams):
     """Battery/ballast keel with integrated open-top N20 motor channels.
 
@@ -963,6 +1226,7 @@ def make_diff_lower_chassis(p: DiffDriveParams):
     frame_top = p.frame_bottom_z
     flange_bottom = frame_top - 3.0
     parts = []
+    final_bom_mount_parts, final_bom_mount_cutters = make_final_bom_lower_mounts(p)
 
     # PR #24 keel flange and bolt pattern.
     parts.append(box((38.0, 48.0, 3.0), (0, 0, frame_top - 1.5)))
@@ -1047,11 +1311,18 @@ def make_diff_lower_chassis(p: DiffDriveParams):
                 (x_center, rear_y_center, floor_top + rear_h / 2.0),
             )
         )
+        stop_outer_face_y = rear_y - side * (p.motor_rear_stop_gap + p.motor_rear_stop_thickness)
+        stop_fillet_r = p.motor_rear_stop_root_fillet_radius
+        pad_len = stop_fillet_r + 0.4
+        pad_center_y = stop_outer_face_y - side * (pad_len / 2.0 - 0.2)
+        parts.append(box((10.0, pad_len, 2.0), (x_center, pad_center_y, floor_top - 1.0)))
+        parts.append(rounded_fillet_x(8.0, stop_fillet_r, -side).translate((x_center, stop_outer_face_y, floor_top)))
 
         # Side ears tie the cradle into the deep ballast tub/lower slab.
         for xsign in (side,):
             parts.append(box((5.0, 10.0, 3.0), (x_center + xsign * 9.5, y_mid, floor_top - 1.0)))
 
+    parts.extend(final_bom_mount_parts)
     chassis = union_all(parts)
 
     # Open-top fore/aft ballast cavities.  They are loaded before the battery
@@ -1059,7 +1330,7 @@ def make_diff_lower_chassis(p: DiffDriveParams):
     # sequence.  The cuts extend slightly above the tub top so the openings
     # are real rather than sealed by a thin skin.
     for xsign in (-1, 1):
-        chassis = chassis.cut(box((13.0, 27.0, 15.0), (xsign * 22.5, 0, -54.0)))
+        chassis = chassis.cut(box((13.0, 27.0, 14.5), (xsign * 22.5, 0, -53.75)))
 
     # Wheel arches in both carrier side plates.  They are cylindrical because
     # the tire envelope is cylindrical; the 1.5 mm radial allowance covers
@@ -1116,6 +1387,14 @@ def make_diff_lower_chassis(p: DiffDriveParams):
     for x in (-24.0, 24.0):
         for y in (-23.5, 23.5):
             chassis = chassis.cut(box((5.0, 5.0, 4.0), (x, y, -39.5)))
+
+    for cutter in final_bom_mount_cutters:
+        chassis = chassis.cut(cutter)
+
+    # Spherical relief at the lower outer envelope.  A radius-71.2 mm clipping
+    # sphere removes only the outside corners, leaving a nominal 1.3 mm air gap
+    # to the radius-72.5 mm acrylic inner surface.
+    chassis = chassis.intersect(cq.Workplane("XY").sphere(71.2))
     return chassis
 
 
@@ -1208,7 +1487,8 @@ def make_mast_servo_coupler(p: DiffDriveParams):
         )
     )
 
-    # Horn pocket and central epoxy vent / alignment witness.
+    # Horn pocket and central epoxy vent / alignment witness.  The witness is
+    # closed at the torque web so epoxy escapes around the open horn pocket.
     coupler = coupler.cut(
         cyl_z(
             p.mast_coupler_horn_pocket_radius,
@@ -1220,7 +1500,6 @@ def make_mast_servo_coupler(p: DiffDriveParams):
             ),
         )
     )
-    coupler = coupler.cut(cyl_z(1.0, 6.0, (0.0, 0.0, p.mast_coupler_bottom_z + 3.0)))
 
     # M3 cross-pin joining the separate shaft inside the tapered root.
     coupler = coupler.cut(cyl_x(1.6, p.mast_coupler_radius * 2.0 + 2.0, (0.0, 0.0, p.mast_coupler_pin_z)))
@@ -1264,10 +1543,16 @@ def make_diff_reference_meshes(p: DiffDriveParams):
         motor = trimesh.util.concatenate([body, shaft])
         meshes.append((f"reference_motor_{label}", motor))
 
-    bat_z = p.battery_bottom_z + p.battery_box_height / 2.0
-    battery = trimesh.creation.box((p.battery_box_length, p.battery_box_width, p.battery_box_height))
-    battery.apply_translation((0, 0, bat_z))
-    meshes.append(("reference_battery_box", battery))
+    # The ordered box18650-t74 is shorter and lower than the original
+    # conservative Keystone envelope.  Place its rear end against the -X tray
+    # stop.  The remaining +X tray length is used only outside the insertion
+    # sweep.
+    tray_rear_x = -(p.battery_box_length + p.battery_clearance) / 2.0
+    bat_x = tray_rear_x + p.battery_actual_length / 2.0
+    bat_z = p.battery_bottom_z + p.battery_actual_height / 2.0
+    battery = trimesh.creation.box((p.battery_actual_length, p.battery_actual_width, p.battery_actual_height))
+    battery.apply_translation((bat_x, 0, bat_z))
+    meshes.append(("reference_battery_box_box18650_t74", battery))
 
     # HS-5065MG conservative envelope split at the mounting-ear plane.  The
     # body box uses Hitec's 23.6 x 11.6 mm plan size and the 17.0 mm
@@ -1314,7 +1599,13 @@ def make_diff_reference_meshes(p: DiffDriveParams):
 
     electronics_entries = diff_electronics_layout(p)
     for entry in electronics_entries:
-        meshes.append((f"reference_{entry['name']}", layout_box_mesh(entry)))
+        if entry["name"] == "pololu9642_d30v30mas_servo":
+            meshes.append(("reference_pololu9642_d30v30mas_servo", make_pololu9642_reference_mesh(p)))
+        else:
+            meshes.append((f"reference_{entry['name']}", layout_box_mesh(entry)))
+
+    meshes.append(("reference_xt30u_mated_pair", make_xt30u_reference_mesh(p)))
+    meshes.extend(make_fuse3369_reference_meshes(p))
 
     # The carrier-only power mounting screw heads sit on the outer face of
     # the 1.2 mm carrier.  Model the heads so shell/module/wheel interference
@@ -1541,19 +1832,23 @@ def motor_overinsertion_checks(p: DiffDriveParams, lower_chassis_mesh):
 
 
 def mast_assembly_clearances(p: DiffDriveParams):
-    tower_post_inner_x = 7.0 - 4.5 / 2.0
-    tower_post_inner_y = 13.5 - 4.5 / 2.0
+    tower_post_inner_x = p.tower_post_x - p.tower_post_size / 2.0
+    tower_post_inner_y = p.tower_post_y - p.tower_post_size / 2.0
     service_gap = 2.0 * tower_post_inner_y
     insertion_width = 2.0 * p.mast_coupler_flat_half_width
     rotation_clearance = math.hypot(tower_post_inner_x, tower_post_inner_y) - p.mast_coupler_radius
     nut_edge_y = p.servo_hole_half_width + 2.3
     cage_post_inner_y = 7.1 - 2.2 / 2.0
+    frame_link_bottom = p.tower_frame_link_center_z - p.tower_frame_link_height / 2.0
+    upper_tie_top = p.tower_tie_upper_z + p.tower_tie_height / 2.0
     return {
         "coupler_service_gap_mm": round(service_gap, 2),
         "coupler_flat_insertion_width_mm": round(insertion_width, 2),
         "coupler_insertion_clearance_mm": round(service_gap - insertion_width, 2),
         "coupler_rotation_post_clearance_mm": round(rotation_clearance, 2),
         "servo_m2_nut_access_clearance_mm": round(cage_post_inner_y - nut_edge_y, 2),
+        "coupler_upper_tie_vertical_clearance_mm": round(p.mast_coupler_bottom_z - upper_tie_top, 2),
+        "coupler_frame_link_vertical_clearance_mm": round(frame_link_bottom - p.mast_coupler_transition_top_z, 2),
     }
 
 
@@ -1611,7 +1906,7 @@ def write_diff_notes(p: DiffDriveParams, validation, mast15):
     )
     power_unverified = "\n".join(f"- {item}" for item in power_mounting["unverified_physical_conditions"])
     power_pass_text = "合格" if all(power_mounting["pass"].values()) else "不合格"
-    content = f"""# AIDA 2輪差速ドライブユニット機構設計図メモ（2026-12-20改訂）
+    content = f"""# AIDA 2輪差速ドライブユニット機構設計図メモ（2026-12-24 最終BOM改訂）
 
 コード: `cad/generate_diff_drive_unit.py`（CadQuery）。単位はmm。座標は球心原点、+X前、+Z上。本番構成はSphero型2輪差速台車、マスト首振りサーボ、2列6800ZZ軸受、φ15×3磁石2個の頭部インターフェース。12/14用の購入済み4輪クロスオムニCAD `generate_drive_unit.py` は別物として残す。
 
@@ -1625,7 +1920,7 @@ def write_diff_notes(p: DiffDriveParams, validation, mast15):
 | 首振りサーボ | Hitec HS-5065MG。公式図の23.6×11.6mm本体、取付穴は出力軸から19.2/7.8mm、幅方向穴距離6.0mm、底面〜耳下面17.0mm、耳厚2.0mm、底面〜出力上面26.0mm、ホーン高さ4.3mm |
 | マスト軸受 | 6800ZZ、外径19・内径10・幅5、2個 |
 | 磁気結合 | φ15×3磁石2個、中心間隔16.5、追加沈み代12.0（PR #27の値） |
-| 電源レギュレータ | Pololu D30V30F5（5V）とD24V22F6（6V）。PR #45の58×24mm電源キャリア上、2.54mmヘッダ実装包絡で検証 |
+| 電源レギュレータ | Pololu D30V30F5（5V）は58×24mm電源キャリア上。6Vは購入済みPololu 9642/D30V30MASで、15.2×25.4mm基板と保守的な15.8×26.0×9.2mm包絡を下部シャーシ前方+Y側の一体ケージへ固定 |
 | 本体スピーカー | LF-K2828B112A、28×28×11.2、8Ω2W。中心({p.speaker_center[0]:.0f},0,{p.speaker_center[2]:.2f})、+X前方の垂直y/z面。フレームM3ナットとの実体干渉を避けるため+x側へ2mm移動した電装統合位置 |
 | 音声アンプ | SparkFun DEV-14809 MAX98357A。配線直はんだ包絡20.4×4×21、中心(0,-20,-6.25)、垂直x/z面 |
 
@@ -1711,27 +2006,33 @@ D30V30F5裏面の絶縁は、水平隙間だけでは合格にしない。公差
 
 絶縁確認円は各ねじ中心から半径{power_mounting['insulation_radius_mm']:.1f}mmである。ねじ頭半径2.0mmへ0.5mmの絶縁余裕を足した円であり、この円内へ通電する銅箔・はんだ・部品端子を入れない。最寄りの**実装端子**中心距離は{power_mounting['min_terminal_center_distance_mm']:.2f}mmなので、パッドとはんだを含む導電部半径が{power_mounting['max_conductive_radius_for_0p5mm_gap_mm']:.2f}mm以下なら幾何上0.5mmを確保できる。φ1.02mm穴周辺の導電部を半径{power_mounting['assumed_terminal_copper_pad_radius_mm']:.1f}mmと見積もると、ねじ頭外縁からの最小水平隙間は{power_mounting['min_terminal_pad_edge_clearance_mm']:.2f}mmである。孤立した未使用銅箔がねじへ触れても電気ノードを作らないよう、その周辺格子穴は配線・ジャンパ・半田へ使わない。絶縁ワッシャや追加スペーサは使わない。
 
-D24V22F6の第2GNDは**ピン挿入・はんだ付け禁止、空きのまま**とする。公式STEPではこの穴中心が基板ローカル(x,y)=(1.27,11.938)mmで、キャリア相対では(x,z)=(+10.16,+4.318)mmとなる。これは最寄り格子行z=+3.81mmから0.508mmずれるため、PCB32-73格子へピン実装できない。第2GNDを除く実装端子の最小中心距離は5.08mmである。空きランドと右内ねじ頭の水平中心距離は4.572mm、公称上下隙間は1.44mmだが、ランド外径は公式寸法図に無く公式STEPでも銅箔外縁を分離できないため、厳密な外縁間3D距離は組立前実測とする。ランド外半径rなら距離は `sqrt(max(0,4.572-2.0-r)^2+1.44^2)` mmで見積もり、r<2.572mmなら水平投影でも重ならない。
+6Vレギュレータは購入済みPololu 9642/D30V30MASへ確定し、旧D24V22F6はキャリアにも本体にも実装しない。キャリア右側の旧レギュレータ領域は空きとし、第2GNDやオフケージ配線の特別な処置は不要になった。9642は下部シャーシの前方+Y側一体ケージへM2ねじ1点と周囲枠で保持し、VIN/GND/VOUTはピン側（-X側）から上方へ曲げて開いた+Yノーズ溝へ戻す。
 
 組立順は次の通り。
 
 1. PCB32-73を規定の格子位相で切断し、4個のM2穴を先に加工する。切断面をやすり、穴全周の銅箔残渣とバリを除去し、中心線を残して格子位相を確認する。
-2. ピンヘッダとD30V30F5/DRV8833/D24V22F6を位置合わせ治具として仮差しし、**キャリア裏面だけ**を半田付けする。D24V22F6の第2GND位置は連続ヘッダならピンを事前に抜き、ピン・はんだ・ジャンパ・キャリア追加穴を作らない。ピン先はキャリア裏面から2mm以内へ切り詰める。
+2. ピンヘッダとD30V30F5/DRV8833を位置合わせ治具として仮差しし、**キャリア裏面だけ**を半田付けする。旧D24V22F6領域は空きのままとし、ピン・はんだ・ジャンパ・キャリア追加穴を作らない。ピン先はキャリア裏面から2mm以内へ切り詰める。
 3. 印刷ボスのφ1.6mmパイロットへM2ハンドタップでねじ山を切り、切りくずを完全に除去する。その後、裸の下部シャーシへモーターを入れて両車輪を軸へ圧入する。キャリア固定後に車輪を外側から圧入すると挿入経路がキャリアへ重なるため、この順序を変えない。
 4. モジュールを外し、空キャリアを車輪の外側へ通して4本のM2×8低頭ねじで固定する。六角穴対辺1.3mmなので1.3mm六角レンチを使い、電動ドライバは使わない。この時点ではねじ頭と工具へ完全にアクセスできる。ねじ込み代は約{power_mounting['screw_engagement_mm']:.1f}mm、ねじ先余裕は約{power_mounting['screw_end_clearance_mm']:.1f}mmで底付きしない。車輪外面とキャリア内面の公称隙間は{power_mounting['wheel_installation_order']['wheel_to_carrier_inner_gap_mm']:.1f}mm、モーター軸端とキャリア内面の公称隙間は{power_mounting['wheel_installation_order']['shaft_to_carrier_inner_gap_mm']:.1f}mmである。
 5. モジュールを固定済みピンへ差し戻し、外向きに露出したモジュール外面のパッドを半田付けする。最終締付・半田後、初回通電前に各ねじと5V/6V/GND/信号の非導通、5V-GNDと6V-GNDの非短絡を測る。キャリア固定後にキャリア裏面へアクセスする必要はない。車輪・モーターは外向きコテ先円筒より内側へ{power_mounting['wheel_installation_order']['soldering_plane_separation_mm']:.2f}mm以上離れるため装着済みでよいが、少なくとも作業側半球は外す。上部フレームと電池はまだ載せない。閉殻後の再半田は工具アクセス条件に含めない。
 
 固定前にモジュールを完全実装するとねじ頭と六角ドライバの両方がヘッダ/基板で遮られるため採用しない。逆に先に空キャリアだけを固定すると裏面半田はできないが、上記の分割半田順では不要である。固定後はねじ頭がモジュールで遮られるため、キャリア取り外しにはモジュールの半田除去が必要な永久実装条件とする。高さ方向はヘッダ樹脂{power_mounting['pin_header_standoff_mm']:.2f}mmの中にねじ頭{power_mounting['screw_head_height_mm']:.2f}mmが入り、モジュール下面まで公称{power_mounting['screw_head_to_module_bottom_gap_mm']:.2f}mmの空気隙間が残る。
 
-半田工具は直径3mm・長さ15mmの円筒コテ先を想定する。公式STEPの三角形面投影で、モジュール外面の全27パッドについて、パッドを覆う範囲でコテ先中心を0.5mm以内へずらした垂直円筒を置けることを確認した。部品三角形面と円筒半径の最小径方向余裕はD30V30F5で0.74mm、DRV8833で0.58mm、D24V22F6で0.48mmである。これは対象ピン・半田接触部を除く簡略検証である。中心ずれ0.5mmでも、0.64mm角ピンの外接半径0.46mmを使うと2.54mmピッチの隣接ピンへ0.087mmの隙間が残る。コテを握る手元は15mmの円筒後端より外の開放空間へ置く。再現スクリプトは `cad/check_power_carrier_assembly.py`、結果は `cad/output/power_carrier_assembly_check.json` とする。
+半田工具は直径3mm・長さ15mmの円筒コテ先を想定する。公式STEPの三角形面投影で、モジュール外面の全22パッドについて、パッドを覆う範囲でコテ先中心を0.5mm以内へずらした垂直円筒を置けることを確認した。部品三角形面と円筒半径の最小径方向余裕はD30V30F5で0.74mm、DRV8833で0.58mmである。これは対象ピン・半田接触部を除く簡略検証である。中心ずれ0.5mmでも、0.64mm角ピンの外接半径0.46mmを使うと2.54mmピッチの隣接ピンへ0.087mmの隙間が残る。コテを握る手元は15mmの円筒後端より外の開放空間へ置く。再現スクリプトは `cad/check_power_carrier_assembly.py`、結果は `cad/output/power_carrier_assembly_check.json` とする。
 
-半田範囲は固定前後で分ける。固定前に完了するのはキャリア裏面のピンヘッダ半田、裏面へ回る電源/ジャンパ配線、ピン切り詰めである。固定後に残るのはモジュール外面の27パッドだけで、キャリア裏面の半田・配線・切り詰めは残らない。
+半田範囲は固定前後で分ける。固定前に完了するのはキャリア裏面のピンヘッダ半田、裏面へ回る電源/ジャンパ配線、ピン切り詰めである。固定後に残るのはモジュール外面の22パッドだけで、キャリア裏面の半田・配線・切り詰めは残らない。
 
-D30V30F5の端子出口は+z、D24V22F6は-zである。D30V30F5の5端子列はキャリア相対x=-25.40,-22.86,-20.32,-17.78,-15.24mm、z=+8.89mm、D24V22F6の5端子列はx=+10.16,+12.70,+15.24,+17.78,+20.32mm、z=-6.35mmへ固定し、両方とも左右反転を禁止する。D30の+z側10mm全幅曲げ余裕は球殻クリアランス{reference_shell_clearance['reference_d30v30f5_posz_wire_10mm']:.2f}mmである。F6の-z側10mmは全幅の丸束ではなく、使用端子幅+半田余裕のx=9.5〜21mmへ限定し、はんだ面から外側2mm以内またはキャリア側隙間へ寄せた扁平束とする。この拘束箱の球殻クリアランスは{reference_shell_clearance['reference_d24v22f6_negz_wire_10mm']:.2f}mmである。これらの配線形状とピン切り詰め寸法は購入判断の条件である。
+D30V30F5の端子出口は+zである。5端子列はキャリア相対x=-25.40,-22.86,-20.32,-17.78,-15.24mm、z=+8.89mmへ固定し、左右反転を禁止する。D30の+z側10mm全幅曲げ余裕は球殻クリアランス{reference_shell_clearance['reference_d30v30f5_posz_wire_10mm']:.2f}mmである。9642のVIN/GND/VOUT拘束箱はピン側から上方へ曲げて+Yノーズ溝へ戻す経路で、球殻クリアランス{reference_shell_clearance['reference_pololu9642_vin_gnd_vout_wire_allowance']:.2f}mmである。これらの配線形状とピン切り詰め寸法は購入判断の条件である。
 
 現物で未確認の条件は次の通り。
 
 {power_unverified}
+
+## 最終BOM電源配置
+
+9642/D30V30MASの包絡中心は({p.pololu9642_center_xy[0]:.1f},{p.pololu9642_center_xy[1]:.1f},{pololu9642_envelope_center(p)[2]:.1f})mmで、基板長手を前後X方向、端子側を-X、トリマ長辺を+Yへ向ける。球殻クリアランスは{reference_shell_clearance['reference_pololu9642_d30v30mas_servo']:.2f}mm。トリマ調整は+Y側から直径2.5mm・長さ40mmの精密ドライバを挿す想定で、アクセス判定は `cad/check_final_bom_fit.py` が円柱干渉で検証する。
+
+XT30U嵌合対は電池トレイ前方の-Y側棚へ置き、幅3.5mm級の結束バンドが通るx/zスロット2組で固定する。エーモン3369は外形未公開なので40×20×12mm本体＋両端12mmリードの**保守的仮包絡**として検証し、前方-Y側の垂直ケージと下部棚へ結束バンド2本で固定する。実物到着後に外形とリード曲げ半径を実測して仮包絡を更新する。VL53L4CDは不採用で、参照検証の対象外である。
 
 ## 3Dプリント部品
 
@@ -1752,10 +2053,10 @@ D30V30F5の端子出口は+z、D24V22F6は-zである。D30V30F5の5端子列は
 3. サーボ本体を上部フレームの開口へ落とし、耳下面をプレートへ当てる。+X側へケーブルを出し、M2×10ねじとM2ナット4組で固定する。ナットはプレート下面の開いた中央帯から入れる。
 4. `aida_diff_mast_servo_shaft` をタワー上から2個の軸受へ通し、下端がz≈25へ来る位置で保持する。
 5. ホーンポケットへエポキシを薄く塗る。`aida_diff_mast_horn_coupler` のフラットをY側へ向け、タワー柱間のX方向通路から横入れし、ホーン上方で正立させて中心へ合わせる。
-6. カップラーをホーンへ被せ、シャフトを下ろしてカップラーソケット底まで入れる。z=18.5のφ3横穴を合わせ、エポキシを付けたφ3×18mmダウェルピンを両端が面一になるまで挿す。遷移部上面z=20.0とタワー下面z=26.0の隙間が約6mmあることを確認して硬化させる。
+6. カップラーをホーンへ被せ、シャフトを下ろしてカップラーソケット底まで入れる。z={p.mast_coupler_pin_z:.2f}のφ3横穴を合わせ、エポキシを付けたφ3×18mmダウェルピンを両端が面一になるまで挿す。遷移部上面z={p.mast_coupler_transition_top_z:.2f}とタワー下面z={p.mast_tower_bottom_z:.1f}の隙間が約{p.mast_tower_bottom_z - p.mast_coupler_transition_top_z:.2f}mmあることを確認して硬化させる。
 7. `aida_diff_mast_cap_m15x3` を上からシャフトへ挿し、横穴を合わせてM3×16ねじ+M3ナットで締結する。手でキャップを回し、全周で固定部へ接触音がないことを確認する。
 8. φ15×3磁石2個を同じ磁化方向でキャップポケットへエポキシ固定する。頭部コア側磁石と向きを間違えない。
-9. 上部フレームを載せる前の裸の下部シャーシへモーターを入れ、両車輪を圧入する。次に前節の分割半田順により電源キャリア固定とD30V30F5/DRV8833/D24V22F6の外面半田まで完了する。その後に上部フレームと下部シャーシをM3×10皿ねじ4本+M3ナットで締結する。皿頭は下部フランジ下面へ沈め、電池側へ張り出さない。最後に電池、ESP32キャリア、IMUを載せる。
+9. 上部フレームを載せる前の裸の下部シャーシへモーターを入れ、両車輪を圧入する。次に前節の分割半田順により電源キャリア固定とD30V30F5/DRV8833の外面半田まで完了する。その後に上部フレームと下部シャーシをM3×10皿ねじ4本+M3ナットで締結する。皿頭は下部フランジ下面へ沈め、電池側へ張り出さない。最後に電池、ESP32キャリア、IMUを載せる。
 10. LF-K2828B112Aを+X正面を開放した保持枠へ入れ、端子配線をリアフレームの開口から逃がす。foam tapeと2本の結束バンドで振動しないよう固定する。MAX98357Aは配線直はんだ後、左右タワー間へ入れてfoam tapeと結束バンドで固定する。I2S線とスピーカー線はモーター配線から離す。
 11. サーボを無通電で左右へ軽く振り、マストが滑らかに追従すること、その後サーボ出力±60°でホーン・カップラー・ケーブルが固定部へ当たらないことを確認する。
 
@@ -1941,6 +2242,8 @@ def main():
     assert clearance_check["coupler_insertion_clearance_mm"] > 0.0
     assert clearance_check["coupler_rotation_post_clearance_mm"] > 0.0
     assert clearance_check["servo_m2_nut_access_clearance_mm"] > 0.0
+    assert clearance_check["coupler_upper_tie_vertical_clearance_mm"] > 0.0
+    assert clearance_check["coupler_frame_link_vertical_clearance_mm"] > 0.0
     motor_clearance_check = motor_tolerance_clearances(p)
     assert all(row["wheel_axial_gap_mm"] > 0.0 for row in motor_clearance_check)
     assert all(row["rear_stop_gap_mm"] > 0.0 for row in motor_clearance_check)

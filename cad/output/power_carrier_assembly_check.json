@@ -1,4 +1,5 @@
 {
+  "final_bom_scope": "D30V30F5 and DRV8833 only; Pololu 9642/D30V30MAS is intentionally off-carrier in the integrated lower-chassis cage",
   "tip_cylinder": {
     "diameter_mm": 3.0,
     "length_mm": 15.0
@@ -62,43 +63,6 @@
       "pass": true,
       "min_radial_margin_mm": 0.582,
       "bottom_screw_clearance": []
-    },
-    "d24v22f6": {
-      "pad_count": 5,
-      "pass": true,
-      "min_radial_margin_mm": 0.483,
-      "bottom_screw_clearance": [
-        {
-          "screw_position": "right_upper",
-          "carrier_relative_xz_mm": [
-            10.16,
-            8.89
-          ],
-          "module_local_xy_mm": [
-            1.27,
-            16.51
-          ],
-          "nearest_bottom_triangle_center_distance_mm": 7.406,
-          "horizontal_edge_clearance_mm": 5.406,
-          "intruding_triangles_at_screw_head_radius": 0,
-          "pass": true
-        },
-        {
-          "screw_position": "right_lower",
-          "carrier_relative_xz_mm": [
-            25.4,
-            -6.35
-          ],
-          "module_local_xy_mm": [
-            16.51,
-            1.27
-          ],
-          "nearest_bottom_triangle_center_distance_mm": 5.474,
-          "horizontal_edge_clearance_mm": 3.474,
-          "intruding_triangles_at_screw_head_radius": 0,
-          "pass": true
-        }
-      ]
     }
   },
   "rows": [
@@ -450,86 +414,6 @@
       ],
       "nearest_triangle_center_distance_mm": 2.282,
       "radial_margin_mm": 0.782,
-      "intruding_triangles": 0,
-      "lower_chassis_intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "module": "d24v22f6",
-      "pad_module_local_xy_mm": [
-        1.27,
-        1.27
-      ],
-      "tip_center_offset_xy_mm": [
-        0.0,
-        -0.5
-      ],
-      "nearest_triangle_center_distance_mm": 3.068,
-      "radial_margin_mm": 1.568,
-      "intruding_triangles": 0,
-      "lower_chassis_intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "module": "d24v22f6",
-      "pad_module_local_xy_mm": [
-        3.81,
-        1.27
-      ],
-      "tip_center_offset_xy_mm": [
-        0.0,
-        -0.5
-      ],
-      "nearest_triangle_center_distance_mm": 2.569,
-      "radial_margin_mm": 1.069,
-      "intruding_triangles": 0,
-      "lower_chassis_intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "module": "d24v22f6",
-      "pad_module_local_xy_mm": [
-        6.35,
-        1.27
-      ],
-      "tip_center_offset_xy_mm": [
-        -0.3,
-        -0.4
-      ],
-      "nearest_triangle_center_distance_mm": 2.504,
-      "radial_margin_mm": 1.004,
-      "intruding_triangles": 0,
-      "lower_chassis_intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "module": "d24v22f6",
-      "pad_module_local_xy_mm": [
-        8.89,
-        1.27
-      ],
-      "tip_center_offset_xy_mm": [
-        0.0,
-        -0.5
-      ],
-      "nearest_triangle_center_distance_mm": 1.983,
-      "radial_margin_mm": 0.483,
-      "intruding_triangles": 0,
-      "lower_chassis_intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "module": "d24v22f6",
-      "pad_module_local_xy_mm": [
-        11.43,
-        1.27
-      ],
-      "tip_center_offset_xy_mm": [
-        0.0,
-        -0.5
-      ],
-      "nearest_triangle_center_distance_mm": 1.983,
-      "radial_margin_mm": 0.483,
       "intruding_triangles": 0,
       "lower_chassis_intersection_volume_mm3": 0.0,
       "pass": true
