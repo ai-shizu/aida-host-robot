@@ -13,6 +13,9 @@
 #if defined(AIDA_BODY_TTS_AUDIO) && AIDA_BODY_TTS_AUDIO
 #include "esp32_tts_audio.h"
 #endif
+#if defined(AIDA_BODY_CAMERA_BRIDGE) && AIDA_BODY_CAMERA_BRIDGE
+#include "esp32_camera_bridge.h"
+#endif
 #include "production_peripherals.h"
 
 namespace {
@@ -81,6 +84,9 @@ ProductionPeripherals peripherals;
 aida::body::head_link::Esp32HeadLink headLink;
 #if defined(AIDA_BODY_TTS_AUDIO) && AIDA_BODY_TTS_AUDIO
 aida::body::tts::Esp32TtsAudio ttsAudio;
+#endif
+#if defined(AIDA_BODY_CAMERA_BRIDGE) && AIDA_BODY_CAMERA_BRIDGE
+aida::body::camera_bridge::Esp32CameraBridge cameraBridge;
 #endif
 BodyController controller(makeControllerConfig());
 BodyFirmware firmware(hal, controller, makeFirmwareConfig());
@@ -484,6 +490,14 @@ void setup() {
         Serial.println(ttsAudio.lastError() != nullptr ? ttsAudio.lastError() : "unknown");
     }
 #endif
+#if defined(AIDA_BODY_CAMERA_BRIDGE) && AIDA_BODY_CAMERA_BRIDGE
+    if (cameraBridge.begin()) {
+        Serial.println(F("camera bridge ready"));
+    } else if (cameraBridge.enabled()) {
+        Serial.print(F("warn camera bridge not started: "));
+        Serial.println(cameraBridge.lastError() != nullptr ? cameraBridge.lastError() : "unknown");
+    }
+#endif
     printHelp();
     last_control_us = micros();
     last_telemetry_ms = millis();
@@ -493,6 +507,9 @@ void loop() {
     processSerial();
     peripherals.service(millis());
     headLink.service(millis());
+#if defined(AIDA_BODY_CAMERA_BRIDGE) && AIDA_BODY_CAMERA_BRIDGE
+    cameraBridge.service(headLink.receiver(), millis());
+#endif
 #if defined(AIDA_BODY_TTS_AUDIO) && AIDA_BODY_TTS_AUDIO
     ttsAudio.service(millis());
 #endif
