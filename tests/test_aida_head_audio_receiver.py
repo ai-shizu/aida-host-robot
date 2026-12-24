@@ -307,7 +307,7 @@ class Loopback:
         return self
 
     def send(self, packets: list[bytes]) -> None:
-        hr.send_frames_udp(packets, "127.0.0.1", self.port)
+        hr.send_frames_udp(packets, "127.0.0.1", self.port, interval_s=0.001)
 
     def __exit__(self, *exc: object) -> None:
         self.thread.join(20.0)
