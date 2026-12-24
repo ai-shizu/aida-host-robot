@@ -7,14 +7,14 @@
     "wheel_width": 23.4,
     "contact_elevation_deg": -10.0,
     "radial_adjustment_mm": 2.0,
-    "motor_body_length": 23.0,
+    "motor_body_length": 31.0,
     "motor_body_width": 10.0,
     "motor_body_height": 12.2,
     "motor_shaft_length": 10.0,
     "motor_shaft_diameter": 3.0,
-    "battery_box_length": 90.0,
+    "battery_box_length": 86.0,
     "battery_box_width": 42.0,
-    "battery_box_height": 18.8,
+    "battery_box_height": 20.5,
     "battery_clearance": 0.8,
     "esp32_carrier_center_z": -36.5,
     "esp32_carrier_hole_x": 30.0,
@@ -106,7 +106,7 @@
     "aida_motor_pod": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 2136.4,
+      "volume_mm3": 2232.4,
       "bounds_mm": {
         "x": [
           -8.0,
@@ -114,7 +114,7 @@
         ],
         "y": [
           12.0,
-          38.0
+          46.0
         ],
         "z": [
           -10.4,
@@ -125,10 +125,10 @@
     "aida_keel_battery_tray": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 26217.8,
+      "volume_mm3": 26209.8,
       "bounds_mm": {
         "x": [
-          -47.9,
+          -45.9,
           45.5
         ],
         "y": [
@@ -191,35 +191,35 @@
     },
     {
       "name": "pod_0",
-      "max_radius_mm": 69.9,
-      "shell_clearance_mm": 2.6,
+      "max_radius_mm": 74.33,
+      "shell_clearance_mm": -1.83,
       "min_z_mm": -19.68,
       "max_z_mm": -3.78,
-      "inside_inner_shell": true
+      "inside_inner_shell": false
     },
     {
       "name": "pod_90",
-      "max_radius_mm": 69.9,
-      "shell_clearance_mm": 2.6,
+      "max_radius_mm": 74.33,
+      "shell_clearance_mm": -1.83,
       "min_z_mm": -19.68,
       "max_z_mm": -3.78,
-      "inside_inner_shell": true
+      "inside_inner_shell": false
     },
     {
       "name": "pod_180",
-      "max_radius_mm": 69.9,
-      "shell_clearance_mm": 2.6,
+      "max_radius_mm": 74.33,
+      "shell_clearance_mm": -1.83,
       "min_z_mm": -19.68,
       "max_z_mm": -3.78,
-      "inside_inner_shell": true
+      "inside_inner_shell": false
     },
     {
       "name": "pod_270",
-      "max_radius_mm": 69.9,
-      "shell_clearance_mm": 2.6,
+      "max_radius_mm": 74.33,
+      "shell_clearance_mm": -1.83,
       "min_z_mm": -19.68,
       "max_z_mm": -3.78,
-      "inside_inner_shell": true
+      "inside_inner_shell": false
     },
     {
       "name": "keel",
@@ -249,11 +249,11 @@
     },
     {
       "name": "reference_motor_0",
-      "max_radius_mm": 69.52,
-      "shell_clearance_mm": 2.98,
+      "max_radius_mm": 73.95,
+      "shell_clearance_mm": -1.45,
       "min_z_mm": -15.38,
       "max_z_mm": -3.18,
-      "inside_inner_shell": true
+      "inside_inner_shell": false
     },
     {
       "name": "reference_wheel_90",
@@ -265,11 +265,11 @@
     },
     {
       "name": "reference_motor_90",
-      "max_radius_mm": 69.52,
-      "shell_clearance_mm": 2.98,
+      "max_radius_mm": 73.95,
+      "shell_clearance_mm": -1.45,
       "min_z_mm": -15.38,
       "max_z_mm": -3.18,
-      "inside_inner_shell": true
+      "inside_inner_shell": false
     },
     {
       "name": "reference_wheel_180",
@@ -281,11 +281,11 @@
     },
     {
       "name": "reference_motor_180",
-      "max_radius_mm": 69.52,
-      "shell_clearance_mm": 2.98,
+      "max_radius_mm": 73.95,
+      "shell_clearance_mm": -1.45,
       "min_z_mm": -15.38,
       "max_z_mm": -3.18,
-      "inside_inner_shell": true
+      "inside_inner_shell": false
     },
     {
       "name": "reference_wheel_270",
@@ -297,18 +297,18 @@
     },
     {
       "name": "reference_motor_270",
-      "max_radius_mm": 69.52,
-      "shell_clearance_mm": 2.98,
+      "max_radius_mm": 73.95,
+      "shell_clearance_mm": -1.45,
       "min_z_mm": -15.38,
       "max_z_mm": -3.18,
-      "inside_inner_shell": true
+      "inside_inner_shell": false
     },
     {
       "name": "reference_battery_box",
-      "max_radius_mm": 70.47,
-      "shell_clearance_mm": 2.03,
+      "max_radius_mm": 69.21,
+      "shell_clearance_mm": 3.29,
       "min_z_mm": -50.0,
-      "max_z_mm": -31.2,
+      "max_z_mm": -29.5,
       "inside_inner_shell": true
     },
     {
