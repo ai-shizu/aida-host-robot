@@ -15,6 +15,7 @@
 
 #include "../../common/bringup_report.h"
 #include "bringup_config.h"
+#include "esp32_head_link.h"
 
 namespace {
 
@@ -656,15 +657,26 @@ void process_serial() {
 
 }  // namespace
 
+namespace {
+aida::body::head_link::Esp32HeadLink head_link;
+}  // namespace
+
 void setup() {
     Serial.begin(115200);
     delay(200);
     Serial.println(F("aida body bringup ready"));
+    if (head_link.begin()) {
+        Serial.println(F("head link ready"));
+    } else if (head_link.enabled()) {
+        Serial.print(F("warn head link not started: "));
+        Serial.println(head_link.lastError() != nullptr ? head_link.lastError() : "unknown");
+    }
     Serial.println(F("warning remove the shell and keep wheels clear before MOTOR tests"));
     print_help();
 }
 
 void loop() {
     process_serial();
+    head_link.service(millis());
     delay(2);
 }

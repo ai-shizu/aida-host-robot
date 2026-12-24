@@ -129,3 +129,24 @@ ESP32-S3-DevKitCの版によってGPIO35以降の露出やstrapping pinが変わ
 4. ToFのテーブル上距離と縁距離を測り、`edge_trigger_mm`/`clear_mm`を決める。ESP32-S3のPCNTユニットは4基なので、他のPCNT利用を足さない
 5. 0.05m/s、0.1m/s、0.2m/sで滑り残差を記録し、`residual_trigger_m_s2`を調整する
 6. 磁気ヘッド装着時の加減速で横滑りしないことを確認してから速度上限を上げる
+
+## 頭部 ESP-NOW peer（Sprint 10）
+
+`core/head_link_receiver.{h,cpp}` は Arduino に依存しない body 側 ESP-NOW peer です。wire protocol v1（`firmware/head/docs/wire-protocol.md`）の decode、CRC 検証、camera chunk 再構成は、head firmware 自身の `firmware/head/lib/aida_core`（`protocol.cpp`、`crc.cpp`、`camera_stream.cpp`）をそのまま compile して使います。
+
+- pairing: head の broadcast pairing announce（2 秒周期）を受け、announce 内の role と MAC が送信元と一致する場合だけ head peer として latch します。`AIDA_HEAD_MAC` を指定するとその MAC だけを受け付けます。
+- 状態: `UNPAIRED` → `PAIRED`（latch 済み、heartbeat 未受信）→ `ACTIVE` → `STALE`（既定 2.5 秒 heartbeat なし）→ `TIMEOUT`（既定 6 秒）。timeout 後に同じ head の heartbeat が届けば `ACTIVE` に戻り、別の head の announce なら latch を置き換えます。
+- 受信: heartbeat、camera metadata、camera chunk（順不同・重複を許容し、CRC32 一致で frame 完成）、ack、error/event、IMU telemetry。pairing 前のデータ、別 MAC、body role の送信元、壊れた packet は拒否して counter に数えます。
+- 送信: latch 後、body role の heartbeat を 1 秒周期で head へ unicast します。head は body role の正しい version 1 packet を受けた送信元を暗号化 unicast peer として latch します。`queue_camera_control` で camera control も送れます。
+- ESP32 側は `esp32/esp32_head_link.{h,cpp}` です。既定では無効で、opt-in env `esp32-s3-head-link` で有効になります。
+
+```bash
+make -C firmware/body test            # 制御 test と head link test
+make -C firmware/body test-sanitized  # ASan + UBSan
+
+# 鍵は head と同じ PMK/LMK（32 hex 文字）を build 環境変数で渡します。commit しません。
+AIDA_ESP_NOW_PMK=<32 hex> AIDA_ESP_NOW_LMK=<32 hex> \
+  pio run --project-dir firmware/body -e esp32-s3-head-link -t upload
+```
+
+channel は `AIDA_ESP_NOW_CHANNEL`（既定 1）、状態行 `HEADLINK ...` の出力周期は `AIDA_HEAD_LINK_STATUS_PERIOD_MS`（既定 1000）です。実機での pairing、heartbeat、camera frame 受信はまだ確認していません。
