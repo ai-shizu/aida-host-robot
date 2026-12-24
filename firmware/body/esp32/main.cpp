@@ -9,6 +9,7 @@
 #include "../core/body_firmware.h"
 #include "board_config.h"
 #include "esp32_board_hal.h"
+#include "esp32_head_link.h"
 #include "production_peripherals.h"
 
 namespace {
@@ -74,6 +75,7 @@ BodyFirmwareConfig makeFirmwareConfig() {
 
 Esp32BoardHal hal;
 ProductionPeripherals peripherals;
+aida::body::head_link::Esp32HeadLink headLink;
 BodyController controller(makeControllerConfig());
 BodyFirmware firmware(hal, controller, makeFirmwareConfig());
 ControlOutput latest_output;
@@ -455,6 +457,19 @@ void setup() {
         Serial.print(F("warn production peripheral init failed: "));
         Serial.println(peripherals.lastError() != nullptr ? peripherals.lastError() : "unknown");
     }
+    if (headLink.begin()) {
+        Serial.print(F("head link ready own_mac="));
+        const auto own_mac = headLink.ownMac();
+        for (std::size_t index = 0; index < own_mac.size(); ++index) {
+            if (index != 0) Serial.print(':');
+            if (own_mac[index] < 0x10) Serial.print('0');
+            Serial.print(own_mac[index], HEX);
+        }
+        Serial.println();
+    } else if (headLink.enabled()) {
+        Serial.print(F("warn head link not started: "));
+        Serial.println(headLink.lastError() != nullptr ? headLink.lastError() : "unknown");
+    }
     printHelp();
     last_control_us = micros();
     last_telemetry_ms = millis();
@@ -463,6 +478,7 @@ void setup() {
 void loop() {
     processSerial();
     peripherals.service(millis());
+    headLink.service(millis());
 
     if (peripherals.enabled()) {
         const bool driver_fault = peripherals.driverFaultActive();

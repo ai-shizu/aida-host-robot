@@ -337,6 +337,45 @@ branch aida/20261224-sprint9-head-pdm-audio-sender。Sprint 8 branch の 24b7951
 - 開始・停止の制御は USB serial のみです。ESP-NOW や operator PC からの遠隔 start/stop はありません。
 - 実 ASR engine との接続は未実施です。
 
+## Sprint 10（2026-12-24）
+
+branch aida/20261224-sprint10-body-espnow-peer。PR #79 merge 後の `main`（93511c6）から分岐しました。
+
+### body 側 ESP-NOW peer
+
+- `firmware/body/core/head_link_receiver.h` と `head_link_receiver.cpp` を追加しました。Arduino に依存しない C++17 で、wire protocol v1 の decode と検証、pairing 状態機械、heartbeat と link health、camera metadata と chunk の受信・再構成、body からの送信用 queue を持ちます。decode、CRC16-CCITT、camera chunk 再構成は head firmware 自身の `firmware/head/lib/aida_core`（`protocol.cpp`、`crc.cpp`、`camera_stream.cpp`）を compile して使うため、両側で wire format がずれません。
+- 確認した wire format: magic `0xA1DA`（`DA A1`）、version 1、14 byte header、payload 最大 234 byte、packet 最大 250 byte、CRC16-CCITT（poly 0x1021、init 0xFFFF、little endian）。pairing announce は 15 byte、heartbeat は 10 byte、camera metadata は 23 byte、camera chunk は 20 byte header と最大 214 byte の JPEG data です。camera node は metadata を先に送り、続けて chunk を送ります。再構成は chunk だけで行えます。
+- pairing: head の broadcast pairing announce を受け、announce の role が envelope の sender role と一致し、announce 内 MAC が送信元 MAC と一致し、head role（camera、または display）である場合だけ latch します。`pinned_head_mac` を設定するとその MAC だけを受け付けます。pairing 前の head data、別 MAC、body role の送信元は拒否します。link が生きている間は別の head に latch を奪われません。
+- 状態: `UNPAIRED` → `PAIRED`（latch 済み、heartbeat 未受信）→ `ACTIVE` → `STALE`（既定 2500 ms heartbeat なし）→ `TIMEOUT`（既定 6000 ms）。timeout 後、同じ head の heartbeat で `ACTIVE` に戻り、別の head の announce なら latch を置き換えます。時間差は unsigned 減算なので millis の折り返しでも正しく動きます。
+- sequence: 重複、順不同、欠落（gap）を数え、uint16 の折り返しを扱います。順不同の camera chunk も再構成します。
+- 送信: latch 後、body role の heartbeat を 1 秒周期で head へ送ります。head は body role の正しい version 1 packet を受けた送信元を暗号化 unicast peer として latch するため、これが pairing 応答になります。`queue_camera_control` で camera control も送れます。
+- `firmware/body/esp32/esp32_head_link.{h,cpp}` と `esp32/head_link_sources.cpp` を追加し、`main.cpp` と `bringup_main.cpp` から `begin()` と `service()` を呼びます。既定では無効（`AIDA_BODY_HEAD_LINK` 未定義）なので、既存の motor、IMU、servo、serial telemetry の動作は変わりません。opt-in env `esp32-s3-head-link` で有効になり、PMK/LMK は build 環境変数 `AIDA_ESP_NOW_PMK` / `AIDA_ESP_NOW_LMK` から読みます（head と同じ provisioning script）。channel は `AIDA_ESP_NOW_CHANNEL`（既定 1）、head 固定は `AIDA_HEAD_MAC` です。鍵は commit していません。
+- `firmware/body/tests/test_head_link_receiver.cpp` を追加し、`firmware/body/Makefile` から head codec と一緒に build します。golden byte（header 配置、CRC little endian、CRC-16/CCITT-FALSE の check 値 0x29B1）、head encoder で作った packet の decode、body 送信 packet が head decoder で body role として読めること、pairing → heartbeat → camera frame の end-to-end、順不同 chunk、重複 chunk と sequence、sequence gap と折り返し、CRC 破損、magic 違い、version 違い、切り詰め、payload 不正、pairing 前、別 peer、announce 偽装、MAC 固定、stale → timeout → 復帰、millis 折り返し、frame CRC32 不一致、未完成 frame の期限切れを確認します。
+- `firmware/body/README.md` に頭部 ESP-NOW peer の節を追加しました。
+
+### CI（別パッチ待機）
+
+- `make -C firmware/head test` / `test-sanitized` と `pio run -d firmware/head -e xiao_camera_audio` の `.github/workflows/test.yml` 追記はローカル検証済みですが、push 用トークンに `workflow` scope がないため本ブランチから分離しました。
+
+### 検証
+
+2026-12-24 にこの working tree で実行した結果です。
+
+- `make -C firmware/body test`: 制御 test 64 件 PASS、head link test 17/17 PASS（168 checks）。warning なし
+- `make -C firmware/body test-sanitized`: 同じく全件 PASS。ASan / UBSan の報告なし
+- `make -C firmware/head test` / `test-sanitized`: 各 17 Tests 0 Failures
+- `pio test -d firmware/head -e native`: 40 test cases succeeded
+- `pio run --project-dir firmware/body -e esp32-s3-devkitc-1 -e esp32-s3-bringup`: SUCCESS、warning なし
+- `pio run --project-dir firmware/body -e esp32-s3-head-link`（実行ごとに生成した dummy 鍵）: SUCCESS
+- `pio run -d firmware/head -e xiao_camera_audio`: SUCCESS
+- `python3 scripts/sync_body_control_constants.py --check`: `control_constants.h is current`
+
+### 残っているもの
+
+- body と XIAO camera node の実機での pairing、heartbeat、camera frame 受信、暗号化 unicast、channel 一致は未確認です。
+- 受信した camera frame を USB serial や operator PC へ渡す経路、受信 frame に応じた body の動作はまだありません。
+- body が Wi-Fi STA を使う場合（将来の network 機能）と ESP-NOW の channel 共存は未検討です。
+
 ## マイルストーン
 
 日付はすべて JST です。根拠となる実測がまだないため、各日付は提案です。
@@ -363,6 +402,7 @@ branch aida/20261224-sprint9-head-pdm-audio-sender。Sprint 8 branch の 24b7951
 
 ### 2026-12-24
 
+- Sprint 10: body 側 ESP-NOW peer（pairing、heartbeat、camera frame 受信）とホストテスト・ESP32-S3 アダプタを追加した（CI workflow 追記は `workflow` scope 制約のため分離）。
 - Sprint 9: head firmware の音声フレーム encoder と streaming 状態機械、XIAO PDM mic の UDP sender（opt-in `xiao_camera_audio`）、host test、Python decoder との相互運用 test を追加した。PR は作成していない。
 - Sprint 8: `scripts/aida_head_audio_receiver.py`、`tests/test_aida_head_audio_receiver.py`、`docs/head-audio-protocol.md`、`docs/pr-review-checklist-20261224.md` を追加した。PR は作成していない。
 - Sprint 7: `scripts/aida_audio_pipeline.py`、`tests/test_aida_audio_pipeline.py`、`docs/operator-audio-pipeline.md` を追加し、runner に `--tts-mode` / `--wav-input` / `--audio-fixture` を追加した。PR は作成していない。
@@ -394,7 +434,7 @@ branch aida/20261224-sprint9-head-pdm-audio-sender。Sprint 8 branch の 24b7951
 2. 実機 log を `bringup_preflight.py analyze --strict` で確認し、`SERVO` と `YAWBENCH` の実測値から neck servo direction/pulse offset、`yaw_rate_to_wheel_delta`、software travel bound の半径を確定する。
 3. （Sprint 5 で host/mock 実装済み。実サーバー・実機での確認が残る）operator PC 向け live WebSocket client を作り、外部 server への認証、再接続、`decision.reaction` 即時実行、最終 `decision.remaining_motions` 続行を自動化する。Sprint 3 の runner は in-process HTTP decision と replay までをカバーしている。
 4. （Sprint 6 で作成済み。実機での手順確認が残る）卓上 demo の operator runbook（`docs/tabletop-demo-runbook.md`）と operator PC preflight（`scripts/aida_preflight.py`）を実機 bring-up と rehearsal で使い、結果を runbook へ反映する。
-5. body 側 ESP-NOW peer を実装し、XIAO camera node と pairing、heartbeat、camera frame 受信を確認する。
+5. （Sprint 10 で body 側 ESP-NOW peer を host test 付きで実装済み。実機確認が残る）`esp32-s3-head-link` を body に書き込み、XIAO camera node と pairing、heartbeat、camera frame 受信を確認する。続けて、受信した camera frame を operator PC へ渡す経路を検討する。
 6. （Sprint 7 で operator PC 側の WAV 再生、Mock ASR、utterance 送信、TTS sink と割り込み停止の土台を実装済み。Sprint 8 で頭部音声フレーム形式と operator PC 受信・mock 送信を実装済み。Sprint 9 で head firmware 側の送信実装を host test 付きで追加済み）次は XIAO 実機での PDM mic 録音と UDP 送信の確認、録音レベル確認、実 ASR エンジン接続を行う（2027-01-12 milestone）。
 7. （2027-01-13 milestone）TTS 合成と body/speaker 側再生経路を実装し、MAX98357A で通常声量を実測する。Sprint 7 の `CommandTtsSink` / `MockTtsSink` を接続先の差し替え点として使う。
 8. head 実重量、camera 消費電流、brownout、頭部 battery runtime、MNT0578 の保持力と横力を実測する。
