@@ -654,12 +654,21 @@ class CommandTtsSink:
         self.cancel("pipeline closed")
 
 
+def _import_script_module(name: str) -> Any:
+    try:
+        return __import__(f"scripts.{name}", fromlist=[name])
+    except ImportError:  # run directly as `python scripts/aida_audio_pipeline.py`
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        return __import__(name)
+
+
 def make_tts_sink(
     mode: str,
     *,
     command: Sequence[str] | None = None,
     clock: Callable[[], float] = time.monotonic,
     body_tts: Mapping[str, Any] | None = None,
+    synthesizer: Any | None = None,
 ):
     if mode == "none":
         return NullTtsSink()
@@ -669,13 +678,11 @@ def make_tts_sink(
         return CommandTtsSink(command or ["espeak-ng", "-v", "ja"])
     if mode == "body-udp":
         # Imported lazily so mock/command modes do not depend on the body sink module.
-        try:
-            from scripts.aida_body_speaker_sink import BodySpeakerTtsSink
-        except ImportError:  # run directly as `python scripts/aida_audio_pipeline.py`
-            sys.path.insert(0, str(Path(__file__).resolve().parent))
-            from aida_body_speaker_sink import BodySpeakerTtsSink
+        BodySpeakerTtsSink = _import_script_module("aida_body_speaker_sink").BodySpeakerTtsSink
 
         options = dict(body_tts or {})
+        if synthesizer is not None:
+            options["synthesizer"] = synthesizer
         return BodySpeakerTtsSink(clock=clock, **options)
     raise AudioInputError(f"unknown TTS mode {mode!r}")
 
@@ -848,6 +855,31 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--decide", action="store_true", help="request a decision (trigger manual, force) per utterance")
     parser.add_argument("--keep-silence", action="store_true", help="do not skip WAV clips without detected speech")
     parser.add_argument("--max-duration", type=float, default=60.0)
+    # Sprint 12: pluggable ASR / TTS engines (defaults keep the Sprint 7/11 behaviour).
+    parser.add_argument("--asr-mode", choices=("mock", "openai", "http"), default="mock")
+    parser.add_argument(
+        "--asr-url",
+        help="ASR endpoint: --asr-mode http (required, e.g. http://127.0.0.1:8080/inference) or openai (override)",
+    )
+    parser.add_argument("--asr-model", help="ASR model (openai default gpt-4o-mini-transcribe; optional for http)")
+    parser.add_argument("--asr-language", default="ja", help="ASR language hint (default ja; empty disables)")
+    parser.add_argument("--asr-timeout-s", type=float, default=30.0)
+    parser.add_argument(
+        "--asr-http-upload", choices=("multipart", "raw"), default="multipart", help="--asr-mode http upload format"
+    )
+    parser.add_argument(
+        "--body-tts-engine",
+        choices=("fallback", "voicevox", "openai"),
+        default="fallback",
+        help="--tts-mode body-udp: synthesis engine after WAV dir / synth command (default fallback = tone)",
+    )
+    parser.add_argument("--voicevox-url", default="http://127.0.0.1:50021")
+    parser.add_argument("--voicevox-speaker", type=int, default=3)
+    parser.add_argument("--openai-tts-url", default="https://api.openai.com/v1/audio/speech")
+    parser.add_argument("--openai-tts-model", default="gpt-4o-mini-tts")
+    parser.add_argument("--openai-tts-voice", default="alloy")
+    parser.add_argument("--openai-tts-format", choices=("wav", "pcm"), default="wav")
+    parser.add_argument("--tts-timeout-s", type=float, default=30.0)
     return parser
 
 
@@ -869,9 +901,41 @@ def main(argv: list[str] | None = None) -> int:
         if not items:
             raise AudioInputError("provide at least one --wav or --turn")
         fixture = load_fixture(args.fixture) if args.fixture else {}
-        if args.wav and not fixture:
-            raise AudioInputError("--wav requires --fixture (MockAsrAdapter transcript mapping)")
-        asr = MockAsrAdapter(fixture)
+        if args.asr_mode == "mock":
+            if args.wav and not fixture:
+                raise AudioInputError("--wav requires --fixture (MockAsrAdapter transcript mapping)")
+            asr = MockAsrAdapter(fixture)
+        else:
+            asr_adapters = _import_script_module("aida_asr_adapters")
+            asr = asr_adapters.make_asr_adapter(
+                args.asr_mode,
+                fixture=fixture,
+                url=args.asr_url,
+                model=args.asr_model,
+                language=args.asr_language or None,
+                timeout_s=args.asr_timeout_s,
+                upload=args.asr_http_upload,
+            )
+        if args.asr_timeout_s <= 0 or args.tts_timeout_s <= 0:
+            raise AudioInputError("--asr-timeout-s and --tts-timeout-s must be positive")
+        synthesizer = None
+        if args.body_tts_engine != "fallback":
+            if args.tts_mode != "body-udp":
+                raise AudioInputError("--body-tts-engine voicevox/openai requires --tts-mode body-udp")
+            tts_synth = _import_script_module("aida_tts_synthesizers")
+            try:
+                synthesizer = tts_synth.make_tts_synthesizer(
+                    args.body_tts_engine,
+                    voicevox_url=args.voicevox_url,
+                    voicevox_speaker=args.voicevox_speaker,
+                    openai_url=args.openai_tts_url,
+                    openai_model=args.openai_tts_model,
+                    openai_voice=args.openai_tts_voice,
+                    openai_response_format=args.openai_tts_format,
+                    timeout_s=args.tts_timeout_s,
+                )
+            except tts_synth.TtsSynthesisError as error:
+                raise AudioInputError(str(error)) from None
 
         class _Source:
             def items(self) -> list[SourceItem]:
@@ -885,7 +949,9 @@ def main(argv: list[str] | None = None) -> int:
                 "wav_dir": args.body_tts_wav_dir,
                 "synth_command": args.body_tts_synth_command,
             }
-        controller = TtsController(make_tts_sink(args.tts_mode, command=args.tts_command, body_tts=body_tts), log)
+        controller = TtsController(
+            make_tts_sink(args.tts_mode, command=args.tts_command, body_tts=body_tts, synthesizer=synthesizer), log
+        )
         if args.server_url:
             if not args.session_id:
                 raise AudioInputError("--server-url requires --session-id")

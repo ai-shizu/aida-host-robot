@@ -274,6 +274,7 @@ class SinkStats:
     stop_frames_sent: int = 0
     send_errors: int = 0
     synthesis_fallbacks: int = 0
+    synthesizer_errors: int = 0
 
 
 @dataclass
@@ -294,7 +295,12 @@ class BodySpeakerTtsSink:
     2. synth_command: a local command run as an argument list (never through a shell)
        with the text appended; it must write a 16 kHz mono 16-bit WAV to the path given
        by the {output} placeholder or, if the placeholder is absent, to stdout;
-    3. deterministic tone fallback with the estimated speech duration.
+    3. synthesizer (optional, Sprint 12): an object with
+       ``synthesize(text, language=...) -> 16 kHz mono 16-bit PCM bytes`` such as
+       VoicevoxTtsSynthesizer or OpenAiTtsSynthesizer;
+    4. deterministic tone fallback with the estimated speech duration.
+
+    With ``synthesizer=None`` (default) the behaviour is exactly the Sprint 11 one.
     """
 
     name = "body-udp"
@@ -312,6 +318,7 @@ class BodySpeakerTtsSink:
         stop_repeats: int = 3,
         tone_frequency_hz: float = 440.0,
         clock: Callable[[], float] = time.monotonic,
+        synthesizer: Any | None = None,
     ) -> None:
         if frame_ms <= 0:
             raise ValueError("frame_ms must be positive")
@@ -325,6 +332,7 @@ class BodySpeakerTtsSink:
         self.stop_repeats = max(1, int(stop_repeats))
         self.tone_frequency_hz = tone_frequency_hz
         self.clock = clock
+        self.synthesizer = synthesizer
         self.stats = SinkStats()
         self.events: list[dict[str, Any]] = []
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -390,6 +398,15 @@ class BodySpeakerTtsSink:
         if synthesized is not None:
             return synthesized, "synth-command"
         if self.synth_command:
+            self.stats.synthesis_fallbacks += 1
+        if self.synthesizer is not None:
+            try:
+                pcm = self.synthesizer.synthesize(text, language="ja")
+            except Exception:  # noqa: BLE001 - any engine failure falls back to the tone
+                pcm = b""
+                self.stats.synthesizer_errors += 1
+            if pcm:
+                return bytes(pcm), f"synthesizer:{getattr(self.synthesizer, 'name', 'custom')}"
             self.stats.synthesis_fallbacks += 1
         return tone_pcm(max(0.02, duration_s), frequency_hz=self.tone_frequency_hz), "tone-fallback"
 

@@ -410,6 +410,34 @@ branch aida/20261224-sprint11-body-max98357a-tts-path。PR #80 merge 後の `mai
 - 実機での Wi-Fi STA と ESP-NOW の channel 共存。
 - 実際の TTS 合成 engine との接続。
 
+## Sprint 12（2026-12-24）
+
+branch aida/20261224-sprint12-asr-tts-adapters-and-e2e-harness。PR #81 merge 後の `main`（ade657b）から分岐しました。
+
+### 差し替え可能な ASR / 日本語 TTS 合成 adapter と localhost E2E harness
+
+- `scripts/aida_asr_adapters.py` を追加しました。`OpenAiWhisperAsrEngine`（16 kHz mono 16-bit WAV の multipart upload、`language=ja`、key は `OPENAI_API_KEY` 環境変数のみ）と `HttpJsonAsrEngine`（ローカル / 任意の HTTP ASR server へ multipart または raw WAV を POST し `{"text": ...}` を読む）を持ちます。どちらも Sprint 7 の `transcribe(item) -> Transcript` を実装し、標準 library だけで動きます。
+- `scripts/aida_tts_synthesizers.py` を追加しました。`VoicevoxTtsSynthesizer`（`/audio_query` → `/synthesis`、既定 speaker 3）と `OpenAiTtsSynthesizer`（`/v1/audio/speech`、`wav` / `pcm`）が 16 kHz mono 16-bit PCM を返します。24 kHz や stereo の WAV は downmix と線形 resample で変換します。
+- `scripts/aida_body_speaker_sink.py` の `BodySpeakerTtsSink` に任意の `synthesizer` を追加しました。音声の選択順は WAV directory → 合成 command → synthesizer → tone fallback で、synthesizer なしの既定動作は変わりません。
+- `scripts/aida_audio_pipeline.py` に `--asr-mode mock|openai|http`、`--asr-url`、`--asr-model`、`--asr-language`、`--asr-timeout-s`、`--asr-http-upload`、`--body-tts-engine fallback|voicevox|openai`、`--voicevox-url`、`--voicevox-speaker`、`--openai-tts-url`、`--openai-tts-model`、`--openai-tts-voice`、`--openai-tts-format`、`--tts-timeout-s` を追加しました。既定値では従来の動作のままです。
+- `scripts/aida_demo_e2e_harness.py` を追加しました。localhost の mock ASR / mock VOICEVOX、頭部音声 UDP、VAD、HTTP ASR、in-process の判断 server、VOICEVOX 合成、`BodySpeakerTtsSink`、`ATTS` 受信、C++ `tts_audio_decode` による再生確認、2 ターン目の barge-in を通し、JSON summary を出します。
+- `tests/test_aida_asr_tts_adapters.py` と `tests/test_aida_demo_e2e_harness.py` を追加し、`docs/tabletop-demo-runbook.md` に実行方法と設定を書きました。
+
+### 検証
+
+2026-12-24 にこの working tree で実行した結果です。
+
+- `ruff check scripts/ tests/ simulation/`: All checks passed
+- `pytest -q`: 382 passed、1 skipped（新規 47 件: adapter 41 件、E2E harness 6 件）
+- `python scripts/aida_demo_e2e_harness.py`: exit 0、`ok: true`、`barge_in_verified: true`、`cpp_decoder: prebuilt`。1 ターン目は ATTS 272 frame（START 1 / PCM 270 / END 1）で C++ 再生 sample が送信 PCM と一致、2 ターン目は PCM 7 frame の後に STOP 3 frame、C++ 側 `utterances_interrupted: 1`
+- `make -C firmware/body test` / `test-sanitized`: TTS audio test 23/23 PASS（890 checks）、head link test 17/17 PASS（168 checks）、制御 test も PASS。firmware は変更していません
+
+### 残っているもの
+
+- 実際の VOICEVOX engine、OpenAI API、ローカル ASR server との接続確認（mock server のみで検証）。
+- 実機の MAX98357A / speaker での再生と通常声量の測定。
+- pipeline CLI は終了時に sink を閉じるため、再生中の body-udp 発話には STOP が送られます（Sprint 11 からの動作）。
+
 ## マイルストーン
 
 日付はすべて JST です。根拠となる実測がまだないため、各日付は提案です。
