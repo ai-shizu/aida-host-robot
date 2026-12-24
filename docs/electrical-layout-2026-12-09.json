@@ -1,6 +1,21 @@
 {
   "units": "mm",
   "coordinate_system": "sphere_center_x_forward_y_left_z_up",
+  "esp32_carrier": {
+    "size": [
+      68.0,
+      1.6,
+      26.0
+    ],
+    "center": [
+      0.0,
+      30.3,
+      -36.5
+    ],
+    "source": "second Takachi PCB32-73 cut to 68 x 26 mm; actual board thickness 1.2 mm, modeled as 1.6 mm conservative envelope",
+    "carrier_holes": "x +/-30 mm and z +/-8 mm relative to carrier center, matching Hard Bot bosses",
+    "controller_mounting": "SKU 28409 ships with four unsoldered 20-pin header strips. Although 80 pins exceed the required 44 pins, each board edge needs 22 contiguous pins, so the included strips would require a 20+2 pin splice per edge; their pin length and housing height are also unpublished. For a fixed low-profile design, solder two low-profile 2211S-40G-85 male header strips to both 22-pin board edge rows (44 pins total), with the 2.54 mm housing under the board as the spacer. Solder the opposite 3.05 mm pin ends directly to the carrier so the pins are the structural mount. The nominal pin tail below the carrier back is 1.85 mm before trimming. Leaving it untrimmed would intrude 0.85 mm into the wheel rotation envelope because the nominal gap between the carrier back and wheel side face is only 1.0 mm. After soldering, trim the pins nearly flush with the carrier back and keep the total projection, including solder, within 0.5 mm so the wheel side face retains a nominal 0.5 mm clearance. Do not use tall female sockets or foam-only mounting."
+  },
   "power_carrier": {
     "size": [
       58.0,
@@ -16,34 +31,34 @@
   },
   "modules": [
     {
-      "name": "d24v22f5_logic",
-      "part": "Pololu D24V22F5",
+      "name": "d30v30f5_logic",
+      "part": "Pololu D30V30F5",
       "size": [
-        17.8,
-        8.0,
-        17.8
+        17.78,
+        9.0,
+        20.32
       ],
       "center": [
-        -19.0,
-        -39.2,
+        -17.78,
+        -39.7,
         -38.5
       ],
-      "mounting_face": "power carrier outer face with standard 2.54 mm pin-header spacing"
+      "mounting_face": "analysis-only grid candidate; component side outward and wiring exit upward toward +z with 10 mm wire margin; left-right reversal prohibited; not implementable with current four-point mounting because the upper-left M2 hole removes the VOUT grid hole"
     },
     {
       "name": "d24v22f6_servo",
       "part": "Pololu D24V22F6",
       "size": [
-        17.8,
+        17.78,
         8.0,
-        17.8
+        17.78
       ],
       "center": [
-        19.0,
+        17.78,
         -39.2,
-        -38.5
+        -37.23
       ],
-      "mounting_face": "power carrier outer face with standard 2.54 mm pin-header spacing"
+      "mounting_face": "analysis-only grid candidate; wiring exit downward toward -z; center raised 1.27 mm relative to carrier; left-right reversal prohibited; the 10 mm wiring is limited to x 9.5 to 21 mm and must stay within 2 mm outward from the solder surface or use a flat bundle biased toward the carrier side; the former thickness-only 3 mm condition is insufficient; PR #68 mounting remains under review"
     },
     {
       "name": "drv8833",
@@ -51,7 +66,7 @@
       "size": [
         12.7,
         5.0,
-        20.3
+        20.32
       ],
       "center": [
         0.0,
@@ -90,12 +105,81 @@
     "head_printed_interference_pairs": 6,
     "head_total_mass_estimate_g": 59.13,
     "microphone_bore_blocked_volume_mm3": 0.0,
-    "motor_tolerance_envelope": "MG12 maximum-length envelope 32 mm; wheel axial gap 0.80 mm, rear stop gap 0.50 mm in production CAD validation"
+    "motor_tolerance_envelope": "MG12 maximum-length envelope 32 mm; wheel axial gap 0.80 mm, rear stop gap 0.50 mm in production CAD validation",
+    "power_grid_candidate_note": "the grid coordinates are analysis-only; the original fixed-hole mounting is incompatible, and the PR #68 carrier-only fastening candidate is geometrically conditional but remains under manufacturing-drawing review"
   },
   "mounting": {
     "carrier_holes": "x +/-25 mm and z +/-8 mm relative to carrier center, matching Hard Bot bosses",
     "module_gap_mm": 2.54,
-    "assembly_order": "mount empty carrier with low-head M2 screws first, then solder modules"
+    "assembly_order": "complete carrier-backside wiring, soldering, and pin trimming first; press-fit the wheels; fix the module-free carrier; then solder only the 27 outer-surface joints",
+    "implementation_status": "current four-point mounting is incompatible: each phi2.4 mm M2 hole overlaps a phi1 mm grid hole by 0.724 mm, and the upper-left hole removes the in-use D30V30F5 VOUT hole; center spacing 0.976 mm is below required 1.32 mm. The withdrawn shared-fastening design is not used. The PR #68 carrier-only fastening candidate is geometrically conditional and under review, but 6V backside solder/production variation, second-GND land insulation, header dimensions, screw-head height, printed boss position, torque, vibration/drop durability, and real soldering work remain unverified, so both regulators and the four power-carrier screws remain purchase-held",
+    "carrier_fastening_candidate": {
+      "hole_centers_mm": {
+        "outer": [
+          [
+            -25.4,
+            -6.35
+          ],
+          [
+            25.4,
+            -6.35
+          ]
+        ],
+        "inner": [
+          [
+            -10.16,
+            8.89
+          ],
+          [
+            10.16,
+            8.89
+          ]
+        ]
+      },
+      "nearest_terminal_hole_center_distance_mm": 5.08,
+      "header_resin_clearance_mm": 1.81,
+      "tire_clearance_min_mm": 2.12,
+      "edge_center_distance_min_with_cut_error_mm": 2.61,
+      "hole_edge_to_board_edge_min_mm": 1.31,
+      "screw_candidate": "four existing ultra-low-head M2x8 screws; design reference total is eight including ESP32, but power-side order quantity remains zero before production-drawing verification",
+      "screw_head_height_mm": 1.1,
+      "screw_head_diameter_mm": 4.0,
+      "insulation_edge_clearance_min_mm": 0.5,
+      "insulation_check_radius_mm": 2.5,
+      "max_conductive_feature_radius_mm": 2.58,
+      "nearest_terminal_hole_basis": "nearest implemented terminal holes are two 2.54 mm grid pitches in x from the nearest screws on the same z row",
+      "second_gnd_terminal_row_distance_mm": 10.668,
+      "second_gnd_grid_deviation_mm": 0.508,
+      "second_gnd_nearest_screw_center_distance_mm": 4.57,
+      "d24v22f6_orientation": "left-right reversal prohibited; documented terminal and second-GND coordinates apply only to this orientation",
+      "second_gnd_instruction": "the second GND hole is 4.2 pitches from the terminal row, misses the carrier grid by 0.508 mm, and must be left empty with both pin insertion and solder forbidden; do not use it as an electrical node and check its GND land-to-screw insulation separately from implemented-terminal insulation",
+      "conductive_radius_limit_basis": "2.58 mm is only the nominal pre-tolerance theoretical limit for implemented terminal conductive features after subtracting the 2.0 mm screw-head radius and 0.5 mm insulation gap; the manufacturing drawing instead assumes a 0.9 mm conductive-feature radius, giving 2.18 mm nominal screw-head clearance before tolerances",
+      "module_underside_clearance_nominal_mm": 1.44,
+      "wiring": "5V upward and 6V downward with 10 mm margin; left-right reversal is prohibited for both regulators; the 6V 10 mm wiring is limited to x 9.5 to 21 mm and must stay within 2 mm outward from the solder surface or use a flat bundle biased toward the carrier side; the former thickness-only 3 mm condition is insufficient",
+      "assembly": "complete carrier-backside wiring, soldering, and pin trimming to 2 mm or less; press-fit the wheels; fix the module-free carrier; then solder only the 27 outer-surface joints",
+      "soldering_access": "a phi3 x 15 mm soldering-tip model reaches all 27 remaining outer-surface joints with no lower-chassis intersection; physical confirmation of the real soldering work remains required",
+      "withdrawn": "the shared-fastening design using regulator board mounting holes bends the boards across the 2.54 mm gap and is withdrawn; M2x10 screws are not needed",
+      "electrical_requirements": "do not use the four enlarged isolated holes as electrical nodes; drill before soldering after the diameter is fixed, remove copper residue and burrs, keep energized copper/solder/terminals outside the 2.0 mm screw-head projection, keep the outer edge of energized features at least 0.5 mm from the screw-head projection, show a 2.5 mm insulation-check radius in the manufacturing drawing, use the 0.9 mm assumed conductive-feature radius and 2.18 mm nominal screw-head clearance before tolerances, verify no continuity between every screw and power/signal nodes including the unpopulated second-GND land and no 5V/6V output-to-ground short after final tightening before power-up, and keep the fixed wire bundle clear of screw heads, bosses, tires, and cut edges",
+      "unverified": "6V backside solder buildup and production variation, second-GND land outer diameter and actual insulation, header dimensions, screw-head height, printed boss position, tightening torque, vibration/drop durability, real soldering work, and the fastening strength and vibration retention of the 1.2 mm nominal thin boss wall are unverified; tap and pilot-drill availability are also unverified",
+      "through_hole_diameter_min_mm": 2.5,
+      "through_hole_diameter_max_mm": 2.6,
+      "through_hole_status": "PR #68 manufacturing-drawing candidate under review; not a purchase or printing release",
+      "assumed_conductive_feature_radius_mm": 0.9,
+      "nominal_screw_head_conductive_clearance_mm": 2.18,
+      "cad_interference_check": "818 component-pair interference checks have 0 failures in the PR #68 manufacturing CAD review candidate; wheel outer surface to carrier inner surface is 3.0 mm and axle end to carrier inner surface is 0.8 mm",
+      "tire_nominal_margin_over_required_mm": 0.62,
+      "tire_tolerance_budget_mm": 0.62,
+      "tire_tolerance_budget_basis": "the sum of boss-position deviation toward the tire, boss-radius increase, and wheel radial runout must be 0.62 mm or less; the 0.15 + 0.10 + 0.25 mm example leaves 1.62 mm but is an assumption, not a manufacturing guarantee",
+      "tire_full_rotation_check": "after assembly rotate each wheel one full turn and confirm at least 1.5 mm measured clearance around the full circumference",
+      "lower_boss_diameter_mm": 4.0,
+      "lower_boss_previous_diameter_mm": 5.0,
+      "lower_boss_wall_thickness_nominal_mm": 1.2,
+      "wheel_outer_to_carrier_inner_clearance_mm": 3.0,
+      "axle_end_to_carrier_inner_clearance_mm": 0.8,
+      "thread_forming": "use phi1.6 mm pilot holes and cut M2x0.4 threads with a hand tap; do not drive the existing M2 machine screws directly into the printed bosses; tap and drill availability is unverified and not treated as owned or purchased",
+      "d30_underside_insulation": "purchase-time insulation remains undecided: horizontal 0.137 mm is a reference value only, and the acceptance condition is that measurement-error-adjusted vertical gap G-P alone is at least 0.500 mm; the allowable reduction from nominal 0.89 mm is 0.390 mm",
+      "d30_duplicated_rotated_alternative": "the right-side 90-degree rotated two-D30V30F5 alternative is not implementable in the current manufacturing drawing: the five-pin header resin interferes with the lower-right M2 screw head by 0.204 mm, and only 0.06 mm nominal minimum remains from terminal-hole edge to cut edge after cutting error, so it is excluded from substitute purchase candidates"
+    }
   },
   "speaker_reference": {
     "part": "Kyoritsu LF-K2828B112A",
@@ -205,5 +289,27 @@
       "duct_outer_diameter": 5.2,
       "shell_holes": "center Ø1.8 plus six Ø1.4 holes at radius 2 mm"
     }
+  },
+  "body_controller_reference": {
+    "part": "Waveshare ESP32-S3-DEV-KIT-N16R8 SKU 28409",
+    "size": [
+      63.3,
+      8.0,
+      25.4
+    ],
+    "conservative_validation_envelope": [
+      63.4,
+      8.0,
+      25.4
+    ],
+    "mounted_envelope_center": [
+      0.0,
+      37.64,
+      -36.5
+    ],
+    "mounted_shell_clearance_mm": 0.67,
+    "pin_compatibility": "ESP32-S3-DevKitC-1 compatible; GPIO47/48 high-level 3.3V for WROOM-1-N16R8",
+    "mounting_note": "Waveshare dimensions show four corner holes R1.0 (about 2.0 mm diameter), center spacing 59.7 x 21.8 mm; they overlap the current M2 boss footprint and are not used in the first carrier design. Do not assume M2 board-hole compatibility or add M1.4/M1.6 screws.",
+    "cad_validation": "63.4 mm conservative envelope shifted outward by the 2.54 mm header spacer to center y=37.64 mm in PR34/47/48 integrated CAD: printed-reference 150/150 pass, reference-reference 433/433 pass, printed-printed 10/10 pass; conservative shell clearance 0.67 mm"
   }
 }
