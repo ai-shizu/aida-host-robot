@@ -376,6 +376,40 @@ branch aida/20261224-sprint10-body-espnow-peer。PR #79 merge 後の `main`（93
 - 受信した camera frame を USB serial や operator PC へ渡す経路、受信 frame に応じた body の動作はまだありません。
 - body が Wi-Fi STA を使う場合（将来の network 機能）と ESP-NOW の channel 共存は未検討です。
 
+## Sprint 11（2026-12-24）
+
+branch aida/20261224-sprint11-body-max98357a-tts-path。PR #80 merge 後の `main`（02c88f7）から分岐しました。
+
+### body 側 MAX98357A TTS 再生経路と operator PC BodySpeakerTtsSink
+
+- `docs/body-tts-audio-protocol.md` を追加しました。operator PC → body の UDP フレーム（magic `ATTS`、version 1、24 byte header、utterance_id、seq、timestamp、sample_rate、channels、bits、payload_len、CRC16-CCITT-FALSE little endian）と、START / PCM / END / STOP の意味、body 側の状態遷移を定義しています。音声は 16 kHz / mono / 16-bit、20 ms = 320 sample = 640 byte です。
+- `firmware/body/core/tts_audio_player.{h,cpp}` を追加しました。Arduino に依存しない C++17 で、decoder と検証、固定長 jitter buffer（heap 不使用）、発話の状態遷移、barge-in STOP での buffer flush と 5 ms ramp down、取り消し済み発話の遅延 packet の拒否、gain と int16 飽和、`I2S_CHANNEL_FMT_RIGHT_LEFT` 向け mono → stereo 変換、underrun 検出と無音埋め、telemetry counter を持ちます。
+- `firmware/body/tests/test_tts_audio_player.cpp`（23 件）と、相互運用 test 用の host decoder CLI `firmware/body/tools/tts_audio_decode.cpp` を追加し、`firmware/body/Makefile` の `test` / `test-sanitized` に組み込みました。
+- `firmware/body/esp32/esp32_tts_audio.{h,cpp}` と `esp32/tts_audio_sources.cpp` を追加しました。opt-in env `esp32-s3-tts-audio`（`esp32-s3-devkitc-1-diff` を extends、`-DAIDA_BODY_TTS_AUDIO=1`）でのみ build されます。I2S は `production_peripherals.cpp` と同じ I2S_NUM_0、16 kHz、16-bit、`I2S_CHANNEL_FMT_RIGHT_LEFT`、BCLK GPIO13 / LRC GPIO14 / DIN GPIO15（`board_config.h`）を使い、driver を二重に install しません。`main.cpp` への組み込みは `#if defined(AIDA_BODY_TTS_AUDIO)` で囲んだので、既存 env の build は変わりません。UDP 受信は `-DAIDA_BODY_TTS_UDP=1` のときだけで、SSID/password は build 環境から渡します。
+- `simulation/drive3d/firmware.py` の `excluded` に `tts_audio_player.cpp` を追加しました。
+- `scripts/aida_body_speaker_sink.py` を追加しました。wire format の encoder / decoder、Sprint 7 の `TtsSink` を実装する `BodySpeakerTtsSink`（WAV directory、合成 command、tone fallback、先行送信付きの pacing、barge-in STOP の 3 回送信）、loopback self-test CLI を持ちます。
+- `scripts/aida_audio_pipeline.py` に `--tts-mode body-udp` と `--body-tts-host` / `--body-tts-port` / `--body-tts-wav-dir` / `--body-tts-synth-command` を追加しました。既存の `mock` / `command` / `none` は変わりません。
+- `tests/test_aida_body_speaker_sink.py`（30 件）を追加しました。codec の往復と golden byte、WAV 送信と pacing、完了、barge-in、合成 command、Python → C++ decoder の相互運用（再生 sample の一致、拒否理由の一致、STOP、順不同と gain）、pipeline 統合を確認します。
+- `firmware/body/README.md` に body speaker TTS 再生の節を追加しました。
+
+### 検証
+
+2026-12-24 にこの working tree で実行した結果です。
+
+- `make -C firmware/body test`: 制御 test 64 件 PASS、head link test 17/17 PASS（168 checks）、TTS audio test 23/23 PASS（890 checks）。warning なし
+- `make -C firmware/body test-sanitized`: 同じく全件 PASS。ASan / UBSan の報告なし
+- `pio run --project-dir firmware/body -e esp32-s3-devkitc-1 -e esp32-s3-bringup -e esp32-s3-tts-audio`: 3 env とも SUCCESS、warning なし。`PLATFORMIO_BUILD_FLAGS="-DAIDA_BODY_TTS_UDP=1"` でも `esp32-s3-tts-audio` は SUCCESS
+- `python3 scripts/sync_body_control_constants.py --check`: `control_constants.h is current`
+- `ruff check scripts/ tests/ simulation/`: All checks passed
+- `pytest -q`: 335 passed、1 skipped（drive3d の GPU compile test、opt-in）。`tests/test_drive3d_simulation.py` は 11 passed
+- `python scripts/aida_body_speaker_sink.py --self-test`: `ok: true`
+
+### 残っているもの
+
+- 実機 body での UDP 受信、MAX98357A と LF-K2828B112A での再生、通常声量の測定（hardware 待ち）。
+- 実機での Wi-Fi STA と ESP-NOW の channel 共存。
+- 実際の TTS 合成 engine との接続。
+
 ## マイルストーン
 
 日付はすべて JST です。根拠となる実測がまだないため、各日付は提案です。
@@ -402,6 +436,7 @@ branch aida/20261224-sprint10-body-espnow-peer。PR #79 merge 後の `main`（93
 
 ### 2026-12-24
 
+- Sprint 11: body 側 MAX98357A TTS 再生経路（protocol、C++ core、opt-in ESP32-S3 adapter）と operator PC `BodySpeakerTtsSink`、`--tts-mode body-udp` を host test 付きで追加した。PR は作成していない。
 - Sprint 10: body 側 ESP-NOW peer（pairing、heartbeat、camera frame 受信）とホストテスト・ESP32-S3 アダプタを追加した（CI workflow 追記は `workflow` scope 制約のため分離）。
 - Sprint 9: head firmware の音声フレーム encoder と streaming 状態機械、XIAO PDM mic の UDP sender（opt-in `xiao_camera_audio`）、host test、Python decoder との相互運用 test を追加した。PR は作成していない。
 - Sprint 8: `scripts/aida_head_audio_receiver.py`、`tests/test_aida_head_audio_receiver.py`、`docs/head-audio-protocol.md`、`docs/pr-review-checklist-20261224.md` を追加した。PR は作成していない。
@@ -436,5 +471,5 @@ branch aida/20261224-sprint10-body-espnow-peer。PR #79 merge 後の `main`（93
 4. （Sprint 6 で作成済み。実機での手順確認が残る）卓上 demo の operator runbook（`docs/tabletop-demo-runbook.md`）と operator PC preflight（`scripts/aida_preflight.py`）を実機 bring-up と rehearsal で使い、結果を runbook へ反映する。
 5. （Sprint 10 で body 側 ESP-NOW peer を host test 付きで実装済み。実機確認が残る）`esp32-s3-head-link` を body に書き込み、XIAO camera node と pairing、heartbeat、camera frame 受信を確認する。続けて、受信した camera frame を operator PC へ渡す経路を検討する。
 6. （Sprint 7 で operator PC 側の WAV 再生、Mock ASR、utterance 送信、TTS sink と割り込み停止の土台を実装済み。Sprint 8 で頭部音声フレーム形式と operator PC 受信・mock 送信を実装済み。Sprint 9 で head firmware 側の送信実装を host test 付きで追加済み）次は XIAO 実機での PDM mic 録音と UDP 送信の確認、録音レベル確認、実 ASR エンジン接続を行う（2027-01-12 milestone）。
-7. （2027-01-13 milestone）TTS 合成と body/speaker 側再生経路を実装し、MAX98357A で通常声量を実測する。Sprint 7 の `CommandTtsSink` / `MockTtsSink` を接続先の差し替え点として使う。
+7. （Sprint 11 で body 側 TTS 再生コア、opt-in ESP32-S3 adapter、operator PC `BodySpeakerTtsSink` と `--tts-mode body-udp` を host/offline で実装・検証済み。実機確認が残る）（2027-01-13 milestone）実際の TTS 合成 engine を接続し、実機の MAX98357A と LF-K2828B112A speaker で通常声量を実測する。Sprint 7 の `CommandTtsSink` / `MockTtsSink` を接続先の差し替え点として使う。
 8. head 実重量、camera 消費電流、brownout、頭部 battery runtime、MNT0578 の保持力と横力を実測する。

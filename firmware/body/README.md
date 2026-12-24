@@ -150,3 +150,22 @@ AIDA_ESP_NOW_PMK=<32 hex> AIDA_ESP_NOW_LMK=<32 hex> \
 ```
 
 channel は `AIDA_ESP_NOW_CHANNEL`（既定 1）、状態行 `HEADLINK ...` の出力周期は `AIDA_HEAD_LINK_STATUS_PERIOD_MS`（既定 1000）です。実機での pairing、heartbeat、camera frame 受信はまだ確認していません。
+
+## body speaker TTS 再生（Sprint 11）
+
+operator PC から UDP で届く TTS 音声を MAX98357A で再生するための経路です。フレーム形式は `docs/body-tts-audio-protocol.md` を参照してください。
+
+- `core/tts_audio_player.{h,cpp}`: Arduino に依存しない C++17 の decoder と再生コアです。CRC16-CCITT-FALSE の検証、固定長 jitter buffer、発話の状態遷移（`IDLE` → `BUFFERING` → `PLAYING` → `DRAINING` → `IDLE`、barge-in では `STOPPING`）、STOP 時の ramp down、gain と飽和、mono → stereo（`I2S_CHANNEL_FMT_RIGHT_LEFT`）変換、underrun 検出と telemetry を持ちます。
+- `tests/test_tts_audio_player.cpp`: host unit test。`tools/tts_audio_decode.cpp`: Python との相互運用 test 用の host decoder CLI。
+- `esp32/esp32_tts_audio.{h,cpp}`: opt-in の ESP32-S3 アダプタ。`production_peripherals.cpp` が初期化する I2S_NUM_0（BCLK GPIO13 / LRC GPIO14 / DIN GPIO15、16 kHz、`I2S_CHANNEL_FMT_RIGHT_LEFT`）へ書きます。production の differential2 layout でのみ開始します。
+
+```bash
+make -C firmware/body test            # 制御 test、head link test、TTS audio test
+make -C firmware/body test-sanitized  # ASan + UBSan
+
+pio run --project-dir firmware/body -e esp32-s3-tts-audio
+# UDP 受信を使う場合（SSID/password は build 環境から渡し、commit しません）
+PLATFORMIO_BUILD_FLAGS="-DAIDA_BODY_TTS_UDP=1" pio run --project-dir firmware/body -e esp32-s3-tts-audio
+```
+
+実機での UDP 受信と MAX98357A / LF-K2828B112A の再生、音量測定はまだ行っていません。
