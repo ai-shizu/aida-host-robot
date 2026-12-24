@@ -55,6 +55,33 @@ python scripts/aida_mock_ws_server.py --replay scripts/demo/recorded_ws_decision
 python scripts/aida_demo_runner.py --ws-url ws://127.0.0.1:8765 --session-id demo --mode mock
 ```
 
+### 1.2.1 音声・会話スタックのオフライン E2E 確認（Sprint 12）
+
+実機・外部ネットワークなしで、頭部音声 UDP → VAD → HTTP ASR → host の判断 → VOICEVOX 合成 → body speaker 向け `ATTS` UDP → C++ decoder 再生、および 2 ターン目の barge-in（STOP 送信と発話取り消し）を localhost だけで確認します。mock ASR / mock VOICEVOX は `127.0.0.1` の空きポートで起動します。
+
+```sh
+python scripts/aida_demo_e2e_harness.py            # JSON summary を 1 行出力。ok: true かつ exit 0 で成功
+python scripts/aida_demo_e2e_harness.py --pretty --require-cpp   # C++ decoder が無い場合も失敗扱いにする
+```
+
+C++ decoder（`firmware/body/build/tts_audio_decode`）が無ければ `make -C firmware/body tts-tool` で build します。summary の `cpp_decoder` に `prebuilt` / `built` / `unavailable` が出ます。
+
+実際の ASR / TTS engine を使う場合（`scripts/aida_audio_pipeline.py`）:
+
+| 用途 | 設定 |
+| --- | --- |
+| ローカル HTTP ASR（faster-whisper / whisper.cpp server など、`{"text": ...}` を返す） | `--asr-mode http --asr-url http://127.0.0.1:<port>/inference`（`--asr-http-upload raw` で WAV 本体を POST） |
+| OpenAI ASR | `--asr-mode openai [--asr-model gpt-4o-mini-transcribe または whisper-1] [--asr-language ja] [--asr-timeout-s 30]`。API key は環境変数 `OPENAI_API_KEY` から読み、ログやエラーに値を出しません |
+| VOICEVOX 合成（body speaker 向け） | `--tts-mode body-udp --body-tts-engine voicevox [--voicevox-url http://127.0.0.1:50021] [--voicevox-speaker 3]` |
+| OpenAI TTS 合成（body speaker 向け） | `--tts-mode body-udp --body-tts-engine openai [--openai-tts-model gpt-4o-mini-tts] [--openai-tts-voice alloy]`。`OPENAI_API_KEY` を使います |
+
+```sh
+python scripts/aida_audio_pipeline.py --wav input.wav --asr-mode http --asr-url http://127.0.0.1:8080/inference \
+  --decide --tts-mode body-udp --body-tts-engine voicevox
+```
+
+`--asr-mode mock`（既定）と `--body-tts-engine fallback`（既定。WAV directory → 合成 command → tone fallback）は従来どおりです。合成 engine が失敗した場合は tone fallback に切り替わり、sink の `synthesizer_errors` に数えます。VOICEVOX / OpenAI の実 engine との接続、実機 speaker での再生は未確認です。
+
 ### 1.3 bring-up log の確認
 
 保存した serial log は `scripts/bringup_preflight.py analyze ... --strict` で確認します（`docs/bringup-preflight.md`）。production `STATUS` は `tof_en=0`、`servo_ready=1`、`bound=0` を期待します。
