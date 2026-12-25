@@ -133,6 +133,7 @@ enum class DriveState {
     EdgeHold,
     FaultStopped,
     EmergencyStop,
+    RlPolicy,
 };
 
 enum class TofSafetyState {
