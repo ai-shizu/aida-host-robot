@@ -39,20 +39,36 @@ float wrapRlAngle(float angle_rad) {
     return std::atan2(std::sin(angle_rad), std::cos(angle_rad));
 }
 
+void resetRlOdometry(RlOdometry& odometry) {
+    odometry.x_m = 0.0f;
+    odometry.y_m = 0.0f;
+    odometry.yaw_rad = 0.0f;
+}
+
+void integrateRlOdometry(
+    RlOdometry& odometry,
+    float wheel_left_rad_s,
+    float wheel_right_rad_s,
+    float gyro_z_rad_s,
+    float dt_s
+) {
+    const float velocity_m_s = kDifferentialWheelRadiusM * 0.5f * (wheel_left_rad_s + wheel_right_rad_s);
+    const float yaw_mid = odometry.yaw_rad + 0.5f * gyro_z_rad_s * dt_s;
+    odometry.x_m += velocity_m_s * std::cos(yaw_mid) * dt_s;
+    odometry.y_m += velocity_m_s * std::sin(yaw_mid) * dt_s;
+    odometry.yaw_rad = wrapRlAngle(odometry.yaw_rad + gyro_z_rad_s * dt_s);
+}
+
 bool finiteRlObservationInput(const RlObservationInput& input) {
     const float values[] = {
-        input.goal_x_m, input.goal_y_m, input.shell_x_m, input.shell_y_m,
-        input.robot_yaw_rad, input.goal_yaw_rad,
-        input.shell_vel_world_x_m_s, input.shell_vel_world_y_m_s,
-        input.chassis_yaw_rate_rad_s,
-        input.chassis_z_world_x, input.chassis_z_world_y, input.chassis_z_world_z,
-        input.head_mast_offset_world_x_m, input.head_mast_offset_world_y_m,
-        input.head_yaw_cmd_rad, input.head_yaw_rad, input.head_yaw_rate_rad_s,
+        input.goal_x_m, input.goal_y_m, input.goal_yaw_rad,
+        input.odom_x_m, input.odom_y_m, input.odom_yaw_rad,
         input.wheel_left_rad_s, input.wheel_right_rad_s,
-        input.mast_yaw_joint_pos_rad, input.mast_yaw_joint_vel_rad_s,
+        input.imu_gyro_x_rad_s, input.imu_gyro_y_rad_s, input.imu_gyro_z_rad_s,
+        input.roll_rad, input.pitch_rad,
+        input.imu_accel_x_m_s2, input.imu_accel_y_m_s2, input.imu_accel_z_m_s2,
+        input.modeled_yaw_servo_angle_rad, input.modeled_yaw_servo_rate_rad_s,
         input.prev_action[0], input.prev_action[1], input.prev_action[2],
-        input.smoothed_yaw_action,
-        input.magnet_normal_force_n, input.magnet_gap_m,
         input.target_cruise_speed_m_s,
     };
     for (float value : values) {
@@ -67,16 +83,16 @@ void buildRlObservation(const RlObservationInput& input, float obs[kObsDim], RlO
     RlObservationFlags local_flags;
     local_flags.nonfinite_input = !finiteRlObservationInput(input);
 
-    const float dx = input.goal_x_m - input.shell_x_m;
-    const float dy = input.goal_y_m - input.shell_y_m;
-    const float c = std::cos(input.robot_yaw_rad);
-    const float s = std::sin(input.robot_yaw_rad);
-    const float heading_error = wrapRlAngle(input.goal_yaw_rad - input.robot_yaw_rad);
-    const float z_y2_z2 = input.chassis_z_world_y * input.chassis_z_world_y
-        + input.chassis_z_world_z * input.chassis_z_world_z;
-    const float roll = std::atan2(input.chassis_z_world_y, input.chassis_z_world_z);
-    const float pitch = std::atan2(-input.chassis_z_world_x, std::sqrt(z_y2_z2));
-    const float head_yaw_error = wrapRlAngle(input.head_yaw_cmd_rad - input.head_yaw_rad);
+    const float dx = input.goal_x_m - input.odom_x_m;
+    const float dy = input.goal_y_m - input.odom_y_m;
+    const float c = std::cos(input.odom_yaw_rad);
+    const float s = std::sin(input.odom_yaw_rad);
+    const float heading_error = wrapRlAngle(input.goal_yaw_rad - input.odom_yaw_rad);
+    const float encoder_forward_speed_m_s = kDifferentialWheelRadiusM
+        * 0.5f * (input.wheel_left_rad_s + input.wheel_right_rad_s);
+    const float encoder_yaw_rate_rad_s = kDifferentialWheelRadiusM
+        * (input.wheel_right_rad_s - input.wheel_left_rad_s)
+        / (2.0f * kDifferentialHalfTrackM);
 
     const float raw_obs[kObsDim] = {
         c * dx + s * dy,
@@ -84,26 +100,23 @@ void buildRlObservation(const RlObservationInput& input, float obs[kObsDim], RlO
         std::sin(heading_error),
         std::cos(heading_error),
         std::sqrt(dx * dx + dy * dy),
-        input.shell_vel_world_x_m_s,
-        input.shell_vel_world_y_m_s,
-        input.chassis_yaw_rate_rad_s,
-        roll,
-        pitch,
-        input.head_mast_offset_world_x_m,
-        input.head_mast_offset_world_y_m,
-        std::sin(head_yaw_error),
-        std::cos(head_yaw_error),
-        input.head_yaw_rate_rad_s,
+        encoder_forward_speed_m_s,
+        encoder_yaw_rate_rad_s,
+        input.imu_gyro_x_rad_s,
+        input.imu_gyro_y_rad_s,
+        input.imu_gyro_z_rad_s,
+        input.roll_rad,
+        input.pitch_rad,
+        input.imu_accel_x_m_s2,
+        input.imu_accel_y_m_s2,
+        input.imu_accel_z_m_s2,
         input.wheel_left_rad_s,
         input.wheel_right_rad_s,
-        input.mast_yaw_joint_pos_rad,
-        input.mast_yaw_joint_vel_rad_s,
+        input.modeled_yaw_servo_angle_rad,
+        input.modeled_yaw_servo_rate_rad_s,
         input.prev_action[0],
         input.prev_action[1],
         input.prev_action[2],
-        input.magnet_normal_force_n,
-        input.magnet_gap_m,
-        input.smoothed_yaw_action,
         input.target_cruise_speed_m_s,
     };
 
@@ -230,6 +243,11 @@ bool RlPolicyController::setGoal(float x_m, float y_m, float yaw_rad, std::uint3
     goal_y_m_ = y_m;
     goal_yaw_rad_ = yaw_rad;
     goal_valid_ = true;
+    if (mode_ == RlControlMode::RlPolicy) {
+        // A goal received during active RL is defined relative to the current
+        // robot pose, so the local odometry frame restarts at zero here.
+        resetRlOdometry(odometry_);
+    }
     last_command_ms_ = now_ms;
     return true;
 }
@@ -288,6 +306,8 @@ bool RlPolicyController::requestEnable(
         config_.decoder.servo_min_angle_rad,
         config_.decoder.servo_max_angle_rad
     );
+    resetRlOdometry(odometry_);
+    modeled_yaw_servo_rate_rad_s_ = 0.0f;
     held_servo_angle_rad_ = decoder_state_.servo_angle_rad;
     return true;
 }
@@ -358,15 +378,29 @@ RlPolicyOutput RlPolicyController::update(
         return output;
     }
 
+    // Consume this 10 ms sensor sample once before building the observation.
+    // The first update after enable therefore matches the first MJX env.step.
+    integrateRlOdometry(
+        odometry_,
+        sensed_input.wheel_left_rad_s,
+        sensed_input.wheel_right_rad_s,
+        sensed_input.imu_gyro_z_rad_s,
+        dt_s
+    );
+
     RlObservationInput input = sensed_input;
     input.goal_x_m = goal_x_m_;
     input.goal_y_m = goal_y_m_;
     input.goal_yaw_rad = goal_yaw_rad_;
+    input.odom_x_m = odometry_.x_m;
+    input.odom_y_m = odometry_.y_m;
+    input.odom_yaw_rad = odometry_.yaw_rad;
     input.target_cruise_speed_m_s = target_cruise_speed_m_s_;
+    input.modeled_yaw_servo_angle_rad = decoder_state_.servo_angle_rad;
+    input.modeled_yaw_servo_rate_rad_s = modeled_yaw_servo_rate_rad_s_;
     for (std::size_t index = 0; index < kActionDim; ++index) {
         input.prev_action[index] = prev_action_[index];
     }
-    input.smoothed_yaw_action = decoder_state_.smoothed_action[2];
 
     RlObservationFlags obs_flags;
     buildRlObservation(input, output.obs, &obs_flags);
@@ -380,6 +414,7 @@ RlPolicyOutput RlPolicyController::update(
 
     float raw_action[kActionDim] = {0.0f, 0.0f, 0.0f};
     aida_policy_infer(output.obs, raw_action);
+    const float servo_angle_before_decode = decoder_state_.servo_angle_rad;
     RlDecodedAction decoded = decodeRlAction(raw_action, dt_s, config_.decoder, decoder_state_);
     if (decoded.nonfinite_action) {
         latchSafeStop(RlStopReason::NonfiniteAction);
@@ -393,6 +428,7 @@ RlPolicyOutput RlPolicyController::update(
         output.raw_action[index] = decoded.raw_action[index];
         output.smoothed_action[index] = decoded.smoothed_action[index];
     }
+    modeled_yaw_servo_rate_rad_s_ = (decoded.yaw_servo_target_rad - servo_angle_before_decode) / dt_s;
     held_servo_angle_rad_ = decoded.yaw_servo_target_rad;
     output.wheel_left_target_rad_s = decoded.wheel_left_target_rad_s;
     output.wheel_right_target_rad_s = decoded.wheel_right_target_rad_s;

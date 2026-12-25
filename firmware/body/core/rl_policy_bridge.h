@@ -6,7 +6,7 @@
 #include "types.h"
 #include "aida_policy.hpp"
 
-static_assert(AIDA_POLICY_OBS_DIM == 26, "RL bridge requires the 26-slot AIDA observation");
+static_assert(AIDA_POLICY_OBS_DIM == 23, "RL bridge requires the 23-slot onboard AIDA observation");
 static_assert(AIDA_POLICY_ACTION_DIM == 3, "RL bridge requires the 3-action AIDA policy");
 
 namespace aida::body::rl {
@@ -21,55 +21,72 @@ inline constexpr float kDefaultServoMinAngleRad = -60.0f * kPi / 180.0f;
 inline constexpr float kDefaultServoMaxAngleRad = 60.0f * kPi / 180.0f;
 inline constexpr float kCruiseSpeedMinMps = 0.15f;
 inline constexpr float kCruiseSpeedMaxMps = 0.20f;
+inline constexpr float kDifferentialWheelRadiusM = 0.016f;
+inline constexpr float kDifferentialHalfTrackM = 0.025f;
 
-// Availability is grouped at sensor boundaries.  Every bit is required for RL
-// activation because the policy was trained with all 26 observation slots.
+// Availability is grouped strictly at onboard sensor boundaries.  Both bits
+// are required because every actor input is measurable on the ESP32-S3 robot:
+// IMU attitude/gyro/accelerometer and differential wheel encoders.
 enum RlInputAvailability : std::uint32_t {
-    kRlInputGoalAndPose = 1U << 0,
-    kRlInputShellVelocity = 1U << 1,
-    kRlInputChassisAttitude = 1U << 2,
-    kRlInputHeadMastOffset = 1U << 3,
-    kRlInputHeadYaw = 1U << 4,
-    kRlInputWheelSpeeds = 1U << 5,
-    kRlInputMastYawJoint = 1U << 6,
-    kRlInputMagnetForceGap = 1U << 7,
-    kRlInputAll = (1U << 8) - 1U,
+    kRlInputImu = 1U << 0,
+    kRlInputWheelEncoders = 1U << 1,
+    kRlInputAll = (1U << 2) - 1U,
 };
 
+// Local odometry in the frame captured when RL is enabled (or when a new goal
+// arrives while active).  Integration consumes each 10 ms sensor sample once,
+// before observation construction, exactly as the MJX environment does after
+// each control step.
+struct RlOdometry {
+    float x_m = 0.0f;
+    float y_m = 0.0f;
+    float yaw_rad = 0.0f;
+};
+
+void resetRlOdometry(RlOdometry& odometry);
+void integrateRlOdometry(
+    RlOdometry& odometry,
+    float wheel_left_rad_s,
+    float wheel_right_rad_s,
+    float gyro_z_rad_s,
+    float dt_s
+);
+
+// Strictly onboard policy input.  Exact 23-slot observation order:
+// 0 odom_goal_dx_body_m, 1 odom_goal_dy_body_m,
+// 2 sin(odom_heading_error), 3 cos(odom_heading_error),
+// 4 odom_goal_distance_m, 5 odom_linear_velocity_m_s,
+// 6 odom_angular_velocity_rad_s, 7 imu_gyro_x_rad_s,
+// 8 imu_gyro_y_rad_s, 9 imu_gyro_z_rad_s, 10 roll_rad,
+// 11 pitch_rad, 12 imu_accel_x_m_s2, 13 imu_accel_y_m_s2,
+// 14 imu_accel_z_m_s2, 15 wheel_left_rad_s, 16 wheel_right_rad_s,
+// 17 modeled_yaw_servo_angle_rad, 18 modeled_yaw_servo_rate_rad_s,
+// 19-21 prev_action[0..2], 22 target_cruise_speed_m_s.
 struct RlObservationInput {
     float goal_x_m = 0.0f;
     float goal_y_m = 0.0f;
-    float shell_x_m = 0.0f;
-    float shell_y_m = 0.0f;
-    float robot_yaw_rad = 0.0f;
     float goal_yaw_rad = 0.0f;
 
-    float shell_vel_world_x_m_s = 0.0f;
-    float shell_vel_world_y_m_s = 0.0f;
-    float chassis_yaw_rate_rad_s = 0.0f;
-
-    float chassis_z_world_x = 0.0f;
-    float chassis_z_world_y = 0.0f;
-    float chassis_z_world_z = 1.0f;
-
-    float head_mast_offset_world_x_m = 0.0f;
-    float head_mast_offset_world_y_m = 0.0f;
-
-    float head_yaw_cmd_rad = 0.0f;
-    float head_yaw_rad = 0.0f;
-    float head_yaw_rate_rad_s = 0.0f;
+    float odom_x_m = 0.0f;
+    float odom_y_m = 0.0f;
+    float odom_yaw_rad = 0.0f;
 
     float wheel_left_rad_s = 0.0f;
     float wheel_right_rad_s = 0.0f;
 
-    float mast_yaw_joint_pos_rad = 0.0f;
-    float mast_yaw_joint_vel_rad_s = 0.0f;
+    float imu_gyro_x_rad_s = 0.0f;
+    float imu_gyro_y_rad_s = 0.0f;
+    float imu_gyro_z_rad_s = 0.0f;
+    float roll_rad = 0.0f;
+    float pitch_rad = 0.0f;
+    float imu_accel_x_m_s2 = 0.0f;
+    float imu_accel_y_m_s2 = 0.0f;
+    float imu_accel_z_m_s2 = 9.81f;
+
+    float modeled_yaw_servo_angle_rad = 0.0f;
+    float modeled_yaw_servo_rate_rad_s = 0.0f;
 
     float prev_action[kActionDim] = {0.0f, 0.0f, 0.0f};
-    float smoothed_yaw_action = 0.0f;
-
-    float magnet_normal_force_n = 0.0f;
-    float magnet_gap_m = 0.0f;
     float target_cruise_speed_m_s = 0.175f;
 };
 
@@ -214,6 +231,8 @@ class RlPolicyController {
     std::uint32_t last_command_ms_ = 0;
     float prev_action_[kActionDim] = {0.0f, 0.0f, 0.0f};
     RlActionDecoderState decoder_state_;
+    RlOdometry odometry_;
+    float modeled_yaw_servo_rate_rad_s_ = 0.0f;
     float held_servo_angle_rad_ = 0.0f;
 };
 

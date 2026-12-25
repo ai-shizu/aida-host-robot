@@ -30,31 +30,25 @@ RlObservationInput nominalInput() {
     RlObservationInput input;
     input.goal_x_m = 2.0f;
     input.goal_y_m = 4.0f;
-    input.shell_x_m = 1.0f;
-    input.shell_y_m = 2.0f;
-    input.robot_yaw_rad = kPi / 2.0f;
     input.goal_yaw_rad = kPi;
-    input.shell_vel_world_x_m_s = 0.11f;
-    input.shell_vel_world_y_m_s = -0.12f;
-    input.chassis_yaw_rate_rad_s = 0.31f;
-    input.chassis_z_world_x = 0.0f;
-    input.chassis_z_world_y = 0.6f;
-    input.chassis_z_world_z = 0.8f;
-    input.head_mast_offset_world_x_m = 0.004f;
-    input.head_mast_offset_world_y_m = -0.005f;
-    input.head_yaw_cmd_rad = 1.2f;
-    input.head_yaw_rad = 0.4f;
-    input.head_yaw_rate_rad_s = -0.7f;
+    input.odom_x_m = 1.0f;
+    input.odom_y_m = 2.0f;
+    input.odom_yaw_rad = kPi / 2.0f;
     input.wheel_left_rad_s = 3.0f;
     input.wheel_right_rad_s = -2.0f;
-    input.mast_yaw_joint_pos_rad = 0.21f;
-    input.mast_yaw_joint_vel_rad_s = -0.22f;
+    input.imu_gyro_x_rad_s = 0.11f;
+    input.imu_gyro_y_rad_s = -0.12f;
+    input.imu_gyro_z_rad_s = 0.31f;
+    input.roll_rad = 0.2f;
+    input.pitch_rad = -0.1f;
+    input.imu_accel_x_m_s2 = 0.4f;
+    input.imu_accel_y_m_s2 = -0.5f;
+    input.imu_accel_z_m_s2 = 9.81f;
+    input.modeled_yaw_servo_angle_rad = 0.21f;
+    input.modeled_yaw_servo_rate_rad_s = -0.22f;
     input.prev_action[0] = 0.1f;
     input.prev_action[1] = -0.2f;
     input.prev_action[2] = 0.3f;
-    input.magnet_normal_force_n = 1.1f;
-    input.magnet_gap_m = 0.018f;
-    input.smoothed_yaw_action = 0.4f;
     input.target_cruise_speed_m_s = 0.18f;
     return input;
 }
@@ -66,53 +60,57 @@ void test_observation_slot_order_hand_computed() {
     expect(!flags.nonfinite_input, "nominal input is finite");
     expect(!flags.nonfinite_output, "nominal output is finite");
 
-    expect_near(obs[0], 2.0f, 2e-6f, "slot 0 body x uses yaw rotation");
-    expect_near(obs[1], -1.0f, 2e-6f, "slot 1 body y uses yaw rotation");
+    expect_near(obs[0], 2.0f, 2e-6f, "slot 0 odometry goal body x uses yaw rotation");
+    expect_near(obs[1], -1.0f, 2e-6f, "slot 1 odometry goal body y uses yaw rotation");
     expect_near(obs[2], 1.0f, 2e-6f, "slot 2 sin heading error");
     expect_near(obs[3], 0.0f, 2e-6f, "slot 3 cos heading error");
-    expect_near(obs[4], std::sqrt(5.0f), 1e-6f, "slot 4 distance");
-    expect_near(obs[5], 0.11f, 1e-7f, "slot 5 shell world vx");
-    expect_near(obs[6], -0.12f, 1e-7f, "slot 6 shell world vy");
-    expect_near(obs[7], 0.31f, 1e-7f, "slot 7 chassis yaw rate");
-    expect_near(obs[8], std::atan2(0.6f, 0.8f), 1e-6f, "slot 8 roll");
-    expect_near(obs[9], 0.0f, 1e-7f, "slot 9 pitch");
-    expect_near(obs[10], 0.004f, 1e-7f, "slot 10 offset x");
-    expect_near(obs[11], -0.005f, 1e-7f, "slot 11 offset y");
-    expect_near(obs[12], std::sin(0.8f), 1e-6f, "slot 12 sin head yaw error");
-    expect_near(obs[13], std::cos(0.8f), 1e-6f, "slot 13 cos head yaw error");
-    expect_near(obs[14], -0.7f, 1e-7f, "slot 14 head yaw rate");
+    expect_near(obs[4], std::sqrt(5.0f), 1e-6f, "slot 4 odometry goal distance");
+    expect_near(obs[5], 0.008f, 1e-7f, "slot 5 encoder forward speed");
+    expect_near(obs[6], -1.6f, 1e-6f, "slot 6 encoder differential yaw rate");
+    expect_near(obs[7], 0.11f, 1e-7f, "slot 7 gyro x");
+    expect_near(obs[8], -0.12f, 1e-7f, "slot 8 gyro y");
+    expect_near(obs[9], 0.31f, 1e-7f, "slot 9 gyro z");
+    expect_near(obs[10], 0.2f, 1e-7f, "slot 10 roll");
+    expect_near(obs[11], -0.1f, 1e-7f, "slot 11 pitch");
+    expect_near(obs[12], 0.4f, 1e-7f, "slot 12 accel x");
+    expect_near(obs[13], -0.5f, 1e-7f, "slot 13 accel y");
+    expect_near(obs[14], 9.81f, 1e-6f, "slot 14 accel z");
     expect_near(obs[15], 3.0f, 1e-7f, "slot 15 left wheel");
     expect_near(obs[16], -2.0f, 1e-7f, "slot 16 right wheel");
-    expect_near(obs[17], 0.21f, 1e-7f, "slot 17 mast position");
-    expect_near(obs[18], -0.22f, 1e-7f, "slot 18 mast velocity");
+    expect_near(obs[17], 0.21f, 1e-7f, "slot 17 modeled servo angle");
+    expect_near(obs[18], -0.22f, 1e-7f, "slot 18 modeled servo rate");
     expect_near(obs[19], 0.1f, 1e-7f, "slot 19 previous action 0");
     expect_near(obs[20], -0.2f, 1e-7f, "slot 20 previous action 1");
     expect_near(obs[21], 0.3f, 1e-7f, "slot 21 previous action 2");
-    expect_near(obs[22], 1.1f, 1e-7f, "slot 22 magnet force");
-    expect_near(obs[23], 0.018f, 1e-7f, "slot 23 magnet gap");
-    expect_near(obs[24], 0.4f, 1e-7f, "slot 24 smoothed yaw action");
-    expect_near(obs[25], 0.18f, 1e-7f, "slot 25 cruise speed");
+    expect_near(obs[22], 0.18f, 1e-7f, "slot 22 cruise speed");
+}
+
+void test_odometry_integration_math() {
+    RlOdometry odometry;
+    resetRlOdometry(odometry);
+    integrateRlOdometry(odometry, 10.0f, 12.0f, 0.5f, 0.01f);
+    expect_near(odometry.x_m, 0.0017599973f, 2e-8f, "odometry x uses midpoint heading");
+    expect_near(odometry.y_m, 0.00000439998f, 2e-9f, "odometry y uses midpoint heading");
+    expect_near(odometry.yaw_rad, 0.005f, 1e-8f, "odometry yaw integrates gyro z");
+    integrateRlOdometry(odometry, 10.0f, 12.0f, 0.5f, 0.01f);
+    expect_near(odometry.yaw_rad, 0.010f, 1e-8f, "odometry yaw integrates each sample once");
 }
 
 void test_wrapped_heading_angles() {
     RlObservationInput input = nominalInput();
-    input.robot_yaw_rad = kPi - 0.1f;
+    input.odom_yaw_rad = kPi - 0.1f;
     input.goal_yaw_rad = -kPi + 0.1f;
-    input.head_yaw_rad = kPi - 0.2f;
-    input.head_yaw_cmd_rad = -kPi + 0.1f;
     float obs[kObsDim] = {};
     buildRlObservation(input, obs);
     expect_near(obs[2], std::sin(0.2f), 2e-6f, "heading error wraps across pi");
     expect_near(obs[3], std::cos(0.2f), 2e-6f, "heading cosine wraps across pi");
-    expect_near(obs[12], std::sin(0.3f), 2e-6f, "head yaw error wraps across pi");
-    expect_near(obs[13], std::cos(0.3f), 2e-6f, "head yaw cosine wraps across pi");
 }
 
 void test_observation_sanitizes_and_reports_nonfinite() {
     RlObservationInput input = nominalInput();
     input.goal_x_m = std::numeric_limits<float>::quiet_NaN();
     input.wheel_left_rad_s = std::numeric_limits<float>::infinity();
-    input.magnet_gap_m = -std::numeric_limits<float>::infinity();
+    input.imu_accel_z_m_s2 = -std::numeric_limits<float>::infinity();
     float obs[kObsDim] = {};
     RlObservationFlags flags;
     buildRlObservation(input, obs, &flags);
@@ -123,7 +121,7 @@ void test_observation_sanitizes_and_reports_nonfinite() {
     }
     expect_near(obs[0], 0.0f, 1e-7f, "NaN maps to zero");
     expect_near(obs[15], 10.0f, 1e-7f, "positive infinity maps to ten");
-    expect_near(obs[23], -10.0f, 1e-7f, "negative infinity maps to minus ten");
+    expect_near(obs[14], -10.0f, 1e-7f, "negative infinity maps to minus ten");
 }
 
 void test_action_decoder_rate_limits_clamps_and_lags() {
@@ -196,12 +194,14 @@ void test_cross4_refusal_and_missing_inputs() {
 
     RlPolicyController controller;
     controller.setGoal(0.2f, 0.0f, 0.0f, 1000);
-    expect(!controller.requestEnable(1000, kRlInputAll & ~kRlInputMagnetForceGap), "missing magnet input refuses RL");
-    expect(controller.refusalReason() == RlStopReason::MissingInputs, "missing input refusal reason is reported");
+    expect(!controller.requestEnable(1000, kRlInputAll & ~kRlInputImu), "missing IMU input refuses RL");
+    expect(controller.refusalReason() == RlStopReason::MissingInputs, "missing IMU refusal reason is reported");
+    expect(!controller.requestEnable(1000, kRlInputAll & ~kRlInputWheelEncoders), "missing encoder input refuses RL");
+    expect(controller.refusalReason() == RlStopReason::MissingInputs, "missing encoder refusal reason is reported");
 
     expect(enableController(controller), "controller can later be enabled with complete inputs");
     const RlPolicyOutput output = controller.update(
-        nominalInput(), kRlInputAll & ~kRlInputMastYawJoint, 1000, 1010, 0.01f
+        nominalInput(), kRlInputAll & ~kRlInputWheelEncoders, 1000, 1010, 0.01f
     );
     expect(!output.active, "runtime missing input stops RL");
     expect(output.safe_stop_latched, "runtime missing input latches safe stop");
@@ -242,7 +242,7 @@ void test_nan_estop_manual_fallback_and_reenable() {
     RlPolicyController nan_controller;
     expect(enableController(nan_controller), "NaN controller enabled");
     RlObservationInput input = nominalInput();
-    input.shell_vel_world_x_m_s = std::numeric_limits<float>::quiet_NaN();
+    input.imu_gyro_z_rad_s = std::numeric_limits<float>::quiet_NaN();
     RlPolicyOutput output = nan_controller.update(input, kRlInputAll, 1000, 1001, 0.01f);
     expect(!output.active && output.safe_stop_latched, "NaN observation safe-stops");
     expect(output.stop_reason == RlStopReason::NonfiniteObservation, "NaN observation reason");
@@ -271,6 +271,31 @@ void test_nan_estop_manual_fallback_and_reenable() {
     expect(output.active, "explicit re-enable restores active output");
 }
 
+void test_goal_update_while_active_resets_odometry_frame() {
+    RlPolicyController controller;
+    expect(enableController(controller), "goal-reset controller enabled");
+    RlObservationInput input = nominalInput();
+    input.wheel_left_rad_s = 0.0f;
+    input.wheel_right_rad_s = 0.0f;
+    input.imu_gyro_z_rad_s = 0.0f;
+    RlPolicyOutput output = controller.update(input, kRlInputAll, 1000, 1001, 0.01f);
+    expect(output.active, "controller active before goal reset");
+    expect_near(output.obs[0], 0.2f, 1e-6f, "initial local goal x");
+    expect_near(output.obs[1], 0.1f, 1e-6f, "initial local goal y");
+
+    input.wheel_left_rad_s = 10.0f;
+    input.wheel_right_rad_s = 10.0f;
+    output = controller.update(input, kRlInputAll, 1000, 1002, 0.01f);
+    expect(output.obs[0] < 0.2f, "encoder motion changes odometry-relative goal x");
+
+    input.wheel_left_rad_s = 0.0f;
+    input.wheel_right_rad_s = 0.0f;
+    expect(controller.setGoal(0.5f, 0.0f, 0.0f, 1003), "active goal update accepted");
+    output = controller.update(input, kRlInputAll, 1003, 1004, 0.01f);
+    expect_near(output.obs[0], 0.5f, 1e-6f, "new active goal is relative to reset current pose");
+    expect_near(output.obs[1], 0.0f, 1e-6f, "new active goal y is zero in reset pose");
+}
+
 void test_placeholder_policy_is_exactly_zero() {
     float obs[kObsDim] = {};
     float action[kActionDim] = {1.0f, 1.0f, 1.0f};
@@ -286,6 +311,7 @@ void test_placeholder_policy_is_exactly_zero() {
 int main() {
     try {
         test_observation_slot_order_hand_computed();
+        test_odometry_integration_math();
         test_wrapped_heading_angles();
         test_observation_sanitizes_and_reports_nonfinite();
         test_action_decoder_rate_limits_clamps_and_lags();
@@ -294,6 +320,7 @@ int main() {
         test_cross4_refusal_and_missing_inputs();
         test_watchdogs_and_invalid_cruise_speed_safe_stop();
         test_nan_estop_manual_fallback_and_reenable();
+        test_goal_update_while_active_resets_odometry_frame();
         test_placeholder_policy_is_exactly_zero();
     } catch (const std::exception& error) {
         std::cerr << "rl policy bridge test failed: " << error.what() << '\n';

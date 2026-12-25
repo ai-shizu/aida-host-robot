@@ -25,6 +25,10 @@ SMOKE_WEIGHTS_CANDIDATES = (
     SIBLING_MJX_ROOT / "results" / "mjx_rl" / "cloud_smoke" / "aida_policy_weights.npz",
 )
 
+# Each input line is one environment state.  Column 0 marks reset.  For reset
+# rows the harness zeroes odometry and does not integrate.  For step rows it
+# integrates that row's wheel/gyro sample once before building the observation,
+# matching both the MJX step convention and the firmware 10 ms update.
 HARNESS_CPP = r'''
 #include <iomanip>
 #include <iostream>
@@ -35,52 +39,56 @@ HARNESS_CPP = r'''
 
 int main() {
     using aida::body::rl::RlObservationInput;
+    using aida::body::rl::RlOdometry;
     using aida::body::rl::buildRlObservation;
+    using aida::body::rl::integrateRlOdometry;
     using aida::body::rl::kActionDim;
     using aida::body::rl::kObsDim;
+    using aida::body::rl::resetRlOdometry;
 
+    RlOdometry odometry;
     std::string line;
     while (std::getline(std::cin, line)) {
         if (line.empty()) {
             continue;
         }
         std::istringstream stream(line);
-        float values[28] = {};
+        float values[20] = {};
         for (float& value : values) {
             if (!(stream >> value)) {
                 std::cerr << "bad input\n";
                 return 2;
             }
         }
+        if (values[0] > 0.5f) {
+            resetRlOdometry(odometry);
+        } else {
+            integrateRlOdometry(odometry, values[4], values[5], values[8], 0.01f);
+        }
+
         RlObservationInput input;
-        input.goal_x_m = values[0];
-        input.goal_y_m = values[1];
-        input.shell_x_m = values[2];
-        input.shell_y_m = values[3];
-        input.robot_yaw_rad = values[4];
-        input.goal_yaw_rad = values[5];
-        input.shell_vel_world_x_m_s = values[6];
-        input.shell_vel_world_y_m_s = values[7];
-        input.chassis_yaw_rate_rad_s = values[8];
-        input.chassis_z_world_x = values[9];
-        input.chassis_z_world_y = values[10];
-        input.chassis_z_world_z = values[11];
-        input.head_mast_offset_world_x_m = values[12];
-        input.head_mast_offset_world_y_m = values[13];
-        input.head_yaw_cmd_rad = values[14];
-        input.head_yaw_rad = values[15];
-        input.head_yaw_rate_rad_s = values[16];
-        input.wheel_left_rad_s = values[17];
-        input.wheel_right_rad_s = values[18];
-        input.mast_yaw_joint_pos_rad = values[19];
-        input.mast_yaw_joint_vel_rad_s = values[20];
-        input.prev_action[0] = values[21];
-        input.prev_action[1] = values[22];
-        input.prev_action[2] = values[23];
-        input.smoothed_yaw_action = values[24];
-        input.magnet_normal_force_n = values[25];
-        input.magnet_gap_m = values[26];
-        input.target_cruise_speed_m_s = values[27];
+        input.goal_x_m = values[1];
+        input.goal_y_m = values[2];
+        input.goal_yaw_rad = values[3];
+        input.wheel_left_rad_s = values[4];
+        input.wheel_right_rad_s = values[5];
+        input.imu_gyro_x_rad_s = values[6];
+        input.imu_gyro_y_rad_s = values[7];
+        input.imu_gyro_z_rad_s = values[8];
+        input.roll_rad = values[9];
+        input.pitch_rad = values[10];
+        input.imu_accel_x_m_s2 = values[11];
+        input.imu_accel_y_m_s2 = values[12];
+        input.imu_accel_z_m_s2 = values[13];
+        input.modeled_yaw_servo_angle_rad = values[14];
+        input.modeled_yaw_servo_rate_rad_s = values[15];
+        input.prev_action[0] = values[16];
+        input.prev_action[1] = values[17];
+        input.prev_action[2] = values[18];
+        input.target_cruise_speed_m_s = values[19];
+        input.odom_x_m = odometry.x_m;
+        input.odom_y_m = odometry.y_m;
+        input.odom_yaw_rad = odometry.yaw_rad;
 
         float obs[kObsDim] = {};
         float action[kActionDim] = {};
@@ -142,51 +150,38 @@ def _compile_harness(root: Path, name: str, policy_header: Path) -> Path:
     return binary
 
 
-def _yaw_from_matrix(matrix: np.ndarray) -> float:
-    return float(np.arctan2(matrix[1, 0], matrix[0, 0]))
-
-
-def _firmware_input(env: AidaRLEnv, state) -> np.ndarray:
+def _firmware_input(env: AidaRLEnv, state, reset_row: bool) -> np.ndarray:
+    """Noise-free onboard quantities for one post-reset/post-step env state."""
     data = state.data
-    qpos = np.asarray(data.qpos)
     qvel = np.asarray(data.qvel)
     chassis_r = np.asarray(data.xmat[env.bodies["chassis"]])
-    head_r = np.asarray(data.xmat[env.bodies["head"]])
-    mast_anchor, head_face, _lateral, gap, normal_force, _restoring = env.magnet_metrics(data, state.params)
-    offset = np.asarray(head_face - mast_anchor)[:2]
-    shell_pos = qpos[env.qposadr["shell_free"] : env.qposadr["shell_free"] + 2]
-    shell_vel = qvel[env.qveladr["shell_free"] : env.qveladr["shell_free"] + 2]
-    goal_pos = np.asarray(state.goal_pos)
-    prev_action = np.asarray(state.prev_action)
     z_axis = chassis_r[:, 2]
+    roll = float(np.arctan2(z_axis[1], z_axis[2]))
+    pitch = float(np.arctan2(-z_axis[0], np.sqrt(z_axis[1] * z_axis[1] + z_axis[2] * z_axis[2])))
+    adr = env.qveladr["chassis_free"]
+    gyro = qvel[adr + 3 : adr + 6]
+    accel = np.asarray(state.measured_accel_body)
+    prev_action = np.asarray(state.prev_action)
     values = [
-        goal_pos[0],
-        goal_pos[1],
-        shell_pos[0],
-        shell_pos[1],
-        _yaw_from_matrix(chassis_r),
+        1.0 if reset_row else 0.0,
+        float(state.goal_pos[0]),
+        float(state.goal_pos[1]),
         float(state.goal_yaw),
-        shell_vel[0],
-        shell_vel[1],
-        qvel[env.qveladr["chassis_free"] + 5],
-        z_axis[0],
-        z_axis[1],
-        z_axis[2],
-        offset[0],
-        offset[1],
-        float(state.head_yaw_cmd),
-        _yaw_from_matrix(head_r),
-        qvel[env.qveladr["head_free"] + 5],
         qvel[env.qveladr["wheel_left_spin"]],
         qvel[env.qveladr["wheel_right_spin"]],
-        qpos[env.qposadr["mast_yaw"]],
-        qvel[env.qveladr["mast_yaw"]],
+        gyro[0],
+        gyro[1],
+        gyro[2],
+        roll,
+        pitch,
+        accel[0],
+        accel[1],
+        accel[2],
+        float(state.modeled_yaw_servo_angle),
+        float((state.modeled_yaw_servo_angle - state.prev_modeled_yaw_servo_angle) / env.config.control_dt_s),
         prev_action[0],
         prev_action[1],
         prev_action[2],
-        float(state.smoothed_action[2]),
-        float(normal_force),
-        float(gap),
         float(state.target_cruise_speed),
     ]
     return np.asarray(values, dtype=np.float32)
@@ -199,14 +194,27 @@ def rl_states() -> list[tuple[AidaRLEnv, object, np.ndarray]]:
     actions = (
         jnp.zeros(ACTION_DIM, dtype=jnp.float32),
         jnp.asarray([0.35, -0.20, 0.55], dtype=jnp.float32),
+        jnp.asarray([-0.15, 0.25, -0.45], dtype=jnp.float32),
     )
     for seed in (0, 1):
         state, _noisy_obs = env.reset(jax.random.key(seed))
-        cases.append((env, state, _firmware_input(env, state)))
+        cases.append((env, state, _firmware_input(env, state, reset_row=True)))
         for action in actions:
             state, _noisy_obs, _reward, _done, _info = env.step(state, action)
-            cases.append((env, state, _firmware_input(env, state)))
+            cases.append((env, state, _firmware_input(env, state, reset_row=False)))
     return cases
+
+
+def _valid_smoke_header() -> Path | None:
+    header = _first_existing(SMOKE_HEADER_CANDIDATES)
+    if header is None:
+        return None
+    try:
+        if "AIDA_POLICY_OBS_DIM = 23" not in header.read_text():
+            return None
+    except OSError:
+        return None
+    return header
 
 
 @pytest.fixture(scope="module")
@@ -215,7 +223,7 @@ def harnesses(tmp_path_factory) -> dict[str, Path]:
     built = {
         "placeholder": _compile_harness(root, "placeholder_harness", BODY_ROOT / "rl_policy" / "aida_policy.hpp"),
     }
-    smoke_header = _first_existing(SMOKE_HEADER_CANDIDATES)
+    smoke_header = _valid_smoke_header()
     if smoke_header is not None:
         built["smoke"] = _compile_harness(root, "smoke_harness", smoke_header)
     return built
@@ -246,8 +254,8 @@ def _zero_policy_params() -> dict[str, jax.Array]:
 
 def _smoke_policy_params() -> dict[str, jax.Array]:
     weights_path = _first_existing(SMOKE_WEIGHTS_CANDIDATES)
-    if weights_path is None:
-        pytest.skip("cloud_smoke aida_policy_weights.npz is not available")
+    if weights_path is None or _valid_smoke_header() is None:
+        pytest.skip("23-dim cloud_smoke policy artifacts are not available")
     with np.load(weights_path) as weights:
         return {key: jnp.asarray(weights[key]) for key in weights.files}
 
@@ -268,7 +276,9 @@ def test_firmware_observation_matches_mjx_environment(rl_states, harnesses) -> N
         dtype=np.float32,
     )
     np.testing.assert_allclose(cpp_observations, python_observations, rtol=0.0, atol=1e-5)
-    np.testing.assert_allclose(cpp_observations[:, 25], python_observations[:, 25], rtol=0.0, atol=1e-7)
+    # Explicitly guard the integrated odometry-dependent slots as well as the
+    # complete vector: reset rows are zero-odometry and step rows integrate once.
+    np.testing.assert_allclose(cpp_observations[:, 0:7], python_observations[:, 0:7], rtol=0.0, atol=1e-6)
 
 
 def test_placeholder_cpp_policy_matches_python_deterministic_action(rl_states, harnesses) -> None:
@@ -284,7 +294,7 @@ def test_placeholder_cpp_policy_matches_python_deterministic_action(rl_states, h
 
 def test_smoke_cpp_policy_matches_python_deterministic_action(rl_states, harnesses) -> None:
     if "smoke" not in harnesses:
-        pytest.skip("cloud_smoke aida_policy.hpp is not available")
+        pytest.skip("23-dim cloud_smoke aida_policy.hpp is not available")
     inputs = [case_input for _env, _state, case_input in rl_states]
     result = _run_harness(harnesses["smoke"], inputs)
     python_observations = np.asarray(

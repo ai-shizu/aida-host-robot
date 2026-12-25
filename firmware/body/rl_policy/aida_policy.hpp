@@ -10,22 +10,19 @@
 #include <cmath>
 #include <cstddef>
 
-constexpr std::size_t AIDA_POLICY_OBS_DIM = 26;
+constexpr std::size_t AIDA_POLICY_OBS_DIM = 23;
 constexpr std::size_t AIDA_POLICY_HIDDEN_DIM = 64;
 constexpr std::size_t AIDA_POLICY_ACTION_DIM = 3;
 
-static const float AIDA_POLICY_OBS_SCALE[26] = {
-    0.5f, 0.5f,
-    1.0f, 1.0f, 0.5f,
-    0.3f, 0.3f, 5.0f,
+static const float AIDA_POLICY_OBS_SCALE[23] = {
+    0.5f, 0.5f, 1.0f, 1.0f, 0.5f,
+    0.3f, 5.0f,
+    5.0f, 5.0f, 5.0f,
     0.7f, 0.7f,
-    0.025f, 0.025f,
-    1.0f, 1.0f, 5.0f,
+    10.0f, 10.0f, 10.0f,
     25.0f, 25.0f,
     3.14159265f, 10.0f,
     1.0f, 1.0f, 1.0f,
-    1.5f, 0.035f,
-    1.0f,
     0.2f,
 };
 

@@ -17,8 +17,14 @@ with contextlib.redirect_stdout(io.StringIO()):
 
 from .mjcf import DEFAULT_MODEL_CONFIG, RLModelConfig, build_model, randomized_model_config
 
-OBS_DIM = 26
+OBS_DIM = 23
 ACTION_DIM = 3
+# Onboard differential-drive geometry shared with the ESP32 RL bridge.
+WHEEL_RADIUS_M = 0.016
+DIFFERENTIAL_HALF_TRACK_M = 0.025
+SERVO_MIN_ANGLE_RAD = math.radians(-60.0)
+SERVO_MAX_ANGLE_RAD = math.radians(60.0)
+SERVO_MAX_RATE_RAD_S = math.radians(286.0)
 PARAM_DIM = 5
 CAPTURE_LIMIT_M = 0.020625
 NOMINAL_MAGNET_GAP_M = 0.018014239552214455
@@ -66,9 +72,18 @@ class EnvState(NamedTuple):
     rng: jax.Array
     goal_pos: jax.Array
     goal_yaw: jax.Array
+    initial_yaw: jax.Array
+    initial_shell_pos: jax.Array
     head_yaw_cmd: jax.Array
     prev_action: jax.Array
     smoothed_action: jax.Array
+    odom_x: jax.Array
+    odom_y: jax.Array
+    odom_yaw: jax.Array
+    modeled_yaw_servo_angle: jax.Array
+    prev_modeled_yaw_servo_angle: jax.Array
+    prev_chassis_linvel_world: jax.Array
+    measured_accel_body: jax.Array
     step_count: jax.Array
     params: jax.Array
     prev_dist: jax.Array
@@ -91,6 +106,11 @@ def yaw_from_matrix(matrix):
 
 def rotation_z(yaw):
     return jnp.array([jnp.cos(yaw / 2.0), 0.0, 0.0, jnp.sin(yaw / 2.0)])
+
+
+def body_frame_accelerometer(chassis_r, accel_world, gravity_world):
+    """Specific force measured by an ideal body-frame accelerometer."""
+    return chassis_r.T @ (accel_world - gravity_world)
 
 
 def cruise_speed_reward(speed, target_speed, dist, weight, goal_distance_m=0.08, width_m_s=0.035):
@@ -232,18 +252,42 @@ class AidaRLEnv:
         data = mjx.forward(model, data)
 
         shell_pos = data.qpos[self.qposadr["shell_free"] : self.qposadr["shell_free"] + 2]
-        prev_dist = jnp.linalg.norm(goal_pos - shell_pos)
+        initial_yaw = yaw_from_matrix(data.xmat[self.bodies["chassis"]])
+        cyaw = jnp.cos(initial_yaw)
+        syaw = jnp.sin(initial_yaw)
+        world_goal_pos = shell_pos + jnp.array(
+            [
+                cyaw * goal_pos[0] - syaw * goal_pos[1],
+                syaw * goal_pos[0] + cyaw * goal_pos[1],
+            ],
+            dtype=jnp.float32,
+        )
+        prev_dist = jnp.linalg.norm(world_goal_pos - shell_pos)
         seam_signed_distance = shell_seam_signed_distance(
             data, self.bodies["shell"], seam_normal, self.model_config.sphere_radius_m
+        )
+        chassis_r = data.xmat[self.bodies["chassis"]]
+        linvel_world, _gyro_body, _wheel_l, _wheel_r = self._onboard_sensor_values(data)
+        measured_accel_body = self._accel_measurement(
+            chassis_r, linvel_world, linvel_world, jnp.asarray(model.opt.gravity, dtype=jnp.float32)
         )
         state = EnvState(
             data=data,
             rng=rng,
             goal_pos=goal_pos.astype(jnp.float32),
             goal_yaw=jnp.asarray(goal_yaw, dtype=jnp.float32),
+            initial_yaw=initial_yaw.astype(jnp.float32),
+            initial_shell_pos=shell_pos.astype(jnp.float32),
             head_yaw_cmd=jnp.asarray(head_yaw_cmd, dtype=jnp.float32),
             prev_action=jnp.zeros(ACTION_DIM, dtype=jnp.float32),
             smoothed_action=jnp.zeros(ACTION_DIM, dtype=jnp.float32),
+            odom_x=jnp.zeros((), dtype=jnp.float32),
+            odom_y=jnp.zeros((), dtype=jnp.float32),
+            odom_yaw=jnp.zeros((), dtype=jnp.float32),
+            modeled_yaw_servo_angle=jnp.zeros((), dtype=jnp.float32),
+            prev_modeled_yaw_servo_angle=jnp.zeros((), dtype=jnp.float32),
+            prev_chassis_linvel_world=linvel_world.astype(jnp.float32),
+            measured_accel_body=measured_accel_body.astype(jnp.float32),
             step_count=jnp.zeros((), dtype=jnp.int32),
             params=params.astype(jnp.float32),
             prev_dist=prev_dist,
@@ -266,6 +310,37 @@ class AidaRLEnv:
         c = jnp.cos(yaw)
         s = jnp.sin(yaw)
         return jnp.array([c * delta[0] + s * delta[1], -s * delta[0] + c * delta[1]]), yaw, delta
+
+    def _world_goal(self, state: EnvState):
+        """Transform the odometry-frame goal into world coordinates for ground-truth rewards."""
+        c = jnp.cos(state.initial_yaw)
+        s = jnp.sin(state.initial_yaw)
+        world_pos = state.initial_shell_pos + jnp.array(
+            [
+                c * state.goal_pos[0] - s * state.goal_pos[1],
+                s * state.goal_pos[0] + c * state.goal_pos[1],
+            ],
+            dtype=jnp.float32,
+        )
+        world_yaw = wrap_angle(state.initial_yaw + state.goal_yaw)
+        return world_pos, world_yaw
+
+    def _onboard_sensor_values(self, data):
+        """Noise-free onboard sensor quantities in the chassis body frame.
+
+        MuJoCo free-joint angular qvel is expressed in the body-local frame.
+        This was checked numerically against ``R.T @ cvel[:3]`` for a rotated
+        chassis, matching the ICM-42688 gyroscope convention used by the
+        firmware attitude estimator (x roll, y pitch, z yaw).
+        """
+        chassis_qvel = data.qvel[self.qveladr["chassis_free"] : self.qveladr["chassis_free"] + 6]
+        wheel_l = data.qvel[self.qveladr["wheel_left_spin"]]
+        wheel_r = data.qvel[self.qveladr["wheel_right_spin"]]
+        return chassis_qvel[:3], chassis_qvel[3:6], wheel_l, wheel_r
+
+    def _accel_measurement(self, chassis_r, linvel_world, prev_linvel_world, gravity_world):
+        finite_difference_accel = (linvel_world - prev_linvel_world) / self.config.control_dt_s
+        return body_frame_accelerometer(chassis_r, finite_difference_accel, gravity_world)
 
     def magnet_metrics(self, data, params):
         mast = self.bodies["mast"]
@@ -399,11 +474,12 @@ class AidaRLEnv:
             seam_crossed = jnp.asarray(False)
 
         shell_pos = data.qpos[self.qposadr["shell_free"] : self.qposadr["shell_free"] + 2]
-        delta = state.goal_pos - shell_pos
+        world_goal_pos, world_goal_yaw = self._world_goal(state)
+        delta = world_goal_pos - shell_pos
         dist = jnp.linalg.norm(delta)
         chassis_r = data.xmat[self.bodies["chassis"]]
         robot_yaw = yaw_from_matrix(chassis_r)
-        heading_error = wrap_angle(state.goal_yaw - robot_yaw)
+        heading_error = wrap_angle(world_goal_yaw - robot_yaw)
         shell_vel = data.qvel[self.qveladr["shell_free"] : self.qveladr["shell_free"] + 2]
         speed = jnp.linalg.norm(shell_vel)
         chassis_yaw_rate = data.qvel[self.qveladr["chassis_free"] + 5]
@@ -456,14 +532,56 @@ class AidaRLEnv:
         )
         reward = jnp.where(state.done, 0.0, reward).astype(jnp.float32)
 
+        # Integrate the post-step encoder/gyroscope readings once, before
+        # building the observation.  Reset leaves odometry at zero; therefore
+        # the observation after control step k has consumed exactly k samples.
+        linvel_world, gyro_body, wheel_l, wheel_r = self._onboard_sensor_values(data)
+        encoder_forward_speed = WHEEL_RADIUS_M * 0.5 * (wheel_l + wheel_r)
+        yaw_mid = state.odom_yaw + 0.5 * gyro_body[2] * self.config.control_dt_s
+        odom_x = state.odom_x + encoder_forward_speed * jnp.cos(yaw_mid) * self.config.control_dt_s
+        odom_y = state.odom_y + encoder_forward_speed * jnp.sin(yaw_mid) * self.config.control_dt_s
+        odom_yaw = wrap_angle(state.odom_yaw + gyro_body[2] * self.config.control_dt_s)
+
+        measured_accel_body = self._accel_measurement(
+            chassis_r,
+            linvel_world,
+            state.prev_chassis_linvel_world,
+            jnp.asarray(model.opt.gravity, dtype=jnp.float32),
+        )
+
+        # Firmware decoder-equivalent neck servo model.  The normalized
+        # smoothed yaw action maps to pi radians, is clamped to +/-60 degrees,
+        # and is rate limited at 286 deg/s.  The rate limit can bind for fast
+        # yaw commands, so it is modeled explicitly rather than assumed away.
+        servo_angle_target = jnp.clip(
+            smoothed_action[2] * math.pi,
+            SERVO_MIN_ANGLE_RAD,
+            SERVO_MAX_ANGLE_RAD,
+        )
+        max_servo_delta = SERVO_MAX_RATE_RAD_S * self.config.control_dt_s
+        modeled_yaw_servo_angle = state.modeled_yaw_servo_angle + jnp.clip(
+            servo_angle_target - state.modeled_yaw_servo_angle,
+            -max_servo_delta,
+            max_servo_delta,
+        )
+
         next_state = EnvState(
             data=data,
             rng=rng,
             goal_pos=state.goal_pos,
             goal_yaw=state.goal_yaw,
+            initial_yaw=state.initial_yaw,
+            initial_shell_pos=state.initial_shell_pos,
             head_yaw_cmd=state.head_yaw_cmd,
             prev_action=action,
             smoothed_action=smoothed_action,
+            odom_x=odom_x,
+            odom_y=odom_y,
+            odom_yaw=odom_yaw,
+            modeled_yaw_servo_angle=modeled_yaw_servo_angle,
+            prev_modeled_yaw_servo_angle=state.modeled_yaw_servo_angle,
+            prev_chassis_linvel_world=linvel_world,
+            measured_accel_body=measured_accel_body,
             step_count=state.step_count + 1,
             params=params,
             prev_dist=dist,
@@ -494,50 +612,91 @@ class AidaRLEnv:
         return next_state, obs, reward, done, info
 
     def observation(self, state: EnvState, noise_key=None):
+        """Build the 23-slot strictly onboard actor observation.
+
+        Exact slot order:
+        0 odom_goal_dx_body_m, 1 odom_goal_dy_body_m,
+        2 sin(odom_heading_error), 3 cos(odom_heading_error),
+        4 odom_goal_distance_m, 5 odom_linear_velocity_m_s,
+        6 odom_angular_velocity_rad_s, 7 imu_gyro_x_rad_s,
+        8 imu_gyro_y_rad_s, 9 imu_gyro_z_rad_s, 10 roll_rad,
+        11 pitch_rad, 12 imu_accel_x_m_s2, 13 imu_accel_y_m_s2,
+        14 imu_accel_z_m_s2, 15 wheel_left_rad_s, 16 wheel_right_rad_s,
+        17 modeled_yaw_servo_angle_rad, 18 modeled_yaw_servo_rate_rad_s,
+        19-21 prev_action[0..2], 22 target_cruise_speed_m_s.
+
+        Odometry is a local frame initialized to zero at reset/RL enable.  It
+        uses encoder translation and gyro z rotation with midpoint heading.
+        """
         data = state.data
-        goal_body, robot_yaw, delta = self._body_frame_goal(data, state.goal_pos)
-        dist = jnp.linalg.norm(delta)
-        heading_error = wrap_angle(state.goal_yaw - robot_yaw)
-        shell_vel = data.qvel[self.qveladr["shell_free"] : self.qveladr["shell_free"] + 2]
-        chassis_yaw_rate = data.qvel[self.qveladr["chassis_free"] + 5]
         chassis_r = data.xmat[self.bodies["chassis"]]
-        head_r = data.xmat[self.bodies["head"]]
         z_axis = chassis_r[:, 2]
         roll = jnp.arctan2(z_axis[1], z_axis[2])
         pitch = jnp.arctan2(-z_axis[0], jnp.sqrt(z_axis[1] * z_axis[1] + z_axis[2] * z_axis[2]))
-        mast_r = data.xmat[self.bodies["mast"]]
-        mast_yaw = yaw_from_matrix(mast_r)
-        head_yaw = yaw_from_matrix(head_r)
-        head_yaw_error = wrap_angle(state.head_yaw_cmd - head_yaw)
-        mast_rel_yaw = wrap_angle(mast_yaw - robot_yaw)
-        _anchor, _face, lateral, gap, normal_force, _restoring = self.magnet_metrics(data, state.params)
-        # Reuse the vector decomposition for the two horizontal components.
-        mast_anchor, head_face, _lat, _normal, _force, _restoring = self.magnet_metrics(data, state.params)
-        offset_vec = (head_face - mast_anchor)[:2]
-        wheel_l = data.qvel[self.qveladr["wheel_left_spin"]]
-        wheel_r = data.qvel[self.qveladr["wheel_right_spin"]]
-        mast_pos = data.qpos[self.qposadr["mast_yaw"]]
-        mast_vel = data.qvel[self.qveladr["mast_yaw"]]
-        head_yaw_rate = data.qvel[self.qveladr["head_free"] + 5]
+        _linvel_world, gyro_body, wheel_l, wheel_r = self._onboard_sensor_values(data)
+
+        dx = state.goal_pos[0] - state.odom_x
+        dy = state.goal_pos[1] - state.odom_y
+        c = jnp.cos(state.odom_yaw)
+        s = jnp.sin(state.odom_yaw)
+        goal_body_x = c * dx + s * dy
+        goal_body_y = -s * dx + c * dy
+        heading_error = wrap_angle(state.goal_yaw - state.odom_yaw)
+        encoder_forward_speed = WHEEL_RADIUS_M * 0.5 * (wheel_l + wheel_r)
+        encoder_yaw_rate = WHEEL_RADIUS_M * (wheel_r - wheel_l) / (2.0 * DIFFERENTIAL_HALF_TRACK_M)
+        modeled_servo_rate = (
+            state.modeled_yaw_servo_angle - state.prev_modeled_yaw_servo_angle
+        ) / self.config.control_dt_s
+
         obs = jnp.asarray(
             [
-                goal_body[0], goal_body[1],
-                jnp.sin(heading_error), jnp.cos(heading_error), dist,
-                shell_vel[0], shell_vel[1], chassis_yaw_rate,
-                roll, pitch,
-                offset_vec[0], offset_vec[1],
-                jnp.sin(head_yaw_error), jnp.cos(head_yaw_error), head_yaw_rate,
-                wheel_l, wheel_r,
-                mast_pos, mast_vel,
-                state.prev_action[0], state.prev_action[1], state.prev_action[2],
-                normal_force, gap,
-                state.smoothed_action[2],
+                goal_body_x,
+                goal_body_y,
+                jnp.sin(heading_error),
+                jnp.cos(heading_error),
+                jnp.sqrt(dx * dx + dy * dy),
+                encoder_forward_speed,
+                encoder_yaw_rate,
+                gyro_body[0],
+                gyro_body[1],
+                gyro_body[2],
+                roll,
+                pitch,
+                state.measured_accel_body[0],
+                state.measured_accel_body[1],
+                state.measured_accel_body[2],
+                wheel_l,
+                wheel_r,
+                state.modeled_yaw_servo_angle,
+                modeled_servo_rate,
+                state.prev_action[0],
+                state.prev_action[1],
+                state.prev_action[2],
                 state.target_cruise_speed,
             ],
             dtype=jnp.float32,
         )
         if noise_key is not None:
-            noise = jax.random.normal(noise_key, obs.shape) * state.params[4]
+            # params[4] is the episode-level sensor-noise scale.  The vector
+            # below maps that scalar to representative sensor units.  Goal slots
+            # receive only small readout noise; odometry error otherwise enters
+            # through the integrated encoder and gyroscope quantities.
+            noise_scale = state.params[4]
+            per_slot_units = jnp.asarray(
+                [
+                    0.2, 0.2, 0.2, 0.2, 0.2,
+                    1.0, 1.0,
+                    1.0, 1.0, 1.0,
+                    0.2, 0.2,
+                    1.0, 1.0, 1.0,
+                    1.0, 1.0,
+                    0.2, 1.0,
+                    0.2, 0.2, 0.2,
+                    0.0,
+                ],
+                dtype=jnp.float32,
+            )
+            noise = jax.random.normal(noise_key, obs.shape) * per_slot_units * noise_scale
             obs = obs + noise
         return jnp.nan_to_num(obs, nan=0.0, posinf=10.0, neginf=-10.0)
 

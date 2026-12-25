@@ -157,6 +157,54 @@ def test_chassis_cog_offset_magnitude_is_two_to_three_mm() -> None:
         assert 0.002 <= magnitude <= 0.003
 
 
+
+
+def test_onboard_observation_reset_and_first_step_conventions(env: AidaRLEnv) -> None:
+    state, _noisy_obs = env.reset(jax.random.key(31), goal_pos=jnp.array([0.25, -0.10]), goal_yaw=0.4)
+    obs = env.observation(state)
+    assert float(state.odom_x) == pytest.approx(0.0)
+    assert float(state.odom_y) == pytest.approx(0.0)
+    assert float(state.odom_yaw) == pytest.approx(0.0)
+    assert float(obs[0]) == pytest.approx(0.25, abs=1e-6)
+    assert float(obs[1]) == pytest.approx(-0.10, abs=1e-6)
+    assert float(obs[2]) == pytest.approx(math.sin(0.4), abs=1e-6)
+    assert float(obs[3]) == pytest.approx(math.cos(0.4), abs=1e-6)
+    assert float(obs[4]) == pytest.approx(math.hypot(0.25, -0.10), abs=1e-6)
+    assert float(obs[5]) == pytest.approx(0.0, abs=1e-6)
+    assert float(obs[6]) == pytest.approx(0.0, abs=1e-6)
+    assert float(obs[14]) == pytest.approx(9.81, rel=1e-4)
+
+    action = jnp.asarray([0.2, 0.2, 1.0], dtype=jnp.float32)
+    next_state, _reward_obs, _reward, _done, _info = env.step(state, action)
+    next_obs = env.observation(next_state)
+    qvel = next_state.data.qvel
+    wheel_l = qvel[env.qveladr["wheel_left_spin"]]
+    wheel_r = qvel[env.qveladr["wheel_right_spin"]]
+    chassis_adr = env.qveladr["chassis_free"]
+    gyro = qvel[chassis_adr + 3 : chassis_adr + 6]
+    expected_speed = 0.016 * 0.5 * float(wheel_l + wheel_r)
+    expected_yaw_rate = 0.016 * float(wheel_r - wheel_l) / (2.0 * 0.025)
+    assert float(next_obs[5]) == pytest.approx(expected_speed, abs=1e-7)
+    assert float(next_obs[6]) == pytest.approx(expected_yaw_rate, abs=1e-6)
+    np.testing.assert_allclose(np.asarray(next_obs[7:10]), np.asarray(gyro), atol=1e-6)
+    np.testing.assert_allclose(np.asarray(next_obs[15:17]), np.asarray([wheel_l, wheel_r]), atol=1e-6)
+
+    dt = env.config.control_dt_s
+    yaw_mid = 0.5 * float(gyro[2]) * dt
+    assert float(next_state.odom_x) == pytest.approx(expected_speed * math.cos(yaw_mid) * dt, abs=1e-8)
+    assert float(next_state.odom_y) == pytest.approx(expected_speed * math.sin(yaw_mid) * dt, abs=1e-8)
+    assert float(next_state.odom_yaw) == pytest.approx(float(gyro[2]) * dt, abs=1e-7)
+
+    # A full yaw command is clamped by the modeled 286 deg/s servo rate on the
+    # first 10 ms control step.  The observation exposes the modeled command,
+    # not the uninstrumented physical mast/head angle.
+    expected_servo_rate = math.radians(286.0)
+    assert float(next_obs[17]) == pytest.approx(expected_servo_rate * dt, rel=1e-5)
+    assert float(next_obs[18]) == pytest.approx(expected_servo_rate, rel=1e-5)
+    np.testing.assert_allclose(np.asarray(next_obs[19:22]), np.asarray(action), atol=1e-6)
+    assert float(next_obs[22]) == pytest.approx(float(next_state.target_cruise_speed), abs=1e-7)
+
+
 def _quat_multiply(a, b):
     aw, ax, ay, az = a
     bw, bx, by, bz = b

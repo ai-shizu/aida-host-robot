@@ -160,10 +160,10 @@ std::uint32_t rlAvailabilityMask() {
     const aida::body::SensorFrame& sensors = firmware.lastSensorFrame();
     std::uint32_t mask = 0;
     if (sensors.encoders_valid) {
-        mask |= aida::body::rl::kRlInputWheelSpeeds;
+        mask |= aida::body::rl::kRlInputWheelEncoders;
     }
     if (sensors.imu.valid) {
-        mask |= aida::body::rl::kRlInputChassisAttitude;
+        mask |= aida::body::rl::kRlInputImu;
     }
     return mask;
 }
@@ -173,16 +173,14 @@ RlObservationInput makeRlObservationInput() {
     RlObservationInput input;
     input.wheel_left_rad_s = sensors.wheel_speed_rad_s[0];
     input.wheel_right_rad_s = sensors.wheel_speed_rad_s[1];
-    input.chassis_yaw_rate_rad_s = sensors.imu.gyro_rad_s.z;
-    // The attitude estimator exposes roll/pitch rather than the rotation
-    // matrix.  For a unit z axis these equations are the exact inverse of the
-    // observation builder's roll/pitch formulas.
-    const float roll = latest_output.roll_rad;
-    const float pitch = latest_output.pitch_rad;
-    const float cos_pitch = std::cos(pitch);
-    input.chassis_z_world_x = -std::sin(pitch);
-    input.chassis_z_world_y = cos_pitch * std::sin(roll);
-    input.chassis_z_world_z = cos_pitch * std::cos(roll);
+    input.imu_gyro_x_rad_s = sensors.imu.gyro_rad_s.x;
+    input.imu_gyro_y_rad_s = sensors.imu.gyro_rad_s.y;
+    input.imu_gyro_z_rad_s = sensors.imu.gyro_rad_s.z;
+    input.roll_rad = latest_output.roll_rad;
+    input.pitch_rad = latest_output.pitch_rad;
+    input.imu_accel_x_m_s2 = sensors.imu.accel_m_s2.x;
+    input.imu_accel_y_m_s2 = sensors.imu.accel_m_s2.y;
+    input.imu_accel_z_m_s2 = sensors.imu.accel_m_s2.z;
     return input;
 }
 
