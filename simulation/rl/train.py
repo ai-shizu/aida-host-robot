@@ -7,6 +7,7 @@ import csv
 import json
 import pickle
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 import jax
@@ -22,6 +23,42 @@ import matplotlib.pyplot as plt
 from .env import ACTION_DIM, OBS_DIM, AidaRLEnv, EnvConfig, sample_mjx_model_batch
 from .policy import init_policy
 from .ppo import compute_gae, make_optimizer, ppo_update, rollout_scan
+
+
+@dataclass(frozen=True)
+class VelocityCurriculumStage:
+    """One cruise-speed curriculum stage.
+
+    The target band widens from low-speed cruising to the owner-approved
+    0.15-0.20 m/s band while the dense speed-tracking weight ramps in.  The
+    episode-sampled target is never outside the configured global band.
+    """
+
+    name: str
+    end_fraction: float
+    cruise_speed_min_m_s: float
+    cruise_speed_max_m_s: float
+    reward_weight: float
+
+
+VELOCITY_CURRICULUM = (
+    VelocityCurriculumStage("low_speed_warmup", 0.25, 0.15, 0.16, 0.30),
+    VelocityCurriculumStage("mid_band", 0.60, 0.15, 0.18, 0.65),
+    VelocityCurriculumStage("full_band", 1.01, 0.15, 0.20, 1.00),
+)
+
+
+def velocity_curriculum_stage(progress: float) -> VelocityCurriculumStage:
+    progress = min(max(float(progress), 0.0), 1.0)
+    for stage in VELOCITY_CURRICULUM:
+        if progress < stage.end_fraction:
+            return stage
+    return VELOCITY_CURRICULUM[-1]
+
+
+def velocity_curriculum_for_update(update: int, updates: int) -> VelocityCurriculumStage:
+    denominator = max(int(updates) - 1, 1)
+    return velocity_curriculum_stage(int(update) / denominator)
 
 
 def save_checkpoint(path: str | Path, params, metadata: dict) -> None:
@@ -146,7 +183,15 @@ def main(argv: list[str] | None = None) -> int:
     opt_state = optimizer.init(params)
 
     reset_jit = jax.jit(
-        lambda keys, models: jax.vmap(lambda key, model: env.reset(key, model=model))(keys, models)
+        lambda keys, models, cruise_min, cruise_max, cruise_weight: jax.vmap(
+            lambda key, model: env.reset(
+                key,
+                model=model,
+                cruise_speed_min=cruise_min,
+                cruise_speed_max=cruise_max,
+                cruise_reward_weight=cruise_weight,
+            )
+        )(keys, models)
     )
     rollout_jit = jax.jit(
         lambda p, states, obs, key, models: rollout_scan(env, p, states, obs, key, num_steps, models=models),
@@ -176,10 +221,14 @@ def main(argv: list[str] | None = None) -> int:
     compiled_update = False
 
     for update in range(updates):
+        curriculum = velocity_curriculum_for_update(update, updates)
+        cruise_min = jnp.asarray(curriculum.cruise_speed_min_m_s, dtype=jnp.float32)
+        cruise_max = jnp.asarray(curriculum.cruise_speed_max_m_s, dtype=jnp.float32)
+        cruise_weight = jnp.asarray(curriculum.reward_weight, dtype=jnp.float32)
         rng, reset_key, rollout_key = jax.random.split(rng, 3)
         reset_keys = jax.random.split(reset_key, num_envs)
         model_batch = sample_mjx_model_batch(num_envs, args.seed + 7919 * (update + 1))
-        states, obs = reset_jit(reset_keys, model_batch)
+        states, obs = reset_jit(reset_keys, model_batch, cruise_min, cruise_max, cruise_weight)
 
         step_start = time.perf_counter()
         transitions, last_values, states, obs = rollout_jit(params, states, obs, rollout_key, model_batch)
@@ -217,12 +266,22 @@ def main(argv: list[str] | None = None) -> int:
             "value_loss": float(metrics["value_loss"]),
             "entropy": float(metrics["entropy"]),
             "approx_kl": float(metrics["approx_kl"]),
+            "curriculum_stage": curriculum.name,
+            "cruise_speed_min_m_s": curriculum.cruise_speed_min_m_s,
+            "cruise_speed_max_m_s": curriculum.cruise_speed_max_m_s,
+            "cruise_reward_weight": curriculum.reward_weight,
             "rollout_seconds": rollout_elapsed,
             "ppo_seconds": update_elapsed,
         }
         if args.eval_interval > 0 and ((update + 1) % args.eval_interval == 0 or update + 1 == updates):
             rng, eval_reset_key = jax.random.split(rng)
-            eval_states, eval_obs = reset_jit(jax.random.split(eval_reset_key, num_envs)[:eval_count], jax.tree.map(lambda x: x[:eval_count], model_batch))
+            eval_states, eval_obs = reset_jit(
+                jax.random.split(eval_reset_key, num_envs)[:eval_count],
+                jax.tree.map(lambda x: x[:eval_count], model_batch),
+                cruise_min,
+                cruise_max,
+                cruise_weight,
+            )
             eval_metrics, _eval_states, _eval_obs = eval_jit(params, eval_states, eval_obs, jax.tree.map(lambda x: x[:eval_count], model_batch))
             eval_summary = {
                 "eval_mean_reward": float(np.mean(np.asarray(eval_metrics["rewards"]))),
@@ -246,13 +305,24 @@ def main(argv: list[str] | None = None) -> int:
         "updates": updates,
         "total_env_steps": num_envs * num_steps * updates,
         "seed": args.seed,
+        "velocity_curriculum": [
+            {
+                "name": stage.name,
+                "end_fraction": stage.end_fraction,
+                "cruise_speed_min_m_s": stage.cruise_speed_min_m_s,
+                "cruise_speed_max_m_s": stage.cruise_speed_max_m_s,
+                "reward_weight": stage.reward_weight,
+            }
+            for stage in VELOCITY_CURRICULUM
+        ],
     }
     checkpoint_path = output_dir / "checkpoint.pkl"
     save_checkpoint(checkpoint_path, params, metadata)
 
     csv_path = output_dir / "training_log.csv"
     with csv_path.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()) if rows else ["update"])
+        fieldnames = list(dict.fromkeys(key for row in rows for key in row)) or ["update"]
+        writer = csv.DictWriter(handle, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(rows)
     write_plots(output_dir, rows)

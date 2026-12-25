@@ -44,6 +44,12 @@ class RLModelConfig:
     servo_max_torque_nm: float = 0.03
     physics_dt_s: float = 0.001
     gravity_m_s2: float = 9.81
+    chassis_com_x_offset_m: float = 0.0
+    chassis_com_y_offset_m: float = 0.0
+    randomize_chassis_cog: bool = True
+    table_tilt_angle_rad: float = 0.0
+    table_tilt_azimuth_rad: float = 0.0
+    randomize_table_tilt: bool = True
 
     @property
     def inner_radius_m(self) -> float:
@@ -157,10 +163,19 @@ def generate_mjcf(config: RLModelConfig = DEFAULT_MODEL_CONFIG) -> str:
     wheel_quat = "0.70710678 -0.70710678 0 0"
     beads = _wheel_bead_xml(config)
     pads = _head_pad_xml(config)
+    tilt = config.table_tilt_angle_rad
+    azimuth = config.table_tilt_azimuth_rad
+    gravity_xyz = (
+        config.gravity_m_s2 * math.sin(tilt) * math.cos(azimuth),
+        config.gravity_m_s2 * math.sin(tilt) * math.sin(azimuth),
+        -config.gravity_m_s2 * math.cos(tilt),
+    )
+    cog_x = config.chassis_com_x_offset_m
+    cog_y = config.chassis_com_y_offset_m
 
     return f'''<mujoco model="aida_rl_two_wheel">
   <compiler angle="radian"/>
-  <option timestep="{config.physics_dt_s:.8f}" solver="Newton" iterations="24" ls_iterations="8" gravity="0 0 {-config.gravity_m_s2:.8f}" integrator="implicitfast"/>
+  <option timestep="{config.physics_dt_s:.8f}" solver="Newton" iterations="24" ls_iterations="8" gravity="{gravity_xyz[0]:.8f} {gravity_xyz[1]:.8f} {gravity_xyz[2]:.8f}" integrator="implicitfast"/>
   <size memory="8M"/>
   <worldbody>
     <geom name="floor" type="plane" pos="0 0 0" size="2.5 2.5 0.05" contype="1" conaffinity="2" friction="1.0 0.01 0.001"/>
@@ -173,7 +188,7 @@ def generate_mjcf(config: RLModelConfig = DEFAULT_MODEL_CONFIG) -> str:
 
     <body name="chassis" pos="0 0 {radius:.8f}">
       <freejoint name="chassis_free"/>
-      <inertial mass="{chassis_mass:.8f}" pos="0 0 {com_z:.8f}" diaginertia="{chassis_inertia_xy:.10f} {chassis_inertia_xy:.10f} {chassis_inertia_z:.10f}"/>
+      <inertial mass="{chassis_mass:.8f}" pos="{cog_x:.8f} {cog_y:.8f} {com_z:.8f}" diaginertia="{chassis_inertia_xy:.10f} {chassis_inertia_xy:.10f} {chassis_inertia_z:.10f}"/>
       <geom name="keel" type="box" size="0.036 0.022 0.012" pos="0 0 -0.041" contype="0" conaffinity="0" rgba="0.95 0.45 0.08 0.8"/>
       <geom name="mast_column" type="cylinder" size="0.004 0.028" pos="0 0 0.014" contype="0" conaffinity="0" rgba="0.45 0.45 0.48 0.8"/>
 
@@ -227,6 +242,20 @@ def randomized_model_config(rng, config: RLModelConfig = DEFAULT_MODEL_CONFIG) -
     import numpy as np
 
     rng = np.random.default_rng(rng)
+    if config.randomize_chassis_cog:
+        cog_radius = float(rng.uniform(0.002, 0.003))
+        cog_direction = float(rng.uniform(0.0, 2.0 * math.pi))
+        cog_x = cog_radius * math.cos(cog_direction)
+        cog_y = cog_radius * math.sin(cog_direction)
+    else:
+        cog_x = 0.0
+        cog_y = 0.0
+    if config.randomize_table_tilt:
+        tilt_angle = math.radians(float(rng.uniform(1.0, 2.0)))
+        tilt_azimuth = float(rng.uniform(0.0, 2.0 * math.pi))
+    else:
+        tilt_angle = 0.0
+        tilt_azimuth = 0.0
     return config.with_overrides(
         ballast_mass_kg=float(rng.uniform(0.097, 0.160)),
         wheel_friction=float(config.wheel_friction * rng.uniform(0.70, 1.20)),
@@ -234,4 +263,8 @@ def randomized_model_config(rng, config: RLModelConfig = DEFAULT_MODEL_CONFIG) -
         contact_solimp_scale=float(config.contact_solimp_scale * rng.uniform(0.85, 1.15)),
         mass_inertia_scale=float(config.mass_inertia_scale * rng.uniform(0.95, 1.05)),
         servo_max_torque_nm=float(config.servo_max_torque_nm * rng.uniform(0.75, 1.15)),
+        chassis_com_x_offset_m=cog_x,
+        chassis_com_y_offset_m=cog_y,
+        table_tilt_angle_rad=tilt_angle,
+        table_tilt_azimuth_rad=tilt_azimuth,
     )

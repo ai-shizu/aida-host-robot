@@ -7,7 +7,7 @@ import numpy as np
 from simulation.rl.env import ACTION_DIM, OBS_DIM
 from simulation.rl.policy import init_policy
 from simulation.rl.ppo import compute_gae, flatten_time_batch, make_optimizer, ppo_update
-from simulation.rl.train import load_checkpoint, save_checkpoint
+from simulation.rl.train import VELOCITY_CURRICULUM, load_checkpoint, save_checkpoint, velocity_curriculum_for_update, velocity_curriculum_stage
 
 
 def synthetic_batch(time_steps: int = 4, envs: int = 3):
@@ -56,3 +56,19 @@ def test_checkpoint_round_trip(tmp_path) -> None:
     assert metadata["test"] is True
     assert path.with_suffix(".npz").exists()
     np.testing.assert_allclose(np.asarray(loaded["w1"]), np.asarray(params["w1"]), rtol=0, atol=0)
+
+
+def test_velocity_curriculum_stages_ramp_to_full_cruise_band() -> None:
+    first = velocity_curriculum_stage(0.0)
+    middle = velocity_curriculum_stage(0.4)
+    final = velocity_curriculum_stage(1.0)
+    assert first.name == "low_speed_warmup"
+    assert middle.name == "mid_band"
+    assert final.name == "full_band"
+    assert first.cruise_speed_min_m_s == 0.15
+    assert first.cruise_speed_max_m_s < middle.cruise_speed_max_m_s < final.cruise_speed_max_m_s
+    assert final.cruise_speed_max_m_s == 0.20
+    assert first.reward_weight < middle.reward_weight < final.reward_weight
+    assert velocity_curriculum_for_update(0, 100).name == first.name
+    assert velocity_curriculum_for_update(99, 100).name == final.name
+    assert tuple(stage.name for stage in VELOCITY_CURRICULUM) == ("low_speed_warmup", "mid_band", "full_band")

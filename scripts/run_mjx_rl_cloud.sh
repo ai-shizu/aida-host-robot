@@ -121,6 +121,15 @@ summary = f"""# AIDA MJX RL cloud run summary
 - mean absolute heading error: {agg['mean_abs_heading_error_deg']:.3f} deg
 - mean absolute head yaw error: {agg['mean_abs_head_yaw_error_deg']:.3f} deg
 - max head lateral offset: {agg['max_head_lateral_mm']:.3f} mm
+- mean cruise speed: {agg['mean_cruise_speed_m_s']:.6f} m/s
+- cruise steps in 0.15-0.20 m/s band: {100.0 * agg['cruise_in_band_fraction']:.1f}%
+- emergency stops: {agg['emergency_stop_count']} scenarios, {agg['emergency_stop_detached_count']} detached
+- emergency-stop mean entry speed: {agg['emergency_stop_mean_entry_speed_m_s']:.6f} m/s
+- emergency-stop mean braking distance: {agg['emergency_stop_mean_braking_distance_m']:.6f} m
+- emergency-stop max head slip: {agg['emergency_stop_max_head_slip_mm']:.3f} mm
+- emergency-stop max head lift: {agg['emergency_stop_max_head_lift_mm']:.3f} mm
+- emergency-stop min detachment margin: {agg['emergency_stop_min_detachment_margin']:.3f}
+- emergency-stop min gap margin: {agg['emergency_stop_min_gap_detachment_margin']:.3f}
 - wall seconds, evaluation: {agg['wall_seconds']:.3f}
 - training timing: {json.dumps(train['timing'])}
 """

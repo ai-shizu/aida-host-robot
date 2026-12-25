@@ -48,6 +48,13 @@ class EnvConfig:
     terminate_on_success: bool = True
     naconmax: int = 64
     njmax: int = 128
+    cruise_speed_min_m_s: float = 0.15
+    cruise_speed_max_m_s: float = 0.20
+    cruise_goal_distance_m: float = 0.08
+    cruise_speed_reward_weight: float = 1.0
+    seam_step_enabled: bool = True
+    seam_step_height_m: float = 0.0005
+    seam_disturbance_scale: float = 0.2
 
     @property
     def substeps(self) -> int:
@@ -65,6 +72,10 @@ class EnvState(NamedTuple):
     step_count: jax.Array
     params: jax.Array
     prev_dist: jax.Array
+    target_cruise_speed: jax.Array
+    cruise_reward_weight: jax.Array
+    seam_normal: jax.Array
+    seam_signed_distance: jax.Array
     done: jax.Array
     detached: jax.Array
     success: jax.Array
@@ -80,6 +91,27 @@ def yaw_from_matrix(matrix):
 
 def rotation_z(yaw):
     return jnp.array([jnp.cos(yaw / 2.0), 0.0, 0.0, jnp.sin(yaw / 2.0)])
+
+
+def cruise_speed_reward(speed, target_speed, dist, weight, goal_distance_m=0.08, width_m_s=0.035):
+    """Dense cruise/braking shaping, positive near the desired speed in each phase."""
+    far_from_goal = dist > goal_distance_m
+    tracking = jnp.exp(-0.5 * jnp.square((speed - target_speed) / width_m_s))
+    braking = jnp.exp(-0.5 * jnp.square(speed / width_m_s))
+    return weight * 0.02 * jnp.where(far_from_goal, tracking, braking)
+
+
+def shell_seam_signed_distance(data, shell_body: int, seam_normal, sphere_radius_m: float):
+    """Signed shell-local distance of the floor contact point from the seam plane."""
+    shell_r = data.xmat[shell_body]
+    contact_world = jnp.array([0.0, 0.0, -sphere_radius_m], dtype=jnp.float32)
+    contact_shell = shell_r.T @ contact_world
+    return jnp.dot(contact_shell, seam_normal) / sphere_radius_m
+
+
+def seam_step_velocity_impulse(gravity_m_s2: float, step_height_m: float, scale: float) -> float:
+    """Compliant-contact fraction of the ideal sqrt(2gh) kick from a seam step."""
+    return scale * math.sqrt(max(2.0 * gravity_m_s2 * step_height_m, 0.0))
 
 
 class AidaRLEnv:
@@ -126,10 +158,20 @@ class AidaRLEnv:
         self._y_restore = jnp.asarray(MAGNET_Y_RESTORING, dtype=jnp.float32)
         self._normal_ratio = jnp.asarray(MAGNET_NORMAL_RATIO, dtype=jnp.float32)
 
-    def reset(self, rng, goal_pos=None, goal_yaw=None, head_yaw_cmd=None, model=None):
+    def reset(
+        self,
+        rng,
+        goal_pos=None,
+        goal_yaw=None,
+        head_yaw_cmd=None,
+        model=None,
+        cruise_speed_min=None,
+        cruise_speed_max=None,
+        cruise_reward_weight=None,
+    ):
         if model is None:
             model = self.model
-        rng, key_goal, key_yaw, key_head, key_tilt, key_params, key_noise = jax.random.split(rng, 7)
+        rng, key_goal, key_yaw, key_head, key_tilt, key_params, key_noise, key_cruise, key_seam = jax.random.split(rng, 9)
         distance = jax.random.uniform(key_goal, (), minval=0.16, maxval=0.42)
         angle = jax.random.uniform(key_goal, (), minval=-math.pi, maxval=math.pi)
         sampled_goal = distance * jnp.array([jnp.cos(angle), jnp.sin(angle)])
@@ -155,6 +197,21 @@ class AidaRLEnv:
         hi = jnp.asarray([1.25, 0.001, 0.120, 1.15, 0.010], dtype=jnp.float32)
         params = lo + unit * (hi - lo)
 
+        if cruise_speed_min is None:
+            cruise_speed_min = self.config.cruise_speed_min_m_s
+        if cruise_speed_max is None:
+            cruise_speed_max = self.config.cruise_speed_max_m_s
+        if cruise_reward_weight is None:
+            cruise_reward_weight = self.config.cruise_speed_reward_weight
+        cruise_speed_min = jnp.asarray(cruise_speed_min, dtype=jnp.float32)
+        cruise_speed_max = jnp.asarray(cruise_speed_max, dtype=jnp.float32)
+        cruise_reward_weight = jnp.asarray(cruise_reward_weight, dtype=jnp.float32)
+        target_cruise_speed = jax.random.uniform(
+            key_cruise, (), minval=cruise_speed_min, maxval=cruise_speed_max, dtype=jnp.float32
+        )
+        seam_normal = jax.random.normal(key_seam, (3,), dtype=jnp.float32)
+        seam_normal = seam_normal / jnp.maximum(jnp.linalg.norm(seam_normal), 1e-8)
+
         qpos = self.template_data.qpos
         qvel = jnp.zeros_like(self.template_data.qvel)
         initial_yaw = jax.random.uniform(key_tilt, (), minval=-math.pi, maxval=math.pi)
@@ -176,6 +233,9 @@ class AidaRLEnv:
 
         shell_pos = data.qpos[self.qposadr["shell_free"] : self.qposadr["shell_free"] + 2]
         prev_dist = jnp.linalg.norm(goal_pos - shell_pos)
+        seam_signed_distance = shell_seam_signed_distance(
+            data, self.bodies["shell"], seam_normal, self.model_config.sphere_radius_m
+        )
         state = EnvState(
             data=data,
             rng=rng,
@@ -187,6 +247,10 @@ class AidaRLEnv:
             step_count=jnp.zeros((), dtype=jnp.int32),
             params=params.astype(jnp.float32),
             prev_dist=prev_dist,
+            target_cruise_speed=target_cruise_speed,
+            cruise_reward_weight=cruise_reward_weight,
+            seam_normal=seam_normal,
+            seam_signed_distance=seam_signed_distance,
             done=jnp.asarray(False),
             detached=jnp.asarray(False),
             success=jnp.asarray(False),
@@ -312,6 +376,28 @@ class AidaRLEnv:
             length=self.config.substeps,
         )
 
+        # Approximate the shell's equatorial manufacturing seam as a velocity
+        # impulse when the material point at the floor contact crosses the seam
+        # plane.  MJX cannot represent a 0.5 mm height discontinuity on a
+        # primitive sphere contact; the kick is the compliant-contact fraction
+        # of the ideal sqrt(2gh) vertical impulse and is therefore linear in
+        # the square root of the configured step height.
+        seam_signed_distance = shell_seam_signed_distance(
+            data, self.bodies["shell"], state.seam_normal, self.model_config.sphere_radius_m
+        )
+        seam_crossed = jnp.sign(state.seam_signed_distance) * jnp.sign(seam_signed_distance) < 0.0
+        if self.config.seam_step_enabled:
+            impulse = seam_step_velocity_impulse(
+                self.model_config.gravity_m_s2,
+                self.config.seam_step_height_m,
+                self.config.seam_disturbance_scale,
+            )
+            vertical_kick = jnp.where(seam_crossed & (~state.done), impulse, 0.0)
+            qvel = data.qvel.at[self.qveladr["shell_free"] + 2].add(vertical_kick)
+            data = data.replace(qvel=qvel)
+        else:
+            seam_crossed = jnp.asarray(False)
+
         shell_pos = data.qpos[self.qposadr["shell_free"] : self.qposadr["shell_free"] + 2]
         delta = state.goal_pos - shell_pos
         dist = jnp.linalg.norm(delta)
@@ -348,9 +434,17 @@ class AidaRLEnv:
         z_axis = chassis_r[:, 2]
         tilt = jnp.arccos(jnp.clip(z_axis[2], -1.0, 1.0))
         action_rate = jnp.sum(jnp.square(action - state.prev_action))
+        cruise_reward = cruise_speed_reward(
+            speed,
+            state.target_cruise_speed,
+            dist,
+            state.cruise_reward_weight,
+            goal_distance_m=self.config.cruise_goal_distance_m,
+        )
         reward = (
             35.0 * progress
             - 0.025
+            + cruise_reward
             + 0.08 * jnp.cos(head_yaw_error)
             + jnp.where(pose_ok & stopped, 0.20, 0.0)
             - 10.0 * jnp.square(lateral / CAPTURE_LIMIT_M)
@@ -373,6 +467,10 @@ class AidaRLEnv:
             step_count=state.step_count + 1,
             params=params,
             prev_dist=dist,
+            target_cruise_speed=state.target_cruise_speed,
+            cruise_reward_weight=state.cruise_reward_weight,
+            seam_normal=state.seam_normal,
+            seam_signed_distance=seam_signed_distance,
             done=done,
             detached=detached,
             success=state.success | success,
@@ -389,6 +487,9 @@ class AidaRLEnv:
             "success": next_state.success,
             "head_yaw_error": head_yaw_error,
             "tilt": tilt,
+            "target_cruise_speed": state.target_cruise_speed,
+            "cruise_reward": cruise_reward,
+            "seam_crossed": seam_crossed,
         }
         return next_state, obs, reward, done, info
 
@@ -431,7 +532,7 @@ class AidaRLEnv:
                 state.prev_action[0], state.prev_action[1], state.prev_action[2],
                 normal_force, gap,
                 state.smoothed_action[2],
-                state.step_count.astype(jnp.float32) / max(float(self.config.max_episode_steps), 1.0),
+                state.target_cruise_speed,
             ],
             dtype=jnp.float32,
         )

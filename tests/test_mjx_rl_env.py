@@ -7,8 +7,19 @@ import jax.numpy as jnp
 import numpy as np
 import pytest
 
-from simulation.rl.env import ACTION_DIM, CAPTURE_LIMIT_M, OBS_DIM, PARAM_DIM, AidaRLEnv, EnvConfig, sample_mjx_model_batch
-from simulation.rl.mjcf import build_model, randomized_model_config
+from simulation.rl.env import (
+    ACTION_DIM,
+    CAPTURE_LIMIT_M,
+    OBS_DIM,
+    PARAM_DIM,
+    AidaRLEnv,
+    EnvConfig,
+    cruise_speed_reward,
+    sample_mjx_model_batch,
+    seam_step_velocity_impulse,
+    shell_seam_signed_distance,
+)
+from simulation.rl.mjcf import DEFAULT_MODEL_CONFIG, build_model, randomized_model_config
 
 
 @pytest.fixture(scope="module")
@@ -90,3 +101,118 @@ def test_model_level_randomization_ranges() -> None:
     model = build_model(config)
     assert model.nu == 3
     assert np.all(np.abs(model.actuator_forcerange[:2]) <= 0.003 + 1e-9)
+
+
+def test_cruise_target_sampling_range_and_reward_term(env: AidaRLEnv) -> None:
+    keys = jax.random.split(jax.random.key(12), 16)
+    states, _obs = jax.jit(jax.vmap(env.reset))(keys)
+    targets = np.asarray(states.target_cruise_speed)
+    assert np.all(targets >= 0.15 - 1e-6)
+    assert np.all(targets <= 0.20 + 1e-6)
+
+    state, _obs = env.reset(
+        jax.random.key(13), cruise_speed_min=0.15, cruise_speed_max=0.16, cruise_reward_weight=0.3
+    )
+    assert 0.15 <= float(state.target_cruise_speed) <= 0.16
+    assert float(state.cruise_reward_weight) == pytest.approx(0.3)
+    noiseless_obs = env.observation(state)
+    assert float(noiseless_obs[-1]) == pytest.approx(float(state.target_cruise_speed))
+
+    tracking_good = float(cruise_speed_reward(0.175, 0.175, 0.20, 1.0))
+    tracking_bad = float(cruise_speed_reward(0.02, 0.175, 0.20, 1.0))
+    braking_slow = float(cruise_speed_reward(0.005, 0.175, 0.02, 1.0))
+    braking_fast = float(cruise_speed_reward(0.18, 0.175, 0.02, 1.0))
+    assert tracking_good > tracking_bad
+    assert braking_slow > braking_fast
+    assert float(cruise_speed_reward(0.175, 0.175, 0.20, 0.5)) == pytest.approx(0.5 * tracking_good)
+
+
+def test_table_tilt_randomization_angle_and_nominal_disable() -> None:
+    config = randomized_model_config(4)
+    tilt_deg = math.degrees(config.table_tilt_angle_rad)
+    assert 1.0 <= tilt_deg <= 2.0
+    model = build_model(config)
+    gravity = np.asarray(model.opt.gravity, dtype=float)
+    measured_tilt_deg = math.degrees(math.atan2(math.hypot(gravity[0], gravity[1]), -gravity[2]))
+    assert measured_tilt_deg == pytest.approx(tilt_deg, rel=1e-5)
+    assert np.linalg.norm(gravity) == pytest.approx(config.gravity_m_s2, rel=1e-6)
+
+    nominal = randomized_model_config(
+        4,
+        DEFAULT_MODEL_CONFIG.with_overrides(
+            randomize_table_tilt=False,
+            randomize_chassis_cog=False,
+        ),
+    )
+    assert nominal.table_tilt_angle_rad == 0.0
+    assert nominal.chassis_com_x_offset_m == 0.0
+    assert nominal.chassis_com_y_offset_m == 0.0
+    assert np.asarray(build_model(nominal).opt.gravity)[:2] == pytest.approx(np.array([0.0, 0.0]))
+
+
+def test_chassis_cog_offset_magnitude_is_two_to_three_mm() -> None:
+    for seed in range(8):
+        config = randomized_model_config(seed)
+        magnitude = math.hypot(config.chassis_com_x_offset_m, config.chassis_com_y_offset_m)
+        assert 0.002 <= magnitude <= 0.003
+
+
+def _quat_multiply(a, b):
+    aw, ax, ay, az = a
+    bw, bx, by, bz = b
+    return jnp.asarray(
+        [
+            aw * bw - ax * bx - ay * by - az * bz,
+            aw * bx + ax * bw + ay * bz - az * by,
+            aw * by - ax * bz + ay * bw + az * bx,
+            aw * bz + ax * by - ay * bx + az * bw,
+        ],
+        dtype=jnp.float32,
+    )
+
+
+def test_seam_step_disturbance_triggers_and_scales_with_half_mm_step(env: AidaRLEnv) -> None:
+    from mujoco import mjx
+
+    state, _obs = env.reset(jax.random.key(21))
+    radius = env.model_config.sphere_radius_m
+    shell_body = env.bodies["shell"]
+    shell_qpos = env.qposadr["shell_free"]
+    contact0 = state.data.xmat[shell_body].T @ jnp.array([0.0, 0.0, -radius], dtype=jnp.float32)
+
+    angle = 0.12
+    rot_y = jnp.asarray([math.cos(angle / 2.0), 0.0, math.sin(angle / 2.0), 0.0], dtype=jnp.float32)
+    quat = state.data.qpos[shell_qpos + 3 : shell_qpos + 7]
+    qpos = state.data.qpos.at[shell_qpos + 3 : shell_qpos + 7].set(_quat_multiply(rot_y, quat))
+    data = mjx.forward(env.model, state.data.replace(qpos=qpos))
+    contact1 = data.xmat[shell_body].T @ jnp.array([0.0, 0.0, -radius], dtype=jnp.float32)
+    seam_normal = (contact0 - contact1) / jnp.linalg.norm(contact0 - contact1)
+    signed0 = float(jnp.dot(contact0, seam_normal) / radius)
+    signed1 = float(jnp.dot(contact1, seam_normal) / radius)
+    assert signed0 > 0.0
+    assert signed1 < 0.0
+
+    state = state._replace(
+        data=data,
+        seam_normal=seam_normal,
+        seam_signed_distance=jnp.asarray(signed0, dtype=jnp.float32),
+    )
+    disabled_env = AidaRLEnv(EnvConfig(max_episode_steps=30, seam_step_enabled=False))
+    enabled_next, _obs, _reward, _done, enabled_info = env.step(state, jnp.zeros(ACTION_DIM))
+    disabled_next, _obs, _reward, _done, disabled_info = disabled_env.step(state, jnp.zeros(ACTION_DIM))
+    shell_qvel = env.qveladr["shell_free"] + 2
+    impulse_difference = float(enabled_next.data.qvel[shell_qvel] - disabled_next.data.qvel[shell_qvel])
+    expected = seam_step_velocity_impulse(
+        env.model_config.gravity_m_s2,
+        env.config.seam_step_height_m,
+        env.config.seam_disturbance_scale,
+    )
+    assert bool(enabled_info["seam_crossed"])
+    assert not bool(disabled_info["seam_crossed"])
+    assert impulse_difference == pytest.approx(expected, rel=1e-5, abs=1e-7)
+
+    full_scale = seam_step_velocity_impulse(9.81, 0.0005, 1.0)
+    half_height = seam_step_velocity_impulse(9.81, 0.00025, 1.0)
+    assert full_scale == pytest.approx(math.sqrt(2.0 * 9.81 * 0.0005))
+    assert half_height == pytest.approx(full_scale / math.sqrt(2.0))
+    assert shell_seam_signed_distance(data, shell_body, seam_normal, radius) == pytest.approx(signed1)
