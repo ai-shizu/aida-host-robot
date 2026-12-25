@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -15,6 +16,7 @@ from simulation.rl.policy import deterministic_action
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BODY_ROOT = REPO_ROOT / "firmware" / "body"
+FIRMWARE_HEADER = BODY_ROOT / "rl_policy" / "aida_policy.hpp"
 SIBLING_MJX_ROOT = Path(os.environ.get("AIDA_MJX_RL_ROOT", REPO_ROOT.parent / "aida-mjx-rl"))
 SMOKE_HEADER_CANDIDATES = (
     REPO_ROOT / "results" / "mjx_rl" / "cloud_smoke" / "aida_policy.hpp",
@@ -221,7 +223,7 @@ def _valid_smoke_header() -> Path | None:
 def harnesses(tmp_path_factory) -> dict[str, Path]:
     root = tmp_path_factory.mktemp("rl_policy_parity")
     built = {
-        "placeholder": _compile_harness(root, "placeholder_harness", BODY_ROOT / "rl_policy" / "aida_policy.hpp"),
+        "firmware": _compile_harness(root, "firmware_harness", FIRMWARE_HEADER),
     }
     smoke_header = _valid_smoke_header()
     if smoke_header is not None:
@@ -239,15 +241,21 @@ def _run_harness(binary: Path, inputs: list[np.ndarray]) -> np.ndarray:
     return result
 
 
-def _zero_policy_params() -> dict[str, jax.Array]:
+def _firmware_policy_params() -> dict[str, jax.Array]:
+    # The generated header carries the actor weights. The critic is unused at inference.
+    arrays = {
+        name.lower(): jnp.asarray(np.fromstring(values.replace("f", ""), sep=",", dtype=np.float32))
+        for name, values in re.findall(r"AIDA_POLICY_(\w+)\[\d+\] = \{([^}]+)\}", FIRMWARE_HEADER.read_text())
+    }
+    hidden = arrays["b1"].size
     return {
-        "w1": jnp.zeros((OBS_DIM, 64), dtype=jnp.float32),
-        "b1": jnp.zeros((64,), dtype=jnp.float32),
-        "w2": jnp.zeros((64, 64), dtype=jnp.float32),
-        "b2": jnp.zeros((64,), dtype=jnp.float32),
-        "wa": jnp.zeros((64, ACTION_DIM), dtype=jnp.float32),
-        "ba": jnp.zeros((ACTION_DIM,), dtype=jnp.float32),
-        "wv": jnp.zeros((64, 1), dtype=jnp.float32),
+        "w1": arrays["w1"].reshape(OBS_DIM, hidden),
+        "b1": arrays["b1"],
+        "w2": arrays["w2"].reshape(hidden, hidden),
+        "b2": arrays["b2"],
+        "wa": arrays["wa"].reshape(hidden, ACTION_DIM),
+        "ba": arrays["ba"],
+        "wv": jnp.zeros((hidden, 1), dtype=jnp.float32),
         "bv": jnp.zeros((1,), dtype=jnp.float32),
     }
 
@@ -269,7 +277,7 @@ def _python_actions(params: dict[str, jax.Array], observations: np.ndarray) -> n
 
 def test_firmware_observation_matches_mjx_environment(rl_states, harnesses) -> None:
     inputs = [case_input for _env, _state, case_input in rl_states]
-    result = _run_harness(harnesses["placeholder"], inputs)
+    result = _run_harness(harnesses["firmware"], inputs)
     cpp_observations = result[:, :OBS_DIM]
     python_observations = np.asarray(
         [np.asarray(env.observation(state)) for env, state, _case_input in rl_states],
@@ -281,14 +289,14 @@ def test_firmware_observation_matches_mjx_environment(rl_states, harnesses) -> N
     np.testing.assert_allclose(cpp_observations[:, 0:7], python_observations[:, 0:7], rtol=0.0, atol=1e-6)
 
 
-def test_placeholder_cpp_policy_matches_python_deterministic_action(rl_states, harnesses) -> None:
+def test_firmware_cpp_policy_matches_python_deterministic_action(rl_states, harnesses) -> None:
     inputs = [case_input for _env, _state, case_input in rl_states]
-    result = _run_harness(harnesses["placeholder"], inputs)
+    result = _run_harness(harnesses["firmware"], inputs)
     python_observations = np.asarray(
         [np.asarray(env.observation(state)) for env, state, _case_input in rl_states],
         dtype=np.float32,
     )
-    expected = _python_actions(_zero_policy_params(), python_observations)
+    expected = _python_actions(_firmware_policy_params(), python_observations)
     np.testing.assert_allclose(result[:, OBS_DIM:], expected, rtol=0.0, atol=1e-5)
 
 

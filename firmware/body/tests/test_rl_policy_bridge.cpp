@@ -177,10 +177,16 @@ void test_default_manual_and_explicit_opt_in() {
     const RlPolicyOutput output = controller.update(nominalInput(), kRlInputAll, 1000, 1010, 0.01f);
     expect(output.override_outputs, "RL mode owns outputs");
     expect(output.active, "RL mode is active when healthy");
-    expect_near(output.wheel_left_target_rad_s, 0.0f, 1e-7f, "placeholder left action is zero");
-    expect_near(output.wheel_right_target_rad_s, 0.0f, 1e-7f, "placeholder right action is zero");
-    expect_near(output.yaw_servo_target_rad, 0.0f, 1e-7f, "placeholder servo action is zero");
-    expect_near(output.raw_action[0], 0.0f, 1e-7f, "placeholder policy raw action zero");
+    float action[kActionDim] = {};
+    aida_policy_infer(output.obs, action);
+    for (std::size_t i = 0; i < kActionDim; ++i) {
+        expect_near(output.raw_action[i], action[i], 1e-7f, "controller forwards policy action");
+    }
+    RlActionDecoderState state;
+    const auto expected = decodeRlAction(action, 0.01f, RlActionDecoderConfig{}, state);
+    expect_near(output.wheel_left_target_rad_s, expected.wheel_left_target_rad_s, 1e-7f, "decoded left wheel");
+    expect_near(output.wheel_right_target_rad_s, expected.wheel_right_target_rad_s, 1e-7f, "decoded right wheel");
+    expect_near(output.yaw_servo_target_rad, expected.yaw_servo_target_rad, 1e-7f, "decoded servo angle");
 }
 
 void test_cross4_refusal_and_missing_inputs() {
@@ -296,14 +302,17 @@ void test_goal_update_while_active_resets_odometry_frame() {
     expect_near(output.obs[1], 0.0f, 1e-6f, "new active goal y is zero in reset pose");
 }
 
-void test_placeholder_policy_is_exactly_zero() {
+void test_trained_policy_actions_are_bounded_and_nonzero() {
     float obs[kObsDim] = {};
-    float action[kActionDim] = {1.0f, 1.0f, 1.0f};
+    float action[kActionDim] = {};
     buildRlObservation(nominalInput(), obs);
     aida_policy_infer(obs, action);
+    bool has_nonzero_action = false;
     for (float value : action) {
-        expect_near(value, 0.0f, 0.0f, "placeholder policy action exactly zero");
+        expect(std::fabs(value) <= 1.0f, "policy actions must be finite and normalized");
+        has_nonzero_action |= value != 0.0f;
     }
+    expect(has_nonzero_action, "nominal observation should produce a nonzero action");
 }
 
 }  // namespace
@@ -321,7 +330,7 @@ int main() {
         test_watchdogs_and_invalid_cruise_speed_safe_stop();
         test_nan_estop_manual_fallback_and_reenable();
         test_goal_update_while_active_resets_odometry_frame();
-        test_placeholder_policy_is_exactly_zero();
+        test_trained_policy_actions_are_bounded_and_nonzero();
     } catch (const std::exception& error) {
         std::cerr << "rl policy bridge test failed: " << error.what() << '\n';
         return 1;

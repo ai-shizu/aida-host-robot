@@ -1,6 +1,6 @@
 # AIDA RL policy bridge
 
-This directory holds the fixed-size C++ policy header used by `core/rl_policy_bridge.{h,cpp}`. The checked-in `aida_policy.hpp` is an untrained zero placeholder. It proves the firmware interface and produces exactly zero actions; it is not a trained locomotion policy.
+This directory holds the fixed-size C++ policy header used by `core/rl_policy_bridge.{h,cpp}`. The checked-in `aida_policy.hpp` comes from the [2026-12-25 MJX cloud run](../../../docs/rl-cloud-report-2026-12-25.md). The simulated head detached in 3 of 14 scenarios, including both emergency stops. The policy spent 0% of cruise steps in the target speed range.
 
 ## Drop in a trained policy
 
@@ -117,7 +117,7 @@ Both groups are required. Goal, previous action, cruise target, odometry, and mo
 
 ## Host parity test
 
-`tests/test_rl_policy_firmware_parity.py` compiles a temporary host harness outside the repository and compares the C++ odometry integration, observation builder, and fixed-size policy with the CPU MJX environment. It checks reset and several stepped states, all 23 observation slots at `atol=1e-5`, the zero placeholder policy, and the exported smoke-test policy when a 23-dimensional `results/mjx_rl/cloud_smoke/aida_policy.hpp` artifact is present.
+`tests/test_rl_policy_firmware_parity.py` compiles a temporary host harness outside the repository and compares the C++ odometry integration, observation builder, and fixed-size policy with the CPU MJX environment. It checks reset and several stepped states, all 23 observation slots at `atol=1e-5`, the checked-in actor against JAX inference with the same weights, and the exported smoke-test policy when a 23-dimensional `results/mjx_rl/cloud_smoke/aida_policy.hpp` artifact is present.
 
 ```sh
 JAX_PLATFORMS=cpu /workspace/aida-mjx-rl/.venv/bin/python -m pytest tests/test_rl_policy_firmware_parity.py -q

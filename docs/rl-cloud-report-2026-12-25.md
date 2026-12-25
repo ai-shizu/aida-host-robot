@@ -1,0 +1,23 @@
+# AIDA MJX RL cloud run summary
+
+- smoke: False
+- total env steps requested: 5046272
+- checkpoint: train/checkpoint.pkl
+- weights npz: aida_policy_weights.npz
+- C++ header: aida_policy.hpp
+- detachments in evaluation: 3 / 14
+- mean stop position error: 0.286593 m
+- mean absolute heading error: 63.496 deg
+- mean absolute head yaw error: 102.141 deg
+- max head lateral offset: 8.749 mm
+- mean cruise speed: 0.017455 m/s
+- cruise steps in 0.15-0.20 m/s band: 0.0%
+- emergency stops: 2 scenarios, 2 detached
+- emergency-stop mean entry speed: 0.175000 m/s
+- emergency-stop mean braking distance: 0.091414 m
+- emergency-stop max head slip: 871.395 mm
+- emergency-stop max head lift: 65.686 mm
+- emergency-stop min detachment margin: -41.249
+- emergency-stop min gap margin: -1.391
+- wall seconds, evaluation: 231.925
+- training timing: {"wall_seconds": 2339.371818297, "env_steps_per_second_after_compile": 2277.369061582956, "ppo_updates_per_second_after_compile": 45.711036505066325, "rollout_seconds_first_update": 31.41595086000001, "ppo_seconds_first_update": 0.9237468290000095}
