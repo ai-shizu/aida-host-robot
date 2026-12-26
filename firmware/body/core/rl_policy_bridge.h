@@ -6,7 +6,7 @@
 #include "types.h"
 #include "aida_policy.hpp"
 
-static_assert(AIDA_POLICY_OBS_DIM == 23, "RL bridge requires the 23-slot onboard AIDA observation");
+static_assert(AIDA_POLICY_OBS_DIM == 26, "RL bridge requires the 26-slot onboard AIDA observation");
 static_assert(AIDA_POLICY_ACTION_DIM == 3, "RL bridge requires the 3-action AIDA policy");
 
 namespace aida::body::rl {
@@ -52,7 +52,7 @@ void integrateRlOdometry(
     float dt_s
 );
 
-// Strictly onboard policy input.  Exact 23-slot observation order:
+// Strictly onboard policy input.  Exact 26-slot observation order:
 // 0 odom_goal_dx_body_m, 1 odom_goal_dy_body_m,
 // 2 sin(odom_heading_error), 3 cos(odom_heading_error),
 // 4 odom_goal_distance_m, 5 odom_linear_velocity_m_s,
@@ -61,7 +61,11 @@ void integrateRlOdometry(
 // 11 pitch_rad, 12 imu_accel_x_m_s2, 13 imu_accel_y_m_s2,
 // 14 imu_accel_z_m_s2, 15 wheel_left_rad_s, 16 wheel_right_rad_s,
 // 17 modeled_yaw_servo_angle_rad, 18 modeled_yaw_servo_rate_rad_s,
-// 19-21 prev_action[0..2], 22 target_cruise_speed_m_s.
+// 19-21 prev_action[0..2], 22 target_cruise_speed_m_s,
+// 23 sin(head_yaw_cmd_rel), 24 cos(head_yaw_cmd_rel),
+// 25 wrap(head_yaw_cmd_rel - modeled_yaw_servo_angle) / pi,
+// where head_yaw_cmd_rel = wrap(head_yaw_cmd - odom_yaw) and head_yaw_cmd is
+// the odometry-frame head-yaw command (RL head <yaw_rad>, default 0).
 struct RlObservationInput {
     float goal_x_m = 0.0f;
     float goal_y_m = 0.0f;
@@ -88,6 +92,9 @@ struct RlObservationInput {
 
     float prev_action[kActionDim] = {0.0f, 0.0f, 0.0f};
     float target_cruise_speed_m_s = 0.175f;
+    // Head-yaw command in the local odometry frame (same convention as the
+    // MJX environment).  Onboard command input, not a sensor.
+    float head_yaw_cmd_rad = 0.0f;
 };
 
 struct RlObservationFlags {
@@ -194,10 +201,12 @@ class RlPolicyController {
     RlStopReason refusalReason() const { return refusal_reason_; }
     bool goalValid() const { return goal_valid_; }
     float targetCruiseSpeed() const { return target_cruise_speed_m_s_; }
+    float headYawCommand() const { return head_yaw_cmd_rad_; }
     RlPolicyStatus status(std::uint32_t availability_mask = kRlInputAll) const;
 
     bool setGoal(float x_m, float y_m, float yaw_rad, std::uint32_t now_ms);
     bool setTargetCruiseSpeed(float speed_m_s, std::uint32_t now_ms);
+    bool setHeadYawCommand(float head_yaw_cmd_rad, std::uint32_t now_ms);
     bool requestEnable(std::uint32_t now_ms, std::uint32_t availability_mask, float current_servo_angle_rad = 0.0f);
     void requestDisable();
     void notifyManualCommand();
@@ -227,6 +236,7 @@ class RlPolicyController {
     float goal_x_m_ = 0.0f;
     float goal_y_m_ = 0.0f;
     float goal_yaw_rad_ = 0.0f;
+    float head_yaw_cmd_rad_ = 0.0f;
     float target_cruise_speed_m_s_ = 0.175f;
     std::uint32_t last_command_ms_ = 0;
     float prev_action_[kActionDim] = {0.0f, 0.0f, 0.0f};

@@ -17,7 +17,7 @@ with contextlib.redirect_stdout(io.StringIO()):
 
 from .mjcf import DEFAULT_MODEL_CONFIG, RLModelConfig, build_model, randomized_model_config
 
-OBS_DIM = 23
+OBS_DIM = 26
 ACTION_DIM = 3
 # Onboard differential-drive geometry shared with the ESP32 RL bridge.
 WHEEL_RADIUS_M = 0.016
@@ -255,13 +255,17 @@ class AidaRLEnv:
             goal_yaw = sampled_yaw
         else:
             goal_yaw = jnp.asarray(goal_yaw, dtype=jnp.float32)
-        # Run #7: the 23-slot onboard observation carries neither the head-yaw
-        # command nor any head/mast angle, and the firmware has no head-yaw
-        # command input, so a random command made the head-yaw reward
-        # unlearnable noise.  Training holds the reset (RL-enable) head
-        # heading; evaluation may still pass an explicit command.
-        del key_head
-        sampled_head_yaw = jnp.zeros((), dtype=jnp.float32)
+        # Run #8: slots 23-25 expose the odometry-frame head-yaw command and
+        # the mast tracking error, so training samples the command again.
+        # One quarter of episodes hold exactly 0 (zero-pan head stabilization,
+        # the drive scenarios); the rest span the full [-pi/2, +pi/2] range of
+        # the +/-90 degree pan scenarios.
+        key_head_value, key_head_zero = jax.random.split(key_head)
+        sampled_head_yaw = jnp.where(
+            jax.random.uniform(key_head_zero, ()) < 0.25,
+            0.0,
+            jax.random.uniform(key_head_value, (), minval=-0.5 * math.pi, maxval=0.5 * math.pi),
+        ).astype(jnp.float32)
         if head_yaw_cmd is None:
             head_yaw_cmd = sampled_head_yaw
         else:
@@ -788,7 +792,7 @@ class AidaRLEnv:
         return next_state, obs, reward, done, info
 
     def observation(self, state: EnvState, noise_key=None):
-        """Build the 23-slot strictly onboard actor observation.
+        """Build the 26-slot strictly onboard actor observation.
 
         Exact slot order:
         0 odom_goal_dx_body_m, 1 odom_goal_dy_body_m,
@@ -799,7 +803,17 @@ class AidaRLEnv:
         11 pitch_rad, 12 imu_accel_x_m_s2, 13 imu_accel_y_m_s2,
         14 imu_accel_z_m_s2, 15 wheel_left_rad_s, 16 wheel_right_rad_s,
         17 modeled_yaw_servo_angle_rad, 18 modeled_yaw_servo_rate_rad_s,
-        19-21 prev_action[0..2], 22 target_cruise_speed_m_s.
+        19-21 prev_action[0..2], 22 target_cruise_speed_m_s,
+        23 sin(head_yaw_cmd_rel), 24 cos(head_yaw_cmd_rel),
+        25 mast_tracking_error / pi.
+
+        head_yaw_cmd is in the odometry frame, so the commanded mast yaw
+        relative to the chassis is head_yaw_cmd_rel =
+        wrap(head_yaw_cmd - odom_yaw).  Slot 25 is
+        wrap(head_yaw_cmd_rel - modeled_yaw_servo_angle) / pi, the error
+        between that command and the decoder-modeled mast servo angle
+        (already slot 17).  All three use only the head-yaw command, onboard
+        odometry yaw, and the modeled servo angle.
 
         Odometry is a local frame initialized to zero at reset/RL enable.  It
         uses encoder translation and gyro z rotation with midpoint heading.
@@ -823,6 +837,7 @@ class AidaRLEnv:
         modeled_servo_rate = (
             state.modeled_yaw_servo_angle - state.prev_modeled_yaw_servo_angle
         ) / self.config.control_dt_s
+        head_yaw_cmd_rel = wrap_angle(state.head_yaw_cmd - state.odom_yaw)
 
         obs = jnp.asarray(
             [
@@ -849,6 +864,9 @@ class AidaRLEnv:
                 state.prev_action[1],
                 state.prev_action[2],
                 state.target_cruise_speed,
+                jnp.sin(head_yaw_cmd_rel),
+                jnp.cos(head_yaw_cmd_rel),
+                wrap_angle(head_yaw_cmd_rel - state.modeled_yaw_servo_angle) / math.pi,
             ],
             dtype=jnp.float32,
         )
@@ -869,6 +887,7 @@ class AidaRLEnv:
                     0.2, 1.0,
                     0.2, 0.2, 0.2,
                     0.0,
+                    0.0, 0.0, 0.0,
                 ],
                 dtype=jnp.float32,
             )

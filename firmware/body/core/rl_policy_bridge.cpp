@@ -70,6 +70,7 @@ bool finiteRlObservationInput(const RlObservationInput& input) {
         input.modeled_yaw_servo_angle_rad, input.modeled_yaw_servo_rate_rad_s,
         input.prev_action[0], input.prev_action[1], input.prev_action[2],
         input.target_cruise_speed_m_s,
+        input.head_yaw_cmd_rad,
     };
     for (float value : values) {
         if (!finite(value)) {
@@ -93,6 +94,8 @@ void buildRlObservation(const RlObservationInput& input, float obs[kObsDim], RlO
     const float encoder_yaw_rate_rad_s = kDifferentialWheelRadiusM
         * (input.wheel_right_rad_s - input.wheel_left_rad_s)
         / (2.0f * kDifferentialHalfTrackM);
+    const float head_yaw_cmd_rel = wrapRlAngle(input.head_yaw_cmd_rad - input.odom_yaw_rad);
+    const float mast_tracking_error = wrapRlAngle(head_yaw_cmd_rel - input.modeled_yaw_servo_angle_rad);
 
     const float raw_obs[kObsDim] = {
         c * dx + s * dy,
@@ -118,6 +121,9 @@ void buildRlObservation(const RlObservationInput& input, float obs[kObsDim], RlO
         input.prev_action[1],
         input.prev_action[2],
         input.target_cruise_speed_m_s,
+        std::sin(head_yaw_cmd_rel),
+        std::cos(head_yaw_cmd_rel),
+        mast_tracking_error / kPi,
     };
 
     bool nonfinite_output = false;
@@ -248,6 +254,20 @@ bool RlPolicyController::setGoal(float x_m, float y_m, float yaw_rad, std::uint3
         // robot pose, so the local odometry frame restarts at zero here.
         resetRlOdometry(odometry_);
     }
+    last_command_ms_ = now_ms;
+    return true;
+}
+
+bool RlPolicyController::setHeadYawCommand(float head_yaw_cmd_rad, std::uint32_t now_ms) {
+    if (!finite(head_yaw_cmd_rad)) {
+        if (mode_ == RlControlMode::RlPolicy) {
+            latchSafeStop(RlStopReason::NonfiniteObservation);
+        }
+        return false;
+    }
+    // Stored in the local odometry frame; unlike a new goal this does not
+    // restart odometry, so the command stays relative to the RL-enable pose.
+    head_yaw_cmd_rad_ = wrapRlAngle(head_yaw_cmd_rad);
     last_command_ms_ = now_ms;
     return true;
 }
@@ -396,6 +416,7 @@ RlPolicyOutput RlPolicyController::update(
     input.odom_y_m = odometry_.y_m;
     input.odom_yaw_rad = odometry_.yaw_rad;
     input.target_cruise_speed_m_s = target_cruise_speed_m_s_;
+    input.head_yaw_cmd_rad = head_yaw_cmd_rad_;
     input.modeled_yaw_servo_angle_rad = decoder_state_.servo_angle_rad;
     input.modeled_yaw_servo_rate_rad_s = modeled_yaw_servo_rate_rad_s_;
     for (std::size_t index = 0; index < kActionDim; ++index) {

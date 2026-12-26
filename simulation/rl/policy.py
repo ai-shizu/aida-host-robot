@@ -16,6 +16,7 @@ OBS_SCALES = jnp.asarray(
         3.14159265, 10.0,
         1.0, 1.0, 1.0,
         0.2,
+        1.0, 1.0, 1.0,
     ],
     dtype=jnp.float32,
 )

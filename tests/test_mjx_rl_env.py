@@ -119,7 +119,7 @@ def test_cruise_target_sampling_range_and_reward_term(env: AidaRLEnv) -> None:
     assert 0.15 <= float(state.target_cruise_speed) <= 0.16
     assert float(state.cruise_reward_weight) == pytest.approx(0.3)
     noiseless_obs = env.observation(state)
-    assert float(noiseless_obs[-1]) == pytest.approx(float(state.target_cruise_speed))
+    assert float(noiseless_obs[22]) == pytest.approx(float(state.target_cruise_speed))
 
     # Run #7 braking zone starts at 0.22 m, so cruise tracking is checked at 0.30 m.
     tracking_good = float(cruise_speed_reward(0.175, 0.175, 0.30, 1.0))
@@ -272,3 +272,42 @@ def test_seam_step_disturbance_triggers_and_scales_with_half_mm_step(env: AidaRL
     assert full_scale == pytest.approx(math.sqrt(2.0 * 9.81 * 0.0005))
     assert half_height == pytest.approx(full_scale / math.sqrt(2.0))
     assert shell_seam_signed_distance(data, shell_body, seam_normal, radius) == pytest.approx(signed1)
+
+
+def test_head_yaw_command_observation_slots(env: AidaRLEnv) -> None:
+    state, _obs = env.reset(
+        jax.random.key(5),
+        goal_pos=jnp.array([0.25, 0.0]),
+        goal_yaw=0.0,
+        head_yaw_cmd=math.pi / 2.0,
+    )
+    obs = env.observation(state)
+    assert obs.shape == (26,)
+    # Reset odometry yaw and modeled servo angle are zero.
+    assert float(obs[23]) == pytest.approx(1.0, abs=1e-6)
+    assert float(obs[24]) == pytest.approx(0.0, abs=1e-6)
+    assert float(obs[25]) == pytest.approx(0.5, abs=1e-6)
+
+    moved = state._replace(
+        odom_yaw=jnp.asarray(math.pi / 2.0 + 0.3, dtype=jnp.float32),
+        modeled_yaw_servo_angle=jnp.asarray(-0.2, dtype=jnp.float32),
+        head_yaw_cmd=jnp.asarray(-math.pi / 2.0, dtype=jnp.float32),
+    )
+    obs = env.observation(moved)
+    rel = -math.pi / 2.0 - (math.pi / 2.0 + 0.3)
+    rel = math.atan2(math.sin(rel), math.cos(rel))
+    err = math.atan2(math.sin(rel + 0.2), math.cos(rel + 0.2))
+    assert float(obs[23]) == pytest.approx(math.sin(rel), abs=1e-6)
+    assert float(obs[24]) == pytest.approx(math.cos(rel), abs=1e-6)
+    assert float(obs[25]) == pytest.approx(err / math.pi, abs=1e-6)
+
+
+def test_training_reset_samples_head_yaw_command_range(env: AidaRLEnv) -> None:
+    keys = jax.random.split(jax.random.key(11), 512)
+    states, _obs = jax.jit(jax.vmap(env.reset))(keys)
+    commands = np.asarray(states.head_yaw_cmd)
+    assert np.all(commands >= -math.pi / 2.0 - 1e-6)
+    assert np.all(commands <= math.pi / 2.0 + 1e-6)
+    assert np.any(commands == 0.0)
+    assert np.any(commands > 1.0)
+    assert np.any(commands < -1.0)

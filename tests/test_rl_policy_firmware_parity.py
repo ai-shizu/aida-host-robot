@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 
 from simulation.rl.env import ACTION_DIM, OBS_DIM, AidaRLEnv, EnvConfig
-from simulation.rl.policy import deterministic_action
+from simulation.rl.policy import OBS_SCALES, deterministic_action
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BODY_ROOT = REPO_ROOT / "firmware" / "body"
@@ -55,13 +55,15 @@ int main() {
             continue;
         }
         std::istringstream stream(line);
-        float values[20] = {};
-        for (float& value : values) {
-            if (!(stream >> value)) {
+        // 20 legacy columns plus an optional 21st head-yaw command (default 0).
+        float values[21] = {};
+        for (int column = 0; column < 20; ++column) {
+            if (!(stream >> values[column])) {
                 std::cerr << "bad input\n";
                 return 2;
             }
         }
+        stream >> values[20];
         if (values[0] > 0.5f) {
             resetRlOdometry(odometry);
         } else {
@@ -88,6 +90,7 @@ int main() {
         input.prev_action[1] = values[17];
         input.prev_action[2] = values[18];
         input.target_cruise_speed_m_s = values[19];
+        input.head_yaw_cmd_rad = values[20];
         input.odom_x_m = odometry.x_m;
         input.odom_y_m = odometry.y_m;
         input.odom_yaw_rad = odometry.yaw_rad;
@@ -185,6 +188,7 @@ def _firmware_input(env: AidaRLEnv, state, reset_row: bool) -> np.ndarray:
         prev_action[1],
         prev_action[2],
         float(state.target_cruise_speed),
+        float(state.head_yaw_cmd),
     ]
     return np.asarray(values, dtype=np.float32)
 
@@ -212,7 +216,16 @@ def _valid_smoke_header() -> Path | None:
     if header is None:
         return None
     try:
-        if "AIDA_POLICY_OBS_DIM = 23" not in header.read_text():
+        text = header.read_text()
+        if "AIDA_POLICY_OBS_DIM = 26" not in text:
+            return None
+        # Same dimension is not enough: the pre-onboard oracle 26-slot export
+        # also has OBS_DIM 26.  Require the current onboard scale layout.
+        match = re.search(r"AIDA_POLICY_OBS_SCALE\[\d+\] = \{([^}]*)\}", text)
+        if match is None:
+            return None
+        scales = np.fromstring(match.group(1).replace("f", ""), sep=",", dtype=np.float32)
+        if scales.shape != (OBS_DIM,) or not np.allclose(scales, np.asarray(OBS_SCALES), rtol=0, atol=1e-6):
             return None
     except OSError:
         return None
@@ -263,7 +276,7 @@ def _firmware_policy_params() -> dict[str, jax.Array]:
 def _smoke_policy_params() -> dict[str, jax.Array]:
     weights_path = _first_existing(SMOKE_WEIGHTS_CANDIDATES)
     if weights_path is None or _valid_smoke_header() is None:
-        pytest.skip("23-dim cloud_smoke policy artifacts are not available")
+        pytest.skip("26-dim cloud_smoke policy artifacts are not available")
     with np.load(weights_path) as weights:
         return {key: jnp.asarray(weights[key]) for key in weights.files}
 
@@ -302,7 +315,7 @@ def test_firmware_cpp_policy_matches_python_deterministic_action(rl_states, harn
 
 def test_smoke_cpp_policy_matches_python_deterministic_action(rl_states, harnesses) -> None:
     if "smoke" not in harnesses:
-        pytest.skip("23-dim cloud_smoke aida_policy.hpp is not available")
+        pytest.skip("26-dim cloud_smoke aida_policy.hpp is not available")
     inputs = [case_input for _env, _state, case_input in rl_states]
     result = _run_harness(harnesses["smoke"], inputs)
     python_observations = np.asarray(

@@ -19,7 +19,7 @@ band.  Training uses a three-stage velocity curriculum: a low-speed warmup
 the full band (0.15-0.20 m/s, weight 1.0).  The reward tracks the sampled
 cruise target while farther than 8 cm from the goal and rewards low speed near
 the goal.  The final observation slot carries the sampled cruise target.  The
-actor observation is `OBS_DIM=23` and uses only quantities measurable or
+actor observation is `OBS_DIM=26` and uses only quantities measurable or
 modelable on the ESP32-S3 robot.  Rewards, termination, evaluation, and info
 still use full simulation ground truth; oracle quantities are intentionally
 absent only from the actor observation.

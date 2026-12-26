@@ -129,6 +129,9 @@ def evaluate_scenario(env, params, spec: dict, seed: int, max_steps: int, determ
             state = state._replace(goal_pos=jnp.asarray(spec["goal"], dtype=jnp.float32))
         elif spec["kind"] in ("yaw", "combined") and step == switch_step:
             state = state._replace(head_yaw_cmd=-head_yaw)
+            # Refresh only the command-dependent slots 23-25 so the policy
+            # sees the flipped head-yaw command on this same control step.
+            obs = obs.at[23:26].set(env.observation(state)[23:26])
 
         action = deterministic_action(params, obs)
         if is_emergency:

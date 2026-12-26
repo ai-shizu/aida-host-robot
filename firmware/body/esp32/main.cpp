@@ -519,7 +519,7 @@ void printRlStatus(Print& out) {
 
 void handleRlCommand(char* command, Print& out) {
     if (command == nullptr) {
-        out.println(F("error usage: RL <on|off|goal|speed|status>"));
+        out.println(F("error usage: RL <on|off|goal|speed|head|status>"));
         return;
     }
     if (std::strcmp(command, "on") == 0) {
@@ -585,7 +585,20 @@ void handleRlCommand(char* command, Print& out) {
         printRlStatus(out);
         return;
     }
-    out.println(F("error usage: RL <on|off|goal|speed|status>"));
+    if (std::strcmp(command, "head") == 0) {
+        const char* yaw_text = std::strtok(nullptr, " \t");
+        if (yaw_text == nullptr) {
+            out.println(F("error usage: RL head <yaw_rad>"));
+            return;
+        }
+        if (!rlController.setHeadYawCommand(static_cast<float>(std::atof(yaw_text)), millis())) {
+            out.println(F("error rl head invalid"));
+            return;
+        }
+        out.println(F("ok rl head"));
+        return;
+    }
+    out.println(F("error usage: RL <on|off|goal|speed|head|status>"));
 }
 
 void stopMotion(Print& out) {

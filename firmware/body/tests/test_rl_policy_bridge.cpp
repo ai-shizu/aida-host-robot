@@ -83,6 +83,31 @@ void test_observation_slot_order_hand_computed() {
     expect_near(obs[20], -0.2f, 1e-7f, "slot 20 previous action 1");
     expect_near(obs[21], 0.3f, 1e-7f, "slot 21 previous action 2");
     expect_near(obs[22], 0.18f, 1e-7f, "slot 22 cruise speed");
+    // Default head-yaw command 0, odom yaw pi/2, servo 0.21:
+    // rel = wrap(0 - pi/2) = -pi/2.
+    expect_near(obs[23], -1.0f, 2e-6f, "slot 23 sin relative head-yaw command");
+    expect_near(obs[24], 0.0f, 2e-6f, "slot 24 cos relative head-yaw command");
+    expect_near(obs[25], (-kPi / 2.0f - 0.21f) / kPi, 2e-6f, "slot 25 mast tracking error / pi");
+}
+
+void test_head_yaw_command_slots() {
+    RlObservationInput input = nominalInput();
+    input.head_yaw_cmd_rad = kPi / 2.0f;
+    float obs[kObsDim] = {};
+    buildRlObservation(input, obs);
+    // rel = wrap(pi/2 - pi/2) = 0, servo 0.21 -> error -0.21.
+    expect_near(obs[23], 0.0f, 2e-6f, "command aligned with chassis gives sin 0");
+    expect_near(obs[24], 1.0f, 2e-6f, "command aligned with chassis gives cos 1");
+    expect_near(obs[25], -0.21f / kPi, 2e-6f, "tracking error uses modeled servo angle");
+
+    input.odom_yaw_rad = -kPi + 0.1f;
+    input.head_yaw_cmd_rad = kPi - 0.1f;
+    input.modeled_yaw_servo_angle_rad = -0.3f;
+    buildRlObservation(input, obs);
+    // rel = wrap(pi - 0.1 + pi - 0.1) = wrap(2pi - 0.2) = -0.2.
+    expect_near(obs[23], std::sin(-0.2f), 2e-6f, "relative head-yaw command wraps across pi");
+    expect_near(obs[24], std::cos(-0.2f), 2e-6f, "relative head-yaw cosine wraps across pi");
+    expect_near(obs[25], 0.1f / kPi, 2e-6f, "tracking error -0.2 - (-0.3)");
 }
 
 void test_odometry_integration_math() {
@@ -320,6 +345,7 @@ void test_trained_policy_actions_are_bounded_and_nonzero() {
 int main() {
     try {
         test_observation_slot_order_hand_computed();
+        test_head_yaw_command_slots();
         test_odometry_integration_math();
         test_wrapped_heading_angles();
         test_observation_sanitizes_and_reports_nonfinite();
