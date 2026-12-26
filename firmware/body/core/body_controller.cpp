@@ -27,6 +27,9 @@ void BodyController::reset() {
     primitives_.stop();
     neck_servo_.reset();
     wheel_bench_mode_ = WheelBenchMode::Inactive;
+    external_wheel_speed_override_active_ = false;
+    external_left_wheel_target_rad_s_ = 0.0f;
+    external_right_wheel_target_rad_s_ = 0.0f;
     for (WheelVelocityController& controller : wheel_controllers_) {
         controller.reset();
     }
@@ -165,6 +168,25 @@ void BodyController::stopMotion() {
 
 void BodyController::setNeckServoAngle(float angle_deg) {
     neck_servo_.setAngleCommand(angle_deg);
+}
+
+void BodyController::setExternalWheelSpeedTargets(float left_rad_s, float right_rad_s) {
+    if (config_.drive.layout != DriveLayout::Differential2) {
+        return;
+    }
+    external_left_wheel_target_rad_s_ = clamp(left_rad_s, -25.0f, 25.0f);
+    external_right_wheel_target_rad_s_ = clamp(right_rad_s, -25.0f, 25.0f);
+    external_wheel_speed_override_active_ = true;
+}
+
+void BodyController::clearExternalWheelSpeedTargets() {
+    external_wheel_speed_override_active_ = false;
+    external_left_wheel_target_rad_s_ = 0.0f;
+    external_right_wheel_target_rad_s_ = 0.0f;
+}
+
+bool BodyController::externalWheelSpeedOverrideActive() const {
+    return external_wheel_speed_override_active_;
 }
 
 void BodyController::emergencyStop() {
@@ -607,6 +629,15 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
             target_wheel_speeds = wheel_bench_targets_rad_s_;
         }
     }
+    const bool external_wheel_override = external_wheel_speed_override_active_
+        && config_.drive.layout == DriveLayout::Differential2
+        && !safety_override
+        && !head_retention_startup;
+    if (external_wheel_override) {
+        target_wheel_speeds.fill(0.0f);
+        target_wheel_speeds[0] = external_left_wheel_target_rad_s_;
+        target_wheel_speeds[1] = external_right_wheel_target_rad_s_;
+    }
 
     ControlOutput output;
     output.target_wheel_speed_rad_s = target_wheel_speeds;
@@ -657,6 +688,8 @@ ControlOutput BodyController::update(const SensorFrame& frame, float dt_s) {
         output.drive_state = DriveState::YawBench;
     } else if (wheelBenchActive()) {
         output.drive_state = DriveState::WheelBench;
+    } else if (external_wheel_override) {
+        output.drive_state = DriveState::RlPolicy;
     } else if (norm(manual_command_) > 0.001f) {
         output.drive_state = DriveState::ManualVelocity;
     } else {

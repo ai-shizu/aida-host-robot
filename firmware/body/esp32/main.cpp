@@ -8,6 +8,7 @@
 #include <string>
 
 #include "../core/body_firmware.h"
+#include "../core/rl_policy_bridge.h"
 #include "../core/wifi_control_bridge.h"
 #include "board_config.h"
 #include "esp32_board_hal.h"
@@ -56,6 +57,13 @@ using aida::body::Esp32BoardHal;
 using aida::body::MotionCommand;
 using aida::body::ProductionPeripherals;
 using aida::body::RobotAction;
+using aida::body::rl::RlControlMode;
+using aida::body::rl::RlObservationInput;
+using aida::body::rl::RlPolicyConfig;
+using aida::body::rl::RlPolicyController;
+using aida::body::rl::RlPolicyOutput;
+using aida::body::rl::RlPolicyStatus;
+using aida::body::rl::rlStopReasonName;
 using aida::body::board::kControlPeriodUs;
 using aida::body::board::kTelemetryPeriodMs;
 
@@ -115,12 +123,25 @@ aida::body::tts::Esp32TtsAudio ttsAudio;
 aida::body::camera_bridge::Esp32CameraBridge cameraBridge;
 #endif
 BodyController controller(makeControllerConfig());
+
+RlPolicyConfig makeRlPolicyConfig() {
+    RlPolicyConfig config;
+    config.drive_layout = aida::body::board::kDriveLayout;
+    config.decoder.servo_min_angle_rad = aida::body::degreesToRadians(aida::body::board::kNeckServoMinAngleDeg);
+    config.decoder.servo_max_angle_rad = aida::body::degreesToRadians(aida::body::board::kNeckServoMaxAngleDeg);
+    config.decoder.servo_max_rate_rad_s = aida::body::degreesToRadians(aida::body::board::kNeckServoMaxRateDps);
+    return config;
+}
+
+RlPolicyController rlController(makeRlPolicyConfig());
 BodyFirmware firmware(hal, controller, makeFirmwareConfig());
 ControlOutput latest_output;
 bool firmware_ready = false;
 bool manual_velocity_active = false;
 std::uint32_t last_manual_velocity_ms = 0;
 std::uint32_t last_control_us = 0;
+std::uint32_t last_rl_update_us = 0;
+bool rl_update_started = false;
 std::uint32_t last_telemetry_ms = 0;
 char serial_line[96];
 std::size_t serial_length = 0;
@@ -133,6 +154,47 @@ std::uint32_t last_power_warning_ms = 0;
 
 void stopMotionActuators();
 void handleCommandLine(char* line, Print& out);
+bool rejectDuringEmergencyStop(Print& out);
+
+std::uint32_t rlAvailabilityMask() {
+    const aida::body::SensorFrame& sensors = firmware.lastSensorFrame();
+    std::uint32_t mask = 0;
+    if (sensors.encoders_valid) {
+        mask |= aida::body::rl::kRlInputWheelEncoders;
+    }
+    if (sensors.imu.valid) {
+        mask |= aida::body::rl::kRlInputImu;
+    }
+    return mask;
+}
+
+RlObservationInput makeRlObservationInput() {
+    const aida::body::SensorFrame& sensors = firmware.lastSensorFrame();
+    RlObservationInput input;
+    input.wheel_left_rad_s = sensors.wheel_speed_rad_s[0];
+    input.wheel_right_rad_s = sensors.wheel_speed_rad_s[1];
+    input.imu_gyro_x_rad_s = sensors.imu.gyro_rad_s.x;
+    input.imu_gyro_y_rad_s = sensors.imu.gyro_rad_s.y;
+    input.imu_gyro_z_rad_s = sensors.imu.gyro_rad_s.z;
+    input.roll_rad = latest_output.roll_rad;
+    input.pitch_rad = latest_output.pitch_rad;
+    input.imu_accel_x_m_s2 = sensors.imu.accel_m_s2.x;
+    input.imu_accel_y_m_s2 = sensors.imu.accel_m_s2.y;
+    input.imu_accel_z_m_s2 = sensors.imu.accel_m_s2.z;
+    return input;
+}
+
+void leaveRlForManualCommand() {
+    rlController.notifyManualCommand();
+    controller.clearExternalWheelSpeedTargets();
+}
+
+void emergencyStopMotion() {
+    rlController.emergencyStop();
+    controller.clearExternalWheelSpeedTargets();
+    controller.emergencyStop();
+    manual_velocity_active = false;
+}
 
 #if defined(AIDA_BODY_WIFI_CONTROL) && AIDA_BODY_WIFI_CONTROL
 using aida::body::wifi_control::DatagramStatus;
@@ -203,6 +265,7 @@ bool beginWifiControl() {
 }
 
 void stopForWirelessLinkLoss() {
+    leaveRlForManualCommand();
     stopMotionActuators();
     Serial.println(F("warn wifi control link lost; motion stopped"));
 }
@@ -306,6 +369,7 @@ const char* driveStateName(DriveState state) {
         case DriveState::EdgeHold: return "edge_hold";
         case DriveState::FaultStopped: return "fault";
         case DriveState::EmergencyStop: return "estop";
+        case DriveState::RlPolicy: return "rl_policy";
     }
     return "unknown";
 }
@@ -324,7 +388,7 @@ bool actionFromName(const char* name, RobotAction& action) {
 }
 
 void printHelp(Print& out) {
-    out.println(F("commands: VEL <x> <y> | ACTION <nod|deny|joy|prompt|retreat|approach|hold|turn_to> [intensity] [duration_ms] | SERVO <angle_deg> | TONE <freq_hz> <duration_ms> | TONEOFF | YAWBENCH <wheel_delta_rad_s> <duration_ms> | WHEELBENCH <wheel_index> <speed_rad_s> <duration_ms> | STOP | RESET | STATUS"));
+    out.println(F("commands: VEL <x> <y> | ACTION <nod|deny|joy|prompt|retreat|approach|hold|turn_to> [intensity] [duration_ms] | SERVO <angle_deg> | TONE <freq_hz> <duration_ms> | TONEOFF | YAWBENCH <wheel_delta_rad_s> <duration_ms> | WHEELBENCH <wheel_index> <speed_rad_s> <duration_ms> | RL <on|off|goal|speed|status> | STOP | RESET | STATUS"));
 }
 
 void printStatus(Print& out) {
@@ -433,6 +497,97 @@ void stopMotionActuators() {
     manual_velocity_active = false;
 }
 
+void printRlStatus(Print& out) {
+    const RlPolicyStatus status = rlController.status(rlAvailabilityMask());
+    out.print(F("rl mode="));
+    out.print(status.mode == RlControlMode::RlPolicy ? "rl" : "manual");
+    out.print(F(" active="));
+    out.print(status.active ? 1 : 0);
+    out.print(F(" safe_stop="));
+    out.print(status.safe_stop_latched ? 1 : 0);
+    out.print(F(" reason="));
+    out.print(rlStopReasonName(status.stop_reason));
+    out.print(F(" refusal="));
+    out.print(rlStopReasonName(status.refusal_reason));
+    out.print(F(" missing=0x"));
+    out.print(status.missing_inputs, HEX);
+    out.print(F(" goal="));
+    out.print(status.goal_valid ? 1 : 0);
+    out.print(F(" speed="));
+    out.println(rlController.targetCruiseSpeed(), 3);
+}
+
+void handleRlCommand(char* command, Print& out) {
+    if (command == nullptr) {
+        out.println(F("error usage: RL <on|off|goal|speed|status>"));
+        return;
+    }
+    if (std::strcmp(command, "on") == 0) {
+        if (rejectDuringEmergencyStop(out)) {
+            return;
+        }
+        const float servo_rad = aida::body::degreesToRadians(latest_output.neck_servo.commanded_angle_deg);
+        if (!rlController.requestEnable(millis(), rlAvailabilityMask(), servo_rad)) {
+            const RlPolicyStatus status = rlController.status(rlAvailabilityMask());
+            out.print(F("error rl unavailable reason="));
+            out.print(rlStopReasonName(status.refusal_reason));
+            out.print(F(" missing=0x"));
+            out.println(status.missing_inputs, HEX);
+            return;
+        }
+        controller.stopMotion();
+        controller.setVelocityCommand({});
+        manual_velocity_active = false;
+        controller.setExternalWheelSpeedTargets(0.0f, 0.0f);
+        out.println(F("ok rl on"));
+        return;
+    }
+    if (std::strcmp(command, "off") == 0) {
+        rlController.requestDisable();
+        controller.clearExternalWheelSpeedTargets();
+        out.println(F("ok rl off"));
+        return;
+    }
+    if (std::strcmp(command, "goal") == 0) {
+        const char* x_text = std::strtok(nullptr, " \t");
+        const char* y_text = std::strtok(nullptr, " \t");
+        const char* yaw_text = std::strtok(nullptr, " \t");
+        if (x_text == nullptr || y_text == nullptr || yaw_text == nullptr) {
+            out.println(F("error usage: RL goal <x_m> <y_m> <yaw_rad>"));
+            return;
+        }
+        if (!rlController.setGoal(
+                static_cast<float>(std::atof(x_text)),
+                static_cast<float>(std::atof(y_text)),
+                static_cast<float>(std::atof(yaw_text)),
+                millis()
+            )) {
+            out.println(F("error rl goal invalid"));
+            return;
+        }
+        out.println(F("ok rl goal"));
+        return;
+    }
+    if (std::strcmp(command, "speed") == 0) {
+        const char* speed_text = std::strtok(nullptr, " \t");
+        if (speed_text == nullptr) {
+            out.println(F("error usage: RL speed <m_s>"));
+            return;
+        }
+        if (!rlController.setTargetCruiseSpeed(static_cast<float>(std::atof(speed_text)), millis())) {
+            out.println(F("error rl speed outside 0.15..0.20"));
+            return;
+        }
+        out.println(F("ok rl speed"));
+        return;
+    }
+    if (std::strcmp(command, "status") == 0) {
+        printRlStatus(out);
+        return;
+    }
+    out.println(F("error usage: RL <on|off|goal|speed|status>"));
+}
+
 void stopMotion(Print& out) {
     stopMotionActuators();
     out.println(F("ok stop"));
@@ -456,6 +611,7 @@ void handleCommandLine(char* line, Print& out) {
     }
 
     if (std::strcmp(command, "vel") == 0) {
+        leaveRlForManualCommand();
         const char* x_text = std::strtok(nullptr, " \t");
         const char* y_text = std::strtok(nullptr, " \t");
         if (x_text == nullptr || y_text == nullptr) {
@@ -477,6 +633,7 @@ void handleCommandLine(char* line, Print& out) {
     }
 
     if (std::strcmp(command, "action") == 0) {
+        leaveRlForManualCommand();
         const char* action_text = std::strtok(nullptr, " \t");
         RobotAction action;
         if (action_text == nullptr || !actionFromName(action_text, action)) {
@@ -504,6 +661,7 @@ void handleCommandLine(char* line, Print& out) {
     }
 
     if (std::strcmp(command, "servo") == 0) {
+        leaveRlForManualCommand();
         const char* angle_text = std::strtok(nullptr, " \t");
         if (angle_text == nullptr) {
             out.println(F("error usage: SERVO <angle_deg>"));
@@ -519,6 +677,7 @@ void handleCommandLine(char* line, Print& out) {
     }
 
     if (std::strcmp(command, "tone") == 0) {
+        leaveRlForManualCommand();
         const char* frequency_text = std::strtok(nullptr, " \t");
         const char* duration_text = std::strtok(nullptr, " \t");
         if (frequency_text == nullptr || duration_text == nullptr) {
@@ -537,12 +696,14 @@ void handleCommandLine(char* line, Print& out) {
     }
 
     if (std::strcmp(command, "toneoff") == 0) {
+        leaveRlForManualCommand();
         peripherals.stopTone();
         out.println(F("ok toneoff"));
         return;
     }
 
     if (std::strcmp(command, "yawbench") == 0) {
+        leaveRlForManualCommand();
         const char* delta_text = std::strtok(nullptr, " \t");
         const char* duration_text = std::strtok(nullptr, " \t");
         if (delta_text == nullptr || duration_text == nullptr) {
@@ -565,6 +726,7 @@ void handleCommandLine(char* line, Print& out) {
     }
 
     if (std::strcmp(command, "wheelbench") == 0) {
+        leaveRlForManualCommand();
         const char* wheel_text = std::strtok(nullptr, " \t");
         const char* speed_text = std::strtok(nullptr, " \t");
         const char* duration_text = std::strtok(nullptr, " \t");
@@ -588,17 +750,23 @@ void handleCommandLine(char* line, Print& out) {
         return;
     }
 
+    if (std::strcmp(command, "rl") == 0) {
+        handleRlCommand(std::strtok(nullptr, " \t"), out);
+        return;
+    }
+
     if (std::strcmp(command, "stop") == 0) {
+        leaveRlForManualCommand();
         stopMotion(out);
         return;
     }
     if (std::strcmp(command, "estop") == 0) {
-        controller.emergencyStop();
-        manual_velocity_active = false;
+        emergencyStopMotion();
         out.println(F("ok estop"));
         return;
     }
     if (std::strcmp(command, "reset") == 0) {
+        leaveRlForManualCommand();
         controller.setHeadRetentionCenteringEnabled(true);
         controller.stopMotion();
         controller.setVelocityCommand({});
@@ -729,8 +897,7 @@ void loop() {
             ? static_cast<std::uint8_t>(std::min<std::uint8_t>(driver_fault_samples + 1, 3))
             : 0;
         if (driver_fault_samples >= 3) {
-            controller.emergencyStop();
-            manual_velocity_active = false;
+            emergencyStopMotion();
             if (!driver_fault_reported) {
                 driver_fault_reported = true;
                 Serial.println(F("error drv8833 fault; reset required"));
@@ -747,8 +914,7 @@ void loop() {
             pack_voltage_seen = true;
         }
         if (pack_voltage_seen && pack_mv <= aida::body::board::kPackStopMv) {
-            controller.emergencyStop();
-            manual_velocity_active = false;
+            emergencyStopMotion();
             if (!pack_stop_reported) {
                 pack_stop_reported = true;
                 Serial.println(F("error pack voltage stop; reset required"));
@@ -776,7 +942,44 @@ void loop() {
         if (static_cast<std::uint32_t>(now_us - last_control_us) > kControlPeriodUs * 4U) {
             last_control_us = now_us;
         }
+        constexpr std::uint32_t kRlPolicyPeriodUs = 10000U;
+        constexpr float kRlPolicyDtS = 0.01f;
+        if (!rl_update_started
+            || static_cast<std::uint32_t>(now_us - last_rl_update_us) >= kRlPolicyPeriodUs) {
+            rl_update_started = true;
+            last_rl_update_us = now_us;
+            const std::uint32_t control_now_ms = millis();
+            const std::uint32_t sensor_age_ms = static_cast<std::uint32_t>(
+                now_us - firmware.lastSensorFrame().timestamp_us
+            ) / 1000U;
+            const std::uint32_t sensor_timestamp_ms = control_now_ms - sensor_age_ms;
+            const RlPolicyOutput rl_output = rlController.update(
+                makeRlObservationInput(),
+                rlAvailabilityMask(),
+                sensor_timestamp_ms,
+                control_now_ms,
+                kRlPolicyDtS
+            );
+            if (rl_output.override_outputs) {
+                controller.setExternalWheelSpeedTargets(
+                    rl_output.wheel_left_target_rad_s,
+                    rl_output.wheel_right_target_rad_s
+                );
+                controller.setNeckServoAngle(aida::body::radiansToDegrees(rl_output.yaw_servo_target_rad));
+            } else {
+                controller.clearExternalWheelSpeedTargets();
+            }
+        }
         latest_output = firmware.update();
+        if (rlController.mode() == RlControlMode::RlPolicy
+            && (latest_output.drive_state == DriveState::FaultStopped
+                || latest_output.drive_state == DriveState::EmergencyStop
+                || latest_output.drive_state == DriveState::EdgeBraking
+                || latest_output.drive_state == DriveState::EdgeHold
+                || latest_output.tof.override_active
+                || latest_output.no_tof_bound_latched)) {
+            rlController.notifyControllerSafety();
+        }
         if (peripherals.enabled()) {
             peripherals.writeNeckServoAngle(latest_output.neck_servo.commanded_angle_deg);
         }

@@ -1,0 +1,266 @@
+from __future__ import annotations
+
+import math
+
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
+
+from simulation.rl.env import (
+    ACTION_DIM,
+    CAPTURE_LIMIT_M,
+    OBS_DIM,
+    PARAM_DIM,
+    AidaRLEnv,
+    EnvConfig,
+    cruise_speed_reward,
+    sample_mjx_model_batch,
+    seam_step_velocity_impulse,
+    shell_seam_signed_distance,
+)
+from simulation.rl.mjcf import DEFAULT_MODEL_CONFIG, build_model, randomized_model_config
+
+
+@pytest.fixture(scope="module")
+def env() -> AidaRLEnv:
+    return AidaRLEnv(EnvConfig(max_episode_steps=30))
+
+
+def test_mjx_model_builds_and_step_shapes_are_finite(env: AidaRLEnv) -> None:
+    assert env.mj_model.nu == 3
+    assert env.mj_model.nbody == 7
+    state, obs = env.reset(jax.random.key(0))
+    assert obs.shape == (OBS_DIM,)
+    next_state, next_obs, reward, done, info = env.step(state, jnp.zeros(ACTION_DIM))
+    assert next_obs.shape == (OBS_DIM,)
+    assert np.all(np.isfinite(np.asarray(next_obs)))
+    assert np.all(np.isfinite(np.asarray(next_state.data.qpos)))
+    assert np.isfinite(float(reward))
+    assert not bool(done)
+    assert set(info) >= {"dist", "heading_error", "head_lateral", "detached", "success"}
+
+
+def test_vectorized_reset_randomization_ranges(env: AidaRLEnv) -> None:
+    keys = jax.random.split(jax.random.key(1), 8)
+    states, obs = jax.jit(jax.vmap(env.reset))(keys)
+    assert obs.shape == (8, OBS_DIM)
+    params = np.asarray(states.params)
+    assert params.shape == (8, PARAM_DIM)
+    checks = [
+        (0, 0.90, 1.25),
+        (1, -0.001, 0.001),
+        (2, 0.030, 0.120),
+        (3, 0.75, 1.15),
+        (4, 0.001, 0.010),
+    ]
+    for index, low, high in checks:
+        assert np.all(params[:, index] >= low - 1e-6)
+        assert np.all(params[:, index] <= high + 1e-6)
+
+
+def test_batched_contact_randomized_models_step(env: AidaRLEnv) -> None:
+    models = sample_mjx_model_batch(4, seed=9, variant_count=2)
+    keys = jax.random.split(jax.random.key(9), 4)
+    states, obs = jax.jit(env.batch_reset)(keys, models)
+    assert obs.shape == (4, OBS_DIM)
+    step = jax.jit(env.batch_step)
+    infos = None
+    for _ in range(10):
+        states, obs, rewards, dones, infos = step(states, jnp.zeros((4, ACTION_DIM)), models)
+    assert obs.shape == (4, OBS_DIM)
+    assert np.all(np.isfinite(np.asarray(rewards)))
+    assert not np.any(np.asarray(dones))
+    assert not np.any(np.asarray(infos["detached"]))
+    assert np.max(np.asarray(infos["head_lateral"])) < 0.005
+
+
+def test_detachment_is_detected_from_excess_lateral_offset(env: AidaRLEnv) -> None:
+    from mujoco import mjx
+
+    state, _obs = env.reset(jax.random.key(2))
+    qpos = state.data.qpos
+    head_adr = env.qposadr["head_free"]
+    qpos = qpos.at[head_adr].add(CAPTURE_LIMIT_M + 0.010)
+    data = mjx.forward(env.model, state.data.replace(qpos=qpos))
+    state = state._replace(data=data)
+    _next_state, _obs, reward, done, info = env.step(state, jnp.zeros(ACTION_DIM))
+    assert bool(info["detached"])
+    assert bool(done)
+    assert float(reward) < -10.0
+
+
+def test_model_level_randomization_ranges() -> None:
+    config = randomized_model_config(3)
+    assert 0.097 <= config.ballast_mass_kg <= 0.160
+    assert 0.8 * 0.70 <= config.wheel_friction <= 0.8 * 1.20
+    assert 0.002 * 0.70 <= config.contact_solref_timeconst_s <= 0.002 * 1.30
+    assert 0.85 <= config.contact_solimp_scale <= 1.15
+    assert 0.95 <= config.mass_inertia_scale <= 1.05
+    assert 0.03 * 0.75 <= config.servo_max_torque_nm <= 0.03 * 1.15
+    model = build_model(config)
+    assert model.nu == 3
+    assert np.all(np.abs(model.actuator_forcerange[:2]) <= 0.003 + 1e-9)
+
+
+def test_cruise_target_sampling_range_and_reward_term(env: AidaRLEnv) -> None:
+    keys = jax.random.split(jax.random.key(12), 16)
+    states, _obs = jax.jit(jax.vmap(env.reset))(keys)
+    targets = np.asarray(states.target_cruise_speed)
+    assert np.all(targets >= 0.15 - 1e-6)
+    assert np.all(targets <= 0.20 + 1e-6)
+
+    state, _obs = env.reset(
+        jax.random.key(13), cruise_speed_min=0.15, cruise_speed_max=0.16, cruise_reward_weight=0.3
+    )
+    assert 0.15 <= float(state.target_cruise_speed) <= 0.16
+    assert float(state.cruise_reward_weight) == pytest.approx(0.3)
+    noiseless_obs = env.observation(state)
+    assert float(noiseless_obs[-1]) == pytest.approx(float(state.target_cruise_speed))
+
+    tracking_good = float(cruise_speed_reward(0.175, 0.175, 0.20, 1.0))
+    tracking_bad = float(cruise_speed_reward(0.02, 0.175, 0.20, 1.0))
+    braking_slow = float(cruise_speed_reward(0.005, 0.175, 0.02, 1.0))
+    braking_fast = float(cruise_speed_reward(0.18, 0.175, 0.02, 1.0))
+    assert tracking_good > tracking_bad
+    assert braking_slow > braking_fast
+    assert float(cruise_speed_reward(0.175, 0.175, 0.20, 0.5)) == pytest.approx(0.5 * tracking_good)
+
+
+def test_table_tilt_randomization_angle_and_nominal_disable() -> None:
+    config = randomized_model_config(4)
+    tilt_deg = math.degrees(config.table_tilt_angle_rad)
+    assert 1.0 <= tilt_deg <= 2.0
+    model = build_model(config)
+    gravity = np.asarray(model.opt.gravity, dtype=float)
+    measured_tilt_deg = math.degrees(math.atan2(math.hypot(gravity[0], gravity[1]), -gravity[2]))
+    assert measured_tilt_deg == pytest.approx(tilt_deg, rel=1e-5)
+    assert np.linalg.norm(gravity) == pytest.approx(config.gravity_m_s2, rel=1e-6)
+
+    nominal = randomized_model_config(
+        4,
+        DEFAULT_MODEL_CONFIG.with_overrides(
+            randomize_table_tilt=False,
+            randomize_chassis_cog=False,
+        ),
+    )
+    assert nominal.table_tilt_angle_rad == 0.0
+    assert nominal.chassis_com_x_offset_m == 0.0
+    assert nominal.chassis_com_y_offset_m == 0.0
+    assert np.asarray(build_model(nominal).opt.gravity)[:2] == pytest.approx(np.array([0.0, 0.0]))
+
+
+def test_chassis_cog_offset_magnitude_is_two_to_three_mm() -> None:
+    for seed in range(8):
+        config = randomized_model_config(seed)
+        magnitude = math.hypot(config.chassis_com_x_offset_m, config.chassis_com_y_offset_m)
+        assert 0.002 <= magnitude <= 0.003
+
+
+
+
+def test_onboard_observation_reset_and_first_step_conventions(env: AidaRLEnv) -> None:
+    state, _noisy_obs = env.reset(jax.random.key(31), goal_pos=jnp.array([0.25, -0.10]), goal_yaw=0.4)
+    obs = env.observation(state)
+    assert float(state.odom_x) == pytest.approx(0.0)
+    assert float(state.odom_y) == pytest.approx(0.0)
+    assert float(state.odom_yaw) == pytest.approx(0.0)
+    assert float(obs[0]) == pytest.approx(0.25, abs=1e-6)
+    assert float(obs[1]) == pytest.approx(-0.10, abs=1e-6)
+    assert float(obs[2]) == pytest.approx(math.sin(0.4), abs=1e-6)
+    assert float(obs[3]) == pytest.approx(math.cos(0.4), abs=1e-6)
+    assert float(obs[4]) == pytest.approx(math.hypot(0.25, -0.10), abs=1e-6)
+    assert float(obs[5]) == pytest.approx(0.0, abs=1e-6)
+    assert float(obs[6]) == pytest.approx(0.0, abs=1e-6)
+    assert float(obs[14]) == pytest.approx(9.81, rel=1e-4)
+
+    action = jnp.asarray([0.2, 0.2, 1.0], dtype=jnp.float32)
+    next_state, _reward_obs, _reward, _done, _info = env.step(state, action)
+    next_obs = env.observation(next_state)
+    qvel = next_state.data.qvel
+    wheel_l = qvel[env.qveladr["wheel_left_spin"]]
+    wheel_r = qvel[env.qveladr["wheel_right_spin"]]
+    chassis_adr = env.qveladr["chassis_free"]
+    gyro = qvel[chassis_adr + 3 : chassis_adr + 6]
+    expected_speed = 0.016 * 0.5 * float(wheel_l + wheel_r)
+    expected_yaw_rate = 0.016 * float(wheel_r - wheel_l) / (2.0 * 0.025)
+    assert float(next_obs[5]) == pytest.approx(expected_speed, abs=1e-7)
+    assert float(next_obs[6]) == pytest.approx(expected_yaw_rate, abs=1e-6)
+    np.testing.assert_allclose(np.asarray(next_obs[7:10]), np.asarray(gyro), atol=1e-6)
+    np.testing.assert_allclose(np.asarray(next_obs[15:17]), np.asarray([wheel_l, wheel_r]), atol=1e-6)
+
+    dt = env.config.control_dt_s
+    yaw_mid = 0.5 * float(gyro[2]) * dt
+    assert float(next_state.odom_x) == pytest.approx(expected_speed * math.cos(yaw_mid) * dt, abs=1e-8)
+    assert float(next_state.odom_y) == pytest.approx(expected_speed * math.sin(yaw_mid) * dt, abs=1e-8)
+    assert float(next_state.odom_yaw) == pytest.approx(float(gyro[2]) * dt, abs=1e-7)
+
+    # A full yaw command is clamped by the modeled 286 deg/s servo rate on the
+    # first 10 ms control step.  The observation exposes the modeled command,
+    # not the uninstrumented physical mast/head angle.
+    expected_servo_rate = math.radians(286.0)
+    assert float(next_obs[17]) == pytest.approx(expected_servo_rate * dt, rel=1e-5)
+    assert float(next_obs[18]) == pytest.approx(expected_servo_rate, rel=1e-5)
+    np.testing.assert_allclose(np.asarray(next_obs[19:22]), np.asarray(action), atol=1e-6)
+    assert float(next_obs[22]) == pytest.approx(float(next_state.target_cruise_speed), abs=1e-7)
+
+
+def _quat_multiply(a, b):
+    aw, ax, ay, az = a
+    bw, bx, by, bz = b
+    return jnp.asarray(
+        [
+            aw * bw - ax * bx - ay * by - az * bz,
+            aw * bx + ax * bw + ay * bz - az * by,
+            aw * by - ax * bz + ay * bw + az * bx,
+            aw * bz + ax * by - ay * bx + az * bw,
+        ],
+        dtype=jnp.float32,
+    )
+
+
+def test_seam_step_disturbance_triggers_and_scales_with_half_mm_step(env: AidaRLEnv) -> None:
+    from mujoco import mjx
+
+    state, _obs = env.reset(jax.random.key(21))
+    radius = env.model_config.sphere_radius_m
+    shell_body = env.bodies["shell"]
+    shell_qpos = env.qposadr["shell_free"]
+    contact0 = state.data.xmat[shell_body].T @ jnp.array([0.0, 0.0, -radius], dtype=jnp.float32)
+
+    angle = 0.12
+    rot_y = jnp.asarray([math.cos(angle / 2.0), 0.0, math.sin(angle / 2.0), 0.0], dtype=jnp.float32)
+    quat = state.data.qpos[shell_qpos + 3 : shell_qpos + 7]
+    qpos = state.data.qpos.at[shell_qpos + 3 : shell_qpos + 7].set(_quat_multiply(rot_y, quat))
+    data = mjx.forward(env.model, state.data.replace(qpos=qpos))
+    contact1 = data.xmat[shell_body].T @ jnp.array([0.0, 0.0, -radius], dtype=jnp.float32)
+    seam_normal = (contact0 - contact1) / jnp.linalg.norm(contact0 - contact1)
+    signed0 = float(jnp.dot(contact0, seam_normal) / radius)
+    signed1 = float(jnp.dot(contact1, seam_normal) / radius)
+    assert signed0 > 0.0
+    assert signed1 < 0.0
+
+    state = state._replace(
+        data=data,
+        seam_normal=seam_normal,
+        seam_signed_distance=jnp.asarray(signed0, dtype=jnp.float32),
+    )
+    disabled_env = AidaRLEnv(EnvConfig(max_episode_steps=30, seam_step_enabled=False))
+    enabled_next, _obs, _reward, _done, enabled_info = env.step(state, jnp.zeros(ACTION_DIM))
+    disabled_next, _obs, _reward, _done, disabled_info = disabled_env.step(state, jnp.zeros(ACTION_DIM))
+    shell_qvel = env.qveladr["shell_free"] + 2
+    impulse_difference = float(enabled_next.data.qvel[shell_qvel] - disabled_next.data.qvel[shell_qvel])
+    expected = seam_step_velocity_impulse(
+        env.model_config.gravity_m_s2,
+        env.config.seam_step_height_m,
+        env.config.seam_disturbance_scale,
+    )
+    assert bool(enabled_info["seam_crossed"])
+    assert not bool(disabled_info["seam_crossed"])
+    assert impulse_difference == pytest.approx(expected, rel=1e-5, abs=1e-7)
+
+    full_scale = seam_step_velocity_impulse(9.81, 0.0005, 1.0)
+    half_height = seam_step_velocity_impulse(9.81, 0.00025, 1.0)
+    assert full_scale == pytest.approx(math.sqrt(2.0 * 9.81 * 0.0005))
+    assert half_height == pytest.approx(full_scale / math.sqrt(2.0))
+    assert shell_seam_signed_distance(data, shell_body, seam_normal, radius) == pytest.approx(signed1)

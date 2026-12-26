@@ -71,6 +71,11 @@ class BodyController {
     bool startWheelBench(std::size_t wheel_index, float wheel_speed_rad_s, std::uint32_t duration_ms);
     void stopMotion();
     void setNeckServoAngle(float angle_deg);
+    // Differential-drive direct targets used only by the opt-in RL bridge.
+    // They remain subject to the controller safety states in update().
+    void setExternalWheelSpeedTargets(float left_rad_s, float right_rad_s);
+    void clearExternalWheelSpeedTargets();
+    bool externalWheelSpeedOverrideActive() const;
     void emergencyStop();
     bool emergencyStopActive() const;
     void setHeadRetentionCenteringEnabled(bool enabled);
@@ -130,6 +135,9 @@ class BodyController {
     float edge_release_elapsed_s_ = 0.0f;
     float control_elapsed_s_ = 0.0f;
     bool head_retention_centering_enabled_ = true;
+    bool external_wheel_speed_override_active_ = false;
+    float external_left_wheel_target_rad_s_ = 0.0f;
+    float external_right_wheel_target_rad_s_ = 0.0f;
     WheelBenchMode wheel_bench_mode_ = WheelBenchMode::Inactive;
     WheelArray<float> wheel_bench_targets_rad_s_{};
     float wheel_bench_elapsed_s_ = 0.0f;

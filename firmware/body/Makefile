@@ -1,10 +1,10 @@
 CXX ?= g++
 CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra -Werror -pedantic
-CPPFLAGS ?= -Icore -I../head/lib/aida_core/include
+CPPFLAGS ?= -Icore -Irl_policy -I../head/lib/aida_core/include
 BUILD_DIR := build
-CORE_SOURCES := $(filter-out core/control_constants.h core/head_link_receiver.cpp core/tts_audio_player.cpp core/camera_bridge_packetizer.cpp core/wifi_control_bridge.cpp,$(wildcard core/*.cpp))
+CORE_SOURCES := $(filter-out core/control_constants.h core/head_link_receiver.cpp core/tts_audio_player.cpp core/camera_bridge_packetizer.cpp core/wifi_control_bridge.cpp core/rl_policy_bridge.cpp,$(wildcard core/*.cpp))
 HEAD_CODEC_SOURCES := ../head/lib/aida_core/src/crc.cpp ../head/lib/aida_core/src/protocol.cpp ../head/lib/aida_core/src/camera_stream.cpp
-TEST_SOURCES := $(filter-out tests/test_head_link_receiver.cpp tests/test_tts_audio_player.cpp tests/test_camera_bridge_packetizer.cpp tests/test_wifi_control_bridge.cpp,$(wildcard tests/*.cpp))
+TEST_SOURCES := $(filter-out tests/test_head_link_receiver.cpp tests/test_tts_audio_player.cpp tests/test_camera_bridge_packetizer.cpp tests/test_wifi_control_bridge.cpp tests/test_rl_policy_bridge.cpp,$(wildcard tests/*.cpp))
 TEST_BINARY := $(BUILD_DIR)/body_tests
 SANITIZED_TEST_BINARY := $(BUILD_DIR)/body_tests_sanitized
 LINK_CORE_SOURCES := core/head_link_receiver.cpp $(HEAD_CODEC_SOURCES)
@@ -43,7 +43,33 @@ WIFICTL_HEADERS := core/wifi_control_bridge.h
 WIFICTL_TOOL_SOURCE := tools/wifi_control_body_emu.cpp
 WIFICTL_TOOL_BINARY := $(BUILD_DIR)/wifi_control_body_emu
 
+# MJX RL policy observation builder, action decoder, mode machine, and safety
+# watchdogs. Built separately because the generated policy header is large and
+# the main control test binary must keep its historical source set.
+RL_CORE_SOURCES := core/rl_policy_bridge.cpp
+RL_TEST_SOURCES := tests/test_rl_policy_bridge.cpp
+RL_TEST_BINARY := $(BUILD_DIR)/rl_policy_tests
+SANITIZED_RL_TEST_BINARY := $(BUILD_DIR)/rl_policy_tests_sanitized
+RL_HEADERS := core/rl_policy_bridge.h rl_policy/aida_policy.hpp
 
+
+
+
+$(RL_TEST_BINARY): $(RL_CORE_SOURCES) $(RL_TEST_SOURCES) $(RL_HEADERS)
+	mkdir -p $(BUILD_DIR)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(RL_CORE_SOURCES) $(RL_TEST_SOURCES) -o $@
+
+$(SANITIZED_RL_TEST_BINARY): $(RL_CORE_SOURCES) $(RL_TEST_SOURCES) $(RL_HEADERS)
+	mkdir -p $(BUILD_DIR)
+	$(CXX) $(CPPFLAGS) -std=c++17 -O1 -g -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer $(RL_CORE_SOURCES) $(RL_TEST_SOURCES) -o $@
+
+rl-policy-tests: $(RL_TEST_BINARY)
+	./$(RL_TEST_BINARY)
+
+rl-policy-tests-sanitized: $(SANITIZED_RL_TEST_BINARY)
+	ASAN_OPTIONS=detect_leaks=1 ./$(SANITIZED_RL_TEST_BINARY)
+
+.PHONY: rl-policy-tests rl-policy-tests-sanitized
 
 $(WIFICTL_TOOL_BINARY): $(WIFICTL_CORE_SOURCES) $(WIFICTL_TOOL_SOURCE) $(WIFICTL_HEADERS)
 	mkdir -p $(BUILD_DIR)
@@ -80,7 +106,8 @@ camera-tool: $(CAM_TOOL_BINARY)
 
 .PHONY: test test-sanitized clean check-generated
 
-test: $(TEST_BINARY) $(LINK_TEST_BINARY) $(TTS_TEST_BINARY) $(TTS_TOOL_BINARY) $(CAM_TEST_BINARY) $(CAM_TOOL_BINARY) $(WIFICTL_TEST_BINARY) $(WIFICTL_TOOL_BINARY)
+test: $(TEST_BINARY) $(LINK_TEST_BINARY) $(TTS_TEST_BINARY) $(TTS_TOOL_BINARY) $(CAM_TEST_BINARY) $(CAM_TOOL_BINARY) $(WIFICTL_TEST_BINARY) $(WIFICTL_TOOL_BINARY) $(RL_TEST_BINARY)
+	./$(RL_TEST_BINARY)
 	./$(TTS_TEST_BINARY)
 	./$(CAM_TEST_BINARY)
 	./$(WIFICTL_TEST_BINARY)
@@ -95,7 +122,8 @@ $(TEST_BINARY): $(CORE_SOURCES) $(TEST_SOURCES) $(wildcard core/*.h)
 	mkdir -p $(BUILD_DIR)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(CORE_SOURCES) $(TEST_SOURCES) -o $@
 
-test-sanitized: $(SANITIZED_TEST_BINARY) $(SANITIZED_LINK_TEST_BINARY) $(SANITIZED_TTS_TEST_BINARY) $(SANITIZED_CAM_TEST_BINARY) $(SANITIZED_WIFICTL_TEST_BINARY)
+test-sanitized: $(SANITIZED_TEST_BINARY) $(SANITIZED_LINK_TEST_BINARY) $(SANITIZED_TTS_TEST_BINARY) $(SANITIZED_CAM_TEST_BINARY) $(SANITIZED_WIFICTL_TEST_BINARY) $(SANITIZED_RL_TEST_BINARY)
+	ASAN_OPTIONS=detect_leaks=1 ./$(SANITIZED_RL_TEST_BINARY)
 	ASAN_OPTIONS=detect_leaks=1 ./$(SANITIZED_WIFICTL_TEST_BINARY)
 	ASAN_OPTIONS=detect_leaks=1 ./$(SANITIZED_CAM_TEST_BINARY)
 	ASAN_OPTIONS=detect_leaks=1 ./$(SANITIZED_TTS_TEST_BINARY)

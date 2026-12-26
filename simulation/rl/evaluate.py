@@ -1,0 +1,375 @@
+"""Fixed-suite evaluation for trained, untrained, or baseline AIDA policies."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import pickle
+import time
+from pathlib import Path
+
+import jax
+import jax.numpy as jnp
+import numpy as np
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+from mujoco import mjx
+
+from .env import ACTION_DIM, CAPTURE_LIMIT_M, OBS_DIM, AidaRLEnv, EnvConfig
+from .policy import deterministic_action, init_policy
+
+
+def load_policy_or_untrained(checkpoint: str | None, seed: int = 0, hidden_dim: int = 64):
+    if checkpoint:
+        with Path(checkpoint).open("rb") as handle:
+            payload = pickle.load(handle)
+        return jax.tree.map(lambda x: jnp.asarray(x), payload["params"]), "checkpoint"
+    return init_policy(jax.random.key(seed), OBS_DIM, ACTION_DIM, hidden_dim), "untrained"
+
+
+def initialize_emergency_speed(env: AidaRLEnv, state, speed_m_s: float):
+    """Initialize a coherent rolling state for emergency-stop evaluation."""
+    identity_quat = jnp.asarray([1.0, 0.0, 0.0, 0.0], dtype=jnp.float32)
+    qpos = state.data.qpos
+    for joint in ("shell_free", "chassis_free", "head_free"):
+        qpos = qpos.at[env.qposadr[joint] + 3 : env.qposadr[joint] + 7].set(identity_quat)
+    qvel = state.data.qvel
+    shell_adr = env.qveladr["shell_free"]
+    qvel = qvel.at[shell_adr].set(jnp.asarray(speed_m_s, dtype=jnp.float32))
+    qvel = qvel.at[shell_adr + 4].set(jnp.asarray(speed_m_s / env.model_config.sphere_radius_m, dtype=jnp.float32))
+    for joint in ("chassis_free", "head_free"):
+        qvel = qvel.at[env.qveladr[joint]].set(jnp.asarray(speed_m_s, dtype=jnp.float32))
+    wheel_speed = jnp.asarray(speed_m_s / env.model_config.wheel_radius_m, dtype=jnp.float32)
+    qvel = qvel.at[env.qveladr["wheel_left_spin"]].set(wheel_speed)
+    qvel = qvel.at[env.qveladr["wheel_right_spin"]].set(wheel_speed)
+    data = mjx.forward(env.model, state.data.replace(qpos=qpos, qvel=qvel))
+    cruise_command = float(jnp.clip(wheel_speed / env.model_config.motor_max_speed_rad_s, -1.0, 1.0))
+    cruise_action = jnp.asarray([cruise_command, cruise_command, 0.0], dtype=jnp.float32)
+    return state._replace(data=data, prev_action=cruise_action, smoothed_action=cruise_action)
+
+
+def scenario_specs() -> list[dict]:
+    specs = [
+        {"key": "stationary_yaw_pan", "kind": "yaw", "goal": (0.0, 0.0), "goal_yaw": 0.0, "head_yaw": math.pi / 2.0},
+    ]
+    for degrees in range(0, 360, 45):
+        angle = math.radians(degrees)
+        specs.append(
+            {
+                "key": f"drive_{degrees:03d}",
+                "kind": "drive",
+                "goal": (0.30 * math.cos(angle), 0.30 * math.sin(angle)),
+                "goal_yaw": angle,
+                "head_yaw": 0.0,
+            }
+        )
+    specs.extend(
+        [
+            {"key": "curve_left", "kind": "curve", "goal": (0.22, 0.18), "goal_yaw": math.pi / 3.0, "head_yaw": 0.0},
+            {"key": "stop_and_go", "kind": "stop_go", "goal": (0.32, 0.0), "goal_yaw": 0.0, "head_yaw": 0.0},
+            {"key": "combined_yaw_drive", "kind": "combined", "goal": (0.24, -0.18), "goal_yaw": -0.65, "head_yaw": -math.pi / 2.0},
+            {"key": "emergency_stop_015", "kind": "emergency_stop", "goal": (0.30, 0.0), "goal_yaw": 0.0, "head_yaw": 0.0, "entry_speed": 0.15},
+            {"key": "emergency_stop_020", "kind": "emergency_stop", "goal": (0.30, 0.0), "goal_yaw": 0.0, "head_yaw": 0.0, "entry_speed": 0.20},
+        ]
+    )
+    return specs
+
+
+def evaluate_scenario(env, params, spec: dict, seed: int, max_steps: int, deterministic: bool = True, step_jit=None) -> dict:
+    del deterministic  # evaluation always uses the deterministic mean action
+    if step_jit is None:
+        step_jit = jax.jit(env.step)
+    rng = jax.random.key(seed)
+    goal_yaw = jnp.asarray(spec["goal_yaw"], dtype=jnp.float32)
+    head_yaw = jnp.asarray(spec["head_yaw"], dtype=jnp.float32)
+    state, obs = env.reset(
+        rng,
+        goal_pos=jnp.asarray(spec["goal"], dtype=jnp.float32),
+        goal_yaw=goal_yaw,
+        head_yaw_cmd=head_yaw,
+    )
+    is_emergency = spec["kind"] == "emergency_stop"
+    if is_emergency:
+        max_steps = max(max_steps, 100)
+        state = initialize_emergency_speed(env, state, float(spec["entry_speed"]))
+
+    traj = []
+    lateral = []
+    rewards = []
+    speeds = []
+    dists = []
+    detached = False
+    success = False
+    final_info = {}
+    switch_step = max_steps // 2
+    brake_step = 0
+    brake_started = False
+    brake_phase_reached = False
+    brake_position = None
+    entry_speed = float("nan")
+    pre_brake_gap = float("nan")
+    braking_distance = float("nan")
+    stop_step = -1
+    brake_lateral = []
+    brake_gaps = []
+    brake_horizontal = []
+    brake_vertical = []
+
+    for step in range(max_steps):
+        if spec["kind"] == "curve" and step == switch_step:
+            state = state._replace(goal_pos=jnp.asarray((0.30, -0.02), dtype=jnp.float32), goal_yaw=jnp.asarray(-0.25, dtype=jnp.float32))
+        elif spec["kind"] == "stop_go" and step == max_steps // 3:
+            state = state._replace(goal_pos=jnp.asarray((0.12, 0.0), dtype=jnp.float32))
+        elif spec["kind"] == "stop_go" and step == 2 * max_steps // 3:
+            state = state._replace(goal_pos=jnp.asarray(spec["goal"], dtype=jnp.float32))
+        elif spec["kind"] in ("yaw", "combined") and step == switch_step:
+            state = state._replace(head_yaw_cmd=-head_yaw)
+
+        action = deterministic_action(params, obs)
+        if is_emergency:
+            if not brake_started:
+                brake_started = True
+                brake_phase_reached = True
+                shell_adr = env.qveladr["shell_free"]
+                shell_vel = np.asarray(state.data.qvel[shell_adr : shell_adr + 2])
+                entry_speed = float(np.linalg.norm(shell_vel))
+                pre_brake_gap = float(env.magnet_metrics(state.data, state.params)[3])
+                brake_position = np.asarray(state.data.xpos[env.bodies["shell"], :2]).copy()
+            action = action.at[:2].set(0.0)
+
+        attached_before_step = not detached
+        state, obs, reward, done, info = step_jit(state, action)
+        shell_xy = np.asarray(state.data.xpos[env.bodies["shell"], :2])
+        traj.append(shell_xy)
+        if attached_before_step:
+            lateral.append(float(info["head_lateral"]))
+        rewards.append(float(reward))
+        speeds.append(float(info["speed"]))
+        dists.append(float(info["dist"]))
+        detached = detached or bool(info["detached"])
+        success = success or bool(info["success"])
+        final_info = {key: float(value) for key, value in info.items()}
+
+        if brake_started:
+            # Keep measuring after detachment: once the magnet releases, the
+            # head keeps sliding, and those samples are part of the stop.
+            brake_lateral.append(float(info["head_lateral"]))
+            brake_gaps.append(float(info["magnet_gap"]))
+            head_rel = np.asarray(
+                state.data.xpos[env.bodies["head"]] - state.data.xpos[env.bodies["shell"]]
+            )
+            brake_horizontal.append(float(np.linalg.norm(head_rel[:2])))
+            brake_vertical.append(float(head_rel[2]))
+            if float(info["speed"]) < env.config.stop_speed_tolerance_m_s:
+                stop_step = step
+                braking_distance = float(np.linalg.norm(shell_xy - brake_position))
+                break
+        if bool(done) and not is_emergency:
+            break
+
+    final_info = final_info or {"dist": float("nan"), "heading_error": float("nan"), "head_yaw_error": float("nan"), "speed": float("nan")}
+    cruise_pairs = [
+        (speed, dist)
+        for speed, dist in zip(speeds, dists)
+        if dist > env.config.cruise_goal_distance_m
+    ]
+    cruise_speeds = [speed for speed, _dist in cruise_pairs]
+    mean_cruise_speed = float(np.mean(cruise_speeds)) if cruise_speeds else float("nan")
+    cruise_in_band = (
+        float(np.mean([
+            env.config.cruise_speed_min_m_s <= speed <= env.config.cruise_speed_max_m_s
+            for speed in cruise_speeds
+        ]))
+        if cruise_speeds
+        else float("nan")
+    )
+    result = {
+        "scenario": spec["key"],
+        "kind": spec["kind"],
+        "steps": len(rewards),
+        "detached": detached,
+        "success": success,
+        "stop_position_error_m": final_info["dist"],
+        "heading_error_rad": final_info["heading_error"],
+        "heading_error_deg": math.degrees(final_info["heading_error"]),
+        "head_yaw_error_rad": final_info["head_yaw_error"],
+        "head_yaw_error_deg": math.degrees(final_info["head_yaw_error"]),
+        "max_head_lateral_mm": 1000.0 * max(lateral or [0.0]),
+        "final_speed_m_s": final_info.get("speed", float("nan")),
+        "mean_reward": float(np.mean(rewards or [0.0])),
+        "mean_cruise_speed_m_s": mean_cruise_speed,
+        "cruise_in_band_fraction": cruise_in_band,
+        "cruise_step_count": len(cruise_speeds),
+        "target_cruise_speed_m_s": final_info.get("target_cruise_speed", float(state.target_cruise_speed)),
+        "trajectory_xy": np.asarray(traj),
+    }
+    if is_emergency:
+        max_brake_lateral = max(brake_lateral or [float("nan")])
+        max_brake_gap = max(brake_gaps or [float("nan")])
+        max_brake_horizontal = max(brake_horizontal or [float("nan")])
+        min_brake_vertical = min(brake_vertical or [float("nan")])
+        max_head_lift_m = max(0.0, max_brake_gap - pre_brake_gap) if brake_gaps else float("nan")
+        # Mirror every release condition in AidaRLEnv.step so a detached run
+        # cannot report a positive detachment margin.
+        detachment_margin = min(
+            1.0 - max_brake_lateral / CAPTURE_LIMIT_M,
+            1.0 - max_brake_gap / 0.035,
+            1.0 - max_brake_horizontal / 0.055,
+            (min_brake_vertical - 0.040) / 0.040,
+        )
+        result.update(
+            {
+                "entry_speed_target_m_s": float(spec["entry_speed"]),
+                "entry_speed_m_s": entry_speed,
+                "brake_step": brake_step,
+                "brake_phase_reached": brake_phase_reached,
+                "stopped": stop_step >= 0,
+                "stop_step": stop_step,
+                "braking_distance_m": braking_distance,
+                "max_head_slip_mm": 1000.0 * max_brake_lateral,
+                "max_head_lift_mm": 1000.0 * max_head_lift_m,
+                "pre_brake_magnet_gap_m": pre_brake_gap,
+                "max_magnet_gap_m": max_brake_gap,
+                "max_head_horizontal_offset_mm": 1000.0 * max_brake_horizontal,
+                "min_head_vertical_offset_mm": 1000.0 * min_brake_vertical,
+                "detachment_margin": detachment_margin,
+                "gap_detachment_margin": 1.0 - max_brake_gap / 0.035,
+            }
+        )
+    return result
+
+
+def plot_evaluations(output_dir: Path, results: list[dict]) -> None:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    fig, ax = plt.subplots(figsize=(7, 7))
+    for result in results:
+        traj = result.pop("trajectory_xy")
+        if len(traj):
+            ax.plot(traj[:, 0], traj[:, 1], label=result["scenario"], alpha=0.8)
+            ax.plot(traj[-1, 0], traj[-1, 1], "k.", ms=3)
+    ax.set_aspect("equal")
+    ax.grid(True, alpha=0.3)
+    ax.set_xlabel("x [m]")
+    ax.set_ylabel("y [m]")
+    ax.set_title("MJX evaluation shell trajectories")
+    if len(results) <= 12:
+        ax.legend(fontsize=6)
+    fig.tight_layout()
+    fig.savefig(output_dir / "evaluation_trajectories.png", dpi=150)
+    plt.close(fig)
+
+
+def run_suite(
+    checkpoint: str | None,
+    output: str | Path,
+    smoke: bool = False,
+    seed: int = 0,
+    max_steps: int | None = None,
+) -> dict:
+    output_dir = Path(output)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    params, policy_kind = load_policy_or_untrained(checkpoint, seed)
+    steps = max_steps or (40 if smoke else 400)
+    env = AidaRLEnv(EnvConfig(max_episode_steps=max(steps, 100), terminate_on_success=False))
+    specs = scenario_specs()
+    if smoke:
+        wanted = {"stationary_yaw_pan", "drive_000", "combined_yaw_drive", "emergency_stop_015", "emergency_stop_020"}
+        specs = [spec for spec in specs if spec["key"] in wanted]
+    started = time.perf_counter()
+    step_jit = jax.jit(env.step)
+    results = [
+        evaluate_scenario(env, params, spec, seed + 1000 + index, steps, step_jit=step_jit)
+        for index, spec in enumerate(specs)
+    ]
+    serializable = []
+    trajectories = []
+    for result in results:
+        copy = dict(result)
+        trajectories.append({"scenario": copy["scenario"], "trajectory_xy": copy.pop("trajectory_xy")})
+        serializable.append(copy)
+    cruise_rows = [
+        row
+        for row in serializable
+        if row["kind"] in {"drive", "curve", "stop_go", "combined"} and row["cruise_step_count"] > 0
+    ]
+    cruise_steps = int(sum(row["cruise_step_count"] for row in cruise_rows))
+    if cruise_steps:
+        mean_cruise_speed = sum(row["mean_cruise_speed_m_s"] * row["cruise_step_count"] for row in cruise_rows) / cruise_steps
+        cruise_in_band = sum(row["cruise_in_band_fraction"] * row["cruise_step_count"] for row in cruise_rows) / cruise_steps
+    else:
+        mean_cruise_speed = float("nan")
+        cruise_in_band = float("nan")
+    emergency_rows = [row for row in serializable if row["kind"] == "emergency_stop"]
+
+    def finite_values(key: str, rows=emergency_rows) -> list[float]:
+        return [float(row[key]) for row in rows if np.isfinite(float(row.get(key, float("nan"))))]
+
+    def finite_mean(key: str) -> float:
+        values = finite_values(key)
+        return float(np.mean(values)) if values else float("nan")
+
+    def finite_max(key: str) -> float:
+        values = finite_values(key)
+        return float(np.max(values)) if values else float("nan")
+
+    def finite_min(key: str) -> float:
+        values = finite_values(key)
+        return float(np.min(values)) if values else float("nan")
+
+    aggregate = {
+        "policy": policy_kind,
+        "smoke": smoke,
+        "scenario_count": len(serializable),
+        "detachment_count": int(sum(bool(row["detached"]) for row in serializable)),
+        "success_count": int(sum(bool(row["success"]) for row in serializable)),
+        "mean_stop_position_error_m": float(np.mean([row["stop_position_error_m"] for row in serializable])),
+        "mean_abs_heading_error_deg": float(np.mean([abs(row["heading_error_deg"]) for row in serializable])),
+        "mean_abs_head_yaw_error_deg": float(np.mean([abs(row["head_yaw_error_deg"]) for row in serializable])),
+        "max_head_lateral_mm": float(max(row["max_head_lateral_mm"] for row in serializable)),
+        "mean_cruise_speed_m_s": float(mean_cruise_speed),
+        "cruise_in_band_fraction": float(cruise_in_band),
+        "emergency_stop_count": len(emergency_rows),
+        "emergency_stop_detached_count": int(sum(bool(row["detached"]) for row in emergency_rows)),
+        "emergency_stop_mean_entry_speed_m_s": finite_mean("entry_speed_m_s"),
+        "emergency_stop_mean_braking_distance_m": finite_mean("braking_distance_m"),
+        "emergency_stop_max_braking_distance_m": finite_max("braking_distance_m"),
+        "emergency_stop_max_head_slip_mm": finite_max("max_head_slip_mm"),
+        "emergency_stop_max_head_lift_mm": finite_max("max_head_lift_mm"),
+        "emergency_stop_min_detachment_margin": finite_min("detachment_margin"),
+        "emergency_stop_min_gap_detachment_margin": finite_min("gap_detachment_margin"),
+        "wall_seconds": time.perf_counter() - started,
+    }
+    for row, traj in zip(serializable, trajectories):
+        row["trajectory_xy"] = traj["trajectory_xy"]
+    plot_evaluations(output_dir, [dict(row) for row in serializable])
+    for row in serializable:
+        row.pop("trajectory_xy", None)
+    report = {"aggregate": aggregate, "scenarios": serializable}
+    (output_dir / "evaluation.json").write_text(json.dumps(report, indent=2, allow_nan=True))
+    print(json.dumps({"event": "eval_done", **aggregate, "output": str(output_dir)}), flush=True)
+    return report
+
+
+def build_arg_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--checkpoint", default=None)
+    parser.add_argument("--output", default="results/mjx_rl/eval")
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--max-steps", type=int, default=None)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_arg_parser().parse_args(argv)
+    run_suite(args.checkpoint, args.output, smoke=args.smoke, seed=args.seed, max_steps=args.max_steps)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -18,3 +18,8 @@ var/
 firmware/head/secrets.env
 firmware/body/secrets.env
 .venv-cad/
+
+# Local MJX RL training/evaluation artifacts
+results/
+simulation/rl/export/
+.venv-rl-cloud/
