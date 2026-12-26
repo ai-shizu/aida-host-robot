@@ -9,6 +9,7 @@ import json
 import math
 import secrets
 import sys
+import threading
 import time
 from collections import deque
 from collections.abc import Mapping
@@ -44,6 +45,20 @@ from scripts.body_serial_bridge import (  # noqa: E402
     plan_sequence,
     send_plan,
     validate_gaze_map,
+)
+from scripts.body_rl_commands import (  # noqa: E402
+    RL_SPEED_MAX_M_S,
+    RL_SPEED_MIN_M_S,
+    BodyCommandLink,
+    RlCommandError,
+    RlKeepalive,
+    RlReplyError,
+    decision_to_rl_commands,
+    parse_rl_status,
+    read_rl_status,
+    rl_stop_sequence,
+    send_checked,
+    validate_speed,
 )
 from scripts.body_udp_transport import UdpBodyTransport  # noqa: E402
 
@@ -222,6 +237,13 @@ class DryRunBodySerial:
         self.in_waiting = 0
         self.writes: list[str] = []
         self.servo_target_deg = 0.0
+        # RL policy bridge mirror (manual mode is the boot default).
+        self.rl_mode = "manual"
+        self.rl_safe_stop = False
+        self.rl_stop_reason = "none"
+        self.rl_refusal = "none"
+        self.rl_goal_valid = False
+        self.rl_speed = 0.175
 
     def write(self, data: bytes) -> int:
         line = data.decode("ascii", errors="replace").strip()
@@ -250,11 +272,85 @@ class DryRunBodySerial:
             f"servo_ready=1 servo_deg={self.servo_target_deg:.2f},{self.servo_target_deg:.2f}"
         )
 
+
+    def _rl_leave_for_manual(self) -> None:
+        if self.rl_mode == "rl":
+            self.rl_safe_stop = True
+            self.rl_stop_reason = "manual_override"
+        self.rl_mode = "manual"
+
+    def _respond_rl(self, args: list[str]) -> None:
+        if not args:
+            self._queue("error usage: RL <on|off|goal|speed|status>")
+            return
+        sub = args[0]
+        if sub == "on":
+            self.rl_refusal = "none" if self.rl_goal_valid else "goal_not_set"
+            if self.rl_refusal != "none":
+                self.rl_mode = "manual"
+                self._queue(f"error rl unavailable reason={self.rl_refusal} missing=0x0")
+                return
+            self.rl_mode = "rl"
+            self.rl_safe_stop = False
+            self.rl_stop_reason = "none"
+            self._queue("ok rl on")
+        elif sub == "off":
+            self.rl_mode = "manual"
+            self._queue("ok rl off")
+        elif sub == "goal":
+            if len(args) < 4:
+                self._queue("error usage: RL goal <x_m> <y_m> <yaw_rad>")
+                return
+            try:
+                values = [float(text) for text in args[1:4]]
+            except ValueError:
+                values = [math.nan]
+            if not all(math.isfinite(value) for value in values):
+                self._queue("error rl goal invalid")
+                return
+            self.rl_goal_valid = True
+            self._queue("ok rl goal")
+        elif sub == "speed":
+            if len(args) < 2:
+                self._queue("error usage: RL speed <m_s>")
+                return
+            try:
+                speed = float(args[1])
+            except ValueError:
+                speed = math.nan
+            if not math.isfinite(speed) or not 0.15 <= speed <= 0.20:
+                if self.rl_mode == "rl":
+                    self.rl_safe_stop = True
+                    self.rl_stop_reason = "invalid_cruise_speed"
+                self._queue("error rl speed outside 0.15..0.20")
+                return
+            self.rl_speed = speed
+            self._queue("ok rl speed")
+        elif sub == "status":
+            active = self.rl_mode == "rl" and not self.rl_safe_stop
+            self._queue(
+                f"rl mode={self.rl_mode} active={int(active)} safe_stop={int(self.rl_safe_stop)} "
+                f"reason={self.rl_stop_reason} refusal={self.rl_refusal} missing=0x0 "
+                f"goal={int(self.rl_goal_valid)} speed={self.rl_speed:.3f}"
+            )
+        else:
+            self._queue("error usage: RL <on|off|goal|speed|status>")
+
     def _respond(self, line: str) -> None:
         parts = line.lower().split()
         if not parts:
             return
         command = parts[0]
+        if command == "rl":
+            self._respond_rl(parts[1:])
+            return
+        if command in {"servo", "vel", "action", "stop", "reset", "tone", "toneoff", "yawbench", "wheelbench"}:
+            self._rl_leave_for_manual()
+        elif command == "estop":
+            if self.rl_mode == "rl":
+                self.rl_safe_stop = True
+            self.rl_stop_reason = "emergency_stop"
+            self.rl_mode = "manual"
         if command == "servo":
             if len(parts) < 2:
                 self._queue("error usage: SERVO <angle_deg>")
@@ -300,7 +396,11 @@ class MockBodySerial(DryRunBodySerial):
         if not parts:
             return
         command = parts[0]
+        if command == "rl":
+            super()._respond(line)
+            return
         if command in {"action", "vel"}:
+            self._rl_leave_for_manual()
             self.motion_command_count += 1
             if self.bound_latched:
                 self._queue("error motion rejected")
@@ -313,6 +413,7 @@ class MockBodySerial(DryRunBodySerial):
                 self.bound_latched = True
             return
         if command == "reset":
+            self._rl_leave_for_manual()
             self.bound_latched = False
             self.motion_command_count = 0
             self._queue("ok reset")
@@ -608,6 +709,162 @@ class ListSource:
         return list(self._items)
 
 
+class RlDemoSession:
+    """Opt-in RL routing for demo decisions (only created with --rl-mode).
+
+    Decision motions are mapped with decision_to_rl_commands(enable_rl=True).
+    While the body reports RL active, a 0.7 s RL speed keepalive refreshes the
+    2 s RL command watchdog. Leaving RL (hold/stop/estop, shutdown, exception)
+    always sends RL off followed by STOP (or ESTOP).
+    """
+
+    def __init__(
+        self,
+        transport: object,
+        log: Any,
+        *,
+        speed_m_s: float,
+        udp: bool,
+        keepalive: bool = True,
+    ) -> None:
+        self.log = log
+        self.speed_m_s = speed_m_s
+        self.udp = udp
+        self.keepalive_enabled = keepalive
+        self.link = BodyCommandLink(transport, udp=udp)
+        self.lock = threading.Lock()
+        self.keepalive: RlKeepalive | None = None
+        self.rl_active = False
+        self.closed = False
+        self.commands_sent = 0
+        self.failures: list[str] = []
+
+    def _send(self, command: str) -> list[str]:
+        self.commands_sent += 1
+        self.log("serial", f"> {command}")
+        lines = self.link.request(command)
+        for line in lines:
+            self.log("serial", f"< {line}")
+        return lines
+
+    def _stop_keepalive(self) -> None:
+        keepalive, self.keepalive = self.keepalive, None
+        if keepalive is not None:
+            keepalive.stop()
+            if keepalive.failure is not None:
+                self.failures.append(f"keepalive: {keepalive.failure}")
+                self.log("rl", f"rl keepalive stopped: {keepalive.failure}")
+
+    def _on_keepalive_failure(self, message: str) -> None:
+        self.log("rl", f"rl keepalive failure: {message}")
+
+    def _leave(self, *, emergency: bool = False, note: str = "") -> None:
+        # Callers stop the keepalive before taking self.lock (joining it under the lock deadlocks).
+        for command in rl_stop_sequence(emergency=emergency):
+            try:
+                lines = self._send(command)
+            except (TimeoutError, OSError) as error:
+                self.log("rl", f"rl shutdown command {command!r} failed: {error}")
+                continue
+            if any(line.startswith("error ") for line in lines):
+                self.log("error", f"body error: {lines}", error=lines)
+        self.rl_active = False
+        if note:
+            self.log("rl", f"rl left: {note}")
+
+    def apply_motions(self, motions: list[dict[str, object]]) -> None:
+        with self.lock:
+            self._apply_motions_locked(motions)
+        if not self.rl_active:
+            self._stop_keepalive()
+
+    def _apply_motions_locked(self, motions: list[dict[str, object]]) -> None:
+        commands = decision_to_rl_commands(motions, enable_rl=True, speed_m_s=self.speed_m_s) or []
+        actions = [str(m.get("action", "")).lower() for m in motions]
+        self.log("rl", f"rl plan motions={actions} commands={commands}")
+        if True:
+            index = 0
+            while index < len(commands):
+                command = commands[index]
+                try:
+                    lines = self._send(command)
+                except (TimeoutError, OSError) as error:
+                    self.failures.append(f"{command!r}: {error}")
+                    self.log("error", f"rl command {command!r} failed: {error}")
+                    self._leave(note="command failure")
+                    return
+                if any(line.startswith("error ") for line in lines):
+                    self.failures.append(f"{command!r} -> {lines}")
+                    self.log("error", f"body error: {command!r} -> {lines}", error=lines)
+                    self._leave(note="body rejected RL command; returned to manual")
+                    return
+                lowered = command.lower()
+                if lowered == "rl on":
+                    self.rl_active = True
+                elif lowered in {"rl off", "stop", "estop"}:
+                    self.rl_active = False
+                    self._stop_keepalive()
+                if lowered == "rl status":
+                    status = next((st for st in (parse_rl_status(line) for line in lines) if st is not None), None)
+                    if status is None or not status.active:
+                        detail = "no status" if status is None else (
+                            f"reason={status.reason} safe_stop={int(status.safe_stop)}"
+                        )
+                        self.failures.append(f"rl not active after RL on: {detail}")
+                        self.log("error", f"rl not active after RL on: {detail}")
+                        self._leave(note="rl inactive")
+                        return
+                    self.rl_active = True
+                index += 1
+            if self.rl_active and self.keepalive_enabled and self.keepalive is None:
+                self.keepalive = RlKeepalive(
+                    self.link,
+                    self.speed_m_s,
+                    lock=self.lock,
+                    on_failure=self._on_keepalive_failure,
+                ).start()
+
+    def safety_stop(self, reason: str) -> None:
+        self._stop_keepalive()
+        with self.lock:
+            self._leave(note=f"safety stop: {reason}")
+
+    def close(self) -> None:
+        if self.closed:
+            return
+        self.closed = True
+        self._stop_keepalive()
+        with self.lock:
+            self._leave(note="shutdown")
+        self.log(
+            "rl",
+            f"rl summary: commands={self.commands_sent} failures={len(self.failures)}",
+        )
+
+
+def validate_rl_args(args: argparse.Namespace) -> None:
+    if not getattr(args, "rl_mode", False):
+        return
+    try:
+        validate_speed(args.rl_speed)
+    except RlCommandError as error:
+        raise DemoInputError(f"--rl-speed: {error}") from None
+
+
+def create_rl_session(
+    args: argparse.Namespace,
+    transport: object,
+    logger: DemoLogger,
+    *,
+    keepalive: bool,
+) -> RlDemoSession | None:
+    if not getattr(args, "rl_mode", False):
+        return None
+    udp = isinstance(transport, UdpBodyTransport)
+    logger.log("rl", f"rl mode enabled: cruise speed {args.rl_speed:.3f} m/s (manual mode otherwise)")
+    return RlDemoSession(transport, logger.log, speed_m_s=args.rl_speed, udp=udp, keepalive=keepalive)
+
+
 def run_demo(args: argparse.Namespace) -> int:
     scenario = load_scenario(args.scenario)
     validate_body_transport_args(args)
@@ -632,6 +889,7 @@ def run_demo(args: argparse.Namespace) -> int:
     logger = DemoLogger(clock, args.log_json)
     tracker = BodyStatusTracker()
     transport = create_transport(args.mode, clock, scenario, args)
+    rl_session = create_rl_session(args, transport, logger, keepalive=args.mode == "live")
     tts = TtsController(make_tts_sink(args.tts_mode, clock=clock.monotonic), logger.log) if audio_enabled(args) else None
     decisions_count = 0
     status_queries = 0
@@ -705,23 +963,27 @@ def run_demo(args: argparse.Namespace) -> int:
                     speech=speech_text,
                 )
                 motions = extract_decision_motions(decision_item)
-                steps = plan_sequence(motions, gaze_map=gaze_map)
-                logger.log("plan", f"plan motions={len(motions)} events={sum(len(step['events']) for step in steps)}")
-                plan_observations: list[object] = []
-                send_plan(
-                    transport,
-                    steps,
-                    stop_at_end=True,
-                    reply_listen_ms=args.reply_listen_ms,
-                    emit=lambda message: logger.log("serial", message),
-                    observation_sink=plan_observations,
-                    clock=clock.monotonic,
-                    sleep=clock.sleep,
-                )
-                for observation in plan_observations:
-                    error = getattr(observation, "error", None)
-                    if error is not None:
-                        logger.log("error", f"body error: {error}", error=error)
+                if rl_session is not None:
+                    # RL owns the wheels and neck yaw; SERVO/ACTION/VEL would return the body to manual.
+                    rl_session.apply_motions(motions)
+                else:
+                    steps = plan_sequence(motions, gaze_map=gaze_map)
+                    logger.log("plan", f"plan motions={len(motions)} events={sum(len(step['events']) for step in steps)}")
+                    plan_observations: list[object] = []
+                    send_plan(
+                        transport,
+                        steps,
+                        stop_at_end=True,
+                        reply_listen_ms=args.reply_listen_ms,
+                        emit=lambda message: logger.log("serial", message),
+                        observation_sink=plan_observations,
+                        clock=clock.monotonic,
+                        sleep=clock.sleep,
+                    )
+                    for observation in plan_observations:
+                        error = getattr(observation, "error", None)
+                        if error is not None:
+                            logger.log("error", f"body error: {error}", error=error)
                 query_status(
                     transport,
                     clock,
@@ -735,6 +997,8 @@ def run_demo(args: argparse.Namespace) -> int:
             if source.remaining_count:
                 logger.log("warning", f"ignored {source.remaining_count} extra recorded decision item(s)")
     finally:
+        if rl_session is not None:
+            rl_session.close()
         close = getattr(transport, "close", None)
         if close is not None:
             close()
@@ -776,6 +1040,17 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--decisions-json", type=Path, help="recorded decision JSON/JSONL to replay instead of the server")
     parser.add_argument("--gaze-map", help="participant-to-neck-angle map such as 'a=-35,b=35'")
     parser.add_argument("--log-json", type=Path, help="write the demo timeline as JSON Lines")
+    parser.add_argument(
+        "--rl-mode",
+        action="store_true",
+        help="opt in to routing decision motions to the body RL policy (RL goal/on); default keeps manual mode",
+    )
+    parser.add_argument(
+        "--rl-speed",
+        type=float,
+        default=0.15,
+        help=f"cruise speed for --rl-mode in m/s ({RL_SPEED_MIN_M_S:.2f}..{RL_SPEED_MAX_M_S:.2f}, default 0.15)",
+    )
     parser.add_argument(
         "--auto-reset-bound",
         action="store_true",
@@ -879,14 +1154,20 @@ def run_ws_demo(args: argparse.Namespace) -> int:
     clock = DemoClock(real_time=True)
     logger = DemoLogger(clock, args.log_json)
     transport = create_transport(args.mode, clock, scenario, args)
+    rl_session = create_rl_session(args, transport, logger, keepalive=True)
     logger.log("mode", f"mode=ws: body transport {args.mode}; decision source {args.ws_url}")
     tts = TtsController(make_tts_sink(args.tts_mode, clock=clock.monotonic), logger.log) if audio_enabled(args) else None
     ws_scenario: Any = scenario
     try:
         if audio_enabled(args):
             ws_scenario = audio_scenario_for_ws(args, scenario, logger)
-        code, stats = asyncio.run(run_live_ws(config, ws_scenario, transport, logger.log, tts=tts))
+        ws_kwargs: dict[str, Any] = {}
+        if rl_session is not None:
+            ws_kwargs["rl_session"] = rl_session
+        code, stats = asyncio.run(run_live_ws(config, ws_scenario, transport, logger.log, tts=tts, **ws_kwargs))
     finally:
+        if rl_session is not None:
+            rl_session.close()
         close = getattr(transport, "close", None)
         if close is not None:
             close()
@@ -902,6 +1183,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         validate_audio_args(args)
+        validate_rl_args(args)
         if args.ws_url:
             return run_ws_demo(args)
         return run_demo(args)

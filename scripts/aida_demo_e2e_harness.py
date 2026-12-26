@@ -629,12 +629,133 @@ def run_harness(*, keep_going_on_cpp_missing: bool = True) -> dict[str, Any]:
     return summary
 
 
+def _free_tcp_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
+def _sent_commands(output: str) -> list[str]:
+    commands = []
+    for line in output.splitlines():
+        marker = "] > "
+        if marker in line:
+            commands.append(line.split(marker, 1)[1].split(" (", 1)[0].strip())
+    return commands
+
+
+def run_rl_loop(*, rl_speed: float = 0.15, timeout_s: float = 90.0) -> dict[str, Any]:
+    """Offline WS decision -> demo runner (--rl-mode) -> mock UDP body RL loop."""
+    from scripts.aida_mock_udp_body import MockUdpBody
+
+    result: dict[str, Any] = {"ok": False, "rl_speed": rl_speed}
+    ws_port = _free_tcp_port()
+    replay = SCRIPTS / "demo" / "recorded_ws_decisions.json"
+    server = subprocess.Popen(
+        [sys.executable, str(SCRIPTS / "aida_mock_ws_server.py"), "--replay", str(replay), "--port", str(ws_port)],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    try:
+        deadline = time.monotonic() + 15.0
+        while time.monotonic() < deadline:
+            try:
+                with socket.create_connection(("127.0.0.1", ws_port), timeout=0.2):
+                    break
+            except OSError:
+                if server.poll() is not None:
+                    raise HarnessError("mock WS server exited before listening")
+                time.sleep(0.05)
+        else:
+            raise HarnessError("mock WS server did not start")
+
+        with MockUdpBody() as body:
+            done = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS / "aida_demo_runner.py"),
+                    "--ws-url",
+                    f"ws://127.0.0.1:{ws_port}",
+                    "--session-id",
+                    "demo",
+                    "--mode",
+                    "live",
+                    "--transport",
+                    "udp",
+                    "--body-host",
+                    "127.0.0.1",
+                    "--body-port",
+                    str(body.port),
+                    "--rl-mode",
+                    "--rl-speed",
+                    f"{rl_speed:g}",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=timeout_s,
+                check=False,
+                env={**os.environ, "AIDA_API_TOKEN": os.environ.get("AIDA_API_TOKEN") or "offline-e2e"},
+            )
+            history = list(body.command_history)
+            final = {
+                "rl_mode": body.rl_mode,
+                "safe_stop": body.rl_safe_stop,
+                "emergency_stop": body.emergency_stop,
+            }
+        commands = _sent_commands(done.stdout)
+        result.update(
+            {
+                "runner_exit": done.returncode,
+                "runner_commands": commands,
+                "body_commands": history,
+                "body_final": final,
+            }
+        )
+        checks = {
+            "runner_exit_zero": done.returncode == 0,
+            "rl_goal_sent": any(c.lower().startswith("rl goal") for c in history),
+            "rl_on_sent": any(c.lower() == "rl on" for c in history),
+            "no_manual_motion": not any(c.lower().split()[:1] and c.lower().split()[0] in {"vel", "action", "servo"} for c in history),
+            "ends_rl_off_stop": [c.lower() for c in history[-2:]] == ["rl off", "stop"],
+            "body_back_to_manual": final["rl_mode"] == "manual" and not final["emergency_stop"],
+            "no_body_errors": "body error" not in done.stdout,
+        }
+        result["checks"] = checks
+        result["ok"] = all(checks.values())
+        if not result["ok"]:
+            result["runner_tail"] = done.stdout.splitlines()[-25:]
+            result["runner_stderr"] = done.stderr.splitlines()[-10:]
+    except Exception as error:  # noqa: BLE001 - report as JSON
+        result["ok"] = False
+        result["error"] = f"{type(error).__name__}: {error}"
+    finally:
+        server.terminate()
+        try:
+            server.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            server.kill()
+    return result
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--require-cpp", action="store_true", help="fail if the C++ decoder tool is unavailable")
     parser.add_argument("--pretty", action="store_true", help="pretty-print the JSON summary")
+    parser.add_argument(
+        "--rl-mode",
+        action="store_true",
+        help="also verify the WS decision -> demo runner --rl-mode -> mock UDP body RL loop",
+    )
+    parser.add_argument("--rl-speed", type=float, default=0.15, help="cruise speed for --rl-mode (0.15..0.20)")
     args = parser.parse_args(argv)
     summary = run_harness(keep_going_on_cpp_missing=not args.require_cpp)
+    if args.rl_mode:
+        if not 0.15 <= args.rl_speed <= 0.20:
+            summary["rl_loop"] = {"ok": False, "error": "--rl-speed must be in 0.15..0.20"}
+        else:
+            summary["rl_loop"] = run_rl_loop(rl_speed=args.rl_speed)
+        summary["ok"] = bool(summary["ok"]) and bool(summary["rl_loop"]["ok"])
     print(json.dumps(summary, ensure_ascii=False, indent=2 if args.pretty else None))
     return 0 if summary["ok"] else 1
 
