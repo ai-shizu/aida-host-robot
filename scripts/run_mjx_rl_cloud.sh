@@ -2,7 +2,7 @@
 set -euo pipefail
 
 SMOKE=0
-REPORT_OUT="${REPORT_OUT:-docs/rl-cloud-report-2026-12-26-tuned-run5.md}"
+REPORT_OUT="${REPORT_OUT:-docs/rl-cloud-report-2026-12-26-run7-safe-brake.md}"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --smoke) SMOKE=1 ;;
@@ -23,7 +23,7 @@ if [[ "$SMOKE" == "1" && -x "$ROOT/.venv/bin/python" ]]; then
 fi
 VENV_DIR="${VENV_DIR:-$DEFAULT_VENV_DIR}"
 OUT_DIR="${OUT_DIR:-$ROOT/results/mjx_rl/cloud}"
-TOTAL_STEPS="${TOTAL_STEPS:-10000000}"
+TOTAL_STEPS="${TOTAL_STEPS:-20000000}"
 NUM_ENVS="${NUM_ENVS:-256}"
 NUM_STEPS="${NUM_STEPS:-64}"
 HIDDEN_DIM="${HIDDEN_DIM:-64}"

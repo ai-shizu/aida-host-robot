@@ -56,10 +56,25 @@ class EnvConfig:
     njmax: int = 128
     cruise_speed_min_m_s: float = 0.15
     cruise_speed_max_m_s: float = 0.20
-    cruise_goal_distance_m: float = 0.08
+    # Run #7: braking zone widened from 8 cm to 22 cm.  Run #6 (5f243a7)
+    # reached drive_090 within 6 cm but crossed the goal at 0.163 m/s because
+    # the 0.15-0.20 m/s cruise target stayed active until 8 cm.
+    cruise_goal_distance_m: float = 0.22
+    brake_stop_distance_m: float = 0.03
     cruise_speed_reward_weight: float = 1.0
-    near_goal_speed_penalty_weight: float = 0.6
-    settled_bonus: float = 0.75
+    near_goal_speed_penalty_weight: float = 1.2
+    settled_bonus: float = 1.5
+    success_bonus: float = 40.0
+    # Run #7 head retention: Run #6 detached in 9/14 scenarios after the
+    # wheel torque cap was raised to the rated 0.0343 N m.
+    detachment_penalty: float = 150.0
+    head_lateral_safe_m: float = 0.0055
+    head_lateral_excess_weight: float = 6.0
+    head_lift_safe_m: float = 0.003
+    head_lift_weight: float = 4.0
+    wheel_action_rate_weight: float = 0.25
+    servo_action_rate_weight: float = 0.04
+    head_yaw_reward_weight: float = 0.30
     heading_penalty_weight: float = 0.10
     seam_step_enabled: bool = True
     seam_step_height_m: float = 0.0005
@@ -130,12 +145,26 @@ def body_frame_accelerometer(chassis_r, accel_world, gravity_world):
 CRUISE_REWARD_SCALE = 0.50
 
 
-def cruise_speed_reward(speed, target_speed, dist, weight, goal_distance_m=0.08, width_m_s=0.045):
-    """Dense cruise/braking shaping, positive near the desired speed in each phase."""
-    far_from_goal = dist > goal_distance_m
-    tracking = jnp.exp(-0.5 * jnp.square((speed - target_speed) / width_m_s))
-    braking = jnp.exp(-0.5 * jnp.square(speed / width_m_s))
-    return weight * CRUISE_REWARD_SCALE * jnp.where(far_from_goal, tracking, braking)
+def braking_speed_profile(target_speed, dist, brake_distance_m=0.22, stop_distance_m=0.03):
+    """Desired speed: cruise target outside the braking zone, tapering linearly to 0 at the stop distance."""
+    span = jnp.maximum(brake_distance_m - stop_distance_m, 1e-6)
+    fraction = jnp.clip((dist - stop_distance_m) / span, 0.0, 1.0)
+    return jnp.where(dist > brake_distance_m, target_speed, target_speed * fraction)
+
+
+def cruise_speed_reward(
+    speed,
+    target_speed,
+    dist,
+    weight,
+    goal_distance_m=0.22,
+    width_m_s=0.045,
+    stop_distance_m=0.03,
+):
+    """Dense cruise/braking shaping, positive near the distance-dependent desired speed."""
+    desired = braking_speed_profile(target_speed, dist, goal_distance_m, stop_distance_m)
+    tracking = jnp.exp(-0.5 * jnp.square((speed - desired) / width_m_s))
+    return weight * CRUISE_REWARD_SCALE * tracking
 
 
 def shell_seam_signed_distance(data, shell_body: int, seam_normal, sphere_radius_m: float):
@@ -226,7 +255,13 @@ class AidaRLEnv:
             goal_yaw = sampled_yaw
         else:
             goal_yaw = jnp.asarray(goal_yaw, dtype=jnp.float32)
-        sampled_head_yaw = jax.random.uniform(key_head, (), minval=-math.pi, maxval=math.pi)
+        # Run #7: the 23-slot onboard observation carries neither the head-yaw
+        # command nor any head/mast angle, and the firmware has no head-yaw
+        # command input, so a random command made the head-yaw reward
+        # unlearnable noise.  Training holds the reset (RL-enable) head
+        # heading; evaluation may still pass an explicit command.
+        del key_head
+        sampled_head_yaw = jnp.zeros((), dtype=jnp.float32)
         if head_yaw_cmd is None:
             head_yaw_cmd = sampled_head_yaw
         else:
@@ -595,26 +630,44 @@ class AidaRLEnv:
         speed_toward_goal = jnp.dot(shell_vel, goal_dir)
         head_r = data.xmat[self.bodies["head"]]
         head_yaw = yaw_from_matrix(head_r)
-        head_yaw_error = wrap_angle(state.head_yaw_cmd - head_yaw)
+        # head_yaw_cmd is expressed in the odometry frame (the reset pose),
+        # like goal_pos and goal_yaw, so rotate it into world coordinates
+        # before comparing with the world-frame head yaw.  Previously the
+        # command was compared as if it were a world yaw, which offset every
+        # error by the random initial yaw.
+        world_head_yaw_cmd = wrap_angle(state.initial_yaw + state.head_yaw_cmd)
+        head_yaw_error = wrap_angle(world_head_yaw_cmd - head_yaw)
         z_axis = chassis_r[:, 2]
         tilt = jnp.arccos(jnp.clip(z_axis[2], -1.0, 1.0))
-        action_rate = jnp.sum(jnp.square(action - state.prev_action))
+        action_delta = action - state.prev_action
+        wheel_action_rate = jnp.sum(jnp.square(action_delta[:2]))
+        servo_action_rate = jnp.square(action_delta[2])
         cruise_reward = cruise_speed_reward(
             speed,
             state.target_cruise_speed,
             dist,
             state.cruise_reward_weight,
             goal_distance_m=self.config.cruise_goal_distance_m,
+            stop_distance_m=self.config.brake_stop_distance_m,
         )
         far_from_goal = dist > self.config.cruise_goal_distance_m
         # Run #3 (03c42f7) reached goals (curve_left: 6 mm, heading -8.7 deg)
         # but kept 0.07-0.10 m/s with wheel actions ~0.38, so the pose never
         # counted as stopped.  Near the goal, penalize residual speed and pay a
         # dense bonus only for the full success condition (pose + stopped).
+        # Residual-speed penalty grows as the robot closes on the goal inside
+        # the braking zone, so carrying cruise speed through the goal is costly.
+        brake_progress = jnp.clip(
+            (self.config.cruise_goal_distance_m - dist)
+            / jnp.maximum(self.config.cruise_goal_distance_m - self.config.brake_stop_distance_m, 1e-6),
+            0.0,
+            1.0,
+        )
         near_goal_speed_penalty = jnp.where(
             far_from_goal,
             0.0,
             self.config.near_goal_speed_penalty_weight
+            * (0.35 + 0.65 * brake_progress)
             * jnp.clip(speed / self.config.cruise_speed_min_m_s, 0.0, 1.5),
         )
         settled_bonus = jnp.where(pose_ok & stopped, self.config.settled_bonus, 0.0)
@@ -623,24 +676,35 @@ class AidaRLEnv:
         # the heading error small instead of letting it drift.
         heading_penalty = self.config.heading_penalty_weight * (1.0 - jnp.cos(heading_error))
         lat_ratio = lateral / CAPTURE_LIMIT_M
-        lateral_penalty = 0.35 * jnp.square(lat_ratio) + 2.5 * jnp.square(jnp.maximum(lat_ratio - 0.55, 0.0))
+        lateral_excess = jnp.maximum(lateral - self.config.head_lateral_safe_m, 0.0) / self.config.head_lateral_safe_m
+        lateral_penalty = (
+            0.35 * jnp.square(lat_ratio)
+            + 2.5 * jnp.square(jnp.maximum(lat_ratio - 0.55, 0.0))
+            + self.config.head_lateral_excess_weight * jnp.square(lateral_excess)
+        )
+        # Head lift above the nominal magnet gap (gap growth beyond the safe margin).
+        head_lift = jnp.maximum(magnet_gap - NOMINAL_MAGNET_GAP_M - self.config.head_lift_safe_m, 0.0)
+        lift_penalty = self.config.head_lift_weight * jnp.square(head_lift / 0.005)
         reward = (
             80.0 * progress
             - 0.025
             + cruise_reward
             + jnp.where(far_from_goal, 0.80 * speed_toward_goal, 0.0)
             - jnp.where(far_from_goal & (speed < 0.04), 0.08, 0.0)
-            + 0.08 * jnp.cos(head_yaw_error)
+            + self.config.head_yaw_reward_weight * jnp.cos(head_yaw_error)
+            - 0.5 * self.config.head_yaw_reward_weight * (1.0 - jnp.cos(head_yaw_error))
             + jnp.where(pose_ok & stopped, 0.25, 0.0)
             + settled_bonus
             - near_goal_speed_penalty
             - heading_penalty
             - lateral_penalty
+            - lift_penalty
             - 0.03 * jnp.sum(jnp.square(action))
-            - 0.06 * action_rate
+            - self.config.wheel_action_rate_weight * wheel_action_rate
+            - self.config.servo_action_rate_weight * servo_action_rate
             - 0.25 * tilt * tilt
-            - jnp.where(newly_detached & (~state.done), 50.0, 0.0)
-            + jnp.where(success & (~state.done), 25.0, 0.0)
+            - jnp.where(newly_detached & (~state.done), self.config.detachment_penalty, 0.0)
+            + jnp.where(success & (~state.done), self.config.success_bonus, 0.0)
         )
         reward = jnp.where(state.done, 0.0, reward).astype(jnp.float32)
 

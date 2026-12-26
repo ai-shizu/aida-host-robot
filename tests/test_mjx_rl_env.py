@@ -121,13 +121,18 @@ def test_cruise_target_sampling_range_and_reward_term(env: AidaRLEnv) -> None:
     noiseless_obs = env.observation(state)
     assert float(noiseless_obs[-1]) == pytest.approx(float(state.target_cruise_speed))
 
-    tracking_good = float(cruise_speed_reward(0.175, 0.175, 0.20, 1.0))
-    tracking_bad = float(cruise_speed_reward(0.02, 0.175, 0.20, 1.0))
+    # Run #7 braking zone starts at 0.22 m, so cruise tracking is checked at 0.30 m.
+    tracking_good = float(cruise_speed_reward(0.175, 0.175, 0.30, 1.0))
+    tracking_bad = float(cruise_speed_reward(0.02, 0.175, 0.30, 1.0))
     braking_slow = float(cruise_speed_reward(0.005, 0.175, 0.02, 1.0))
     braking_fast = float(cruise_speed_reward(0.18, 0.175, 0.02, 1.0))
     assert tracking_good > tracking_bad
     assert braking_slow > braking_fast
-    assert float(cruise_speed_reward(0.175, 0.175, 0.20, 0.5)) == pytest.approx(0.5 * tracking_good)
+    assert float(cruise_speed_reward(0.175, 0.175, 0.30, 0.5)) == pytest.approx(0.5 * tracking_good)
+    # Inside the braking zone the desired speed tapers, so cruising at the
+    # band speed is no longer the best action at 0.12 m or 0.20 m.
+    assert float(cruise_speed_reward(0.05, 0.175, 0.12, 1.0)) > float(cruise_speed_reward(0.175, 0.175, 0.12, 1.0))
+    assert float(cruise_speed_reward(0.15, 0.175, 0.20, 1.0)) > float(cruise_speed_reward(0.175, 0.175, 0.20, 1.0))
 
 
 def test_table_tilt_randomization_angle_and_nominal_disable() -> None:
