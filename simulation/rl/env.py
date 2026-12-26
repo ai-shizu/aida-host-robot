@@ -80,7 +80,8 @@ class EnvConfig:
     head_lateral_excess_weight: float = 6.0
     head_lift_safe_m: float = 0.003
     head_lift_weight: float = 4.0
-    wheel_action_rate_weight: float = 0.32
+    # Run #10: rescaled from 0.32 for 14 rad/s action ceiling (same physical jerk penalty)
+    wheel_action_rate_weight: float = 0.12
     servo_action_rate_weight: float = 0.04
     head_yaw_reward_weight: float = 0.30
     heading_penalty_weight: float = 0.10

@@ -274,7 +274,7 @@ def main(argv: list[str] | None = None) -> int:
             transitions["values"],
             transitions["dones"],
             last_values,
-            gamma=0.99,
+            gamma=0.995,
             lam=0.95,
         )
         update_start = time.perf_counter()

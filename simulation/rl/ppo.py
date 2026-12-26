@@ -112,7 +112,7 @@ def ppo_update(
     entropy_coef: float = 0.005,
     max_grad_norm: float = 0.5,
     logstd_min: float = -2.0,
-    logstd_max: float = 0.2,
+    logstd_max: float = -0.2,
     rng=None,
 ):
     dones = transitions["dones"].astype(jnp.bool_)

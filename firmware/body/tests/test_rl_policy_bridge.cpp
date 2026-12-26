@@ -158,7 +158,7 @@ void test_action_decoder_rate_limits_clamps_and_lags() {
     expect(!first.nonfinite_action, "finite raw action accepted");
     expect_near(first.raw_action[0], 1.0f, 1e-7f, "raw positive action clipped");
     expect_near(first.raw_action[1], -1.0f, 1e-7f, "raw negative action clipped");
-    expect_near(first.smoothed_action[0], 0.012f, 1e-6f, "wheel acceleration uses normalized training limit");
+    expect_near(first.smoothed_action[0], config.wheel_accel_limit_rad_s2 * 0.01f / config.motor_max_speed_rad_s, 1e-6f, "wheel acceleration uses normalized training limit");
     expect_near(first.wheel_left_target_rad_s, 0.3f, 1e-5f, "left wheel target after first rate-limited step");
     expect_near(first.wheel_right_target_rad_s, -0.3f, 1e-5f, "right wheel target after first rate-limited step");
     expect_near(first.smoothed_action[2], 0.5f, 1e-6f, "servo lag alpha matches first-order training form");
@@ -168,8 +168,8 @@ void test_action_decoder_rate_limits_clamps_and_lags() {
     for (int step = 0; step < 200; ++step) {
         output = decodeRlAction(raw, 0.01f, config, state);
     }
-    expect_near(output.wheel_left_target_rad_s, 25.0f, 1e-5f, "left wheel clamps at motor maximum");
-    expect_near(output.wheel_right_target_rad_s, -25.0f, 1e-5f, "right wheel clamps at motor maximum");
+    expect_near(output.wheel_left_target_rad_s, aida::body::rl::kMotorMaxSpeedRadS, 1e-5f, "left wheel clamps at motor maximum");
+    expect_near(output.wheel_right_target_rad_s, -aida::body::rl::kMotorMaxSpeedRadS, 1e-5f, "right wheel clamps at motor maximum");
     expect_near(output.yaw_servo_target_rad, kPi / 3.0f, 2e-3f, "servo angle clamps at plus sixty degrees");
 }
 

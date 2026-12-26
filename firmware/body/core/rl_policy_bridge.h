@@ -13,7 +13,7 @@ namespace aida::body::rl {
 
 inline constexpr std::size_t kObsDim = AIDA_POLICY_OBS_DIM;
 inline constexpr std::size_t kActionDim = AIDA_POLICY_ACTION_DIM;
-inline constexpr float kMotorMaxSpeedRadS = 25.0f;
+inline constexpr float kMotorMaxSpeedRadS = 14.0f;
 inline constexpr float kWheelAccelLimitRadS2 = 30.0f;
 inline constexpr float kDefaultServoLagTimeConstantS = 0.075f;
 inline constexpr float kDefaultServoMaxRateRadS = 286.0f * kPi / 180.0f;

@@ -327,3 +327,50 @@ def test_run9_braking_profile_tapers_from_30cm_to_goal() -> None:
     assert float(cruise_speed_reward(mid, 0.175, 0.15, 1.0)) > float(
         cruise_speed_reward(0.175, 0.175, 0.15, 1.0)
     )
+
+def test_differential_turn_encoder_and_gyro_yaw_rate_match_sign(env: AidaRLEnv) -> None:
+    state, _obs = env.reset(
+        jax.random.key(7),
+        goal_pos=jnp.asarray([0.0, 0.30], dtype=jnp.float32),
+        goal_yaw=jnp.asarray(math.pi / 2.0, dtype=jnp.float32),
+        head_yaw_cmd=jnp.asarray(0.0, dtype=jnp.float32),
+    )
+    action = jnp.asarray([-0.6, 0.6, 0.0], dtype=jnp.float32)
+
+    @jax.jit
+    def rollout(st):
+        def body(s, _):
+            s_next, ob, _r, _d, _i = env.step(s, action)
+            return s_next, ob
+        return jax.lax.scan(body, st, None, length=40)
+
+    state, obs_seq = rollout(state)
+    obs = obs_seq[-1]
+    # Left wheel at +y, right wheel at -y: wr > wl turns CCW (+yaw).
+    assert float(state.odom_yaw) > math.radians(15.0)
+    assert float(obs[6]) > 0.5  # encoder_yaw_rate
+    assert float(obs[9]) > 0.2  # imu_gyro_z
+
+
+def test_straight_drive_has_no_nyquist_wheel_limit_cycle(env: AidaRLEnv) -> None:
+    state, _obs = env.reset(
+        jax.random.key(11),
+        goal_pos=jnp.asarray([0.30, 0.0], dtype=jnp.float32),
+        goal_yaw=jnp.asarray(0.0, dtype=jnp.float32),
+        head_yaw_cmd=jnp.asarray(0.0, dtype=jnp.float32),
+    )
+    action = jnp.asarray([0.75, 0.75, 0.0], dtype=jnp.float32)
+    wl_adr = env.qveladr["wheel_left_spin"]
+
+    @jax.jit
+    def rollout(st):
+        def body(s, _):
+            s_next, _ob, _r, _d, _i = env.step(s, action)
+            return s_next, s_next.data.qvel[wl_adr]
+        return jax.lax.scan(body, st, None, length=60)
+
+    _state, wheel_l_hist = rollout(state)
+    wl = np.asarray(wheel_l_hist)
+    # After ramp-up, step-to-step wheel speed deltas must stay smooth (no 500 Hz chatter).
+    deltas = np.abs(np.diff(wl[44:]))
+    assert float(np.max(deltas)) < 1.5, f"wheel speed limit-cycled: max delta={float(np.max(deltas)):.2f} rad/s"

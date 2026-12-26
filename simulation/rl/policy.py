@@ -43,9 +43,9 @@ def init_policy(rng, obs_dim: int, action_dim: int, hidden_dim: int = 64):
         "b2": jnp.zeros((hidden_dim,), dtype=jnp.float32),
         "wa": orthogonal(keys[2], (hidden_dim, action_dim)) * 0.05,
         "ba": jnp.zeros((action_dim,), dtype=jnp.float32),
-        # Start with broad exploration (std ~ 0.67) so rollouts immediately
-        # sample the 0.5-0.9 cruising region instead of getting trapped near 0.
-        "logstd": jnp.full((action_dim,), -0.4, dtype=jnp.float32),
+        # Run #10: moderate exploration (std ~ 0.50) to avoid clipping-driven
+        # tanh saturation at +/-1.0 under the 14 rad/s rescaled action space.
+        "logstd": jnp.full((action_dim,), -0.7, dtype=jnp.float32),
         # Separate critic MLP so value-loss gradients never corrupt the actor trunk.
         "vw1": orthogonal(keys[3], (obs_dim, hidden_dim)),
         "vb1": jnp.zeros((hidden_dim,), dtype=jnp.float32),
@@ -73,13 +73,13 @@ def policy_mean_value(params, obs):
 def sample_action(params, obs, rng):
     mean, value, _hidden = policy_mean_value(params, obs)
     noise = jax.random.normal(rng, mean.shape)
-    logstd = jnp.clip(params["logstd"], -2.0, 0.2)
+    logstd = jnp.clip(params["logstd"], -2.0, -0.2)
     raw = mean + noise * jnp.exp(logstd)
     return jnp.clip(raw, -1.0, 1.0), raw, mean, value
 
 
 def gaussian_log_prob(params, raw_action, mean):
-    logstd = jnp.clip(params["logstd"], -2.0, 0.2)
+    logstd = jnp.clip(params["logstd"], -2.0, -0.2)
     var = jnp.exp(2.0 * logstd)
     return (-0.5 * jnp.sum(jnp.square(raw_action - mean) / var + 2.0 * logstd + jnp.log(2.0 * jnp.pi), axis=-1))
 

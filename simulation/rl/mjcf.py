@@ -28,6 +28,11 @@ class RLModelConfig:
     wheel_track_half_m: float = 0.028
     wheel_preload_m: float = 0.0002
     wheel_damping_nm_s_per_rad: float = 0.00002
+    # Reflected 50:1 N20 metal gearbox rotor inertia (kg*m^2) on each wheel
+    # hinge.  Without armature, wheel_axial is ~1e-6 kg*m^2 and the 1 ms
+    # explicit inner-shell friction contact exceeds stability by ~38x,
+    # causing a 500 Hz wheel speed limit cycle and 3.5-5.5 cm odom drift.
+    wheel_armature_kg_m2: float = 0.0001
     wheel_friction: float = 0.8
     shell_friction: float = 0.9
     head_shell_friction: float = 0.08
@@ -35,7 +40,10 @@ class RLModelConfig:
     contact_solimp_scale: float = 1.0
     mass_inertia_scale: float = 1.0
     motor_kv: float = 0.01
-    motor_max_speed_rad_s: float = 25.0
+    # Run #10: rescale wheel action ceiling from 25 rad/s (0.40 m/s, 2x target
+    # ceiling) to 14 rad/s (0.224 m/s), centering [-1, 1] on the 0.15-0.20 m/s
+    # cruise band and preventing bang-bang saturation.
+    motor_max_speed_rad_s: float = 14.0
     # Per-wheel torque cap used by the velocity actuators.  Set to the rated
     # torque of the purchased drive motor (Akizuki MG12A06E-060310-50, N20,
     # 6 V, 50:1): rated 0.35 kgf*cm = 0.0343 N*m (stall 0.8 kgf*cm =
@@ -168,13 +176,13 @@ def generate_mjcf(config: RLModelConfig = DEFAULT_MODEL_CONFIG) -> str:
       <geom name="keel" type="box" size="0.036 0.022 0.012" pos="0 0 -0.041" contype="0" conaffinity="0" rgba="0.95 0.45 0.08 0.8"/>
       <geom name="mast_column" type="cylinder" size="0.004 0.028" pos="0 0 0.014" contype="0" conaffinity="0" rgba="0.45 0.45 0.48 0.8"/>
 
-      <body name="wheel_left" pos="0 {-config.wheel_track_half_m:.8f} {wheel_z:.8f}">
-        <joint name="wheel_left_spin" type="hinge" axis="0 1 0" damping="{config.wheel_damping_nm_s_per_rad:.6f}"/>
+      <body name="wheel_left" pos="0 {config.wheel_track_half_m:.8f} {wheel_z:.8f}">
+        <joint name="wheel_left_spin" type="hinge" axis="0 1 0" damping="{config.wheel_damping_nm_s_per_rad:.6f}" armature="{config.wheel_armature_kg_m2:.6f}"/>
         <inertial mass="{config.wheel_mass_kg:.8f}" pos="0 0 0" diaginertia="{wheel_radial:.10f} {wheel_axial:.10f} {wheel_radial:.10f}"/>
         <geom name="wheel_left_geom" type="sphere" size="{config.wheel_radius_m:.8f}" contype="8" conaffinity="4" friction="{config.wheel_friction:.5f} 0.005 0.0002" solref="{config.contact_solref_timeconst_s:.6f} 1.0" solimp="{solimp}" rgba="0.9 0.08 0.06 0.8"/>
       </body>
-      <body name="wheel_right" pos="0 {config.wheel_track_half_m:.8f} {wheel_z:.8f}">
-        <joint name="wheel_right_spin" type="hinge" axis="0 1 0" damping="{config.wheel_damping_nm_s_per_rad:.6f}"/>
+      <body name="wheel_right" pos="0 {-config.wheel_track_half_m:.8f} {wheel_z:.8f}">
+        <joint name="wheel_right_spin" type="hinge" axis="0 1 0" damping="{config.wheel_damping_nm_s_per_rad:.6f}" armature="{config.wheel_armature_kg_m2:.6f}"/>
         <inertial mass="{config.wheel_mass_kg:.8f}" pos="0 0 0" diaginertia="{wheel_radial:.10f} {wheel_axial:.10f} {wheel_radial:.10f}"/>
         <geom name="wheel_right_geom" type="sphere" size="{config.wheel_radius_m:.8f}" contype="8" conaffinity="4" friction="{config.wheel_friction:.5f} 0.005 0.0002" solref="{config.contact_solref_timeconst_s:.6f} 1.0" solimp="{solimp}" rgba="0.9 0.08 0.06 0.8"/>
       </body>
