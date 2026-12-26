@@ -1,8 +1,10 @@
 # AIDA RL policy bridge
 
-This directory holds the fixed-size C++ policy header used by `core/rl_policy_bridge.{h,cpp}`. The checked-in `aida_policy.hpp` comes from [MJX real-torque run6](../../../docs/rl-cloud-report-2026-12-26-real-torque-run6.md), trained for 10,010,624 environment steps with seed 0 at `c799a70`.
+This directory holds the fixed-size C++ policy header used by `core/rl_policy_bridge.{h,cpp}`. The checked-in `aida_policy.hpp` comes from [MJX overspeed-stop run9](../../../docs/rl-cloud-report-2026-12-26-run9-overspeed-stop.md), trained for 20,004,864 environment steps with seed 0 at `6340f62`.
 
-The simulated head detached in 9 of 14 scenarios. It stayed attached during both emergency stops. Only `stationary_yaw_pan` met the success criterion. Mean stop position error was 0.223187 m. Across the 11 driving scenarios, mean cruise speed was 0.112642 m/s and 15.5% of cruise steps fell within 0.15–0.20 m/s. The [run6 data and plots](../../../docs/rl-cloud-report-2026-12-26-real-torque-run6/) include per-scenario results and training curves.
+Only `stationary_yaw_pan` met the success criterion in the 14 simulated scenarios. The evaluator records success if the robot meets the criterion at any step and reports errors at the end of the scenario. The head detached in 6 directional drives and stayed attached during both emergency stops.
+
+Mean stop position error was 0.281655 m. Mean absolute heading error was 89.724° and mean absolute head yaw error was 108.673°. Across the 11 driving scenarios, mean cruise speed was 0.090353 m/s and 17.3% of cruise steps fell within 0.15–0.20 m/s. The [run9 data and plots](../../../docs/rl-cloud-report-2026-12-26-run9-overspeed-stop/) include per-scenario results and training curves.
 
 ## Drop in a trained policy
 
