@@ -60,7 +60,15 @@ class EnvConfig:
     # reached drive_090 within 6 cm but crossed the goal at 0.163 m/s because
     # the 0.15-0.20 m/s cruise target stayed active until 8 cm.
     cruise_goal_distance_m: float = 0.22
-    brake_stop_distance_m: float = 0.03
+    # Run #9 reward taper.  Kept separate from cruise_goal_distance_m, which
+    # evaluate.py uses only to decide which steps count as cruise.
+    brake_profile_distance_m: float = 0.30
+    brake_stop_distance_m: float = 0.0
+    overspeed_limit_m_s: float = 0.20
+    overspeed_penalty_weight: float = 2.5
+    braking_excess_penalty_weight: float = 3.0
+    goal_hold_bonus: float = 1.2
+    goal_hold_distance_m: float = 0.06
     cruise_speed_reward_weight: float = 1.0
     near_goal_speed_penalty_weight: float = 1.2
     settled_bonus: float = 1.5
@@ -72,7 +80,7 @@ class EnvConfig:
     head_lateral_excess_weight: float = 6.0
     head_lift_safe_m: float = 0.003
     head_lift_weight: float = 4.0
-    wheel_action_rate_weight: float = 0.25
+    wheel_action_rate_weight: float = 0.32
     servo_action_rate_weight: float = 0.04
     head_yaw_reward_weight: float = 0.30
     heading_penalty_weight: float = 0.10
@@ -145,11 +153,18 @@ def body_frame_accelerometer(chassis_r, accel_world, gravity_world):
 CRUISE_REWARD_SCALE = 0.50
 
 
-def braking_speed_profile(target_speed, dist, brake_distance_m=0.22, stop_distance_m=0.03):
-    """Desired speed: cruise target outside the braking zone, tapering linearly to 0 at the stop distance."""
+def braking_speed_profile(target_speed, dist, brake_distance_m=0.30, stop_distance_m=0.0):
+    """Desired speed: cruise target at and beyond the braking distance, tapering to 0 as dist -> stop distance.
+
+    Run #9 starts the taper at 0.30 m (the drive-scenario goal distance) and
+    ends it at the goal itself, using a smoothstep so the commanded speed has
+    no kink at either end.  Run #7 only began tapering at 0.22 m and still
+    carried 0.22-0.38 m/s through the goal.
+    """
     span = jnp.maximum(brake_distance_m - stop_distance_m, 1e-6)
     fraction = jnp.clip((dist - stop_distance_m) / span, 0.0, 1.0)
-    return jnp.where(dist > brake_distance_m, target_speed, target_speed * fraction)
+    smooth = fraction * fraction * (3.0 - 2.0 * fraction)
+    return jnp.where(dist > brake_distance_m, target_speed, target_speed * smooth)
 
 
 def cruise_speed_reward(
@@ -157,9 +172,9 @@ def cruise_speed_reward(
     target_speed,
     dist,
     weight,
-    goal_distance_m=0.22,
+    goal_distance_m=0.30,
     width_m_s=0.045,
-    stop_distance_m=0.03,
+    stop_distance_m=0.0,
 ):
     """Dense cruise/braking shaping, positive near the distance-dependent desired speed."""
     desired = braking_speed_profile(target_speed, dist, goal_distance_m, stop_distance_m)
@@ -651,8 +666,26 @@ class AidaRLEnv:
             state.target_cruise_speed,
             dist,
             state.cruise_reward_weight,
-            goal_distance_m=self.config.cruise_goal_distance_m,
+            goal_distance_m=self.config.brake_profile_distance_m,
             stop_distance_m=self.config.brake_stop_distance_m,
+        )
+        desired_speed = braking_speed_profile(
+            state.target_cruise_speed,
+            dist,
+            self.config.brake_profile_distance_m,
+            self.config.brake_stop_distance_m,
+        )
+        # Run #7 wheel actions sat near +/-1 (mean |action| ~0.94) and shell
+        # speed reached 0.38-0.40 m/s, almost the 0.40 m/s wheel-surface limit.
+        # The cruise Gaussian only withholds its +0.5 bonus above 0.20 m/s; it
+        # never goes negative, so overspeed was cheap.  Penalize it directly.
+        overspeed = jnp.maximum(speed - self.config.overspeed_limit_m_s, 0.0) / 0.05
+        overspeed_penalty = self.config.overspeed_penalty_weight * jnp.square(overspeed)
+        braking_excess = jnp.maximum(speed - desired_speed, 0.0) / 0.05
+        braking_excess_penalty = jnp.where(
+            dist < self.config.brake_profile_distance_m,
+            self.config.braking_excess_penalty_weight * jnp.square(braking_excess),
+            0.0,
         )
         far_from_goal = dist > self.config.cruise_goal_distance_m
         # Run #3 (03c42f7) reached goals (curve_left: 6 mm, heading -8.7 deg)
@@ -675,6 +708,19 @@ class AidaRLEnv:
             * jnp.clip(speed / self.config.cruise_speed_min_m_s, 0.0, 1.5),
         )
         settled_bonus = jnp.where(pose_ok & stopped, self.config.settled_bonus, 0.0)
+        # Dense hold reward near the goal: low speed, small heading error and
+        # small head-yaw error.  Progress itself is potential-based
+        # (prev_dist - dist), so leaving the goal and coming back cannot earn
+        # more than arriving once and staying.
+        goal_hold = jnp.where(
+            dist < self.config.goal_hold_distance_m,
+            self.config.goal_hold_bonus
+            * jnp.exp(-dist / 0.025)
+            * jnp.exp(-speed / 0.04)
+            * (0.5 + 0.5 * jnp.cos(heading_error))
+            * (0.5 + 0.5 * jnp.cos(head_yaw_error)),
+            0.0,
+        )
         # Heading is part of success (<10 deg) but had no dense shaping, and
         # the chassis yaw authority in this model is small, so reward keeping
         # the heading error small instead of letting it drift.
@@ -700,6 +746,9 @@ class AidaRLEnv:
             + jnp.where(pose_ok & stopped, 0.25, 0.0)
             + settled_bonus
             - near_goal_speed_penalty
+            - overspeed_penalty
+            - braking_excess_penalty
+            + goal_hold
             - heading_penalty
             - lateral_penalty
             - lift_penalty

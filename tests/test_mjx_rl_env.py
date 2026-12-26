@@ -311,3 +311,19 @@ def test_training_reset_samples_head_yaw_command_range(env: AidaRLEnv) -> None:
     assert np.any(commands == 0.0)
     assert np.any(commands > 1.0)
     assert np.any(commands < -1.0)
+
+
+def test_run9_braking_profile_tapers_from_30cm_to_goal() -> None:
+    from simulation.rl.env import braking_speed_profile
+
+    assert float(braking_speed_profile(0.175, 0.30)) == pytest.approx(0.175)
+    assert float(braking_speed_profile(0.175, 0.45)) == pytest.approx(0.175)
+    assert float(braking_speed_profile(0.175, 0.0)) == pytest.approx(0.0)
+    mid = float(braking_speed_profile(0.175, 0.15))
+    assert 0.0 < mid < 0.175
+    assert float(braking_speed_profile(0.175, 0.10)) < mid
+    # Inside the widened zone, holding the cruise-band speed is worse than
+    # following the taper.
+    assert float(cruise_speed_reward(mid, 0.175, 0.15, 1.0)) > float(
+        cruise_speed_reward(0.175, 0.175, 0.15, 1.0)
+    )
