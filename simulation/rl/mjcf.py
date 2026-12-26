@@ -38,10 +38,14 @@ class RLModelConfig:
     mass_inertia_scale: float = 1.0
     motor_kv: float = 0.01
     motor_max_speed_rad_s: float = 25.0
-    # Per-wheel torque cap used by the velocity actuators.  Two saturated
-    # 0.003 N m wheel torques correspond to about 0.028 N m at the sphere
-    # centre, matching the verified conservative rolling-retention budget.
-    motor_max_torque_nm: float = 0.003
+    # Per-wheel torque cap used by the velocity actuators.  Set to the rated
+    # torque of the purchased drive motor (Akizuki MG12A06E-060310-50, N20,
+    # 6 V, 50:1): rated 0.35 kgf*cm = 0.0343 N*m (stall 0.8 kgf*cm =
+    # 0.0785 N*m), the same value used by simulation/drive_architectures.py.
+    # The earlier 0.003 N*m cap was a conservative head-retention budget, not
+    # a motor limit; it stalled in-place turns, so the policy now has to learn
+    # smooth commands instead of being hard-capped.
+    motor_max_torque_nm: float = 0.0343
     servo_max_torque_nm: float = 0.03
     physics_dt_s: float = 0.001
     gravity_m_s2: float = 9.81
@@ -271,6 +275,9 @@ def randomized_model_config(rng, config: RLModelConfig = DEFAULT_MODEL_CONFIG) -
         contact_solimp_scale=float(config.contact_solimp_scale * rng.uniform(0.85, 1.15)),
         mass_inertia_scale=float(config.mass_inertia_scale * rng.uniform(0.95, 1.05)),
         servo_max_torque_nm=float(config.servo_max_torque_nm * rng.uniform(0.75, 1.15)),
+        # Motor-to-motor and battery-voltage spread; same band as the servo.
+        # 1.15x rated (0.0394 N*m) stays well below the 0.0785 N*m stall torque.
+        motor_max_torque_nm=float(config.motor_max_torque_nm * rng.uniform(0.75, 1.15)),
         chassis_com_x_offset_m=cog_x,
         chassis_com_y_offset_m=cog_y,
         table_tilt_angle_rad=tilt_angle,

@@ -100,7 +100,10 @@ def test_model_level_randomization_ranges() -> None:
     assert 0.03 * 0.75 <= config.servo_max_torque_nm <= 0.03 * 1.15
     model = build_model(config)
     assert model.nu == 3
-    assert np.all(np.abs(model.actuator_forcerange[:2]) <= 0.003 + 1e-9)
+    # Wheel torque cap is the MG12 rated torque (0.0343 N*m), randomized
+    # 0.75x-1.15x like the servo; it used to assert the old 0.003 N*m cap.
+    assert 0.0343 * 0.75 - 1e-9 <= config.motor_max_torque_nm <= 0.0343 * 1.15 + 1e-9
+    assert np.allclose(np.abs(model.actuator_forcerange[:2]), config.motor_max_torque_nm, atol=1e-7)
 
 
 def test_cruise_target_sampling_range_and_reward_term(env: AidaRLEnv) -> None:
