@@ -1,0 +1,69 @@
+{
+  "metadata": {
+    "obs_dim": 23,
+    "action_dim": 3,
+    "hidden_dim": 64,
+    "smoke": false,
+    "num_envs": 256,
+    "num_steps": 64,
+    "updates": 611,
+    "total_env_steps": 10010624,
+    "seed": 0,
+    "velocity_curriculum": [
+      {
+        "name": "low_speed_warmup",
+        "end_fraction": 0.25,
+        "cruise_speed_min_m_s": 0.15,
+        "cruise_speed_max_m_s": 0.16,
+        "reward_weight": 0.6
+      },
+      {
+        "name": "mid_band",
+        "end_fraction": 0.6,
+        "cruise_speed_min_m_s": 0.15,
+        "cruise_speed_max_m_s": 0.18,
+        "reward_weight": 0.85
+      },
+      {
+        "name": "full_band",
+        "end_fraction": 1.01,
+        "cruise_speed_min_m_s": 0.15,
+        "cruise_speed_max_m_s": 0.2,
+        "reward_weight": 1.0
+      }
+    ]
+  },
+  "timing": {
+    "wall_seconds": 2013.039432598,
+    "env_steps_per_second_after_compile": 6562.369454281563,
+    "ppo_updates_per_second_after_compile": 35.58411238520445,
+    "rollout_seconds_first_update": 9.658263863000002,
+    "ppo_seconds_first_update": 1.5725266340000132
+  },
+  "final_metrics": {
+    "update": 610.0,
+    "mean_reward": -0.04559490457177162,
+    "mean_speed": 0.13821229338645935,
+    "action_abs_mean": 0.732377290725708,
+    "logstd_mean": -0.9859259724617004,
+    "max_reward": 0.7840355634689331,
+    "done_rate": 0.1640625,
+    "success_rate": 0.0,
+    "detach_rate": 0.0546875,
+    "loss": 4.694474220275879,
+    "policy_loss": -0.0032878860365599394,
+    "value_loss": 9.40852165222168,
+    "entropy": 1.299665927886963,
+    "approx_kl": 0.004318527411669493,
+    "curriculum_stage": "full_band",
+    "cruise_speed_min_m_s": 0.15,
+    "cruise_speed_max_m_s": 0.2,
+    "cruise_reward_weight": 1.0,
+    "rollout_seconds": 2.525047241000266,
+    "ppo_seconds": 0.028736808000303427,
+    "eval_mean_reward": -0.1968814879655838,
+    "eval_detach_rate": 0.0,
+    "eval_success_rate": 0.0,
+    "eval_final_dist": 0.27470576763153076
+  }
+}
