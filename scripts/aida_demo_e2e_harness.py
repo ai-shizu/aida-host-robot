@@ -644,6 +644,21 @@ def _sent_commands(output: str) -> list[str]:
     return commands
 
 
+
+def _ends_with_rl_off_then_stop(history: list[str]) -> bool:
+    """True when shutdown sent RL off then STOP.
+
+    The UDP transport may insert its periodic STATUS keepalive between those
+    two commands, so STATUS is ignored when checking the shutdown order.
+    """
+    lowered = [c.lower() for c in history]
+    if "rl off" not in lowered:
+        return False
+    start = len(lowered) - 1 - lowered[::-1].index("rl off")
+    tail = [c for c in lowered[start + 1 :] if c != "status"]
+    return tail == ["stop"]
+
+
 def run_rl_loop(*, rl_speed: float = 0.15, timeout_s: float = 90.0) -> dict[str, Any]:
     """Offline WS decision -> demo runner (--rl-mode) -> mock UDP body RL loop."""
     from scripts.aida_mock_udp_body import MockUdpBody
@@ -665,7 +680,7 @@ def run_rl_loop(*, rl_speed: float = 0.15, timeout_s: float = 90.0) -> dict[str,
                     break
             except OSError:
                 if server.poll() is not None:
-                    raise HarnessError("mock WS server exited before listening")
+                    raise HarnessError("mock WS server exited before listening") from None
                 time.sleep(0.05)
         else:
             raise HarnessError("mock WS server did not start")
@@ -717,7 +732,7 @@ def run_rl_loop(*, rl_speed: float = 0.15, timeout_s: float = 90.0) -> dict[str,
             "rl_goal_sent": any(c.lower().startswith("rl goal") for c in history),
             "rl_on_sent": any(c.lower() == "rl on" for c in history),
             "no_manual_motion": not any(c.lower().split()[:1] and c.lower().split()[0] in {"vel", "action", "servo"} for c in history),
-            "ends_rl_off_stop": [c.lower() for c in history[-2:]] == ["rl off", "stop"],
+            "ends_rl_off_stop": _ends_with_rl_off_then_stop(history),
             "body_back_to_manual": final["rl_mode"] == "manual" and not final["emergency_stop"],
             "no_body_errors": "body error" not in done.stdout,
         }

@@ -232,7 +232,10 @@ def test_ws_runner_rl_mode_drives_mock_udp_body(mock_ws: int) -> None:
     assert "rl on" in [c.lower() for c in history]
     assert "rl speed 0.18" in [c.lower() for c in history]
     assert not any(c.lower().split()[0] in {"vel", "action", "servo"} for c in history)
-    assert [c.lower() for c in history[-2:]] == ["rl off", "stop"]
+    lowered = [c.lower() for c in history]
+    assert "rl off" in lowered
+    off_at = len(lowered) - 1 - lowered[::-1].index("rl off")
+    assert [c for c in lowered[off_at + 1 :] if c != "status"] == ["stop"]
     assert final_mode == "manual"
 
 
@@ -273,3 +276,50 @@ def test_e2e_harness_rl_mode_passes() -> None:
     assert summary["ok"] is True
     assert summary["rl_loop"]["ok"] is True
     assert all(summary["rl_loop"]["checks"].values())
+
+
+def test_runner_rl_mode_points_head_with_rl_head_not_servo() -> None:
+    """--rl-mode must still look at the target participant, via RL head (SERVO would leave RL)."""
+    result = run_runner("--mode", "dry-run", "--scenario", str(SCENARIO), "--rl-mode")
+    assert result.returncode == 0, result.stderr
+    commands = sent(result.stdout)
+    heads = [c for c in commands if c.lower().startswith("rl head ")]
+    assert heads, commands
+    # scenario gaze map: b = +35 deg, a = -35 deg
+    assert heads[0] == "RL head 0.6109"
+    assert "RL head -0.6109" in heads
+    assert not any(c.split()[0] == "SERVO" for c in commands)
+    # head command is issued while RL is active, after RL on
+    assert commands.index("RL on") < commands.index(heads[0])
+    assert commands[-2:] == ["RL off", "STOP"]
+
+
+def test_rl_session_gaze_uses_servo_only_while_manual() -> None:
+    from scripts.aida_demo_runner import DemoClock, DemoLogger, DryRunBodySerial, RlDemoSession
+
+    clock = DemoClock(real_time=False)
+    logger = DemoLogger(clock, None)
+    body = DryRunBodySerial(clock)
+    session = RlDemoSession(
+        body,
+        logger.log,
+        speed_m_s=0.15,
+        udp=False,
+        keepalive=False,
+        gaze_map={"a": -35.0, "b": 35.0},
+    )
+    try:
+        session.apply_motions([{"action": "turn_to", "target_participant_id": "a"}])
+        commands = [e["message"][2:] for e in logger.entries if e["kind"] == "serial" and str(e["message"]).startswith("> ")]
+        assert commands == ["SERVO -35.0"], commands
+        assert body.rl_mode == "manual"
+
+        session.apply_motions([{"action": "approach", "target_participant_id": "b"}])
+        commands = [e["message"][2:] for e in logger.entries if e["kind"] == "serial" and str(e["message"]).startswith("> ")]
+        assert "RL head 0.6109" in commands
+        assert body.rl_mode == "rl"
+        assert not any(c.startswith("SERVO") for c in commands[1:])
+    finally:
+        session.close()
+    commands = [e["message"][2:] for e in logger.entries if e["kind"] == "serial" and str(e["message"]).startswith("> ")]
+    assert commands[-2:] == ["RL off", "STOP"]

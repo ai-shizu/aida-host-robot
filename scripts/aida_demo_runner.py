@@ -32,11 +32,24 @@ from scripts.aida_audio_pipeline import (  # noqa: E402
     run_pipeline,
 )
 from scripts.aida_ws_client import WsClientInputError  # noqa: E402
+from scripts.body_rl_commands import (  # noqa: E402
+    RL_SPEED_MAX_M_S,
+    RL_SPEED_MIN_M_S,
+    BodyCommandLink,
+    RlCommandError,
+    RlKeepalive,
+    decision_to_rl_commands,
+    format_rl_head,
+    parse_rl_status,
+    rl_stop_sequence,
+    validate_speed,
+)
 from scripts.body_serial_bridge import (  # noqa: E402
     BodyStatusTracker,
     BridgeRuntimeError,
     MotionInputError,
     SerialLineBuffer,
+    _servo_line_for_motion,
     drain_serial,
     extract_motions,
     load_input_objects,
@@ -45,20 +58,6 @@ from scripts.body_serial_bridge import (  # noqa: E402
     plan_sequence,
     send_plan,
     validate_gaze_map,
-)
-from scripts.body_rl_commands import (  # noqa: E402
-    RL_SPEED_MAX_M_S,
-    RL_SPEED_MIN_M_S,
-    BodyCommandLink,
-    RlCommandError,
-    RlKeepalive,
-    RlReplyError,
-    decision_to_rl_commands,
-    parse_rl_status,
-    read_rl_status,
-    rl_stop_sequence,
-    send_checked,
-    validate_speed,
 )
 from scripts.body_udp_transport import UdpBodyTransport  # noqa: E402
 
@@ -726,6 +725,22 @@ class ListSource:
         return list(self._items)
 
 
+
+def gaze_angle_deg_for_motions(
+    motions: list[dict[str, object]],
+    gaze_map: Mapping[str, float] | None,
+) -> float | None:
+    """Last neck angle the manual planner would send as SERVO for these motions."""
+    angle: float | None = None
+    for motion in motions:
+        if not isinstance(motion, dict):
+            continue
+        line = _servo_line_for_motion(motion, gaze_map, [])
+        if line is not None:
+            angle = float(line.split()[1])
+    return angle
+
+
 class RlDemoSession:
     """Opt-in RL routing for demo decisions (only created with --rl-mode).
 
@@ -743,9 +758,12 @@ class RlDemoSession:
         speed_m_s: float,
         udp: bool,
         keepalive: bool = True,
+        gaze_map: Mapping[str, float] | None = None,
     ) -> None:
         self.log = log
         self.speed_m_s = speed_m_s
+        self.gaze_map = gaze_map
+        self.last_gaze_deg: float | None = None
         self.udp = udp
         self.keepalive_enabled = keepalive
         self.link = BodyCommandLink(transport, udp=udp)
@@ -755,6 +773,7 @@ class RlDemoSession:
         self.closed = False
         self.commands_sent = 0
         self.failures: list[str] = []
+        self._rl_exchange_failed = False
 
     def _send(self, command: str) -> list[str]:
         self.commands_sent += 1
@@ -792,10 +811,12 @@ class RlDemoSession:
     def apply_motions(self, motions: list[dict[str, object]]) -> None:
         with self.lock:
             self._apply_motions_locked(motions)
+            self._apply_gaze_locked(motions)
         if not self.rl_active:
             self._stop_keepalive()
 
     def _apply_motions_locked(self, motions: list[dict[str, object]]) -> None:
+        self._rl_exchange_failed = False
         commands = decision_to_rl_commands(motions, enable_rl=True, speed_m_s=self.speed_m_s) or []
         actions = [str(m.get("action", "")).lower() for m in motions]
         self.log("rl", f"rl plan motions={actions} commands={commands}")
@@ -808,11 +829,13 @@ class RlDemoSession:
                 except (TimeoutError, OSError) as error:
                     self.failures.append(f"{command!r}: {error}")
                     self.log("error", f"rl command {command!r} failed: {error}")
+                    self._rl_exchange_failed = True
                     self._leave(note="command failure")
                     return
                 if any(line.startswith("error ") for line in lines):
                     self.failures.append(f"{command!r} -> {lines}")
                     self.log("error", f"body error: {command!r} -> {lines}", error=lines)
+                    self._rl_exchange_failed = True
                     self._leave(note="body rejected RL command; returned to manual")
                     return
                 lowered = command.lower()
@@ -829,6 +852,7 @@ class RlDemoSession:
                         )
                         self.failures.append(f"rl not active after RL on: {detail}")
                         self.log("error", f"rl not active after RL on: {detail}")
+                        self._rl_exchange_failed = True
                         self._leave(note="rl inactive")
                         return
                     self.rl_active = True
@@ -840,6 +864,45 @@ class RlDemoSession:
                     lock=self.lock,
                     on_failure=self._on_keepalive_failure,
                 ).start()
+
+
+    def _apply_gaze_locked(self, motions: list[dict[str, object]]) -> None:
+        """Point the head at the decision target without dropping RL.
+
+        SERVO returns the body to manual, so while the RL policy is active the
+        gaze is sent as ``RL head <yaw_rad>`` (neck degrees to radians, same sign
+        as SERVO). While RL is not active the mast is under manual control, so
+        SERVO is used. An emergency stop does not move the head. If this
+        decision's RL commands failed, gaze is skipped so a body that rejected
+        RL is not sent another RL command, and SERVO is not mixed into a failed
+        exchange.
+        """
+        if self._rl_exchange_failed:
+            return
+        actions = [str(m.get("action", "")).lower() for m in motions if isinstance(m, dict)]
+        if any(action in {"estop", "emergency_stop"} for action in actions):
+            return
+        angle = gaze_angle_deg_for_motions(motions, self.gaze_map)
+        if angle is None:
+            return
+        if self.rl_active:
+            command = format_rl_head(math.radians(angle))
+        else:
+            command = f"SERVO {angle:.1f}"
+        try:
+            lines = self._send(command)
+        except (TimeoutError, OSError) as error:
+            self.failures.append(f"{command!r}: {error}")
+            self.log("error", f"gaze command {command!r} failed: {error}")
+            return
+        if any(line.startswith("error ") for line in lines):
+            self.failures.append(f"{command!r} -> {lines}")
+            self.log("error", f"body error: {command!r} -> {lines}", error=lines)
+            if self.rl_active:
+                self._leave(note="body rejected RL head; returned to manual")
+            return
+        self.last_gaze_deg = angle
+        self.log("rl", f"rl gaze {angle:.1f} deg via {command}")
 
     def safety_stop(self, reason: str) -> None:
         self._stop_keepalive()
@@ -874,12 +937,20 @@ def create_rl_session(
     logger: DemoLogger,
     *,
     keepalive: bool,
+    gaze_map: Mapping[str, float] | None = None,
 ) -> RlDemoSession | None:
     if not getattr(args, "rl_mode", False):
         return None
     udp = isinstance(transport, UdpBodyTransport)
     logger.log("rl", f"rl mode enabled: cruise speed {args.rl_speed:.3f} m/s (manual mode otherwise)")
-    return RlDemoSession(transport, logger.log, speed_m_s=args.rl_speed, udp=udp, keepalive=keepalive)
+    return RlDemoSession(
+        transport,
+        logger.log,
+        speed_m_s=args.rl_speed,
+        udp=udp,
+        keepalive=keepalive,
+        gaze_map=gaze_map,
+    )
 
 
 def run_demo(args: argparse.Namespace) -> int:
@@ -906,7 +977,7 @@ def run_demo(args: argparse.Namespace) -> int:
     logger = DemoLogger(clock, args.log_json)
     tracker = BodyStatusTracker()
     transport = create_transport(args.mode, clock, scenario, args)
-    rl_session = create_rl_session(args, transport, logger, keepalive=args.mode == "live")
+    rl_session = create_rl_session(args, transport, logger, keepalive=args.mode == "live", gaze_map=gaze_map)
     tts = TtsController(make_tts_sink(args.tts_mode, clock=clock.monotonic), logger.log) if audio_enabled(args) else None
     decisions_count = 0
     status_queries = 0
@@ -1171,7 +1242,7 @@ def run_ws_demo(args: argparse.Namespace) -> int:
     clock = DemoClock(real_time=True)
     logger = DemoLogger(clock, args.log_json)
     transport = create_transport(args.mode, clock, scenario, args)
-    rl_session = create_rl_session(args, transport, logger, keepalive=True)
+    rl_session = create_rl_session(args, transport, logger, keepalive=True, gaze_map=gaze_map)
     logger.log("mode", f"mode=ws: body transport {args.mode}; decision source {args.ws_url}")
     tts = TtsController(make_tts_sink(args.tts_mode, clock=clock.monotonic), logger.log) if audio_enabled(args) else None
     ws_scenario: Any = scenario
