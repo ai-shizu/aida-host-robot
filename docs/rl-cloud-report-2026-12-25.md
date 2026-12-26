@@ -1,23 +1,23 @@
 # AIDA MJX RL cloud run summary
 
 - smoke: False
-- total env steps requested: 5046272
+- total env steps requested: 5013504
 - checkpoint: train/checkpoint.pkl
 - weights npz: aida_policy_weights.npz
 - C++ header: aida_policy.hpp
 - detachments in evaluation: 0 / 14
-- mean stop position error: 0.285483 m
-- mean absolute heading error: 72.680 deg
-- mean absolute head yaw error: 89.118 deg
-- max head lateral offset: 9.597 mm
-- mean cruise speed: 0.001017 m/s
-- cruise steps in 0.15-0.20 m/s band: 0.0%
+- mean stop position error: 0.197051 m
+- mean absolute heading error: 72.325 deg
+- mean absolute head yaw error: 83.823 deg
+- max head lateral offset: 8.240 mm
+- mean cruise speed: 0.069503 m/s
+- cruise steps in 0.15-0.20 m/s band: 8.0%
 - emergency stops: 2 scenarios, 0 detached
 - emergency-stop mean entry speed: 0.175000 m/s
-- emergency-stop mean braking distance: 0.066363 m
-- emergency-stop max head slip: 9.597 mm
-- emergency-stop max head lift: 0.027 mm
-- emergency-stop min detachment margin: 0.101
-- emergency-stop min gap margin: 0.485
-- wall seconds, evaluation: 166.632
-- training timing: {"wall_seconds": 8963.210180196, "env_steps_per_second_after_compile": 570.8350439230134, "ppo_updates_per_second_after_compile": 47.618434874788, "rollout_seconds_first_update": 99.54951737699997, "ppo_seconds_first_update": 0.7672767380000209}
+- emergency-stop mean braking distance: 0.062910 m
+- emergency-stop max head slip: 5.171 mm
+- emergency-stop max head lift: 0.069 mm
+- emergency-stop min detachment margin: 0.295
+- emergency-stop min gap margin: 0.484
+- wall seconds, evaluation: 193.776
+- training timing: {"wall_seconds": 9585.061613553, "env_steps_per_second_after_compile": 542.2175654627929, "ppo_updates_per_second_after_compile": 33.27990302004488, "rollout_seconds_first_update": 31.23644026400001, "ppo_seconds_first_update": 2.0749357600000167}
