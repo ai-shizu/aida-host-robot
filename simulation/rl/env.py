@@ -58,6 +58,9 @@ class EnvConfig:
     cruise_speed_max_m_s: float = 0.20
     cruise_goal_distance_m: float = 0.08
     cruise_speed_reward_weight: float = 1.0
+    near_goal_speed_penalty_weight: float = 0.6
+    settled_bonus: float = 0.75
+    heading_penalty_weight: float = 0.10
     seam_step_enabled: bool = True
     seam_step_height_m: float = 0.0005
     seam_disturbance_scale: float = 0.2
@@ -113,12 +116,18 @@ def body_frame_accelerometer(chassis_r, accel_world, gravity_world):
     return chassis_r.T @ (accel_world - gravity_world)
 
 
+# Run #3 cruised at ~0.06 m/s with wheel actions ~0.35; open-loop 0.45/0.45
+# reaches ~0.18 m/s without detachment, so the band-tracking term is doubled
+# (0.25 -> 0.50) to make the 0.15-0.20 m/s band clearly worth the action cost.
+CRUISE_REWARD_SCALE = 0.50
+
+
 def cruise_speed_reward(speed, target_speed, dist, weight, goal_distance_m=0.08, width_m_s=0.045):
     """Dense cruise/braking shaping, positive near the desired speed in each phase."""
     far_from_goal = dist > goal_distance_m
     tracking = jnp.exp(-0.5 * jnp.square((speed - target_speed) / width_m_s))
     braking = jnp.exp(-0.5 * jnp.square(speed / width_m_s))
-    return weight * 0.25 * jnp.where(far_from_goal, tracking, braking)
+    return weight * CRUISE_REWARD_SCALE * jnp.where(far_from_goal, tracking, braking)
 
 
 def shell_seam_signed_distance(data, shell_body: int, seam_normal, sphere_radius_m: float):
@@ -520,6 +529,21 @@ class AidaRLEnv:
             goal_distance_m=self.config.cruise_goal_distance_m,
         )
         far_from_goal = dist > self.config.cruise_goal_distance_m
+        # Run #3 (03c42f7) reached goals (curve_left: 6 mm, heading -8.7 deg)
+        # but kept 0.07-0.10 m/s with wheel actions ~0.38, so the pose never
+        # counted as stopped.  Near the goal, penalize residual speed and pay a
+        # dense bonus only for the full success condition (pose + stopped).
+        near_goal_speed_penalty = jnp.where(
+            far_from_goal,
+            0.0,
+            self.config.near_goal_speed_penalty_weight
+            * jnp.clip(speed / self.config.cruise_speed_min_m_s, 0.0, 1.5),
+        )
+        settled_bonus = jnp.where(pose_ok & stopped, self.config.settled_bonus, 0.0)
+        # Heading is part of success (<10 deg) but had no dense shaping, and
+        # the chassis yaw authority in this model is small, so reward keeping
+        # the heading error small instead of letting it drift.
+        heading_penalty = self.config.heading_penalty_weight * (1.0 - jnp.cos(heading_error))
         lat_ratio = lateral / CAPTURE_LIMIT_M
         lateral_penalty = 0.35 * jnp.square(lat_ratio) + 2.5 * jnp.square(jnp.maximum(lat_ratio - 0.55, 0.0))
         reward = (
@@ -530,6 +554,9 @@ class AidaRLEnv:
             - jnp.where(far_from_goal & (speed < 0.04), 0.08, 0.0)
             + 0.08 * jnp.cos(head_yaw_error)
             + jnp.where(pose_ok & stopped, 0.25, 0.0)
+            + settled_bonus
+            - near_goal_speed_penalty
+            - heading_penalty
             - lateral_penalty
             - 0.03 * jnp.sum(jnp.square(action))
             - 0.06 * action_rate

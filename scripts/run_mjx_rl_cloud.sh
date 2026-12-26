@@ -2,11 +2,15 @@
 set -euo pipefail
 
 SMOKE=0
-for arg in "$@"; do
-  case "$arg" in
+REPORT_OUT="${REPORT_OUT:-docs/rl-cloud-report-2026-12-26-tuned-run5.md}"
+while [[ $# -gt 0 ]]; do
+  case "$1" in
     --smoke) SMOKE=1 ;;
-    *) echo "unknown argument: $arg" >&2; exit 2 ;;
+    --report-out) REPORT_OUT="${2:?--report-out needs a path}"; shift ;;
+    --report-out=*) REPORT_OUT="${1#--report-out=}" ;;
+    *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
+  shift
 done
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -19,7 +23,7 @@ if [[ "$SMOKE" == "1" && -x "$ROOT/.venv/bin/python" ]]; then
 fi
 VENV_DIR="${VENV_DIR:-$DEFAULT_VENV_DIR}"
 OUT_DIR="${OUT_DIR:-$ROOT/results/mjx_rl/cloud}"
-TOTAL_STEPS="${TOTAL_STEPS:-5000000}"
+TOTAL_STEPS="${TOTAL_STEPS:-10000000}"
 NUM_ENVS="${NUM_ENVS:-256}"
 NUM_STEPS="${NUM_STEPS:-64}"
 HIDDEN_DIM="${HIDDEN_DIM:-64}"
@@ -27,6 +31,7 @@ SEED="${SEED:-0}"
 
 if [[ "$SMOKE" == "1" ]]; then
   TOTAL_STEPS="${TOTAL_STEPS_SMOKE:-128}"
+  REPORT_OUT="${REPORT_OUT_SMOKE:-}"
   NUM_ENVS="${NUM_ENVS_SMOKE:-4}"
   NUM_STEPS="${NUM_STEPS_SMOKE:-8}"
   OUT_DIR="${OUT_DIR_SMOKE:-$ROOT/results/mjx_rl/cloud_smoke}"
@@ -100,7 +105,7 @@ fi
 cp "$ROOT/simulation/rl/export/aida_policy_weights.npz" "$OUT_DIR/aida_policy_weights.npz"
 cp "$ROOT/simulation/rl/export/aida_policy.hpp" "$OUT_DIR/aida_policy.hpp"
 
-OUT_DIR="$OUT_DIR" SMOKE="$SMOKE" "$PY" - <<'PYSUMMARY'
+OUT_DIR="$OUT_DIR" SMOKE="$SMOKE" REPORT_OUT="$REPORT_OUT" "$PY" - <<'PYSUMMARY'
 import json
 import os
 from pathlib import Path
@@ -133,7 +138,23 @@ summary = f"""# AIDA MJX RL cloud run summary
 - wall seconds, evaluation: {agg['wall_seconds']:.3f}
 - training timing: {json.dumps(train['timing'])}
 """
+rows = eval_report.get("scenarios", [])
+if rows:
+    summary += "\n## Per-scenario evaluation\n\n"
+    summary += "| scenario | kind | success | detached | stop error m | heading err deg | head yaw err deg | final speed m/s | cruise speed m/s | in-band |\n"
+    summary += "|---|---|---|---|---|---|---|---|---|---|\n"
+    for row in rows:
+        summary += (
+            f"| {row['scenario']} | {row['kind']} | {int(bool(row['success']))} | {int(bool(row['detached']))} | "
+            f"{row['stop_position_error_m']:.3f} | {row['heading_error_deg']:+.1f} | {row['head_yaw_error_deg']:+.1f} | "
+            f"{row['final_speed_m_s']:.3f} | {row['mean_cruise_speed_m_s']:.4f} | {row['cruise_in_band_fraction']:.3f} |\n"
+        )
+    summary += f"\n- scenario successes: {agg['success_count']} / {agg['scenario_count']}\n"
 (out / "summary.md").write_text(summary)
+report_out = os.environ.get("REPORT_OUT", "")
+if report_out:
+    Path(report_out).parent.mkdir(parents=True, exist_ok=True)
+    Path(report_out).write_text(summary)
 print(summary)
 PYSUMMARY
 

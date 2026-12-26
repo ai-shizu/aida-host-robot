@@ -42,8 +42,10 @@ class VelocityCurriculumStage:
 
 
 VELOCITY_CURRICULUM = (
-    VelocityCurriculumStage("low_speed_warmup", 0.25, 0.15, 0.16, 0.30),
-    VelocityCurriculumStage("mid_band", 0.60, 0.15, 0.18, 0.65),
+    # Run #5: bring the dense cruise weight in earlier (0.30 -> 0.60,
+    # 0.65 -> 0.85) so slow cruising is penalized from the first updates.
+    VelocityCurriculumStage("low_speed_warmup", 0.25, 0.15, 0.16, 0.60),
+    VelocityCurriculumStage("mid_band", 0.60, 0.15, 0.18, 0.85),
     VelocityCurriculumStage("full_band", 1.01, 0.15, 0.20, 1.00),
 )
 
