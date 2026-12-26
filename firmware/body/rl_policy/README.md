@@ -1,8 +1,8 @@
 # AIDA RL policy bridge
 
-This directory holds the fixed-size C++ policy header used by `core/rl_policy_bridge.{h,cpp}`. The checked-in `aida_policy.hpp` comes from [MJX real-torque run6](../../../docs/rl-cloud-report-2026-12-26-real-torque-run6.md), trained for 10,010,624 environment steps with seed 0 at `c799a70`.
+This directory holds the fixed-size C++ policy header used by `core/rl_policy_bridge.{h,cpp}`. The checked-in `aida_policy.hpp` comes from [MJX run8 with head-yaw observations](../../../docs/rl-cloud-report-2026-12-26-run8-head-yaw-obs.md). Training at `5213944` used 26 observations, 3 actions, seed 0, and 20,004,864 environment steps.
 
-The simulated head detached in 9 of 14 scenarios. It stayed attached during both emergency stops. Only `stationary_yaw_pan` met the success criterion. Mean stop position error was 0.223187 m. Across the 11 driving scenarios, mean cruise speed was 0.112642 m/s and 15.5% of cruise steps fell within 0.15–0.20 m/s. The [run6 data and plots](../../../docs/rl-cloud-report-2026-12-26-real-torque-run6/) include per-scenario results and training curves.
+Only `stationary_yaw_pan` met the success criterion. The simulated head detached in 7 of 14 scenarios and stayed attached during both emergency stops. Mean stop position error was 0.317272 m. Mean absolute heading error was 85.742° and mean absolute head-yaw error was 86.382°. Across the 11 driving scenarios, mean cruise speed was 0.153938 m/s and 24.8% of cruise steps fell within 0.15–0.20 m/s. The [run8 data and plots](../../../docs/rl-cloud-report-2026-12-26-run8-head-yaw-obs/) include per-scenario results and training curves.
 
 ## Drop in a trained policy
 
