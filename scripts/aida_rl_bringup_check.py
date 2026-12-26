@@ -45,6 +45,7 @@ from scripts.body_rl_commands import (  # noqa: E402
     RlKeepalive,
     RlReplyError,
     decision_to_rl_commands,
+    format_rl_head,
     read_rl_status,
     rl_goal,
     rl_off,
@@ -55,6 +56,9 @@ from scripts.body_rl_commands import (  # noqa: E402
 )
 
 EMU_SOURCE = ROOT / "firmware" / "body" / "tools" / "rl_command_body_emu.cpp"
+# Mast yaw check during --run-rl: pan the head-yaw command to +0.5 rad, then back to 0.
+RL_HEAD_CHECK_YAWS = (0.5, 0.0)
+
 EMU_BINARY = ROOT / "firmware" / "body" / "build" / "rl_command_body_emu"
 
 
@@ -137,6 +141,24 @@ def check_status_only(link: BodyCommandLink, emit) -> bool:
     return True
 
 
+def check_rl_head(link: BodyCommandLink, emit, lock: threading.Lock) -> bool:
+    """Send RL head +0.5 rad then 0.0 rad and log STATUS (servo_deg) for the mast check."""
+    ok = True
+    for yaw in RL_HEAD_CHECK_YAWS:
+        command = format_rl_head(yaw)
+        with lock:
+            replies = link.request(command)
+            status_lines = link.request("STATUS")
+        emit(f"> {command} -> {replies}")
+        emit(f"> STATUS -> {status_lines}")
+        if not any(line.strip() == "ok rl head" for line in replies):
+            emit(f"[FAIL] {command} was not accepted")
+            ok = False
+        time.sleep(0.4)
+    emit(f"[{'PASS' if ok else 'FAIL'}] RL head +0.5 / 0.0 rad accepted (check mast yaw servo follows)")
+    return ok
+
+
 def run_rl_session(
     link: BodyCommandLink,
     *,
@@ -157,6 +179,8 @@ def run_rl_session(
         if not status.active:
             emit("[FAIL] RL did not become active")
             return False
+        if not check_rl_head(link, emit, lock):
+            ok = False
         keepalive = RlKeepalive(link, speed, lock=lock)
         keepalive.start()
         try:
@@ -309,7 +333,8 @@ def main(argv: list[str] | None = None) -> int:
         for command in ("STATUS", "RL status"):
             print(f"  {command}")
         print("dry-run: RL run (only with --run-rl)")
-        for command in [*rl_start_sequence(goal, speed), f"(every 0.7 s) {rl_speed(speed)}", rl_off(), "STOP", "RL status"]:
+        head_steps = [step for yaw in RL_HEAD_CHECK_YAWS for step in (format_rl_head(yaw), "STATUS")]
+        for command in [*rl_start_sequence(goal, speed), *head_steps, f"(every 0.7 s) {rl_speed(speed)}", rl_off(), "STOP", "RL status"]:
             print(f"  {command}")
         print(f"goal line: {goal_line}")
         return 0

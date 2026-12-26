@@ -78,6 +78,7 @@ class MockUdpBody:
         self.rl_goal_valid = False
         self.rl_goal = (0.0, 0.0, 0.0)
         self.rl_speed = 0.175
+        self.rl_head_yaw_cmd = 0.0
         self._rl_last_command = 0.0
         self._socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._socket.bind((host, port))
@@ -158,7 +159,7 @@ class MockUdpBody:
         )
 
     def _handle_rl(self, args: list[str]) -> list[str]:
-        usage = ["error usage: RL <on|off|goal|speed|status>"]
+        usage = ["error usage: RL <on|off|goal|speed|head|status>"]
         if not args:
             return usage
         sub = args[0]
@@ -218,6 +219,21 @@ class MockUdpBody:
             return ["ok rl speed"]
         if sub == "status":
             return [self._rl_status_line()]
+        if sub == "head":
+            if len(args) < 2:
+                return ["error usage: RL head <yaw_rad>"]
+            try:
+                yaw = float(args[1])
+            except ValueError:
+                yaw = 0.0  # firmware uses atof
+            if not math.isfinite(yaw):
+                if self.rl_mode == "rl":
+                    self.rl_safe_stop = True
+                    self.rl_stop_reason = "nonfinite_observation"
+                return ["error rl head invalid"]
+            self.rl_head_yaw_cmd = math.atan2(math.sin(yaw), math.cos(yaw))
+            self._rl_last_command = now
+            return ["ok rl head"]
         return usage
 
     def _handle_command(self, command: str) -> list[str]:
@@ -282,7 +298,7 @@ class MockUdpBody:
             self._rl_leave_for_manual()
             return [f"ok {verb}"]
         if verb == "help":
-            return ["commands: VEL <x> <y> | ACTION <name> | SERVO <angle_deg> | RL <on|off|goal|speed|status> | STOP | ESTOP | RESET | STATUS"]
+            return ["commands: VEL <x> <y> | ACTION <name> | SERVO <angle_deg> | RL <on|off|goal|speed|head|status> | STOP | ESTOP | RESET | STATUS"]
         return ["error unknown command"]
 
     def _serve(self) -> None:

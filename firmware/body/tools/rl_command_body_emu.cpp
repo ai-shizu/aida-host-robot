@@ -146,7 +146,7 @@ std::string rl_status_line(Body& body) {
 }
 
 std::vector<std::string> handle_rl(Body& body, std::vector<std::string>& args, std::uint32_t now) {
-    if (args.empty()) return {"error usage: RL <on|off|goal|speed|status>"};
+    if (args.empty()) return {"error usage: RL <on|off|goal|speed|head|status>"};
     const std::string& sub = args[0];
     if (sub == "on") {
         if (body.emergency_stop) return {"error emergency stop active; reset required"};
@@ -180,7 +180,14 @@ std::vector<std::string> handle_rl(Body& body, std::vector<std::string>& args, s
         return {"ok rl speed"};
     }
     if (sub == "status") return {rl_status_line(body)};
-    return {"error usage: RL <on|off|goal|speed|status>"};
+    if (sub == "head") {
+        if (args.size() < 2) return {"error usage: RL head <yaw_rad>"};
+        if (!body.rl.setHeadYawCommand(static_cast<float>(std::atof(args[1].c_str())), now)) {
+            return {"error rl head invalid"};
+        }
+        return {"ok rl head"};
+    }
+    return {"error usage: RL <on|off|goal|speed|head|status>"};
 }
 
 std::vector<std::string> handle_command(Body& body, const std::string& line, bool wifi, std::uint32_t now) {
@@ -227,11 +234,13 @@ std::vector<std::string> handle_command(Body& body, const std::string& line, boo
         out << "time_ms=" << now << " state=" << (body.emergency_stop ? "estop" : (body.rl.mode() == RlControlMode::RlPolicy ? "rl_policy" : "ready"))
             << " brake=" << (body.emergency_stop ? 1 : 0)
             << " rl_override=" << (body.external_override ? 1 : 0)
-            << " wheel=" << fixed3(body.wheel_left) << "," << fixed3(body.wheel_right);
+            << " wheel=" << fixed3(body.wheel_left) << "," << fixed3(body.wheel_right)
+            << " servo_deg=" << fixed3(body.servo_deg)
+            << " head_yaw_cmd=" << fixed3(body.rl.headYawCommand());
         return {out.str()};
     }
     if (verb == "help") {
-        return {"commands: VEL <x> <y> | ACTION <name> | SERVO <angle_deg> | RL <on|off|goal|speed|status> | STOP | ESTOP | RESET | STATUS"};
+        return {"commands: VEL <x> <y> | ACTION <name> | SERVO <angle_deg> | RL <on|off|goal|speed|head|status> | STOP | ESTOP | RESET | STATUS"};
     }
     return {"error unknown command"};
 }

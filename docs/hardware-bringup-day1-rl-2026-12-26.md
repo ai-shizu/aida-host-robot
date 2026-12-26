@@ -16,19 +16,26 @@
 1. 最初は球殻を外し、駆動輪を浮かせた状態で行う。
 2. 手元に USB ケーブルを抜ける状態を保つ。ソフト停止は `RL off` → `STOP`、非常停止は `ESTOP`（復帰は `RESET`）。
 3. RL は起動時 manual が既定。`RL on` を明示的に送るまでポリシーは動かない。
-4. RL の指令ウォッチドッグは 2 秒。`RL goal` / `RL speed` / `RL on` が 2 秒途切れると安全停止がラッチされる。ホスト側ツールは 0.7 秒ごとに `RL speed` を送って維持する（`RL goal` を再送するとオドメトリ原点がリセットされるため使わない）。
-5. チェック済みの学習ポリシーはまだ目標速度帯に入れていない（[rl-cloud-report-2026-12-25.md](rl-cloud-report-2026-12-25.md)）。`RL on` しても「ほぼ動かない」場合はハード故障ではなくポリシー側の課題の可能性がある。
+4. RL の指令ウォッチドッグは 2 秒。`RL goal` / `RL speed` / `RL head` / `RL on` が 2 秒途切れると安全停止がラッチされる。ホスト側ツールは 0.7 秒ごとに `RL speed` を送って維持する（`RL goal` を再送するとオドメトリ原点がリセットされるため使わない）。
+5. 学習ポリシーはまだ Run #10 の学習前（Run #4〜#9 は成功 1/14）。`RL on` しても「ほぼ動かない」「目標で止まらない」場合はハード故障ではなくポリシー側の課題の可能性がある。
+
+## Run #10 仕様（26 次元・2026-12-27 同期）
+
+- 観測は **26 次元**（スロット 23・24 = 相対頭部ヨー指令の sin/cos、スロット 25 = マスト追従誤差 / π）。すべて ESP32 上で測れる信号のみ。
+- `RL head <yaw_rad>`: RL 有効化時（または直近の RL goal 時）のオドメトリ座標系での頭部ヨー指令を設定する。角度は ±π に折り返され、オドメトリ原点はリセットしない。非有限値は `error rl head invalid`（RL 中なら安全停止をラッチ）。
+- 車輪目標速度の上限は **14.0 rad/s**（車輪半径 16 mm で約 0.224 m/s）。Run #10 で 25 rad/s から下げ、`rl_policy_bridge.h` の `kMotorMaxSpeedRadS = 14.0f` と学習側で一致させている。さらに車輪加速度 30 rad/s² の制限が入る。
+- 左右車輪の配置（左 = +y、右 = −y）とギア反射慣性の修正が Run #10 に入っている。ベンチで前進時の左右エンコーダ符号が揃っているかを必ず確認する。
 
 ## 0. 到着前の自己診断（ハード不要）
 
 ```sh
-cd /workspace/aida-bringup-prep   # このブランチの作業ディレクトリ
+cd /workspace/aida-bringup-26dim   # ブランチ aida/20261227-bringup-26dim-sync の作業ディレクトリ
 PY=/workspace/aida-mjx-rl/.venv/bin/python
 $PY scripts/aida_rl_bringup_check.py --dry-run    # 送る予定のコマンド列を表示
 $PY scripts/aida_rl_bringup_check.py --loopback   # C++ 本体エミュレータ相手に serial / UDP 両方を自己診断
 ```
 
-`--loopback` は `g++` で `firmware/body/build/rl_command_body_emu` をビルドし、起動時 manual、RL 開始、キープアライブ、`RL off`/`STOP` 復帰、2 秒ウォッチドッグ、`ESTOP` 中の `RL on` 拒否を確認します。
+`--loopback` は `g++` で `firmware/body/build/rl_command_body_emu` をビルドし、起動時 manual、RL 開始、`RL head +0.5 / 0.0 rad`、キープアライブ、`RL off`/`STOP` 復帰、2 秒ウォッチドッグ、`ESTOP` 中の `RL on` 拒否を確認します。
 
 ## 1. firmware/body の書き込みと疎通
 
@@ -48,7 +55,7 @@ $PIO device monitor --port /dev/ttyACM0 -b 115200
 
 確認:
 
-- シリアルで `HELP` → 一覧に `RL <on|off|goal|speed|status>` が出る。
+- シリアルで `HELP` → 一覧に `RL <on|off|goal|speed|head|status>` が出る。
 - `RL status` → `rl mode=manual active=0 safe_stop=0 ...` が返る（起動時 manual）。
 - Wi-Fi の場合、PC から UDP ping 相当として `STATUS` を送る:
 
@@ -105,6 +112,9 @@ RL speed 0.15
 RL goal 0.25 0 0
 RL on
 RL status        # rl mode=rl active=1 を確認
+RL head 0.5      # 頭部ヨー指令を +0.5 rad（約 +28.6°）へ。マストサーボが追従するか見る
+STATUS           # servo_deg を記録
+RL head 0        # 正面へ戻す
 ... 2 秒以内の間隔で RL speed 0.15 を送り続ける ...
 RL off           # 通常停止
 STOP
@@ -113,11 +123,14 @@ ESTOP            # 非常停止。復帰は RESET
 
 判断層からの動作を RL に流す場合は `scripts/body_rl_commands.py` の `decision_to_rl_commands(motions, enable_rl=True)` を使います。`enable_rl=False`（既定）では `None` を返し、既存の手動ブリッジ（`ACTION` / `VEL`）のままです。
 
+`aida_rl_bringup_check.py --run-rl` は RL が active になった直後に `RL head 0.5` → `STATUS` → `RL head 0` → `STATUS` を自動で送り、`ok rl head` が返るかを判定します（マストの追従は目視と `servo_deg` で確認）。
+
 見るもの:
 
 - `RL on` が `error rl unavailable reason=...` なら、`missing_inputs`（`goal_not_set`、`missing_inputs`=IMU/エンコーダ無効、`cross4_layout`）を確認。
 - 走行中に `safe_stop=1 reason=command_timeout` ならホストのキープアライブが届いていない。
 - 頭部の横ずれ、外れ、車輪の空転、進行方向。
+- `RL head 0.5` でマスト（頭部）が指令方向へ回り、`RL head 0` で正面へ戻ること。向きが逆・動かない場合はサーボ配線と符号を確認。
 - 停止操作（`RL off` / `STOP` / `ESTOP`）で即座に車輪が止まること。
 
 ## 5. 実機パラメータ記録テンプレート（sim-to-real 照合用）

@@ -388,7 +388,7 @@ bool actionFromName(const char* name, RobotAction& action) {
 }
 
 void printHelp(Print& out) {
-    out.println(F("commands: VEL <x> <y> | ACTION <nod|deny|joy|prompt|retreat|approach|hold|turn_to> [intensity] [duration_ms] | SERVO <angle_deg> | TONE <freq_hz> <duration_ms> | TONEOFF | YAWBENCH <wheel_delta_rad_s> <duration_ms> | WHEELBENCH <wheel_index> <speed_rad_s> <duration_ms> | RL <on|off|goal|speed|status> | STOP | RESET | STATUS"));
+    out.println(F("commands: VEL <x> <y> | ACTION <nod|deny|joy|prompt|retreat|approach|hold|turn_to> [intensity] [duration_ms] | SERVO <angle_deg> | TONE <freq_hz> <duration_ms> | TONEOFF | YAWBENCH <wheel_delta_rad_s> <duration_ms> | WHEELBENCH <wheel_index> <speed_rad_s> <duration_ms> | RL <on|off|goal|speed|head|status> | STOP | RESET | STATUS"));
 }
 
 void printStatus(Print& out) {

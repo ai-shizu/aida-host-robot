@@ -244,6 +244,7 @@ class DryRunBodySerial:
         self.rl_refusal = "none"
         self.rl_goal_valid = False
         self.rl_speed = 0.175
+        self.rl_head_yaw_cmd = 0.0
 
     def write(self, data: bytes) -> int:
         line = data.decode("ascii", errors="replace").strip()
@@ -281,7 +282,7 @@ class DryRunBodySerial:
 
     def _respond_rl(self, args: list[str]) -> None:
         if not args:
-            self._queue("error usage: RL <on|off|goal|speed|status>")
+            self._queue("error usage: RL <on|off|goal|speed|head|status>")
             return
         sub = args[0]
         if sub == "on":
@@ -326,6 +327,22 @@ class DryRunBodySerial:
                 return
             self.rl_speed = speed
             self._queue("ok rl speed")
+        elif sub == "head":
+            if len(args) < 2:
+                self._queue("error usage: RL head <yaw_rad>")
+                return
+            try:
+                yaw = float(args[1])
+            except ValueError:
+                yaw = 0.0  # firmware uses atof
+            if not math.isfinite(yaw):
+                if self.rl_mode == "rl":
+                    self.rl_safe_stop = True
+                    self.rl_stop_reason = "nonfinite_observation"
+                self._queue("error rl head invalid")
+                return
+            self.rl_head_yaw_cmd = math.atan2(math.sin(yaw), math.cos(yaw))
+            self._queue("ok rl head")
         elif sub == "status":
             active = self.rl_mode == "rl" and not self.rl_safe_stop
             self._queue(
@@ -334,7 +351,7 @@ class DryRunBodySerial:
                 f"goal={int(self.rl_goal_valid)} speed={self.rl_speed:.3f}"
             )
         else:
-            self._queue("error usage: RL <on|off|goal|speed|status>")
+            self._queue("error usage: RL <on|off|goal|speed|head|status>")
 
     def _respond(self, line: str) -> None:
         parts = line.lower().split()

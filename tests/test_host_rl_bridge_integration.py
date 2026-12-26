@@ -26,6 +26,7 @@ from scripts.body_rl_commands import (  # noqa: E402
     RlCommandError,
     RlKeepalive,
     decision_to_rl_commands,
+    format_rl_head,
     parse_rl_status,
     read_rl_status,
     rl_goal,
@@ -94,6 +95,12 @@ def test_command_formatting_and_speed_validation() -> None:
         rl_goal(float("nan"), 0, 0)
     assert rl_speed(0.15) == "RL speed 0.15"
     assert rl_speed(0.2) == "RL speed 0.2"
+    assert format_rl_head(0.5) == "RL head 0.5"
+    assert format_rl_head(0.0) == "RL head 0"
+    assert format_rl_head(-1.5708) == "RL head -1.5708"
+    for bad in (float("nan"), float("inf"), "0.5", True):
+        with pytest.raises(RlCommandError):
+            format_rl_head(bad)
 
 
 def test_status_parser() -> None:
@@ -256,6 +263,42 @@ def test_udp_out_of_range_speed_rejected(udp_body: BodyCommandLink) -> None:
     assert read_rl_status(udp_body).manual
 
 
+# --- RL head <yaw_rad> ---------------------------------------------------------
+
+
+def test_serial_rl_head_command_and_errors(serial_body: BodyCommandLink) -> None:
+    assert serial_body.request("RL head") == ["error usage: RL head <yaw_rad>"]
+    assert serial_body.request("RL") == ["error usage: RL <on|off|goal|speed|head|status>"]
+    for line in rl_start_sequence((0.25, 0.0, 0.0), 0.15)[:-1]:
+        send_checked(serial_body, line)
+    assert read_rl_status(serial_body).active
+    assert send_checked(serial_body, format_rl_head(0.5)) == ["ok rl head"]
+    status = serial_body.request("STATUS")[0]
+    assert "head_yaw_cmd=0.500" in status and "servo_deg=" in status
+    assert send_checked(serial_body, format_rl_head(0.0)) == ["ok rl head"]
+    assert "head_yaw_cmd=0.000" in serial_body.request("STATUS")[0]
+    # RL head wraps the stored command and does not leave RL.
+    assert send_checked(serial_body, "RL head 7.0") == ["ok rl head"]
+    assert "head_yaw_cmd=0.717" in serial_body.request("STATUS")[0]  # wrap(7.0) = 7 - 2*pi
+    assert read_rl_status(serial_body).active
+    assert serial_body.request("RL head nan") == ["error rl head invalid"]
+    stopped = read_rl_status(serial_body)
+    assert stopped.safe_stop and not stopped.active
+    send_checked(serial_body, "RL off")
+    send_checked(serial_body, "STOP")
+
+
+def test_udp_rl_head_refreshes_command_watchdog(udp_body: BodyCommandLink) -> None:
+    for line in rl_start_sequence((0.25, 0.0, 0.0), 0.15)[:-1]:
+        send_checked(udp_body, line)
+    for yaw in (0.5, 0.0, 0.5, 0.0):
+        time.sleep(0.8)
+        assert send_checked(udp_body, format_rl_head(yaw)) == ["ok rl head"]
+    assert read_rl_status(udp_body).active
+    send_checked(udp_body, "RL off")
+    send_checked(udp_body, "STOP")
+
+
 # --- CLI ---------------------------------------------------------------------
 
 
@@ -263,6 +306,7 @@ def test_cli_dry_run(capsys: pytest.CaptureFixture[str]) -> None:
     assert bringup.main(["--dry-run"]) == 0
     out = capsys.readouterr().out
     assert "RL goal 0.25 0 0" in out and "RL off" in out
+    assert "RL head 0.5" in out and "RL head 0" in out
 
 
 def test_cli_rejects_bad_speed() -> None:

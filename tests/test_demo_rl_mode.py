@@ -86,13 +86,26 @@ def test_mock_udp_body_rl_goal_speed_on_status(udp_body) -> None:
         ("RL speed", "error usage: RL speed <m_s>"),
         ("RL goal 1 2", "error usage: RL goal <x_m> <y_m> <yaw_rad>"),
         ("RL goal nan 0 0", "error rl goal invalid"),
-        ("RL", "error usage: RL <on|off|goal|speed|status>"),
-        ("RL dance", "error usage: RL <on|off|goal|speed|status>"),
+        ("RL", "error usage: RL <on|off|goal|speed|head|status>"),
+        ("RL dance", "error usage: RL <on|off|goal|speed|head|status>"),
+        ("RL head", "error usage: RL head <yaw_rad>"),
+        ("RL head nan", "error rl head invalid"),
     ],
 )
 def test_mock_udp_body_rejects_bad_rl_commands(udp_body, command: str, reply: str) -> None:
     _body, client = udp_body
     assert client(command) == [reply]
+
+
+def test_mock_udp_body_rl_head_command(udp_body) -> None:
+    body, client = udp_body
+    assert client("RL head 0.5") == ["ok rl head"]
+    assert body.rl_head_yaw_cmd == pytest.approx(0.5)
+    assert client("RL head 7.0") == ["ok rl head"]
+    assert body.rl_head_yaw_cmd == pytest.approx(7.0 - 2 * 3.141592653589793)
+    assert client("RL head 0") == ["ok rl head"]
+    assert body.rl_head_yaw_cmd == pytest.approx(0.0)
+    assert body.rl_mode == "manual"
 
 
 @pytest.mark.parametrize("manual", ["STOP", "VEL 0.1 0", "ACTION nod 0.5 100", "SERVO 10", "RESET"])

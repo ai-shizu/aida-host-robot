@@ -9,6 +9,7 @@ firmware/body/rl_policy/README.md)::
     RL off
     RL goal <x_m> <y_m> <yaw_rad>
     RL speed <m_s>
+    RL head <yaw_rad>
     RL status
 
 Manual mode stays the boot default; nothing here enables RL unless the caller
@@ -96,6 +97,16 @@ def rl_goal(x_m: object, y_m: object, yaw_rad: object) -> str:
     y = _finite(y_m, "y_m")
     yaw = _finite(yaw_rad, "yaw_rad")
     return f"RL goal {_fmt(x)} {_fmt(y)} {_fmt(yaw)}"
+
+
+def format_rl_head(yaw_rad: object) -> str:
+    """Format 'RL head <yaw_rad>' (head-yaw command in the RL odometry frame).
+
+    The firmware wraps the angle and refreshes the 2 s RL command watchdog;
+    unlike RL goal it does not restart the odometry frame. Non-finite values
+    are rejected here because the firmware answers 'error rl head invalid'.
+    """
+    return f"RL head {_fmt(_finite(yaw_rad, 'yaw_rad'))}"
 
 
 def rl_speed(speed_m_s: object) -> str:
