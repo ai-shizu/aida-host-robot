@@ -64,6 +64,14 @@ class EnvConfig:
     seam_step_enabled: bool = True
     seam_step_height_m: float = 0.0005
     seam_disturbance_scale: float = 0.2
+    # Analytical wheel / inner-sphere contact (penalty spring-damper plus
+    # regularized Coulomb friction).  The wheel geoms are spheres, so the
+    # contact is exactly sphere-inside-sphere and identical at every
+    # relative yaw.  3000 N/m gives ~1.2 mm static penetration under the
+    # ~3.8 N per-wheel load; explicit integration at 1 ms stays stable.
+    inner_contact_stiffness_n_per_m: float = 3000.0
+    inner_contact_damping_n_s_per_m: float = 20.0
+    inner_contact_slip_speed_m_s: float = 0.01
 
     @property
     def substeps(self) -> int:
@@ -182,6 +190,11 @@ class AidaRLEnv:
         self.qveladr = {name: int(self.mj_model.jnt_dofadr[j]) for name, j in self.joints.items()}
         self.bodies = {name: body_id(name) for name in ("shell", "chassis", "wheel_left", "wheel_right", "mast", "head")}
         self.nbody = int(self.mj_model.nbody)
+        self.wheel_geom_ids = [
+            int(mujoco.mj_name2id(self.mj_model, mujoco.mjtObj.mjOBJ_GEOM, name))
+            for name in ("wheel_left_geom", "wheel_right_geom")
+        ]
+        self.body_rootid = jnp.asarray(self.mj_model.body_rootid, dtype=jnp.int32)
         self._offsets = jnp.asarray(MAGNET_OFFSETS, dtype=jnp.float32)
         self._x_restore = jnp.asarray(MAGNET_X_RESTORING, dtype=jnp.float32)
         self._y_restore = jnp.asarray(MAGNET_Y_RESTORING, dtype=jnp.float32)
@@ -245,10 +258,9 @@ class AidaRLEnv:
         qvel = jnp.zeros_like(self.template_data.qvel)
         initial_yaw = jax.random.uniform(key_tilt, (), minval=-math.pi, maxval=math.pi)
         yaw_quat = rotation_z(initial_yaw)
-        # The bead tracks are fixed in the shell, so a randomized initial
-        # chassis yaw is physically consistent only when the shell (and the
-        # resting head) begin with the same yaw.  Goals still cover every
-        # direction in the robot frame.
+        # Start the shell, chassis and resting head at the same yaw so the
+        # episode begins aligned; goals still cover every direction in the
+        # robot frame.
         qpos = qpos.at[self.qposadr["shell_free"] + 3 : self.qposadr["shell_free"] + 7].set(yaw_quat)
         qpos = qpos.at[self.qposadr["chassis_free"] + 3 : self.qposadr["chassis_free"] + 7].set(yaw_quat)
         qpos = qpos.at[self.qposadr["head_free"] + 3 : self.qposadr["head_free"] + 7].set(yaw_quat)
@@ -407,6 +419,71 @@ class AidaRLEnv:
 
         return xfrc, shell, chassis
 
+    def _body_com_velocity(self, data, body: int):
+        """World-frame angular velocity and CoM linear velocity of a body.
+
+        ``cvel`` is the com-based spatial velocity [angular, linear] whose
+        linear part is referenced to the subtree CoM, so it is shifted to the
+        body CoM (checked against ``mj_objectVelocity``).
+        """
+        omega = data.cvel[body, :3]
+        linvel = data.cvel[body, 3:] + jnp.cross(
+            omega, data.xipos[body] - data.subtree_com[self.body_rootid[body]]
+        )
+        return omega, linvel
+
+    def _inner_shell_contact_xfrc(self, model, data):
+        """Wheel contact with the spherical inner wall, at any relative yaw.
+
+        Each wheel geom is a sphere of radius ``wheel_radius_m`` and the inner
+        wall is a sphere of radius ``inner_radius_m`` centred on the shell
+        body origin, so the gap is ``inner_radius - wheel_radius - |W - S|``
+        independent of orientation.  A penalty spring-damper gives the normal
+        force (directed toward the shell centre) and regularized Coulomb
+        friction acts along the tangential relative velocity at the contact
+        point.  Equal-and-opposite forces and their torques about each body
+        CoM are returned as an ``xfrc_applied`` array, so the friction also
+        produces the wheel spin torque.
+        """
+        shell = self.bodies["shell"]
+        inner_radius = self.model_config.inner_radius_m
+        wheel_radius = self.model_config.wheel_radius_m
+        stiffness = self.config.inner_contact_stiffness_n_per_m
+        damping = self.config.inner_contact_damping_n_s_per_m
+        slip = self.config.inner_contact_slip_speed_m_s
+        shell_pos = data.xpos[shell]
+        shell_com = data.xipos[shell]
+        shell_omega, shell_vel = self._body_com_velocity(data, shell)
+        xfrc = jnp.zeros((self.nbody, 6), dtype=jnp.float32)
+        for name, geom in zip(("wheel_left", "wheel_right"), self.wheel_geom_ids):
+            wheel = self.bodies[name]
+            wheel_pos = data.xpos[wheel]
+            offset = wheel_pos - shell_pos
+            dist = jnp.maximum(jnp.linalg.norm(offset), 1e-9)
+            outward = offset / dist
+            penetration = dist + wheel_radius - inner_radius
+            wheel_omega, wheel_vel = self._body_com_velocity(data, wheel)
+            point = wheel_pos + wheel_radius * outward
+            vel_wheel = wheel_vel + jnp.cross(wheel_omega, point - data.xipos[wheel])
+            vel_shell = shell_vel + jnp.cross(shell_omega, point - shell_com)
+            rel_vel = vel_wheel - vel_shell
+            normal_speed = jnp.dot(rel_vel, outward)
+            normal_force = jnp.where(
+                penetration > 0.0,
+                jnp.maximum(stiffness * penetration + damping * normal_speed, 0.0),
+                0.0,
+            )
+            tangent_vel = rel_vel - normal_speed * outward
+            tangent_speed = jnp.linalg.norm(tangent_vel)
+            friction = model.geom_friction[geom, 0]
+            friction_force = -friction * normal_force * tangent_vel / jnp.sqrt(tangent_speed**2 + slip**2)
+            force_wheel = -normal_force * outward + friction_force
+            xfrc = xfrc.at[wheel, :3].add(force_wheel)
+            xfrc = xfrc.at[wheel, 3:].add(jnp.cross(point - data.xipos[wheel], force_wheel))
+            xfrc = xfrc.at[shell, :3].add(-force_wheel)
+            xfrc = xfrc.at[shell, 3:].add(jnp.cross(point - shell_com, -force_wheel))
+        return xfrc
+
     def _rolling_and_tilt_damping(self, data):
         shell_vel = data.qvel[self.qveladr["shell_free"] : self.qveladr["shell_free"] + 3]
         shell_force = jnp.array(
@@ -450,6 +527,7 @@ class AidaRLEnv:
             xfrc = xfrc.at[self.bodies["shell"], 3:].add(shell_damping)
             xfrc = xfrc.at[self.bodies["shell"], :3].add(rolling_force)
             xfrc = xfrc.at[self.bodies["chassis"], 3:].add(chassis_damping)
+            xfrc = xfrc + self._inner_shell_contact_xfrc(model, data)
             data = data.replace(ctrl=ctrl, xfrc_applied=xfrc)
             return mjx.step(model, data), None
 

@@ -27,8 +27,6 @@ class RLModelConfig:
     wheel_half_width_m: float = 0.004
     wheel_track_half_m: float = 0.028
     wheel_preload_m: float = 0.0002
-    bead_radius_m: float = 0.006
-    beads_per_wheel: int = 96
     wheel_damping_nm_s_per_rad: float = 0.00002
     wheel_friction: float = 0.8
     shell_friction: float = 0.9
@@ -85,32 +83,6 @@ class RLModelConfig:
 DEFAULT_MODEL_CONFIG = RLModelConfig()
 
 
-def _wheel_bead_xml(config: RLModelConfig) -> str:
-    rows: list[str] = []
-
-    def row(index: int, x: float, y: float, z: float) -> str:
-        return (
-            f'<geom name="inner_bead_{index}" type="sphere" size="{config.bead_radius_m:.8f}" '
-            f'pos="{x:.8f} {y:.8f} {z:.8f}" contype="4" conaffinity="8" '
-            f'friction="{config.wheel_friction:.5f} 0.005 0.0002" '
-            f'solref="{config.contact_solref_timeconst_s:.6f} 1.0" solimp="{0.90 * config.contact_solimp_scale:.5f} {min(0.999, 0.95 * config.contact_solimp_scale):.5f} 0.001 0.5 2.0" rgba="0.1 0.5 1 0.18"/>'
-        )
-
-    index = 0
-    # Dense rings sit exactly on the nominal rolling tracks and give smooth
-    # contact while driving straight.
-    for y in (-config.wheel_track_half_m, config.wheel_track_half_m):
-        ring_radius = math.sqrt(max(config.inner_radius_m * config.inner_radius_m - y * y, 1e-12)) + config.bead_radius_m
-        for bead_index in range(config.beads_per_wheel):
-            theta = 2.0 * math.pi * bead_index / config.beads_per_wheel
-            x = ring_radius * math.sin(theta)
-            z = -ring_radius * math.cos(theta)
-            rows.append(row(index, x, y, z))
-            index += 1
-
-    return "\n      ".join(rows)
-
-
 def _head_pad_xml(config: RLModelConfig) -> str:
     radius = config.sphere_radius_m
     solimp = f"{0.90 * config.contact_solimp_scale:.5f} {min(0.999, 0.95 * config.contact_solimp_scale):.5f} 0.001 0.5 2.0"
@@ -141,9 +113,12 @@ def generate_mjcf(config: RLModelConfig = DEFAULT_MODEL_CONFIG) -> str:
     """Generate the contact-approximate two-wheel AIDA model.
 
     The hollow acrylic shell cannot be represented directly by a primitive
-    sphere in MuJoCo.  Two circumferential rings of small beads approximate
-    the wheel tracks on the inner shell while the outer primitive sphere
-    handles table and head-pad contacts.
+    sphere in MuJoCo.  The outer primitive sphere handles table and head-pad
+    contacts.  Wheel contact with the spherical inner wall is applied
+    analytically inside ``AidaRLEnv`` (see ``_inner_shell_contact_xfrc``),
+    so the MJCF itself carries no inner-wall geoms.  The earlier model used
+    two rings of beads on the straight-rolling tracks, which the wheels left
+    once the chassis yawed relative to the shell.
     """
 
     radius = config.sphere_radius_m
@@ -164,7 +139,6 @@ def generate_mjcf(config: RLModelConfig = DEFAULT_MODEL_CONFIG) -> str:
     mast_z = 0.04
     mast_anchor_local_z = config.mast_magnet_face_above_sphere_center_m - mast_z
     head_z = 2.0 * radius + config.head_com_above_shell_top_m
-    beads = _wheel_bead_xml(config)
     pads = _head_pad_xml(config)
     tilt = config.table_tilt_angle_rad
     azimuth = config.table_tilt_azimuth_rad
@@ -186,7 +160,6 @@ def generate_mjcf(config: RLModelConfig = DEFAULT_MODEL_CONFIG) -> str:
       <freejoint name="shell_free"/>
       <inertial mass="{config.shell_mass_kg:.8f}" pos="0 0 0" diaginertia="{shell_inertia:.10f} {shell_inertia:.10f} {shell_inertia:.10f}"/>
       <geom name="shell_outer" type="sphere" size="{radius:.8f}" contype="2" conaffinity="17" friction="{config.shell_friction:.5f} 0.01 0.001" solref="{config.contact_solref_timeconst_s:.6f} 1.0" solimp="{solimp}" rgba="0.65 0.9 1.0 0.28"/>
-      {beads}
     </body>
 
     <body name="chassis" pos="0 0 {radius:.8f}">
