@@ -118,7 +118,7 @@ def cruise_speed_reward(speed, target_speed, dist, weight, goal_distance_m=0.08,
     far_from_goal = dist > goal_distance_m
     tracking = jnp.exp(-0.5 * jnp.square((speed - target_speed) / width_m_s))
     braking = jnp.exp(-0.5 * jnp.square(speed / width_m_s))
-    return weight * 0.02 * jnp.where(far_from_goal, tracking, braking)
+    return weight * 0.12 * jnp.where(far_from_goal, tracking, braking)
 
 
 def shell_seam_signed_distance(data, shell_body: int, seam_normal, sphere_radius_m: float):
@@ -379,7 +379,7 @@ class AidaRLEnv:
         mast_r = data.xmat[mast]
         head_r = data.xmat[head]
         axis = mast_r[:, 2]
-        force_head = -normal_force * axis + restoring_world
+        force_head = -normal_force * head_r[:, 2] + restoring_world
         force_mast = -force_head
 
         mast_yaw = yaw_from_matrix(mast_r)
@@ -504,6 +504,8 @@ class AidaRLEnv:
         done = state.done | detached | (success if self.config.terminate_on_success else False) | timeout
 
         progress = state.prev_dist - dist
+        goal_dir = delta / jnp.maximum(dist, 1e-6)
+        speed_toward_goal = jnp.dot(shell_vel, goal_dir)
         head_r = data.xmat[self.bodies["head"]]
         head_yaw = yaw_from_matrix(head_r)
         head_yaw_error = wrap_angle(state.head_yaw_cmd - head_yaw)
@@ -517,13 +519,16 @@ class AidaRLEnv:
             state.cruise_reward_weight,
             goal_distance_m=self.config.cruise_goal_distance_m,
         )
+        far_from_goal = dist > self.config.cruise_goal_distance_m
         reward = (
-            35.0 * progress
+            80.0 * progress
             - 0.025
             + cruise_reward
+            + jnp.where(far_from_goal, 0.60 * speed_toward_goal, 0.0)
+            - jnp.where(far_from_goal & (speed < 0.04), 0.08, 0.0)
             + 0.08 * jnp.cos(head_yaw_error)
             + jnp.where(pose_ok & stopped, 0.20, 0.0)
-            - 10.0 * jnp.square(lateral / CAPTURE_LIMIT_M)
+            - 2.0 * jnp.square(lateral / CAPTURE_LIMIT_M)
             - 0.04 * jnp.sum(jnp.square(action))
             - 0.08 * action_rate
             - 0.35 * tilt * tilt

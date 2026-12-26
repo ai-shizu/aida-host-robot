@@ -219,6 +219,12 @@ def main(argv: list[str] | None = None) -> int:
     wall_start = time.perf_counter()
     compiled_rollout = False
     compiled_update = False
+    # Keep episodes alive across PPO updates.  Resetting every update limited
+    # each episode to ``num_steps`` control steps (1.28 s at the default 128),
+    # so braking and goal arrival were rarely observed.
+    model_batch = sample_mjx_model_batch(num_envs, args.seed + 7919)
+    states = None
+    obs = None
 
     for update in range(updates):
         curriculum = velocity_curriculum_for_update(update, updates)
@@ -227,8 +233,23 @@ def main(argv: list[str] | None = None) -> int:
         cruise_weight = jnp.asarray(curriculum.reward_weight, dtype=jnp.float32)
         rng, reset_key, rollout_key = jax.random.split(rng, 3)
         reset_keys = jax.random.split(reset_key, num_envs)
-        model_batch = sample_mjx_model_batch(num_envs, args.seed + 7919 * (update + 1))
-        states, obs = reset_jit(reset_keys, model_batch, cruise_min, cruise_max, cruise_weight)
+        if states is None:
+            states, obs = reset_jit(reset_keys, model_batch, cruise_min, cruise_max, cruise_weight)
+        else:
+            fresh_models = sample_mjx_model_batch(num_envs, args.seed + 7919 * (update + 1))
+            reset_states, reset_obs = reset_jit(reset_keys, fresh_models, cruise_min, cruise_max, cruise_weight)
+            done_mask = states.done
+            states = jax.tree.map(
+                lambda old, new: jnp.where(done_mask.reshape(done_mask.shape + (1,) * (old.ndim - 1)), new, old),
+                states,
+                reset_states,
+            )
+            obs = jnp.where(done_mask[:, None], reset_obs, obs)
+            model_batch = jax.tree.map(
+                lambda old, new: jnp.where(done_mask.reshape(done_mask.shape + (1,) * (old.ndim - 1)), new, old),
+                model_batch,
+                fresh_models,
+            )
 
         step_start = time.perf_counter()
         transitions, last_values, states, obs = rollout_jit(params, states, obs, rollout_key, model_batch)

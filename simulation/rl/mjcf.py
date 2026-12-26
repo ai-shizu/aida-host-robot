@@ -26,9 +26,10 @@ class RLModelConfig:
     wheel_radius_m: float = 0.016
     wheel_half_width_m: float = 0.004
     wheel_track_half_m: float = 0.028
-    wheel_preload_m: float = 0.0007
-    bead_radius_m: float = 0.004
-    beads_per_wheel: int = 32
+    wheel_preload_m: float = 0.0002
+    bead_radius_m: float = 0.006
+    beads_per_wheel: int = 96
+    wheel_damping_nm_s_per_rad: float = 0.00002
     wheel_friction: float = 0.8
     shell_friction: float = 0.9
     head_shell_friction: float = 0.08
@@ -81,7 +82,6 @@ DEFAULT_MODEL_CONFIG = RLModelConfig()
 
 
 def _wheel_bead_xml(config: RLModelConfig) -> str:
-    bead_center_radius = config.inner_radius_m + config.bead_radius_m
     rows: list[str] = []
 
     def row(index: int, x: float, y: float, z: float) -> str:
@@ -96,7 +96,7 @@ def _wheel_bead_xml(config: RLModelConfig) -> str:
     # Dense rings sit exactly on the nominal rolling tracks and give smooth
     # contact while driving straight.
     for y in (-config.wheel_track_half_m, config.wheel_track_half_m):
-        ring_radius = math.sqrt(max(bead_center_radius * bead_center_radius - y * y, 1e-12))
+        ring_radius = math.sqrt(max(config.inner_radius_m * config.inner_radius_m - y * y, 1e-12)) + config.bead_radius_m
         for bead_index in range(config.beads_per_wheel):
             theta = 2.0 * math.pi * bead_index / config.beads_per_wheel
             x = ring_radius * math.sin(theta)
@@ -160,7 +160,6 @@ def generate_mjcf(config: RLModelConfig = DEFAULT_MODEL_CONFIG) -> str:
     mast_z = 0.04
     mast_anchor_local_z = config.mast_magnet_face_above_sphere_center_m - mast_z
     head_z = 2.0 * radius + config.head_com_above_shell_top_m
-    wheel_quat = "0.70710678 -0.70710678 0 0"
     beads = _wheel_bead_xml(config)
     pads = _head_pad_xml(config)
     tilt = config.table_tilt_angle_rad
@@ -193,14 +192,14 @@ def generate_mjcf(config: RLModelConfig = DEFAULT_MODEL_CONFIG) -> str:
       <geom name="mast_column" type="cylinder" size="0.004 0.028" pos="0 0 0.014" contype="0" conaffinity="0" rgba="0.45 0.45 0.48 0.8"/>
 
       <body name="wheel_left" pos="0 {-config.wheel_track_half_m:.8f} {wheel_z:.8f}">
-        <joint name="wheel_left_spin" type="hinge" axis="0 1 0" damping="0.0002"/>
+        <joint name="wheel_left_spin" type="hinge" axis="0 1 0" damping="{config.wheel_damping_nm_s_per_rad:.6f}"/>
         <inertial mass="{config.wheel_mass_kg:.8f}" pos="0 0 0" diaginertia="{wheel_radial:.10f} {wheel_axial:.10f} {wheel_radial:.10f}"/>
-        <geom name="wheel_left_geom" type="cylinder" size="{config.wheel_radius_m:.8f} {config.wheel_half_width_m:.8f}" quat="{wheel_quat}" contype="8" conaffinity="4" friction="{config.wheel_friction:.5f} 0.005 0.0002" solref="{config.contact_solref_timeconst_s:.6f} 1.0" solimp="{solimp}" rgba="0.9 0.08 0.06 0.8"/>
+        <geom name="wheel_left_geom" type="sphere" size="{config.wheel_radius_m:.8f}" contype="8" conaffinity="4" friction="{config.wheel_friction:.5f} 0.005 0.0002" solref="{config.contact_solref_timeconst_s:.6f} 1.0" solimp="{solimp}" rgba="0.9 0.08 0.06 0.8"/>
       </body>
       <body name="wheel_right" pos="0 {config.wheel_track_half_m:.8f} {wheel_z:.8f}">
-        <joint name="wheel_right_spin" type="hinge" axis="0 1 0" damping="0.0002"/>
+        <joint name="wheel_right_spin" type="hinge" axis="0 1 0" damping="{config.wheel_damping_nm_s_per_rad:.6f}"/>
         <inertial mass="{config.wheel_mass_kg:.8f}" pos="0 0 0" diaginertia="{wheel_radial:.10f} {wheel_axial:.10f} {wheel_radial:.10f}"/>
-        <geom name="wheel_right_geom" type="cylinder" size="{config.wheel_radius_m:.8f} {config.wheel_half_width_m:.8f}" quat="{wheel_quat}" contype="8" conaffinity="4" friction="{config.wheel_friction:.5f} 0.005 0.0002" solref="{config.contact_solref_timeconst_s:.6f} 1.0" solimp="{solimp}" rgba="0.9 0.08 0.06 0.8"/>
+        <geom name="wheel_right_geom" type="sphere" size="{config.wheel_radius_m:.8f}" contype="8" conaffinity="4" friction="{config.wheel_friction:.5f} 0.005 0.0002" solref="{config.contact_solref_timeconst_s:.6f} 1.0" solimp="{solimp}" rgba="0.9 0.08 0.06 0.8"/>
       </body>
 
       <body name="mast" pos="0 0 {mast_z:.8f}">
@@ -217,6 +216,15 @@ def generate_mjcf(config: RLModelConfig = DEFAULT_MODEL_CONFIG) -> str:
       {pads}
     </body>
   </worldbody>
+  <equality>
+    <connect name="chassis_in_shell" body1="shell" body2="chassis" anchor="0 0 0" solref="0.02 1.0"/>
+  </equality>
+  <contact>
+    <pair geom1="floor" geom2="shell_outer" friction="{config.shell_friction:.5f} {config.shell_friction:.5f} 0.01 0.001 0.001"/>
+    <pair geom1="shell_outer" geom2="head_ptfe_pad_0" friction="{config.head_shell_friction:.5f} {config.head_shell_friction:.5f} 0.002 0.0001 0.0001"/>
+    <pair geom1="shell_outer" geom2="head_ptfe_pad_1" friction="{config.head_shell_friction:.5f} {config.head_shell_friction:.5f} 0.002 0.0001 0.0001"/>
+    <pair geom1="shell_outer" geom2="head_ptfe_pad_2" friction="{config.head_shell_friction:.5f} {config.head_shell_friction:.5f} 0.002 0.0001 0.0001"/>
+  </contact>
   <actuator>
     <velocity name="wheel_left_motor" joint="wheel_left_spin" kv="{config.motor_kv:.6f}" ctrlrange="{-config.motor_max_speed_rad_s:.8f} {config.motor_max_speed_rad_s:.8f}" forcerange="{-config.motor_max_torque_nm:.8f} {config.motor_max_torque_nm:.8f}"/>
     <velocity name="wheel_right_motor" joint="wheel_right_spin" kv="{config.motor_kv:.6f}" ctrlrange="{-config.motor_max_speed_rad_s:.8f} {config.motor_max_speed_rad_s:.8f}" forcerange="{-config.motor_max_torque_nm:.8f} {config.motor_max_torque_nm:.8f}"/>
