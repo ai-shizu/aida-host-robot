@@ -134,7 +134,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--num-steps", type=int, default=None)
     parser.add_argument("--updates", type=int, default=None)
     parser.add_argument("--hidden-dim", type=int, default=64)
-    parser.add_argument("--learning-rate", type=float, default=3e-4)
+    parser.add_argument("--learning-rate", type=float, default=5e-4)
+    parser.add_argument("--ppo-epochs", type=int, default=None)
+    parser.add_argument("--num-minibatches", type=int, default=None)
+    parser.add_argument("--entropy-coef", type=float, default=0.005)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--checkpoint", default=None)
     parser.add_argument("--eval-interval", type=int, default=None)
@@ -144,8 +147,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_arg_parser().parse_args(argv)
     smoke = bool(args.smoke)
-    num_envs = args.num_envs or (4 if smoke else 512)
-    num_steps = args.num_steps or (8 if smoke else 128)
+    num_envs = args.num_envs or (4 if smoke else 256)
+    num_steps = args.num_steps or (8 if smoke else 64)
+    ppo_epochs = args.ppo_epochs or (2 if smoke else 6)
+    num_minibatches = args.num_minibatches or (1 if smoke else 16)
     default_total = num_envs * num_steps * (2 if smoke else 300)
     total_steps = args.total_steps or default_total
     updates = args.updates or max(1, int(np.ceil(total_steps / float(num_envs * num_steps))))
@@ -198,14 +203,17 @@ def main(argv: list[str] | None = None) -> int:
         donate_argnums=(),
     )
     update_jit = jax.jit(
-        lambda p, os, tr, adv, ret: ppo_update(
+        lambda p, os, tr, adv, ret, key: ppo_update(
             p,
             os,
             optimizer,
             tr,
             adv,
             ret,
-            epochs=2 if smoke else 4,
+            epochs=ppo_epochs,
+            num_minibatches=num_minibatches,
+            entropy_coef=args.entropy_coef,
+            rng=key,
         )
     )
     eval_jit = jax.jit(
@@ -231,7 +239,7 @@ def main(argv: list[str] | None = None) -> int:
         cruise_min = jnp.asarray(curriculum.cruise_speed_min_m_s, dtype=jnp.float32)
         cruise_max = jnp.asarray(curriculum.cruise_speed_max_m_s, dtype=jnp.float32)
         cruise_weight = jnp.asarray(curriculum.reward_weight, dtype=jnp.float32)
-        rng, reset_key, rollout_key = jax.random.split(rng, 3)
+        rng, reset_key, rollout_key, ppo_key = jax.random.split(rng, 4)
         reset_keys = jax.random.split(reset_key, num_envs)
         if states is None:
             states, obs = reset_jit(reset_keys, model_batch, cruise_min, cruise_max, cruise_weight)
@@ -268,7 +276,7 @@ def main(argv: list[str] | None = None) -> int:
             lam=0.95,
         )
         update_start = time.perf_counter()
-        params, opt_state, metrics = update_jit(params, opt_state, transitions, advantages, returns)
+        params, opt_state, metrics = update_jit(params, opt_state, transitions, advantages, returns, ppo_key)
         metrics = jax.tree.map(lambda x: float(np.asarray(x)), jax.block_until_ready(metrics))
         update_elapsed = time.perf_counter() - update_start
         if compiled_update:
@@ -278,6 +286,9 @@ def main(argv: list[str] | None = None) -> int:
         row = {
             "update": float(update),
             "mean_reward": float(np.mean(np.asarray(rewards))),
+            "mean_speed": float(np.mean(np.asarray(transitions["speed"]))),
+            "action_abs_mean": float(np.mean(np.abs(np.asarray(transitions["means"])))),
+            "logstd_mean": float(np.mean(np.asarray(params["logstd"]))),
             "max_reward": float(np.max(np.asarray(rewards))),
             "done_rate": float(np.mean(np.asarray(transitions["dones"][-1]))),
             "success_rate": float(np.mean(np.asarray(transitions["success"][-1]))),

@@ -113,12 +113,12 @@ def body_frame_accelerometer(chassis_r, accel_world, gravity_world):
     return chassis_r.T @ (accel_world - gravity_world)
 
 
-def cruise_speed_reward(speed, target_speed, dist, weight, goal_distance_m=0.08, width_m_s=0.035):
+def cruise_speed_reward(speed, target_speed, dist, weight, goal_distance_m=0.08, width_m_s=0.045):
     """Dense cruise/braking shaping, positive near the desired speed in each phase."""
     far_from_goal = dist > goal_distance_m
     tracking = jnp.exp(-0.5 * jnp.square((speed - target_speed) / width_m_s))
     braking = jnp.exp(-0.5 * jnp.square(speed / width_m_s))
-    return weight * 0.12 * jnp.where(far_from_goal, tracking, braking)
+    return weight * 0.25 * jnp.where(far_from_goal, tracking, braking)
 
 
 def shell_seam_signed_distance(data, shell_body: int, seam_normal, sphere_radius_m: float):
@@ -520,20 +520,22 @@ class AidaRLEnv:
             goal_distance_m=self.config.cruise_goal_distance_m,
         )
         far_from_goal = dist > self.config.cruise_goal_distance_m
+        lat_ratio = lateral / CAPTURE_LIMIT_M
+        lateral_penalty = 0.35 * jnp.square(lat_ratio) + 2.5 * jnp.square(jnp.maximum(lat_ratio - 0.55, 0.0))
         reward = (
             80.0 * progress
             - 0.025
             + cruise_reward
-            + jnp.where(far_from_goal, 0.60 * speed_toward_goal, 0.0)
+            + jnp.where(far_from_goal, 0.80 * speed_toward_goal, 0.0)
             - jnp.where(far_from_goal & (speed < 0.04), 0.08, 0.0)
             + 0.08 * jnp.cos(head_yaw_error)
-            + jnp.where(pose_ok & stopped, 0.20, 0.0)
-            - 2.0 * jnp.square(lateral / CAPTURE_LIMIT_M)
-            - 0.04 * jnp.sum(jnp.square(action))
-            - 0.08 * action_rate
-            - 0.35 * tilt * tilt
-            - jnp.where(newly_detached & (~state.done), 100.0, 0.0)
-            + jnp.where(success & (~state.done), 20.0, 0.0)
+            + jnp.where(pose_ok & stopped, 0.25, 0.0)
+            - lateral_penalty
+            - 0.03 * jnp.sum(jnp.square(action))
+            - 0.06 * action_rate
+            - 0.25 * tilt * tilt
+            - jnp.where(newly_detached & (~state.done), 50.0, 0.0)
+            + jnp.where(success & (~state.done), 25.0, 0.0)
         )
         reward = jnp.where(state.done, 0.0, reward).astype(jnp.float32)
 
