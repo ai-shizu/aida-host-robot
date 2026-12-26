@@ -1,6 +1,6 @@
 # AIDA RL policy bridge
 
-This directory holds the fixed-size C++ policy header used by `core/rl_policy_bridge.{h,cpp}`. The checked-in `aida_policy.hpp` comes from the [5,013,504-step MJX cloud run](../../../docs/rl-cloud-report-2026-12-25.md). The simulated head stayed attached in all 14 scenarios, including both emergency stops. The policy succeeded in 1 of 14 scenarios and spent 8.0% of cruise steps in the target speed range.
+This directory holds the fixed-size C++ policy header used by `core/rl_policy_bridge.{h,cpp}`. The checked-in `aida_policy.hpp` comes from [MJX cloud run 5](../../../docs/rl-cloud-report-2026-12-26-tuned-run5.md) (10,010,624 steps, seed 0). The simulated head stayed attached in all 14 scenarios, including both emergency stops. The policy succeeded in 2 of 14 scenarios (`stationary_yaw_pan` and `drive_000`). Mean cruise speed was 0.118180 m/s, with 41.1% of cruise steps in the 0.15–0.20 m/s target range. Mean stop position error was 0.325103 m.
 
 ## Drop in a trained policy
 
