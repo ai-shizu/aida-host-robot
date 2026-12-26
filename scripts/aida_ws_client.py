@@ -159,8 +159,10 @@ class BodyLink:
         stats: WsRunStats,
         clock: Callable[[], float] = time.monotonic,
         tts: Any = None,
+        rl_session: Any = None,
     ) -> None:
         self.tts = tts
+        self.rl_session = rl_session
         self.transport = transport
         self.log = log
         self.gaze_map = gaze_map
@@ -217,6 +219,15 @@ class BodyLink:
     def safety_stop(self, reason: str) -> None:
         if self.tts is not None:
             self.tts.on_safety_stop(reason)
+        if self.rl_session is not None:
+            self.events.clear()
+            self.segment_end = None
+            self.stats.safety_stops += 1
+            self.stats.safety_stop_reasons.append(reason)
+            self.log("rl", f"rl safety stop: {reason}")
+            self.rl_session.safety_stop(reason)
+            self.idle.set()
+            return
         self.events.clear()
         self.segment_end = None
         self.stats.safety_stops += 1
@@ -255,6 +266,8 @@ class BodyLink:
         self.idle.clear()
 
     def _preempt_if_busy(self, why: str) -> None:
+        if self.rl_session is not None:
+            return
         if self.is_busy:
             self.stats.preempts += 1
             self.log("preempt", f"{why} preempts {self.segment_label or 'active'} motion")
@@ -262,7 +275,16 @@ class BodyLink:
             self.segment_end = None
             self.write_line("STOP", "preempted by new decision")
 
+    def _apply_rl(self, motions: list[dict[str, object]], label: str) -> None:
+        self.log("plan", f"{label} motions={len(motions)} -> rl")
+        self.rl_session.apply_motions(motions)
+
     def start_reaction(self, decision_id: str | None, motions: list[dict[str, object]]) -> None:
+        if self.rl_session is not None:
+            if decision_id is not None:
+                self.reaction_executed_for.add(decision_id)
+            self._apply_rl(motions, f"reaction {decision_id}")
+            return
         self._preempt_if_busy("new decision.reaction")
         if decision_id is not None:
             self.reaction_executed_for.add(decision_id)
@@ -270,6 +292,9 @@ class BodyLink:
         self._schedule(motions, self.clock(), f"reaction {decision_id}")
 
     def continue_with_remaining(self, decision_id: str | None, motions: list[dict[str, object]]) -> None:
+        if self.rl_session is not None:
+            self._apply_rl(motions, f"remaining {decision_id}")
+            return
         now = self.clock()
         start_at = now
         if self.segment_end is not None and self.segment_end > now:
@@ -282,6 +307,9 @@ class BodyLink:
         self.events.sort(key=lambda item: (item[0], item[1]))
 
     def start_final_without_reaction(self, decision_id: str | None, motions: list[dict[str, object]]) -> None:
+        if self.rl_session is not None:
+            self._apply_rl(motions, f"final {decision_id}")
+            return
         self._preempt_if_busy("final decision without matching reaction")
         self.log("plan", f"motions={len(motions)} decision_id={decision_id} (no matching reaction)")
         self._schedule(motions, self.clock(), f"final {decision_id}")
@@ -732,7 +760,11 @@ class LiveDecisionClient:
             if self.body.is_busy:
                 self.body.events.clear()
                 self.body.segment_end = None
-            self.body.write_line("STOP", "end of scenario")
+            if self.body.rl_session is not None:
+                self.body.rl_session.close()
+                self.body.log("rl", "rl off + STOP (end of scenario)")
+            else:
+                self.body.write_line("STOP", "end of scenario")
             if self.body.tts is not None:
                 self.body.tts.on_safety_stop("end of scenario")
 
@@ -744,6 +776,7 @@ async def run_live_ws(
     log: Callable[..., None],
     *,
     tts: Any = None,
+    rl_session: Any = None,
 ) -> tuple[int, WsRunStats]:
     stats = WsRunStats()
     token = read_token(config.token_env)
@@ -754,6 +787,7 @@ async def run_live_ws(
         auto_reset_bound=config.auto_reset_bound,
         stats=stats,
         tts=tts,
+        rl_session=rl_session,
     )
     client = LiveDecisionClient(config, scenario, body, log, stats, token)
     stop = asyncio.Event()

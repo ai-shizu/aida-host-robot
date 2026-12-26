@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import random
 import socket
 import sys
@@ -69,6 +70,15 @@ class MockUdpBody:
         self._last_valid: float | None = None
         self._link_lost = False
         self._closed = False
+        # RL policy bridge mirror (manual mode is the boot default).
+        self.rl_mode = "manual"
+        self.rl_safe_stop = False
+        self.rl_stop_reason = "none"
+        self.rl_refusal = "none"
+        self.rl_goal_valid = False
+        self.rl_goal = (0.0, 0.0, 0.0)
+        self.rl_speed = 0.175
+        self._rl_last_command = 0.0
         self._socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._socket.bind((host, port))
         self._socket.settimeout(0.01)
@@ -105,6 +115,8 @@ class MockUdpBody:
     def _state(self) -> str:
         if self.emergency_stop:
             return "estop"
+        if self.rl_mode == "rl":
+            return "rl_policy"
         if self.velocity_active:
             return "manual"
         if self.motion_active:
@@ -122,27 +134,119 @@ class MockUdpBody:
         self.velocity_active = False
         self.motion_active = False
 
+    # ------------------------------------------------------------------ RL
+    def _rl_active(self) -> bool:
+        return self.rl_mode == "rl" and not self.rl_safe_stop
+
+    def _rl_leave_for_manual(self) -> None:
+        if self.rl_mode == "rl":
+            self.rl_safe_stop = True
+            self.rl_stop_reason = "manual_override"
+        self.rl_mode = "manual"
+
+    def _rl_emergency_stop(self) -> None:
+        if self.rl_mode == "rl":
+            self.rl_safe_stop = True
+        self.rl_stop_reason = "emergency_stop"
+        self.rl_mode = "manual"
+
+    def _rl_status_line(self) -> str:
+        return (
+            f"rl mode={self.rl_mode} active={int(self._rl_active())} safe_stop={int(self.rl_safe_stop)} "
+            f"reason={self.rl_stop_reason} refusal={self.rl_refusal} missing=0x0 "
+            f"goal={int(self.rl_goal_valid)} speed={self.rl_speed:.3f}"
+        )
+
+    def _handle_rl(self, args: list[str]) -> list[str]:
+        usage = ["error usage: RL <on|off|goal|speed|status>"]
+        if not args:
+            return usage
+        sub = args[0]
+        now = time.monotonic()
+        if sub == "on":
+            if self.emergency_stop:
+                return ["error emergency stop active; reset required"]
+            self.rl_refusal = "none"
+            if not self.rl_goal_valid:
+                self.rl_refusal = "goal_not_set"
+            elif not 0.15 <= self.rl_speed <= 0.20:
+                self.rl_refusal = "invalid_cruise_speed"
+            if self.rl_refusal != "none":
+                self.rl_mode = "manual"
+                return [f"error rl unavailable reason={self.rl_refusal} missing=0x0"]
+            self.rl_mode = "rl"
+            self.rl_safe_stop = False
+            self.rl_stop_reason = "none"
+            self._rl_last_command = now
+            self._stop_motion()
+            return ["ok rl on"]
+        if sub == "off":
+            self.rl_mode = "manual"
+            return ["ok rl off"]
+        if sub == "goal":
+            if len(args) < 4:
+                return ["error usage: RL goal <x_m> <y_m> <yaw_rad>"]
+            try:
+                values = tuple(float(text) for text in args[1:4])
+            except ValueError:
+                values = (math.nan, math.nan, math.nan)
+            if not all(math.isfinite(value) for value in values):
+                if self.rl_mode == "rl":
+                    self.rl_safe_stop = True
+                    self.rl_stop_reason = "nonfinite_observation"
+                return ["error rl goal invalid"]
+            self.rl_goal = values  # type: ignore[assignment]
+            self.rl_goal_valid = True
+            self._rl_last_command = now
+            return ["ok rl goal"]
+        if sub == "speed":
+            if len(args) < 2:
+                return ["error usage: RL speed <m_s>"]
+            try:
+                speed = float(args[1])
+            except ValueError:
+                speed = math.nan
+            if not math.isfinite(speed) or not 0.15 <= speed <= 0.20:
+                if self.rl_mode == "rl":
+                    self.rl_safe_stop = True
+                    self.rl_stop_reason = "invalid_cruise_speed"
+                else:
+                    self.rl_refusal = "invalid_cruise_speed"
+                return ["error rl speed outside 0.15..0.20"]
+            self.rl_speed = speed
+            self._rl_last_command = now
+            return ["ok rl speed"]
+        if sub == "status":
+            return [self._rl_status_line()]
+        return usage
+
     def _handle_command(self, command: str) -> list[str]:
         parts = command.lower().split()
         if not parts:
             return []
         verb = parts[0]
+        if verb == "rl":
+            return self._handle_rl(parts[1:])
         if verb == "status":
             return [self._status_line()]
         if verb == "stop":
+            self._rl_leave_for_manual()
             self._stop_motion()
             return ["ok stop"]
         if verb == "estop":
+            self._rl_emergency_stop()
             self.emergency_stop = True
             self._stop_motion()
             return ["ok estop"]
         if verb == "reset":
+            self._rl_leave_for_manual()
             self.emergency_stop = False
             self._stop_motion()
             return ["ok reset"]
         if verb in {"yawbench", "wheelbench"}:
             return ["error bench commands disabled on wifi"]
         if verb == "vel":
+            self._rl_leave_for_manual()
             if len(parts) != 3:
                 return ["error usage: VEL <x> <y>"]
             if self.emergency_stop:
@@ -157,6 +261,7 @@ class MockUdpBody:
             self._last_velocity = time.monotonic()
             return ["ok vel"]
         if verb == "servo":
+            self._rl_leave_for_manual()
             if len(parts) != 2:
                 return ["error usage: SERVO <angle_deg>"]
             try:
@@ -165,6 +270,7 @@ class MockUdpBody:
                 return ["error usage: SERVO <angle_deg>"]
             return ["ok servo"]
         if verb == "action":
+            self._rl_leave_for_manual()
             if len(parts) < 2:
                 return ["error unknown action"]
             if self.emergency_stop:
@@ -173,9 +279,10 @@ class MockUdpBody:
             self.motion_active = True
             return ["ok action"]
         if verb in {"tone", "toneoff"}:
+            self._rl_leave_for_manual()
             return [f"ok {verb}"]
         if verb == "help":
-            return ["commands: VEL <x> <y> | ACTION <name> | SERVO <angle_deg> | STOP | ESTOP | RESET | STATUS"]
+            return ["commands: VEL <x> <y> | ACTION <name> | SERVO <angle_deg> | RL <on|off|goal|speed|status> | STOP | ESTOP | RESET | STATUS"]
         return ["error unknown command"]
 
     def _serve(self) -> None:
@@ -184,8 +291,12 @@ class MockUdpBody:
             if self.velocity_active and now - self._last_velocity >= self.deadman_s:
                 self.velocity_active = False
                 self.deadman_stops += 1
+            if self._rl_active() and now - self._rl_last_command >= 2.0:
+                self.rl_safe_stop = True
+                self.rl_stop_reason = "command_timeout"
             if self._last_valid is not None and not self._link_lost and now - self._last_valid >= self.link_timeout_s:
                 self._link_lost = True
+                self._rl_leave_for_manual()
                 self._stop_motion()
                 self.link_loss_stops += 1
             try:
