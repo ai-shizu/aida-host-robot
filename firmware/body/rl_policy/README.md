@@ -1,10 +1,10 @@
 # AIDA RL policy bridge
 
-This directory holds the fixed-size C++ policy header used by `core/rl_policy_bridge.{h,cpp}`. The checked-in `aida_policy.hpp` comes from [MJX overspeed-stop run9](../../../docs/rl-cloud-report-2026-12-26-run9-overspeed-stop.md), trained for 20,004,864 environment steps with seed 0 at `6340f62`.
+This directory holds the fixed-size C++ policy header used by `core/rl_policy_bridge.{h,cpp}`. The checked-in `aida_policy.hpp` comes from [MJX action-fix run10](../../../docs/rl-cloud-report-2026-12-27-run10-action-fix.md), trained with seed 0 at `d9d04a5`. The trainer rounded the 20,000,000-step request up to 611 full updates of 256 environments × 128 steps, for 20,021,248 environment steps.
 
-Only `stationary_yaw_pan` met the success criterion in the 14 simulated scenarios. The evaluator records success if the robot meets the criterion at any step and reports errors at the end of the scenario. The head detached in 6 directional drives and stayed attached during both emergency stops.
+Only `stationary_yaw_pan` met the success criterion in the 14 simulated scenarios. The evaluator records success if the robot meets the criterion at any step and reports errors at the end of the scenario. The head stayed attached in all 14 scenarios, including both emergency stops.
 
-Mean stop position error was 0.281655 m. Mean absolute heading error was 89.724° and mean absolute head yaw error was 108.673°. Across the 11 driving scenarios, mean cruise speed was 0.090353 m/s and 17.3% of cruise steps fell within 0.15–0.20 m/s. The [run9 data and plots](../../../docs/rl-cloud-report-2026-12-26-run9-overspeed-stop/) include per-scenario results and training curves.
+Mean stop position error was 0.212577 m. Mean absolute heading error was 36.268° and mean absolute head yaw error was 118.308°. Across the 11 driving scenarios, mean cruise speed was 0.058146 m/s and 4.0% of cruise steps fell within 0.15–0.20 m/s. The [run10 data and plots](../../../docs/rl-cloud-report-2026-12-27-run10-action-fix/) include per-scenario results and training curves.
 
 ## Drop in a trained policy
 
