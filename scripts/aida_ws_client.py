@@ -20,6 +20,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -724,7 +725,11 @@ class LiveDecisionClient:
                 self.stats.turns += 1
                 self.log("turn", f"turn {index}: {turn.speaker_id}: {turn.text}", turn_index=index)
                 outgoing = [
-                    ({"type": "utterance", "payload": {"speaker_id": turn.speaker_id, "text": turn.text}},
+                    # One id per turn, reused on the retry after a reconnect, so the
+                    # server can drop a copy it already stored before the ack was lost.
+                    ({"type": "utterance",
+                      "utterance_id": uuid.uuid4().hex,
+                      "payload": {"speaker_id": turn.speaker_id, "text": turn.text}},
                      "utterance.accepted")
                 ]
                 outgoing += [({"type": "event", "payload": dict(event)}, "event.accepted") for event in turn.events]

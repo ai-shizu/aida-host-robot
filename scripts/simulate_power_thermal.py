@@ -12,7 +12,9 @@ Sources (repo ai-shizu/aida-host-robot @1829af5, parts specs from repo docs):
   head          DTP502035(PHR) 3.7V 300mAh, 1C=300mA continuous limit + XIAO ESP32S3 Sense
 Values marked ASSUMPTION are typical datasheet values, not measured.
 """
-import json, math, os
+import json
+import math
+import os
 
 AMB = 22.0
 USABLE = 0.80
@@ -95,7 +97,7 @@ def simulate(P, minutes=240, dt=0.5):
         t += dt
         for m in (15, 30, 60):
             if abs(t - m*60) < dt/2:
-                snaps["%dmin" % m] = round(ti, 2)
+                snaps[f"{m}min"] = round(ti, 2)
     ti_ss, _ = steady(P, H_OUT)
     snaps["steady"] = round(ti_ss, 2)
     return snaps, ti_ss

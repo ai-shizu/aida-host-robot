@@ -7,7 +7,13 @@ import numpy as np
 from simulation.rl.env import ACTION_DIM, OBS_DIM
 from simulation.rl.policy import init_policy
 from simulation.rl.ppo import compute_gae, flatten_time_batch, make_optimizer, ppo_update
-from simulation.rl.train import VELOCITY_CURRICULUM, load_checkpoint, save_checkpoint, velocity_curriculum_for_update, velocity_curriculum_stage
+from simulation.rl.train import (
+    VELOCITY_CURRICULUM,
+    load_checkpoint,
+    save_checkpoint,
+    velocity_curriculum_for_update,
+    velocity_curriculum_stage,
+)
 
 
 def synthetic_batch(time_steps: int = 4, envs: int = 3):

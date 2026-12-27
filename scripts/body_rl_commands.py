@@ -32,8 +32,8 @@ import math
 import re
 import threading
 import time
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Callable, Iterable, Mapping, Sequence
 
 RL_SPEED_MIN_M_S = 0.15
 RL_SPEED_MAX_M_S = 0.20
@@ -303,7 +303,7 @@ class RlKeepalive:
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 
-    def start(self) -> "RlKeepalive":
+    def start(self) -> RlKeepalive:
         self._thread = threading.Thread(target=self._run, name="aida-rl-keepalive", daemon=True)
         self._thread.start()
         return self
@@ -332,7 +332,7 @@ class RlKeepalive:
         if self.on_failure is not None:
             self.on_failure(message)
 
-    def __enter__(self) -> "RlKeepalive":
+    def __enter__(self) -> RlKeepalive:
         return self.start()
 
     def __exit__(self, *_args: object) -> None:

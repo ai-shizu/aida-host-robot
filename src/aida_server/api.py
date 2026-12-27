@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 import secrets
+from collections import OrderedDict
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -29,6 +31,27 @@ from .models import (
 
 PARTICIPANT_EVENT_TYPES = {EventType.LAUGHTER, EventType.DRINK_LEVEL, EventType.FACE_DIRECTION}
 
+# Upper bound on remembered (session_id, utterance_id) pairs for WebSocket deduplication.
+UTTERANCE_DEDUP_LIMIT = 1024
+
+
+def websocket_utterance_id(message: dict, payload: object) -> str | None:
+    """Optional idempotency key for a WebSocket utterance.
+
+    Accepted as ``utterance_id`` / ``client_msg_id`` on the message itself or
+    inside the payload. Clients that send neither keep the previous behaviour.
+    """
+    candidates = []
+    if isinstance(payload, dict):
+        candidates += [payload.get("utterance_id"), payload.get("client_msg_id")]
+    candidates += [message.get("utterance_id"), message.get("client_msg_id")]
+    for value in candidates:
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+        if isinstance(value, int) and not isinstance(value, bool):
+            return str(value)
+    return None
+
 
 @dataclass(frozen=True)
 class Caller:
@@ -50,6 +73,9 @@ def create_app(service: FacilitatorService | None = None, api_token: str | None 
 
     app = FastAPI(title="AIDA decision layer", version=__version__, lifespan=lifespan)
     app.state.facilitator_service = facilitator_service
+    # (session_id, utterance_id) -> keywords of the first accepted ingest.
+    seen_utterances: OrderedDict[tuple[str, str], list[str]] = OrderedDict()
+    seen_utterances_lock = asyncio.Lock()
 
     def get_service() -> FacilitatorService:
         return facilitator_service
@@ -238,14 +264,33 @@ def create_app(service: FacilitatorService | None = None, api_token: str | None 
                                 }
                             )
                             continue
-                        state, keywords = await service.ingest_utterance(session_id, utterance)
-                        await websocket.send_json(
-                            {
-                                "type": "utterance.accepted",
-                                "keywords": keywords,
-                                "state": state.model_dump(mode="json"),
-                            }
-                        )
+                        utterance_id = websocket_utterance_id(message, payload)
+                        dedup_key = (session_id, utterance_id) if utterance_id is not None else None
+                        duplicate = False
+                        if dedup_key is None:
+                            state, keywords = await service.ingest_utterance(session_id, utterance)
+                        else:
+                            # Hold the lock across ingest so a resent copy waits for the
+                            # first attempt instead of being stored a second time.
+                            async with seen_utterances_lock:
+                                if dedup_key in seen_utterances:
+                                    duplicate = True
+                                    keywords = list(seen_utterances[dedup_key])
+                                    state = await service.state(session_id)
+                                else:
+                                    state, keywords = await service.ingest_utterance(session_id, utterance)
+                                    seen_utterances[dedup_key] = list(keywords)
+                                    while len(seen_utterances) > UTTERANCE_DEDUP_LIMIT:
+                                        seen_utterances.popitem(last=False)
+                        reply = {
+                            "type": "utterance.accepted",
+                            "keywords": keywords,
+                            "state": state.model_dump(mode="json"),
+                        }
+                        if utterance_id is not None:
+                            reply["utterance_id"] = utterance_id
+                            reply["duplicate"] = duplicate
+                        await websocket.send_json(reply)
                     elif message_type == "event":
                         event = ConversationEvent.model_validate(payload)
                         if not participant_event_allowed(caller, event):
