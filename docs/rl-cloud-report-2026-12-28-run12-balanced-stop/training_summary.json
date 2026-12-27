@@ -1,0 +1,69 @@
+{
+  "metadata": {
+    "obs_dim": 26,
+    "action_dim": 3,
+    "hidden_dim": 64,
+    "smoke": false,
+    "num_envs": 256,
+    "num_steps": 128,
+    "updates": 916,
+    "total_env_steps": 30015488,
+    "seed": 0,
+    "velocity_curriculum": [
+      {
+        "name": "low_speed_warmup",
+        "end_fraction": 0.25,
+        "cruise_speed_min_m_s": 0.15,
+        "cruise_speed_max_m_s": 0.16,
+        "reward_weight": 0.6
+      },
+      {
+        "name": "mid_band",
+        "end_fraction": 0.6,
+        "cruise_speed_min_m_s": 0.15,
+        "cruise_speed_max_m_s": 0.18,
+        "reward_weight": 0.85
+      },
+      {
+        "name": "full_band",
+        "end_fraction": 1.01,
+        "cruise_speed_min_m_s": 0.15,
+        "cruise_speed_max_m_s": 0.2,
+        "reward_weight": 1.0
+      }
+    ]
+  },
+  "timing": {
+    "wall_seconds": 5226.9538945799995,
+    "env_steps_per_second_after_compile": 6978.411595727091,
+    "ppo_updates_per_second_after_compile": 26.700273119403665,
+    "rollout_seconds_first_update": 14.200150705999988,
+    "ppo_seconds_first_update": 2.151961838999995
+  },
+  "final_metrics": {
+    "update": 915.0,
+    "mean_reward": 0.10427568107843399,
+    "mean_speed": 0.11066152155399323,
+    "action_abs_mean": 0.9195124506950378,
+    "logstd_mean": -0.22425687313079834,
+    "max_reward": 1.8308625221252441,
+    "done_rate": 0.2578125,
+    "success_rate": 0.0,
+    "detach_rate": 0.0234375,
+    "loss": 347.35028076171875,
+    "policy_loss": -0.0008396959165111184,
+    "value_loss": 694.7381591796875,
+    "entropy": 3.5854601860046387,
+    "approx_kl": 0.0010894888546317816,
+    "curriculum_stage": "full_band",
+    "cruise_speed_min_m_s": 0.15,
+    "cruise_speed_max_m_s": 0.2,
+    "cruise_reward_weight": 1.0,
+    "rollout_seconds": 4.840404035000574,
+    "ppo_seconds": 0.03543681600058335,
+    "eval_mean_reward": -1.3250668048858643,
+    "eval_detach_rate": 0.25,
+    "eval_success_rate": 0.0,
+    "eval_final_dist": 0.3065946102142334
+  }
+}
