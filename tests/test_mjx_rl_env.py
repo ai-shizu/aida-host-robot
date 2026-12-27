@@ -129,9 +129,9 @@ def test_cruise_target_sampling_range_and_reward_term(env: AidaRLEnv) -> None:
     assert tracking_good > tracking_bad
     assert braking_slow > braking_fast
     assert float(cruise_speed_reward(0.175, 0.175, 0.30, 0.5)) == pytest.approx(0.5 * tracking_good)
-    # Run #11 starts the taper at 0.14 m, so 0.20 m still prefers the cruise
+    # Run #12 starts the taper at 0.22 m, so 0.26 m still prefers the cruise
     # band.  Deep inside the taper (0.04 m) a slow speed beats cruising.
-    assert float(cruise_speed_reward(0.175, 0.175, 0.20, 1.0)) > float(cruise_speed_reward(0.15, 0.175, 0.20, 1.0))
+    assert float(cruise_speed_reward(0.175, 0.175, 0.26, 1.0)) > float(cruise_speed_reward(0.15, 0.175, 0.26, 1.0))
     assert float(cruise_speed_reward(0.02, 0.175, 0.04, 1.0)) > float(cruise_speed_reward(0.175, 0.175, 0.04, 1.0))
 
 
@@ -313,24 +313,24 @@ def test_training_reset_samples_head_yaw_command_range(env: AidaRLEnv) -> None:
     assert np.any(commands < -1.0)
 
 
-def test_run11_braking_profile_tapers_from_14cm_to_goal() -> None:
+def test_run12_braking_profile_tapers_from_22cm_to_goal() -> None:
     from simulation.rl.env import AidaRLEnv, braking_speed_profile
 
-    assert AidaRLEnv().config.brake_profile_distance_m == pytest.approx(0.14)
+    assert AidaRLEnv().config.brake_profile_distance_m == pytest.approx(0.22)
     assert AidaRLEnv().config.cruise_goal_distance_m == pytest.approx(0.22)
-    assert float(braking_speed_profile(0.175, 0.14)) == pytest.approx(0.175)
+    assert float(braking_speed_profile(0.175, 0.22)) == pytest.approx(0.175)
     assert float(braking_speed_profile(0.175, 0.30)) == pytest.approx(0.175)
     assert float(braking_speed_profile(0.175, 0.0)) == pytest.approx(0.0)
-    mid = float(braking_speed_profile(0.175, 0.07))
+    mid = float(braking_speed_profile(0.175, 0.11))
     assert 0.0 < mid < 0.175
-    assert float(braking_speed_profile(0.175, 0.04)) < mid
+    assert float(braking_speed_profile(0.175, 0.06)) < mid
     # Inside the taper, holding the cruise-band speed is worse than following it.
-    assert float(cruise_speed_reward(mid, 0.175, 0.07, 1.0)) > float(
-        cruise_speed_reward(0.175, 0.175, 0.07, 1.0)
+    assert float(cruise_speed_reward(mid, 0.175, 0.11, 1.0)) > float(
+        cruise_speed_reward(0.175, 0.175, 0.11, 1.0)
     )
     # Outside the taper, the cruise-band speed is preferred.
-    assert float(cruise_speed_reward(0.175, 0.175, 0.20, 1.0)) > float(
-        cruise_speed_reward(mid, 0.175, 0.20, 1.0)
+    assert float(cruise_speed_reward(0.175, 0.175, 0.26, 1.0)) > float(
+        cruise_speed_reward(mid, 0.175, 0.26, 1.0)
     )
 
 def test_differential_turn_encoder_and_gyro_yaw_rate_match_sign(env: AidaRLEnv) -> None:
@@ -379,3 +379,22 @@ def test_straight_drive_has_no_nyquist_wheel_limit_cycle(env: AidaRLEnv) -> None
     # After ramp-up, step-to-step wheel speed deltas must stay smooth (no 500 Hz chatter).
     deltas = np.abs(np.diff(wl[44:]))
     assert float(np.max(deltas)) < 1.5, f"wheel speed limit-cycled: max delta={float(np.max(deltas)):.2f} rad/s"
+
+
+def test_run12_balanced_stop_reward_config() -> None:
+    from simulation.rl.env import AidaRLEnv, OBS_DIM, SERVO_MAX_ANGLE_RAD, SERVO_MIN_ANGLE_RAD
+
+    config = AidaRLEnv().config
+    assert OBS_DIM == 26
+    assert config.brake_profile_distance_m == pytest.approx(0.22)
+    assert config.overspeed_limit_m_s == pytest.approx(0.20)
+    assert config.overspeed_penalty_weight == pytest.approx(1.55)
+    assert config.braking_excess_penalty_weight == pytest.approx(4.5)
+    assert config.near_goal_speed_penalty_weight == pytest.approx(1.8)
+    assert config.detachment_penalty == pytest.approx(220.0)
+    assert config.head_lateral_excess_weight == pytest.approx(9.0)
+    assert config.heading_penalty_weight == pytest.approx(0.25)
+    # Run #11 head-yaw tracking and mast clamp are kept.
+    assert config.head_yaw_reward_weight == pytest.approx(0.80)
+    assert math.degrees(SERVO_MAX_ANGLE_RAD) == pytest.approx(60.0)
+    assert math.degrees(SERVO_MIN_ANGLE_RAD) == pytest.approx(-60.0)

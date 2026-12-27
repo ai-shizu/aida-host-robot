@@ -65,25 +65,33 @@ class EnvConfig:
     # Run #11: drive scenarios start only ~0.30 m from the goal, so the Run #9
     # taper from 0.30 m asked for a crawl from the first step.  Hold the cruise
     # target until 0.14 m, then smoothstep down to 0 at the goal.
-    brake_profile_distance_m: float = 0.14
+    # Run #12: 0.14 m left too little distance to stop (final 0.12-0.26 m/s,
+    # 0.308 m stop error).  Start the taper at the midpoint, 0.22 m.
+    brake_profile_distance_m: float = 0.22
     brake_stop_distance_m: float = 0.0
     # Run #11: 14 rad/s already caps wheel-surface speed near 0.224 m/s, so the
     # Run #9 overspeed penalty (limit 0.20, weight 2.5) is relaxed to a mild
     # penalty only above 0.21 m/s.
-    overspeed_limit_m_s: float = 0.21
-    overspeed_penalty_weight: float = 0.6
-    braking_excess_penalty_weight: float = 3.0
+    # Run #12: midpoint between Run #10 (0.20 / 2.5) and Run #11 (0.21 / 0.6).
+    overspeed_limit_m_s: float = 0.20
+    overspeed_penalty_weight: float = 1.55
+    # Run #12: penalize carrying more than the tapered desired speed inside the
+    # braking zone more strongly so the robot decelerates before the goal.
+    braking_excess_penalty_weight: float = 4.5
     goal_hold_bonus: float = 2.0
     goal_hold_distance_m: float = 0.06
     cruise_speed_reward_weight: float = 1.0
-    near_goal_speed_penalty_weight: float = 1.2
+    # Run #12: stronger residual-speed penalty near the goal (target < 0.03 m/s).
+    near_goal_speed_penalty_weight: float = 1.8
     settled_bonus: float = 2.5
     success_bonus: float = 40.0
     # Run #7 head retention: Run #6 detached in 9/14 scenarios after the
     # wheel torque cap was raised to the rated 0.0343 N m.
-    detachment_penalty: float = 150.0
+    # Run #12: Run #11 detached in 5/14 scenarios (yaw pan, 90/270/315 deg
+    # drives, combined).  Restore detachment discipline.
+    detachment_penalty: float = 220.0
     head_lateral_safe_m: float = 0.0055
-    head_lateral_excess_weight: float = 6.0
+    head_lateral_excess_weight: float = 9.0
     head_lift_safe_m: float = 0.003
     head_lift_weight: float = 4.0
     # Run #10: rescaled from 0.32 for 14 rad/s action ceiling (same physical jerk penalty)
@@ -91,7 +99,8 @@ class EnvConfig:
     servo_action_rate_weight: float = 0.04
     # Run #11: 0.30 was too weak to stop bang-bang mast commands.
     head_yaw_reward_weight: float = 0.80
-    heading_penalty_weight: float = 0.10
+    # Run #12: Run #11 heading error rose to 72.9 deg (Run #10: 36.3 deg).
+    heading_penalty_weight: float = 0.25
     seam_step_enabled: bool = True
     seam_step_height_m: float = 0.0005
     seam_disturbance_scale: float = 0.2
@@ -161,7 +170,7 @@ def body_frame_accelerometer(chassis_r, accel_world, gravity_world):
 CRUISE_REWARD_SCALE = 0.80
 
 
-def braking_speed_profile(target_speed, dist, brake_distance_m=0.14, stop_distance_m=0.0):
+def braking_speed_profile(target_speed, dist, brake_distance_m=0.22, stop_distance_m=0.0):
     """Desired speed: cruise target at and beyond the braking distance, tapering to 0 as dist -> stop distance.
 
     Run #9 starts the taper at 0.30 m (the drive-scenario goal distance) and
@@ -180,7 +189,7 @@ def cruise_speed_reward(
     target_speed,
     dist,
     weight,
-    goal_distance_m=0.14,
+    goal_distance_m=0.22,
     width_m_s=0.045,
     stop_distance_m=0.0,
 ):
