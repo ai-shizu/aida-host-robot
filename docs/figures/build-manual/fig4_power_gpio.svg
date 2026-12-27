@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="990" viewBox="0 0 1100 990" font-family="Noto Sans CJK JP, sans-serif">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+</defs>
+<rect width="1100" height="990" fill="#fff"/>
+<text x="28" y="38" font-size="23" font-weight="bold" fill="#1b2a4a">図4　電源系統ブロック図と ESP32-S3 GPIO 配線マップ</text>
+<text x="28" y="62" font-size="13" fill="#444">電源系統はチェックリスト §6、GPIO は board_config.h（AIDA_DRIVE_LAYOUT_DIFFERENTIAL2）とチェックリスト §5。</text>
+<text x="28" y="96" font-size="17" font-weight="bold" fill="#1b2a4a">電源系統</text>
+<rect x="28" y="150" width="190" height="78" rx="10" fill="#fff4d6" stroke="#b8860b" stroke-width="2"/>
+<text x="123" y="180" font-size="14" font-weight="bold" text-anchor="middle" fill="#6b4e00">2S 18650</text>
+<text x="123" y="200" font-size="12.5" text-anchor="middle" fill="#333">box18650-t74</text>
+<text x="123" y="218" font-size="12.5" text-anchor="middle" fill="#333">公称 7.4 V</text>
+<line x1="218" y1="189" x2="262" y2="189" stroke="#c0392b" stroke-width="3" marker-end="url(#a)"/>
+<text x="240" y="180" font-size="11" text-anchor="middle" fill="#c0392b">＋</text>
+<rect x="266" y="150" width="190" height="78" rx="10" fill="#fdecea" stroke="#c0392b" stroke-width="2"/>
+<text x="361" y="180" font-size="14" font-weight="bold" text-anchor="middle" fill="#8e241b">エーモン 3369</text>
+<text x="361" y="200" font-size="12.5" text-anchor="middle" fill="#333">5 A ヒューズ</text>
+<text x="361" y="218" font-size="12" text-anchor="middle" fill="#333">3673 セットの 5A 品</text>
+<line x1="456" y1="189" x2="500" y2="189" stroke="#c0392b" stroke-width="3" marker-end="url(#a)"/>
+<rect x="504" y="150" width="170" height="78" rx="10" fill="#eef2f7" stroke="#334" stroke-width="2"/>
+<text x="589" y="180" font-size="14" font-weight="bold" text-anchor="middle" fill="#1b2a4a">XT30U</text>
+<text x="589" y="200" font-size="12" text-anchor="middle" fill="#333">正負を同時に切り離す</text>
+<text x="589" y="218" font-size="12" text-anchor="middle" fill="#333">主電源の着脱点</text>
+<path d="M674,189 H720 V130 H770" fill="none" stroke="#c0392b" stroke-width="2.5" marker-end="url(#a)"/>
+<path d="M720,189 H770" fill="none" stroke="#c0392b" stroke-width="2.5" marker-end="url(#a)"/>
+<path d="M720,189 V262 H770" fill="none" stroke="#c0392b" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="774" y="104" width="300" height="54" rx="9" fill="#fdecea" stroke="#c0392b" stroke-width="1.8"/>
+<text x="924" y="126" font-size="13.5" font-weight="bold" text-anchor="middle" fill="#8e241b">DRV8833 VIN　2S 直結</text>
+<text x="924" y="146" font-size="12.5" text-anchor="middle" fill="#333">モーター　duty 上限 0.75</text>
+<rect x="774" y="164" width="300" height="54" rx="9" fill="#f6e6f1" stroke="#b33791" stroke-width="1.8"/>
+<text x="924" y="186" font-size="13.5" font-weight="bold" text-anchor="middle" fill="#7a245f">Pololu 9538（D30V30F5）→ 5 V</text>
+<text x="924" y="206" font-size="12.5" text-anchor="middle" fill="#333">ESP32 5V 入力、MAX98357A</text>
+<rect x="774" y="236" width="300" height="54" rx="9" fill="#e5f0fa" stroke="#2277aa" stroke-width="1.8"/>
+<text x="924" y="258" font-size="13.5" font-weight="bold" text-anchor="middle" fill="#17527a">Pololu 9642（D30V30MAS）→ 6.0 V</text>
+<text x="924" y="278" font-size="12.5" text-anchor="middle" fill="#333">トリマ調整 → HS-5065MG</text>
+<text x="28" y="262" font-size="12.5" fill="#333">・パック負極は XT30U パック側負極へ。</text>
+<text x="28" y="282" font-size="12.5" fill="#333">・電池ボックス内蔵スイッチは使わない。</text>
+<text x="28" y="302" font-size="12.5" fill="#333">・保管時は XT30U を外す。</text>
+<text x="28" y="322" font-size="12.5" fill="#333">・5V 基板と 6V 基板は「5V」「6V」と明記。</text>
+<text x="28" y="356" font-size="17" font-weight="bold" fill="#1b2a4a">ESP32-S3 GPIO 配線マップ（2 輪差動の本番配線）</text>
+<rect x="300" y="378" width="250" height="490" rx="14" fill="#1f3b2d" stroke="#0f2419" stroke-width="2"/>
+<text x="425" y="410" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">ESP32-S3</text>
+<text x="425" y="430" font-size="11.5" text-anchor="middle" fill="#d7ead2">DEV-KIT-N16R8</text>
+<rect x="28" y="446" width="240" height="62" rx="8" fill="#fff" stroke="#c0392b" stroke-width="1.8"/>
+<rect x="28" y="446" width="8" height="62" rx="3" fill="#c0392b"/>
+<text x="46" y="468" font-size="13.5" font-weight="bold" fill="#c0392b">左モーター IN1 / IN2</text>
+<text x="46" y="488" font-size="13" fill="#1b2a4a" font-family="Noto Sans Mono CJK JP, monospace">GPIO 4 / 5</text>
+<text x="46" y="503" font-size="11.5" fill="#444">DRV8833 AIN1 / AIN2・25 kHz PWM</text>
+<line x1="268" y1="477" x2="300" y2="477" stroke="#c0392b" stroke-width="2.2"/>
+<circle cx="300" cy="477" r="4.5" fill="#c0392b"/>
+<rect x="28" y="518" width="240" height="62" rx="8" fill="#fff" stroke="#c0392b" stroke-width="1.8"/>
+<rect x="28" y="518" width="8" height="62" rx="3" fill="#c0392b"/>
+<text x="46" y="540" font-size="13.5" font-weight="bold" fill="#c0392b">右モーター IN1 / IN2</text>
+<text x="46" y="560" font-size="13" fill="#1b2a4a" font-family="Noto Sans Mono CJK JP, monospace">GPIO 6 / 7</text>
+<text x="46" y="575" font-size="11.5" fill="#444">DRV8833 BIN1 / BIN2・25 kHz PWM</text>
+<line x1="268" y1="549" x2="300" y2="549" stroke="#c0392b" stroke-width="2.2"/>
+<circle cx="300" cy="549" r="4.5" fill="#c0392b"/>
+<rect x="28" y="590" width="240" height="62" rx="8" fill="#fff" stroke="#d68910" stroke-width="1.8"/>
+<rect x="28" y="590" width="8" height="62" rx="3" fill="#d68910"/>
+<text x="46" y="612" font-size="13.5" font-weight="bold" fill="#d68910">左エンコーダ A / B</text>
+<text x="46" y="632" font-size="13" fill="#1b2a4a" font-family="Noto Sans Mono CJK JP, monospace">GPIO 8 / 9</text>
+<text x="46" y="647" font-size="11.5" fill="#444">MG12 左・内蔵プルアップ</text>
+<line x1="268" y1="621" x2="300" y2="621" stroke="#d68910" stroke-width="2.2"/>
+<circle cx="300" cy="621" r="4.5" fill="#d68910"/>
+<rect x="28" y="662" width="240" height="62" rx="8" fill="#fff" stroke="#d68910" stroke-width="1.8"/>
+<rect x="28" y="662" width="8" height="62" rx="3" fill="#d68910"/>
+<text x="46" y="684" font-size="13.5" font-weight="bold" fill="#d68910">右エンコーダ A / B</text>
+<text x="46" y="704" font-size="13" fill="#1b2a4a" font-family="Noto Sans Mono CJK JP, monospace">GPIO 10 / 11</text>
+<text x="46" y="719" font-size="11.5" fill="#444">MG12 右・内蔵プルアップ</text>
+<line x1="268" y1="693" x2="300" y2="693" stroke="#d68910" stroke-width="2.2"/>
+<circle cx="300" cy="693" r="4.5" fill="#d68910"/>
+<rect x="28" y="734" width="240" height="62" rx="8" fill="#fff" stroke="#7d3c98" stroke-width="1.8"/>
+<rect x="28" y="734" width="8" height="62" rx="3" fill="#7d3c98"/>
+<text x="46" y="756" font-size="13.5" font-weight="bold" fill="#7d3c98">マストサーボ PWM</text>
+<text x="46" y="776" font-size="13" fill="#1b2a4a" font-family="Noto Sans Mono CJK JP, monospace">GPIO 12</text>
+<text x="46" y="791" font-size="11.5" fill="#444">HS-5065MG 信号・220 Ω 直列</text>
+<line x1="268" y1="765" x2="300" y2="765" stroke="#7d3c98" stroke-width="2.2"/>
+<circle cx="300" cy="765" r="4.5" fill="#7d3c98"/>
+<rect x="28" y="806" width="240" height="62" rx="8" fill="#fff" stroke="#1a7a6d" stroke-width="1.8"/>
+<rect x="28" y="806" width="8" height="62" rx="3" fill="#1a7a6d"/>
+<text x="46" y="828" font-size="13.5" font-weight="bold" fill="#1a7a6d">I2S BCLK / LRC / DIN</text>
+<text x="46" y="848" font-size="13" fill="#1b2a4a" font-family="Noto Sans Mono CJK JP, monospace">GPIO 13 / 14 / 15</text>
+<text x="46" y="863" font-size="11.5" fill="#444">MAX98357A</text>
+<line x1="268" y1="837" x2="300" y2="837" stroke="#1a7a6d" stroke-width="2.2"/>
+<circle cx="300" cy="837" r="4.5" fill="#1a7a6d"/>
+<rect x="580" y="446" width="492" height="62" rx="8" fill="#fff" stroke="#c0392b" stroke-width="1.8"/>
+<rect x="580" y="446" width="8" height="62" rx="3" fill="#c0392b"/>
+<text x="598" y="468" font-size="13.5" font-weight="bold" fill="#c0392b">DRV8833 nFAULT</text>
+<text x="598" y="488" font-size="13" fill="#1b2a4a" font-family="Noto Sans Mono CJK JP, monospace">GPIO 17</text>
+<text x="598" y="503" font-size="11.5" fill="#444">10 kΩ で 3.3V へプルアップ</text>
+<line x1="550" y1="477" x2="580" y2="477" stroke="#c0392b" stroke-width="2.2"/>
+<circle cx="550" cy="477" r="4.5" fill="#c0392b"/>
+<rect x="580" y="518" width="492" height="62" rx="8" fill="#fff" stroke="#b8860b" stroke-width="1.8"/>
+<rect x="580" y="518" width="8" height="62" rx="3" fill="#b8860b"/>
+<text x="598" y="540" font-size="13.5" font-weight="bold" fill="#b8860b">パック電圧 ADC</text>
+<text x="598" y="560" font-size="13" fill="#1b2a4a" font-family="Noto Sans Mono CJK JP, monospace">GPIO 1</text>
+<text x="598" y="575" font-size="11.5" fill="#444">100 kΩ / 33 kΩ 分圧、0.1 µF</text>
+<line x1="550" y1="549" x2="580" y2="549" stroke="#b8860b" stroke-width="2.2"/>
+<circle cx="550" cy="549" r="4.5" fill="#b8860b"/>
+<rect x="580" y="590" width="492" height="62" rx="8" fill="#fff" stroke="#2277aa" stroke-width="1.8"/>
+<rect x="580" y="590" width="8" height="62" rx="3" fill="#2277aa"/>
+<text x="598" y="612" font-size="13.5" font-weight="bold" fill="#2277aa">IMU SCK / MOSI / MISO / CS</text>
+<text x="598" y="632" font-size="13" fill="#1b2a4a" font-family="Noto Sans Mono CJK JP, monospace">GPIO 16 / 18 / 21 / 2</text>
+<text x="598" y="647" font-size="11.5" fill="#444">ICM-42688 SPI（mode 3）</text>
+<line x1="550" y1="621" x2="580" y2="621" stroke="#2277aa" stroke-width="2.2"/>
+<circle cx="550" cy="621" r="4.5" fill="#2277aa"/>
+<rect x="580" y="662" width="492" height="62" rx="8" fill="#fff" stroke="#2277aa" stroke-width="1.8"/>
+<rect x="580" y="662" width="8" height="62" rx="3" fill="#2277aa"/>
+<text x="598" y="684" font-size="13.5" font-weight="bold" fill="#2277aa">IMU INT</text>
+<text x="598" y="704" font-size="13" fill="#1b2a4a" font-family="Noto Sans Mono CJK JP, monospace">GPIO 39</text>
+<text x="598" y="719" font-size="11.5" fill="#444">ICM-42688 INT・入力</text>
+<line x1="550" y1="693" x2="580" y2="693" stroke="#2277aa" stroke-width="2.2"/>
+<circle cx="550" cy="693" r="4.5" fill="#2277aa"/>
+<rect x="580" y="734" width="492" height="62" rx="8" fill="#fff" stroke="#666666" stroke-width="1.8"/>
+<rect x="580" y="734" width="8" height="62" rx="3" fill="#666666"/>
+<text x="598" y="756" font-size="13.5" font-weight="bold" fill="#666666">ToF（未接続）</text>
+<text x="598" y="776" font-size="13" fill="#1b2a4a" font-family="Noto Sans Mono CJK JP, monospace">GPIO 47 / 48 / 40, 41, 42</text>
+<text x="598" y="791" font-size="11.5" fill="#444">VL53L4CD は不採用・-notof ビルド</text>
+<line x1="550" y1="765" x2="580" y2="765" stroke="#666666" stroke-width="2.2"/>
+<circle cx="550" cy="765" r="4.5" fill="#666666"/>
+<rect x="318" y="806" width="214" height="48" rx="8" fill="#fff6f5" stroke="#b3261e"/>
+<text x="425" y="826" font-size="12" text-anchor="middle" fill="#b3261e" font-weight="bold">使用禁止</text>
+<text x="425" y="844" font-size="11" text-anchor="middle" fill="#7a1a14">GPIO 0/3/19/20/33〜38/45/46</text>
+<text x="28" y="900" font-size="12.5" fill="#333">使用禁止の内訳: GPIO0/3/45/46（ブート）、19/20（USB）、33〜37（PSRAM）、38（RGB LED）。</text>
+<text x="28" y="922" font-size="12.5" fill="#333">センサー電源は ESP32 の 3V3 から。GND は全モジュール共通。頭部リンクは ESP-NOW（無線）で、本体との信号線はない。</text>
+<text x="28" y="944" font-size="12.5" fill="#333">パック電圧の警告 6800 mV、停止 6400 mV。サーボは 50 Hz、中点 1500 µs、10 µs/deg、±60°。</text>
+<text x="28" y="972" font-size="12" fill="#555">出典: firmware/body/esp32/board_config.h、docs/assembly-wiring-checklist-2026-12-28.md §5〜§6、docs/electrical-design-2026-12-09.md</text>
+</svg>

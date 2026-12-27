@@ -1,0 +1,331 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="900" viewBox="0 0 1100 900" font-family="Noto Sans CJK JP, sans-serif">
+<defs>
+<marker id="d" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,5 L10,1 L10,9 z" fill="#1b2a4a"/></marker>
+<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#9aa7bd" stroke-width="1.2"/></pattern>
+<pattern id="hatch2" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#7a8aa6" stroke-width="1.2"/></pattern>
+</defs>
+<rect width="1100" height="900" fill="#fff"/>
+<text x="28" y="38" font-size="23" font-weight="bold" fill="#1b2a4a">図3　電源キャリア PCB32-73（58×24 mm）加工寸法図と裏面絶縁断面</text>
+<text x="28" y="62" font-size="13" fill="#444">座標はキャリア中心基準（mm）、+x 右、+z 上。格子は 2.54 mm。部品外形は製作図 power_carrier_mounting_drawing.svg の配置を写したもの。</text>
+
+<!-- board: origin (350, 250), scale 10 px/mm -->
+<g id="board">
+  <rect x="60" y="130" width="580" height="240" fill="#f3f7ef" stroke="#1d5c2e" stroke-width="2.5"/>
+  <!-- grid holes -->
+  <circle cx="70.6" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="70.6" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="70.6" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="70.6" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="70.6" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="70.6" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="70.6" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="70.6" cy="161.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="96.0" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="96.0" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="96.0" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="96.0" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="96.0" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="96.0" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="96.0" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="96.0" cy="161.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="121.4" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="121.4" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="121.4" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="121.4" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="121.4" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="121.4" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="121.4" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="121.4" cy="161.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="146.8" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="146.8" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="146.8" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="146.8" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="146.8" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="146.8" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="146.8" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="146.8" cy="161.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="172.2" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="172.2" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="172.2" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="172.2" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="172.2" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="172.2" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="172.2" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="172.2" cy="161.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="197.6" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="197.6" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="197.6" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="197.6" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="197.6" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="197.6" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="197.6" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="197.6" cy="161.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="223.0" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="223.0" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="223.0" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="223.0" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="223.0" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="223.0" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="223.0" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="223.0" cy="161.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="248.4" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="248.4" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="248.4" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="248.4" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="248.4" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="248.4" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="248.4" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="248.4" cy="161.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="273.8" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="273.8" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="273.8" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="273.8" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="273.8" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="273.8" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="273.8" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="273.8" cy="161.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="299.2" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="299.2" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="299.2" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="299.2" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="299.2" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="299.2" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="299.2" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="299.2" cy="161.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="324.6" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="324.6" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="324.6" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="324.6" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="324.6" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="324.6" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="324.6" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="324.6" cy="161.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="350.0" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="350.0" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="350.0" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="350.0" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="350.0" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="350.0" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="350.0" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="350.0" cy="161.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="375.4" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="375.4" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="375.4" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="375.4" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="375.4" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="375.4" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="375.4" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="375.4" cy="161.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="400.8" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="400.8" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="400.8" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="400.8" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="400.8" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="400.8" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="400.8" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="400.8" cy="161.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="426.2" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="426.2" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="426.2" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="426.2" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="426.2" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="426.2" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="426.2" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="426.2" cy="161.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="451.6" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="451.6" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="451.6" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="451.6" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="451.6" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="451.6" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="451.6" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="451.6" cy="161.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="477.0" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="477.0" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="477.0" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="477.0" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="477.0" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="477.0" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="477.0" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="477.0" cy="161.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="502.4" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="502.4" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="502.4" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="502.4" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="502.4" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="502.4" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="502.4" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="502.4" cy="161.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="527.8" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="527.8" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="527.8" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="527.8" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="527.8" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="527.8" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="527.8" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="527.8" cy="161.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="553.2" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="553.2" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="553.2" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="553.2" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="553.2" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="553.2" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="553.2" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="553.2" cy="161.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="578.6" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="578.6" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="578.6" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="578.6" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="578.6" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="578.6" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="578.6" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="578.6" cy="161.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="604.0" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="604.0" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="604.0" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="604.0" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="604.0" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="604.0" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="604.0" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="604.0" cy="161.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="629.4" cy="338.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="629.4" cy="313.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="629.4" cy="288.1" r="2.2" fill="#c5cbbd"/>
+<circle cx="629.4" cy="262.7" r="2.2" fill="#c5cbbd"/>
+<circle cx="629.4" cy="237.3" r="2.2" fill="#c5cbbd"/>
+<circle cx="629.4" cy="211.9" r="2.2" fill="#c5cbbd"/>
+<circle cx="629.4" cy="186.5" r="2.2" fill="#c5cbbd"/>
+<circle cx="629.4" cy="161.1" r="2.2" fill="#c5cbbd"/>
+  <!-- module outlines -->
+  <rect x="83.25" y="148.4" width="177.75" height="203.2" fill="#b33791" fill-opacity="0.10" stroke="#b33791" stroke-width="1.6"/>
+  <text x="150" y="236" font-size="13" fill="#b33791" font-weight="bold">D30V30F5（Pololu 9538・5V）</text>
+  <rect x="286.5" y="148.4" width="127" height="203.2" fill="#2277aa" fill-opacity="0.10" stroke="#2277aa" stroke-width="1.6"/>
+  <text x="350" y="330" font-size="13" fill="#2277aa" font-weight="bold" text-anchor="middle">DRV8833</text>
+  <rect x="438.9" y="148.4" width="177.75" height="177.8" fill="#999" fill-opacity="0.10" stroke="#777" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="528" y="222" font-size="13" fill="#555" text-anchor="middle" font-weight="bold">旧 D24V22F6 領域</text>
+  <text x="528" y="242" font-size="12" fill="#555" text-anchor="middle">空きのまま</text>
+  <text x="528" y="260" font-size="11.5" fill="#555" text-anchor="middle">ピン・はんだ・ジャンパ・</text>
+  <text x="528" y="276" font-size="11.5" fill="#555" text-anchor="middle">追加穴を作らない</text>
+
+  <!-- D30 pins -->
+  <circle cx="96" cy="161.1" r="4.2" fill="#d62728"/>
+  <circle cx="121.4" cy="161.1" r="4.2" fill="#d62728"/>
+  <circle cx="146.8" cy="161.1" r="4.2" fill="#d62728"/>
+  <circle cx="172.2" cy="161.1" r="4.2" fill="#d62728"/>
+  <circle cx="197.6" cy="161.1" r="4.2" fill="#d62728"/>
+  <g font-size="10.5" fill="#8a1c1c" text-anchor="middle" font-family="Noto Sans Mono CJK JP, monospace">
+    <text x="96" y="146">EN</text><text x="121.4" y="146">VIN</text><text x="146.8" y="146">GND</text><text x="172.2" y="146">GND</text><text x="197.6" y="146">VOUT</text>
+  </g>
+  <line x1="172" y1="161" x2="172" y2="112" stroke="#b33791" stroke-width="2"/>
+  <polygon points="166,114 178,114 172,104" fill="#b33791"/>
+  <text x="184" y="112" font-size="12.5" fill="#b33791">端子出口 +z（左右反転禁止）</text>
+  <text x="150" y="256" font-size="10" fill="#8a1c1c">5 端子列</text><text x="150" y="270" font-size="10" fill="#8a1c1c">x=−25.40, −22.86,</text><text x="150" y="284" font-size="10" fill="#8a1c1c">−20.32, −17.78, −15.24</text>
+  <text x="150" y="300" font-size="10" fill="#8a1c1c">z = +8.89</text><text x="150" y="314" font-size="10" fill="#8a1c1c">EN・PG は未接続</text>
+
+  <!-- M2 holes and keepout -->
+  <circle cx="96" cy="313.5" r="25" fill="none" stroke="#ff7f0e" stroke-dasharray="5 3" stroke-width="1.4"/><circle cx="96" cy="313.5" r="20" fill="#ff7f0e" fill-opacity="0.18" stroke="#ff7f0e" stroke-width="1.5"/><circle cx="96" cy="313.5" r="12.5" fill="#fff" stroke="#d62728" stroke-width="2.2"/><circle cx="248.4" cy="161.1" r="25" fill="none" stroke="#ff7f0e" stroke-dasharray="5 3" stroke-width="1.4"/><circle cx="248.4" cy="161.1" r="20" fill="#ff7f0e" fill-opacity="0.18" stroke="#ff7f0e" stroke-width="1.5"/><circle cx="248.4" cy="161.1" r="12.5" fill="#fff" stroke="#d62728" stroke-width="2.2"/><circle cx="451.6" cy="161.1" r="25" fill="none" stroke="#ff7f0e" stroke-dasharray="5 3" stroke-width="1.4"/><circle cx="451.6" cy="161.1" r="20" fill="#ff7f0e" fill-opacity="0.18" stroke="#ff7f0e" stroke-width="1.5"/><circle cx="451.6" cy="161.1" r="12.5" fill="#fff" stroke="#d62728" stroke-width="2.2"/><circle cx="604" cy="313.5" r="25" fill="none" stroke="#ff7f0e" stroke-dasharray="5 3" stroke-width="1.4"/><circle cx="604" cy="313.5" r="20" fill="#ff7f0e" fill-opacity="0.18" stroke="#ff7f0e" stroke-width="1.5"/><circle cx="604" cy="313.5" r="12.5" fill="#fff" stroke="#d62728" stroke-width="2.2"/>
+  <!-- center lines -->
+  <line x1="350" y1="122" x2="350" y2="378" stroke="#888" stroke-dasharray="8 3 2 3"/>
+  <line x1="52" y1="250" x2="648" y2="250" stroke="#888" stroke-dasharray="8 3 2 3"/>
+</g>
+
+<!-- dimensions -->
+<g stroke="#1b2a4a" stroke-width="1.2" fill="#1b2a4a" font-size="13">
+  <line x1="60" y1="392" x2="640" y2="392" marker-start="url(#d)" marker-end="url(#d)"/>
+  <line x1="60" y1="374" x2="60" y2="398"/>
+  <line x1="640" y1="374" x2="640" y2="398"/>
+  <text x="350" y="412" text-anchor="middle" stroke="none">58 mm</text>
+  <line x1="40" y1="130" x2="40" y2="370" marker-start="url(#d)" marker-end="url(#d)"/>
+  <line x1="34" y1="130" x2="56" y2="130"/>
+  <line x1="34" y1="370" x2="56" y2="370"/>
+  <text x="26" y="250" text-anchor="middle" stroke="none" transform="rotate(-90 26 250)">24 mm</text>
+</g>
+
+<!-- right notes -->
+<g font-size="13" fill="#1b2a4a">
+<rect x="670" y="100" width="405" height="312" rx="10" fill="#f7f9fc" stroke="#c9d3e3"/>
+<text x="686" y="126" font-size="15" font-weight="bold">M2 穴 4 箇所（φ2.5 mm +0.10/−0）</text>
+<text x="686" y="150" font-family="Noto Sans Mono CJK JP, monospace">左下  x = −25.40   z = −6.35</text>
+<text x="686" y="172" font-family="Noto Sans Mono CJK JP, monospace">左上  x = −10.16   z = +8.89</text>
+<text x="686" y="194" font-family="Noto Sans Mono CJK JP, monospace">右上  x = +10.16   z = +8.89</text>
+<text x="686" y="216" font-family="Noto Sans Mono CJK JP, monospace">右下  x = +25.40   z = −6.35</text>
+<text x="686" y="244">・既存 φ1 mm 格子穴に同心で広げる</text>
+<text x="686" y="266">・φ2.2 mm は採用しない</text>
+<text x="686" y="288">・手持ち不可。ドリルプレスか簡易治具</text>
+<text x="686" y="310">・幅方向は原板中央、長手方向は原板中心</text>
+<text x="700" y="330">から 1.27 mm ずらして格子位相を作る</text>
+<text x="686" y="352">・切断誤差は中心 ±0.3 mm 目標、最大 ±0.5 mm</text>
+<text x="686" y="374">・半田付け前に穴あけ。バリと銅箔残渣を除去</text>
+<g font-size="12.5">
+<circle cx="694" cy="394" r="6" fill="#fff" stroke="#d62728" stroke-width="2"/>
+<text x="708" y="398">M2 穴</text>
+<circle cx="770" cy="394" r="8" fill="none" stroke="#ff7f0e" stroke-width="1.6"/>
+<text x="784" y="398">ねじ頭（半径 2.0 mm）</text>
+<circle cx="930" cy="394" r="9" fill="none" stroke="#ff7f0e" stroke-dasharray="4 3" stroke-width="1.4"/>
+<text x="944" y="398">絶縁確認円 R = 2.5 mm</text>
+</g>
+</g>
+
+<!-- cross section -->
+<text x="28" y="452" font-size="18" font-weight="bold" fill="#1b2a4a">裏面絶縁の断面（概念図・横位置は模式）</text>
+<g>
+  <!-- module board -->
+  <rect x="70" y="480" width="520" height="34" fill="#f3d7ea" stroke="#b33791" stroke-width="1.6"/>
+  <text x="80" y="502" font-size="13" fill="#6d1f58">D30V30F5 モジュール基板</text>
+  <!-- conductive protrusion -->
+  <rect x="392" y="514" width="46" height="11" fill="#c9a227" stroke="#8a6d12"/>
+  <text x="560" y="470" font-size="12" fill="#6b5410">最寄り導電部（突出高さ P）</text><line x1="558" y1="466" x2="440" y2="516" stroke="#6b5410" stroke-width="0.8"/>
+  <!-- header resin -->
+  <rect x="110" y="514" width="70" height="50.8" fill="#dddddd" stroke="#888" stroke-dasharray="4 3"/>
+  <text x="116" y="544" font-size="11.5" fill="#555">ヘッダ樹脂</text>
+  <text x="116" y="558" font-size="11.5" fill="#555">2.54 mm</text>
+  <!-- air gap between header bottom and ... layout:
+       module underside y=514
+       G = 1.44 mm from screw head top to module underside. Use 20 px/mm => 28.8 px
+       screw head 1.10 mm => 22 px
+       carrier 1.20 mm => 24 px
+  -->
+  <!-- screw head -->
+  <rect x="330" y="542.8" width="80" height="22" rx="2" fill="#f4b26a" stroke="#b5651d" stroke-width="1.4"/>
+  <text x="370" y="558" font-size="11" text-anchor="middle" fill="#5a3208">ねじ頭 1.10</text>
+  <!-- carrier -->
+  <rect x="70" y="564.8" width="520" height="24" fill="#d7ead2" stroke="#1d5c2e" stroke-width="1.4"/>
+  <text x="80" y="581" font-size="12" fill="#1d5c2e">キャリア 1.20 mm</text>
+  <!-- boss -->
+  <rect x="340" y="588.8" width="60" height="110" fill="url(#hatch)" stroke="#555"/>
+  <text x="410" y="640" font-size="12" fill="#333">印刷ボス（下側は φ4 mm、パイロット周りの肉厚 公称 1.2 mm）</text>
+  <text x="410" y="660" font-size="12" fill="#333">φ1.6 mm パイロットに M2×0.4 タップ</text>
+  <!-- screw shank -->
+  <rect x="360" y="564.8" width="20" height="100" fill="#f4b26a" fill-opacity="0.7" stroke="#b5651d"/>
+  <text x="250" y="640" font-size="12" fill="#333" text-anchor="middle">M2×8 極低頭</text>
+  <text x="250" y="656" font-size="12" fill="#333" text-anchor="middle">六角穴 対辺 1.3 mm</text>
+
+  <!-- G dimension -->
+  <line x1="470" y1="514" x2="470" y2="542.8" stroke="#1b2a4a" stroke-width="1.3" marker-start="url(#d)" marker-end="url(#d)"/>
+  <line x1="440" y1="514" x2="476" y2="514" stroke="#1b2a4a" stroke-width="0.8"/>
+  <line x1="412" y1="542.8" x2="476" y2="542.8" stroke="#1b2a4a" stroke-width="0.8"/>
+  <text x="482" y="560" font-size="13" font-weight="bold" fill="#1b2a4a">G（公称 1.44 mm）</text><line x1="480" y1="555" x2="472" y2="530" stroke="#1b2a4a" stroke-width="0.8"/>
+
+  <!-- P dimension -->
+  <line x1="392" y1="514" x2="380" y2="514" stroke="#6b5410" stroke-width="0.8"/>
+  
+
+  <!-- keepout circle plan inset -->
+  <circle cx="880" cy="600" r="75" fill="none" stroke="#ff7f0e" stroke-dasharray="6 4" stroke-width="2"/>
+  <circle cx="880" cy="600" r="60" fill="#f4b26a" fill-opacity="0.45" stroke="#b5651d" stroke-width="1.4"/>
+  <circle cx="880" cy="600" r="37.5" fill="#fff" stroke="#d62728" stroke-width="2"/>
+  <text x="880" y="605" font-size="12" text-anchor="middle" fill="#8a1c1c">φ2.5</text>
+  <line x1="880" y1="600" x2="955" y2="600" stroke="#ff7f0e" stroke-width="1.2"/>
+  <text x="905" y="594" font-size="12" fill="#b5651d">R 2.5</text>
+  <text x="880" y="700" font-size="12.5" text-anchor="middle" fill="#1b2a4a">絶縁確認円（上から見た図）</text>
+  <text x="880" y="718" font-size="12" text-anchor="middle" fill="#333">円内に通電する銅箔・はんだ・部品端子を入れない</text>
+</g>
+
+<rect x="60" y="740" width="1010" height="130" rx="10" fill="#fff8e8" stroke="#d9a441"/>
+<text x="78" y="766" font-size="15" font-weight="bold" fill="#7a4b00">判定</text>
+<text x="78" y="790" font-size="13.5" fill="#333">・G ＝ ねじ頭上端からモジュール下面までのスタンドオフ、P ＝ 最寄り導電部の突出高さ。測定誤差を引いた値で <tspan font-weight="bold">G − P ≥ 0.500 mm</tspan>。</text>
+<text x="78" y="812" font-size="13.5" fill="#333">・公式 STEP では最寄り裏面三角形が基板下面から 0.55 mm 突出（公称値）。合否は実測の G と P で判定する。</text>
+<text x="78" y="834" font-size="13.5" fill="#333">・絶縁ワッシャと追加スペーサは使わない。周辺の未使用格子穴を配線やジャンパに使わない。</text>
+<text x="78" y="856" font-size="13.5" fill="#333">・車輪を 1 回転させ、下側ボスとの実測最小隙間が 1.5 mm 以上（CAD 公称のタイヤ隙間 2.12 mm）。</text>
+<text x="28" y="890" font-size="12" fill="#555">出典: cad/diff_drive_unit_notes.md、cad/output/power_carrier_mounting_drawing.svg、docs/lab-workshop-guide-2026-12-28.md §3〜§4</text>
+</svg>
