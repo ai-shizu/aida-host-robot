@@ -398,3 +398,77 @@ def test_run12_balanced_stop_reward_config() -> None:
     assert config.head_yaw_reward_weight == pytest.approx(0.80)
     assert math.degrees(SERVO_MAX_ANGLE_RAD) == pytest.approx(60.0)
     assert math.degrees(SERVO_MIN_ANGLE_RAD) == pytest.approx(-60.0)
+
+
+def test_run13_cruise_reward_is_directional_and_zero_in_goal_zone() -> None:
+    from simulation.rl.env import AidaRLEnv
+
+    config = AidaRLEnv().config
+
+    def cruise(speed, dist, toward):
+        return float(
+            cruise_speed_reward(
+                speed,
+                0.175,
+                dist,
+                1.0,
+                speed_toward_goal=toward,
+                zero_distance_m=config.cruise_zero_distance_m,
+            )
+        )
+
+    # Approaching the goal outside the braking zone still earns the cruise reward.
+    assert cruise(0.175, 0.30, 0.175) == pytest.approx(0.80, abs=1e-5)
+    # Moving away from the goal (after an overshoot) earns nothing.
+    assert cruise(0.175, 0.30, -0.175) == pytest.approx(0.0, abs=1e-6)
+    assert cruise(0.19, 0.50, -0.19) == pytest.approx(0.0, abs=1e-6)
+    # Sideways / circling motion earns nothing.
+    assert cruise(0.175, 0.30, 0.0) == pytest.approx(0.0, abs=1e-6)
+    # Inside the goal zone the cruise reward is off, moving or still.
+    for dist in (0.0, 0.03, 0.06, 0.10):
+        assert cruise(0.18, dist, 0.18) == pytest.approx(0.0, abs=1e-6)
+        assert cruise(0.0, dist, 0.0) == pytest.approx(0.0, abs=1e-6)
+    # Stationary goal: drifting away at cruise speed earns nothing.
+    assert cruise(0.20, 0.15, -0.20) == pytest.approx(0.0, abs=1e-6)
+    # Between the goal zone and the braking distance the reward fades in.
+    mid = cruise(0.10, 0.16, 0.10)
+    assert 0.0 < mid < cruise(0.175, 0.30, 0.175)
+
+
+def test_run13_goal_hold_dominates_cruising_past_goal() -> None:
+    from simulation.rl.env import CRUISE_REWARD_SCALE, goal_stop_hold_reward
+
+    config = AidaRLEnv().config
+    assert config.terminate_on_success is False
+    max_cruise = CRUISE_REWARD_SCALE * 1.0
+    # Best other per-step positives while cruising: head-yaw tracking and the
+    # far-from-goal speed-toward-goal assist.
+    best_cruising = max_cruise + config.head_yaw_reward_weight + 0.80 * 0.22 + config.goal_attraction_weight
+    for dist in (0.0, 0.02, 0.05, 0.08, 0.099):
+        for speed in (0.0, 0.01, 0.02, 0.029):
+            hold = float(
+                goal_stop_hold_reward(
+                    dist,
+                    speed,
+                    config.goal_stop_hold_bonus,
+                    config.goal_stop_distance_m,
+                    config.goal_stop_speed_m_s,
+                )
+            )
+            assert hold >= 0.64 * config.goal_stop_hold_bonus - 1e-6
+            assert hold > best_cruising
+    # Cruising through the goal zone earns no hold reward.
+    assert float(goal_stop_hold_reward(0.02, 0.18)) == pytest.approx(0.0)
+    assert float(goal_stop_hold_reward(0.15, 0.0)) == pytest.approx(0.0)
+
+
+def test_run13_training_samples_stationary_goals(env: AidaRLEnv) -> None:
+    keys = jax.random.split(jax.random.key(21), 256)
+    states, _obs = jax.jit(jax.vmap(env.reset))(keys)
+    dist = np.asarray(states.prev_dist)
+    near = dist < 0.05 + 1e-6
+    assert 0.08 < near.mean() < 0.25
+    assert np.all((dist[~near] >= 0.16 - 1e-5) & (dist[~near] <= 0.42 + 1e-5))
+    # Explicit goals (evaluation scenarios) are untouched.
+    state, _obs = env.reset(jax.random.key(3), goal_pos=jnp.asarray((0.30, 0.0)))
+    assert float(state.prev_dist) == pytest.approx(0.30, abs=1e-5)

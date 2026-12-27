@@ -51,7 +51,10 @@ class EnvConfig:
     tilt_damping_nm_s_per_rad: float = 0.0015
     magnetic_yaw_gain_nm_rad: float = 0.0025
     max_episode_steps: int = 400
-    terminate_on_success: bool = True
+    # Run #13: training resets finished envs only between 128-step rollouts and
+    # pays 0 on every step after done, so terminating on success threw away up
+    # to ~1.3 s of later reward.  Evaluation already runs with False.
+    terminate_on_success: bool = False
     naconmax: int = 64
     njmax: int = 128
     cruise_speed_min_m_s: float = 0.15
@@ -80,6 +83,26 @@ class EnvConfig:
     braking_excess_penalty_weight: float = 4.5
     goal_hold_bonus: float = 2.0
     goal_hold_distance_m: float = 0.06
+    # Run #13 goal stop.  cruise_speed_reward is multiplied by a gate that is 0
+    # inside cruise_zero_distance_m and smoothsteps to 1 at the braking distance,
+    # and by the fraction of the speed that points toward the goal.
+    cruise_zero_distance_m: float = 0.10
+    # Dense reward for holding still inside the goal zone (dist < 0.10 m,
+    # speed < 0.03 m/s).  Minimum inside that set is 0.64 * bonus = 3.2, above
+    # the best per-step reward available while cruising past the goal.
+    goal_stop_hold_bonus: float = 5.0
+    goal_stop_distance_m: float = 0.10
+    goal_stop_speed_m_s: float = 0.03
+    # Absolute closeness shaping, paid every step: 1.0 at the goal, ~0.22 at 0.30 m.
+    goal_attraction_weight: float = 1.0
+    goal_attraction_scale_m: float = 0.20
+    # Penalty on the speed component pointing away from the goal, inside the
+    # braking zone (covers overshoot and drift away from a stationary goal).
+    away_speed_penalty_weight: float = 3.0
+    # Run #13: training never sampled goals closer than 0.16 m, so the
+    # stationary yaw-pan scenario (goal at the start pose) was unseen.
+    stationary_goal_fraction: float = 0.15
+    stationary_goal_max_m: float = 0.05
     cruise_speed_reward_weight: float = 1.0
     # Run #12: stronger residual-speed penalty near the goal (target < 0.03 m/s).
     near_goal_speed_penalty_weight: float = 1.8
@@ -192,11 +215,46 @@ def cruise_speed_reward(
     goal_distance_m=0.22,
     width_m_s=0.045,
     stop_distance_m=0.0,
+    speed_toward_goal=None,
+    zero_distance_m=None,
 ):
-    """Dense cruise/braking shaping, positive near the distance-dependent desired speed."""
+    """Dense cruise/braking shaping, positive near the distance-dependent desired speed.
+
+    Run #13: the Run #12 term used the scalar speed and depended only on the
+    distance to the goal, which is symmetric around the goal.  After an
+    overshoot the distance grows again, so once the robot was more than
+    0.22 m past the goal the full cruise reward came back and every braking
+    penalty switched off.  Pass ``speed_toward_goal`` to reward only the
+    velocity component pointing at the goal (0 when moving away, sideways or
+    circling), and ``zero_distance_m`` to fade the term out to 0 inside the
+    goal zone.  Both default to the Run #12 behaviour.
+    """
     desired = braking_speed_profile(target_speed, dist, goal_distance_m, stop_distance_m)
-    tracking = jnp.exp(-0.5 * jnp.square((speed - desired) / width_m_s))
-    return weight * CRUISE_REWARD_SCALE * tracking
+    if speed_toward_goal is None:
+        tracked_speed = speed
+        direction_gate = 1.0
+    else:
+        tracked_speed = jnp.maximum(speed_toward_goal, 0.0)
+        # Standing still keeps the (distance-gated) tracking value; any motion
+        # is scaled by the cosine between velocity and the goal direction.
+        cosine = speed_toward_goal / jnp.maximum(speed, 1e-6)
+        direction_gate = jnp.where(speed > 0.01, jnp.clip(cosine, 0.0, 1.0), 1.0)
+    tracking = jnp.exp(-0.5 * jnp.square((tracked_speed - desired) / width_m_s))
+    if zero_distance_m is None:
+        zone_gate = 1.0
+    else:
+        span = jnp.maximum(goal_distance_m - zero_distance_m, 1e-6)
+        fraction = jnp.clip((dist - zero_distance_m) / span, 0.0, 1.0)
+        zone_gate = fraction * fraction * (3.0 - 2.0 * fraction)
+    return weight * CRUISE_REWARD_SCALE * tracking * direction_gate * zone_gate
+
+
+def goal_stop_hold_reward(dist, speed, bonus=5.0, zone_m=0.10, speed_limit_m_s=0.03):
+    """Dense reward for staying still inside the goal zone, independent of heading."""
+    closeness = jnp.clip(1.0 - dist / zone_m, 0.0, 1.0)
+    stillness = jnp.clip(1.0 - speed / speed_limit_m_s, 0.0, 1.0)
+    value = bonus * (0.8 + 0.2 * closeness) * (0.8 + 0.2 * stillness)
+    return jnp.where((dist < zone_m) & (speed < speed_limit_m_s), value, 0.0)
 
 
 def shell_seam_signed_distance(data, shell_body: int, seam_normal, sphere_radius_m: float):
@@ -275,7 +333,16 @@ class AidaRLEnv:
         if model is None:
             model = self.model
         rng, key_goal, key_yaw, key_head, key_tilt, key_params, key_noise, key_cruise, key_seam = jax.random.split(rng, 9)
-        distance = jax.random.uniform(key_goal, (), minval=0.16, maxval=0.42)
+        key_goal_dist, key_goal_near, key_goal_pick = jax.random.split(key_goal, 3)
+        distance = jax.random.uniform(key_goal_dist, (), minval=0.16, maxval=0.42)
+        near_distance = jax.random.uniform(
+            key_goal_near, (), minval=0.0, maxval=self.config.stationary_goal_max_m
+        )
+        distance = jnp.where(
+            jax.random.uniform(key_goal_pick, ()) < self.config.stationary_goal_fraction,
+            near_distance,
+            distance,
+        )
         angle = jax.random.uniform(key_goal, (), minval=-math.pi, maxval=math.pi)
         sampled_goal = distance * jnp.array([jnp.cos(angle), jnp.sin(angle)])
         if goal_pos is None:
@@ -703,6 +770,8 @@ class AidaRLEnv:
             state.cruise_reward_weight,
             goal_distance_m=self.config.brake_profile_distance_m,
             stop_distance_m=self.config.brake_stop_distance_m,
+            speed_toward_goal=speed_toward_goal,
+            zero_distance_m=self.config.cruise_zero_distance_m,
         )
         desired_speed = braking_speed_profile(
             state.target_cruise_speed,
@@ -762,6 +831,22 @@ class AidaRLEnv:
         # the chassis yaw authority in this model is small, so reward keeping
         # the heading error small instead of letting it drift.
         heading_penalty = self.config.heading_penalty_weight * (1.0 - jnp.cos(heading_error))
+        # Run #13: stopping and holding at the goal must beat cruising past it.
+        goal_stop_hold = goal_stop_hold_reward(
+            dist,
+            speed,
+            self.config.goal_stop_hold_bonus,
+            self.config.goal_stop_distance_m,
+            self.config.goal_stop_speed_m_s,
+        )
+        goal_attraction = self.config.goal_attraction_weight * jnp.exp(-dist / self.config.goal_attraction_scale_m)
+        away_speed_penalty = jnp.where(
+            dist < self.config.brake_profile_distance_m,
+            self.config.away_speed_penalty_weight
+            * jnp.maximum(-speed_toward_goal, 0.0)
+            / self.config.cruise_speed_min_m_s,
+            0.0,
+        )
         lat_ratio = lateral / CAPTURE_LIMIT_M
         lateral_excess = jnp.maximum(lateral - self.config.head_lateral_safe_m, 0.0) / self.config.head_lateral_safe_m
         lateral_penalty = (
@@ -786,6 +871,9 @@ class AidaRLEnv:
             - overspeed_penalty
             - braking_excess_penalty
             + goal_hold
+            + goal_stop_hold
+            + goal_attraction
+            - away_speed_penalty
             - heading_penalty
             - lateral_penalty
             - lift_penalty
