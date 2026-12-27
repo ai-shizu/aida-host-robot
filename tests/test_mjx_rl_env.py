@@ -129,10 +129,10 @@ def test_cruise_target_sampling_range_and_reward_term(env: AidaRLEnv) -> None:
     assert tracking_good > tracking_bad
     assert braking_slow > braking_fast
     assert float(cruise_speed_reward(0.175, 0.175, 0.30, 0.5)) == pytest.approx(0.5 * tracking_good)
-    # Inside the braking zone the desired speed tapers, so cruising at the
-    # band speed is no longer the best action at 0.12 m or 0.20 m.
-    assert float(cruise_speed_reward(0.05, 0.175, 0.12, 1.0)) > float(cruise_speed_reward(0.175, 0.175, 0.12, 1.0))
-    assert float(cruise_speed_reward(0.15, 0.175, 0.20, 1.0)) > float(cruise_speed_reward(0.175, 0.175, 0.20, 1.0))
+    # Run #11 starts the taper at 0.14 m, so 0.20 m still prefers the cruise
+    # band.  Deep inside the taper (0.04 m) a slow speed beats cruising.
+    assert float(cruise_speed_reward(0.175, 0.175, 0.20, 1.0)) > float(cruise_speed_reward(0.15, 0.175, 0.20, 1.0))
+    assert float(cruise_speed_reward(0.02, 0.175, 0.04, 1.0)) > float(cruise_speed_reward(0.175, 0.175, 0.04, 1.0))
 
 
 def test_table_tilt_randomization_angle_and_nominal_disable() -> None:
@@ -313,19 +313,24 @@ def test_training_reset_samples_head_yaw_command_range(env: AidaRLEnv) -> None:
     assert np.any(commands < -1.0)
 
 
-def test_run9_braking_profile_tapers_from_30cm_to_goal() -> None:
-    from simulation.rl.env import braking_speed_profile
+def test_run11_braking_profile_tapers_from_14cm_to_goal() -> None:
+    from simulation.rl.env import AidaRLEnv, braking_speed_profile
 
+    assert AidaRLEnv().config.brake_profile_distance_m == pytest.approx(0.14)
+    assert AidaRLEnv().config.cruise_goal_distance_m == pytest.approx(0.22)
+    assert float(braking_speed_profile(0.175, 0.14)) == pytest.approx(0.175)
     assert float(braking_speed_profile(0.175, 0.30)) == pytest.approx(0.175)
-    assert float(braking_speed_profile(0.175, 0.45)) == pytest.approx(0.175)
     assert float(braking_speed_profile(0.175, 0.0)) == pytest.approx(0.0)
-    mid = float(braking_speed_profile(0.175, 0.15))
+    mid = float(braking_speed_profile(0.175, 0.07))
     assert 0.0 < mid < 0.175
-    assert float(braking_speed_profile(0.175, 0.10)) < mid
-    # Inside the widened zone, holding the cruise-band speed is worse than
-    # following the taper.
-    assert float(cruise_speed_reward(mid, 0.175, 0.15, 1.0)) > float(
-        cruise_speed_reward(0.175, 0.175, 0.15, 1.0)
+    assert float(braking_speed_profile(0.175, 0.04)) < mid
+    # Inside the taper, holding the cruise-band speed is worse than following it.
+    assert float(cruise_speed_reward(mid, 0.175, 0.07, 1.0)) > float(
+        cruise_speed_reward(0.175, 0.175, 0.07, 1.0)
+    )
+    # Outside the taper, the cruise-band speed is preferred.
+    assert float(cruise_speed_reward(0.175, 0.175, 0.20, 1.0)) > float(
+        cruise_speed_reward(mid, 0.175, 0.20, 1.0)
     )
 
 def test_differential_turn_encoder_and_gyro_yaw_rate_match_sign(env: AidaRLEnv) -> None:

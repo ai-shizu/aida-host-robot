@@ -62,16 +62,22 @@ class EnvConfig:
     cruise_goal_distance_m: float = 0.22
     # Run #9 reward taper.  Kept separate from cruise_goal_distance_m, which
     # evaluate.py uses only to decide which steps count as cruise.
-    brake_profile_distance_m: float = 0.30
+    # Run #11: drive scenarios start only ~0.30 m from the goal, so the Run #9
+    # taper from 0.30 m asked for a crawl from the first step.  Hold the cruise
+    # target until 0.14 m, then smoothstep down to 0 at the goal.
+    brake_profile_distance_m: float = 0.14
     brake_stop_distance_m: float = 0.0
-    overspeed_limit_m_s: float = 0.20
-    overspeed_penalty_weight: float = 2.5
+    # Run #11: 14 rad/s already caps wheel-surface speed near 0.224 m/s, so the
+    # Run #9 overspeed penalty (limit 0.20, weight 2.5) is relaxed to a mild
+    # penalty only above 0.21 m/s.
+    overspeed_limit_m_s: float = 0.21
+    overspeed_penalty_weight: float = 0.6
     braking_excess_penalty_weight: float = 3.0
-    goal_hold_bonus: float = 1.2
+    goal_hold_bonus: float = 2.0
     goal_hold_distance_m: float = 0.06
     cruise_speed_reward_weight: float = 1.0
     near_goal_speed_penalty_weight: float = 1.2
-    settled_bonus: float = 1.5
+    settled_bonus: float = 2.5
     success_bonus: float = 40.0
     # Run #7 head retention: Run #6 detached in 9/14 scenarios after the
     # wheel torque cap was raised to the rated 0.0343 N m.
@@ -83,7 +89,8 @@ class EnvConfig:
     # Run #10: rescaled from 0.32 for 14 rad/s action ceiling (same physical jerk penalty)
     wheel_action_rate_weight: float = 0.12
     servo_action_rate_weight: float = 0.04
-    head_yaw_reward_weight: float = 0.30
+    # Run #11: 0.30 was too weak to stop bang-bang mast commands.
+    head_yaw_reward_weight: float = 0.80
     heading_penalty_weight: float = 0.10
     seam_step_enabled: bool = True
     seam_step_height_m: float = 0.0005
@@ -151,10 +158,10 @@ def body_frame_accelerometer(chassis_r, accel_world, gravity_world):
 # Run #3 cruised at ~0.06 m/s with wheel actions ~0.35; open-loop 0.45/0.45
 # reaches ~0.18 m/s without detachment, so the band-tracking term is doubled
 # (0.25 -> 0.50) to make the 0.15-0.20 m/s band clearly worth the action cost.
-CRUISE_REWARD_SCALE = 0.50
+CRUISE_REWARD_SCALE = 0.80
 
 
-def braking_speed_profile(target_speed, dist, brake_distance_m=0.30, stop_distance_m=0.0):
+def braking_speed_profile(target_speed, dist, brake_distance_m=0.14, stop_distance_m=0.0):
     """Desired speed: cruise target at and beyond the braking distance, tapering to 0 as dist -> stop distance.
 
     Run #9 starts the taper at 0.30 m (the drive-scenario goal distance) and
@@ -173,7 +180,7 @@ def cruise_speed_reward(
     target_speed,
     dist,
     weight,
-    goal_distance_m=0.30,
+    goal_distance_m=0.14,
     width_m_s=0.045,
     stop_distance_m=0.0,
 ):
@@ -574,7 +581,25 @@ class AidaRLEnv:
         lag_alpha = self.config.control_dt_s / (self.config.control_dt_s + params[2])
         smoothed_yaw = state.smoothed_action[2] + lag_alpha * (action[2] - state.smoothed_action[2])
         smoothed_action = jnp.array([smoothed_wheels[0], smoothed_wheels[1], smoothed_yaw], dtype=jnp.float32)
-        ctrl = self._compose_ctrl(smoothed_action)
+        # Firmware decoder-equivalent neck servo model.  The normalized
+        # smoothed yaw action maps to pi radians, is clamped to +/-60 degrees,
+        # and is rate limited at 286 deg/s.  Apply that decoded angle to the
+        # position actuator.  Previously ctrl[2] was the unclamped
+        # smoothed_action[2] * pi (up to +/-180 deg) while the observation
+        # modeled the +/-60 deg firmware clamp, so a saturated yaw action spun
+        # the mast, and the magnetically coupled head, through ~180 deg.
+        servo_angle_target = jnp.clip(
+            smoothed_action[2] * math.pi,
+            SERVO_MIN_ANGLE_RAD,
+            SERVO_MAX_ANGLE_RAD,
+        )
+        max_servo_delta = SERVO_MAX_RATE_RAD_S * self.config.control_dt_s
+        modeled_yaw_servo_angle = state.modeled_yaw_servo_angle + jnp.clip(
+            servo_angle_target - state.modeled_yaw_servo_angle,
+            -max_servo_delta,
+            max_servo_delta,
+        )
+        ctrl = self._compose_ctrl(smoothed_action).at[2].set(modeled_yaw_servo_angle)
 
         def one_physics_step(data, _unused):
             xfrc, _shell, _chassis = self._magnetic_xfrc(data, params, state.detached)
@@ -688,7 +713,9 @@ class AidaRLEnv:
             self.config.braking_excess_penalty_weight * jnp.square(braking_excess),
             0.0,
         )
-        far_from_goal = dist > self.config.cruise_goal_distance_m
+        # Cruise assist stays on until the braking taper, not the 0.22 m
+        # evaluation cruise window (cruise_goal_distance_m).
+        far_from_goal = dist > self.config.brake_profile_distance_m
         # Run #3 (03c42f7) reached goals (curve_left: 6 mm, heading -8.7 deg)
         # but kept 0.07-0.10 m/s with wheel actions ~0.38, so the pose never
         # counted as stopped.  Near the goal, penalize residual speed and pay a
@@ -696,13 +723,13 @@ class AidaRLEnv:
         # Residual-speed penalty grows as the robot closes on the goal inside
         # the braking zone, so carrying cruise speed through the goal is costly.
         brake_progress = jnp.clip(
-            (self.config.cruise_goal_distance_m - dist)
-            / jnp.maximum(self.config.cruise_goal_distance_m - self.config.brake_stop_distance_m, 1e-6),
+            (self.config.brake_profile_distance_m - dist)
+            / jnp.maximum(self.config.brake_profile_distance_m - self.config.brake_stop_distance_m, 1e-6),
             0.0,
             1.0,
         )
         near_goal_speed_penalty = jnp.where(
-            far_from_goal,
+            dist > self.config.brake_profile_distance_m,
             0.0,
             self.config.near_goal_speed_penalty_weight
             * (0.35 + 0.65 * brake_progress)
@@ -737,7 +764,7 @@ class AidaRLEnv:
         head_lift = jnp.maximum(magnet_gap - NOMINAL_MAGNET_GAP_M - self.config.head_lift_safe_m, 0.0)
         lift_penalty = self.config.head_lift_weight * jnp.square(head_lift / 0.005)
         reward = (
-            80.0 * progress
+            120.0 * progress
             - 0.025
             + cruise_reward
             + jnp.where(far_from_goal, 0.80 * speed_toward_goal, 0.0)
@@ -779,21 +806,8 @@ class AidaRLEnv:
             jnp.asarray(model.opt.gravity, dtype=jnp.float32),
         )
 
-        # Firmware decoder-equivalent neck servo model.  The normalized
-        # smoothed yaw action maps to pi radians, is clamped to +/-60 degrees,
-        # and is rate limited at 286 deg/s.  The rate limit can bind for fast
-        # yaw commands, so it is modeled explicitly rather than assumed away.
-        servo_angle_target = jnp.clip(
-            smoothed_action[2] * math.pi,
-            SERVO_MIN_ANGLE_RAD,
-            SERVO_MAX_ANGLE_RAD,
-        )
-        max_servo_delta = SERVO_MAX_RATE_RAD_S * self.config.control_dt_s
-        modeled_yaw_servo_angle = state.modeled_yaw_servo_angle + jnp.clip(
-            servo_angle_target - state.modeled_yaw_servo_angle,
-            -max_servo_delta,
-            max_servo_delta,
-        )
+        # modeled_yaw_servo_angle was advanced before the physics step and is
+        # the angle written to the mast position actuator.
 
         next_state = EnvState(
             data=data,
