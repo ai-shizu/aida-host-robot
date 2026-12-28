@@ -281,6 +281,7 @@ def plot_evaluations(output_dir: Path, results: list[dict]) -> None:
 HEAD_MASS_EVAL_CASES: tuple[tuple[str, float, float], ...] = (
     ("design_lw_pla_46g", DESIGN_HEAD_MASS_KG, DESIGN_HEAD_COM_ABOVE_SHELL_TOP_M),
     ("pla_085_56g", 0.05617, 0.01215),
+    ("pla_v3_59g", 0.05877, 0.01258),
     ("pla_60g", 0.06000, 0.01272),
     ("pla_64g", 0.06400, 0.01324),
 )
@@ -444,7 +445,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--head-mass-suite",
         action="store_true",
-        help="evaluate the design 46.16 g head and the PLA 56.17 g, 60 g and 64 g heads",
+        help="evaluate the design 46.16 g head and the PLA 56.17 g, v3 58.77 g, 60 g and 64 g heads",
     )
     return parser
 
