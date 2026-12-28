@@ -21,6 +21,13 @@ import matplotlib.pyplot as plt
 from mujoco import mjx
 
 from .env import ACTION_DIM, CAPTURE_LIMIT_M, OBS_DIM, AidaRLEnv, EnvConfig
+from .mjcf import (
+    DEFAULT_MODEL_CONFIG,
+    DESIGN_HEAD_COM_ABOVE_SHELL_TOP_M,
+    DESIGN_HEAD_MASS_KG,
+    RLModelConfig,
+    head_model_config,
+)
 from .policy import deterministic_action, init_policy
 
 
@@ -267,18 +274,34 @@ def plot_evaluations(output_dir: Path, results: list[dict]) -> None:
     plt.close(fig)
 
 
+# Run #15: fixed head-mass evaluation cases.  CoM heights for 60 g and 64 g
+# are linearly interpolated from the PLA shell thickness sweep
+# (56.17 g / 12.15 mm at 0.85 mm, 59.54 g / 12.65 mm at 1.0 mm,
+# 64.06 g / 13.25 mm at 1.2 mm).
+HEAD_MASS_EVAL_CASES: tuple[tuple[str, float, float], ...] = (
+    ("design_lw_pla_46g", DESIGN_HEAD_MASS_KG, DESIGN_HEAD_COM_ABOVE_SHELL_TOP_M),
+    ("pla_085_56g", 0.05617, 0.01215),
+    ("pla_60g", 0.06000, 0.01272),
+    ("pla_64g", 0.06400, 0.01324),
+)
+
+
 def run_suite(
     checkpoint: str | None,
     output: str | Path,
     smoke: bool = False,
     seed: int = 0,
     max_steps: int | None = None,
+    model_config: RLModelConfig | None = None,
 ) -> dict:
     output_dir = Path(output)
     output_dir.mkdir(parents=True, exist_ok=True)
     params, policy_kind = load_policy_or_untrained(checkpoint, seed)
     steps = max_steps or (40 if smoke else 400)
-    env = AidaRLEnv(EnvConfig(max_episode_steps=max(steps, 100), terminate_on_success=False))
+    env = AidaRLEnv(
+        EnvConfig(max_episode_steps=max(steps, 100), terminate_on_success=False),
+        model_config=model_config if model_config is not None else DEFAULT_MODEL_CONFIG,
+    )
     specs = scenario_specs()
     if smoke:
         wanted = {"stationary_yaw_pan", "drive_000", "combined_yaw_drive", "emergency_stop_015", "emergency_stop_020"}
@@ -352,10 +375,56 @@ def run_suite(
     plot_evaluations(output_dir, [dict(row) for row in serializable])
     for row in serializable:
         row.pop("trajectory_xy", None)
+    aggregate["head_mass_g"] = 1000.0 * float(env.model_config.head_mass_kg)
+    aggregate["head_com_mm"] = 1000.0 * float(env.model_config.head_com_above_shell_top_m)
     report = {"aggregate": aggregate, "scenarios": serializable}
     (output_dir / "evaluation.json").write_text(json.dumps(report, indent=2, allow_nan=True))
     print(json.dumps({"event": "eval_done", **aggregate, "output": str(output_dir)}), flush=True)
     return report
+
+
+def run_head_mass_suite(
+    checkpoint: str | None,
+    output: str | Path,
+    smoke: bool = False,
+    seed: int = 0,
+    max_steps: int | None = None,
+) -> dict:
+    """Evaluate one checkpoint at each fixed head mass / CoM case."""
+    output_dir = Path(output)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    cases = []
+    for name, mass_kg, com_m in HEAD_MASS_EVAL_CASES:
+        report = run_suite(
+            checkpoint,
+            output_dir / name,
+            smoke=smoke,
+            seed=seed,
+            max_steps=max_steps,
+            model_config=head_model_config(mass_kg, com_m),
+        )
+        agg = report["aggregate"]
+        cases.append(
+            {
+                "case": name,
+                "head_mass_g": 1000.0 * mass_kg,
+                "head_com_mm": 1000.0 * com_m,
+                "scenario_count": agg["scenario_count"],
+                "detachment_count": agg["detachment_count"],
+                "emergency_stop_detached_count": agg["emergency_stop_detached_count"],
+                "emergency_stop_min_detachment_margin": agg["emergency_stop_min_detachment_margin"],
+                "max_head_lateral_mm": agg["max_head_lateral_mm"],
+                "mean_stop_position_error_m": agg["mean_stop_position_error_m"],
+                "mean_abs_heading_error_deg": agg["mean_abs_heading_error_deg"],
+                "mean_abs_head_yaw_error_deg": agg["mean_abs_head_yaw_error_deg"],
+                "mean_cruise_speed_m_s": agg["mean_cruise_speed_m_s"],
+                "success_count": agg["success_count"],
+            }
+        )
+    summary = {"smoke": smoke, "cases": cases}
+    (output_dir / "head_mass_suite.json").write_text(json.dumps(summary, indent=2, allow_nan=True))
+    print(json.dumps({"event": "head_mass_suite_done", **summary, "output": str(output_dir)}), flush=True)
+    return summary
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -365,12 +434,43 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--output", default="results/mjx_rl/eval")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--max-steps", type=int, default=None)
+    parser.add_argument("--head-mass-g", type=float, default=None, help="override head mass in grams")
+    parser.add_argument(
+        "--head-com-mm",
+        type=float,
+        default=None,
+        help="override head CoM height above the sphere top in mm (defaults to the nominal)",
+    )
+    parser.add_argument(
+        "--head-mass-suite",
+        action="store_true",
+        help="evaluate the design 46.16 g head and the PLA 56.17 g, 60 g and 64 g heads",
+    )
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_arg_parser().parse_args(argv)
-    run_suite(args.checkpoint, args.output, smoke=args.smoke, seed=args.seed, max_steps=args.max_steps)
+    if args.head_mass_suite:
+        run_head_mass_suite(args.checkpoint, args.output, smoke=args.smoke, seed=args.seed, max_steps=args.max_steps)
+        return 0
+    model_config = None
+    if args.head_mass_g is not None or args.head_com_mm is not None:
+        mass_kg = args.head_mass_g / 1000.0 if args.head_mass_g is not None else DEFAULT_MODEL_CONFIG.head_mass_kg
+        com_m = (
+            args.head_com_mm / 1000.0
+            if args.head_com_mm is not None
+            else DEFAULT_MODEL_CONFIG.head_com_above_shell_top_m
+        )
+        model_config = head_model_config(mass_kg, com_m)
+    run_suite(
+        args.checkpoint,
+        args.output,
+        smoke=args.smoke,
+        seed=args.seed,
+        max_steps=args.max_steps,
+        model_config=model_config,
+    )
     return 0
 
 

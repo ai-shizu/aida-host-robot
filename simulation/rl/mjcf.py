@@ -19,9 +19,15 @@ class RLModelConfig:
     ballast_com_z_m: float = -0.054
     wheel_mass_kg: float = 0.008
     mast_mass_kg: float = 0.008
-    head_mass_kg: float = 0.04616
-    head_com_above_shell_top_m: float = 0.0104
-    head_magnet_face_below_com_m: float = 0.0104
+    # Run #15: nominal head is the real PLA head (0.85 mm cosmetic shell,
+    # normal PLA 1.24 g/cm^3): 56.17 g, CoM 12.15 mm above the sphere top.
+    # Runs #1-#14 used the LW-PLA design estimate 46.16 g / 10.4 mm, which is
+    # kept below as DESIGN_HEAD_* for comparison evaluations.
+    head_mass_kg: float = 0.05617
+    head_com_above_shell_top_m: float = 0.01215
+    # The head magnet face stays on the shell top, so its distance below the
+    # head CoM equals the CoM height (same convention as the PLA sweep).
+    head_magnet_face_below_com_m: float = 0.01215
     mast_magnet_face_above_sphere_center_m: float = 0.0570
     wheel_radius_m: float = 0.016
     wheel_half_width_m: float = 0.004
@@ -89,6 +95,35 @@ class RLModelConfig:
 
 
 DEFAULT_MODEL_CONFIG = RLModelConfig()
+
+# LW-PLA design estimate used as the nominal head by Runs #1-#14.
+DESIGN_HEAD_MASS_KG = 0.04616
+DESIGN_HEAD_COM_ABOVE_SHELL_TOP_M = 0.0104
+
+# Run #15 head domain randomization.  Mass covers 0.88x..1.22x of the real
+# PLA nominal (49.4..68.5 g): from just above the LW-PLA design estimate
+# through the 0.85 mm PLA head (56.2 g), locally reinforced / 1.0 mm shells
+# (~58-60 g) and 1.2 mm shells (~64 g).  CoM height is sampled independently
+# from the design 10.4 mm up to 14.2 mm (between the 1.4 mm and 1.6 mm shells).
+HEAD_MASS_RANDOM_RANGE_KG = (0.0494, 0.0685)
+HEAD_COM_RANDOM_RANGE_M = (0.0104, 0.0142)
+
+
+def head_model_config(
+    head_mass_kg: float,
+    head_com_above_shell_top_m: float,
+    config: RLModelConfig = DEFAULT_MODEL_CONFIG,
+) -> RLModelConfig:
+    """Return ``config`` with a given head mass and CoM height.
+
+    The magnet face stays on the sphere top, so the face-below-CoM distance
+    follows the CoM height.
+    """
+    return config.with_overrides(
+        head_mass_kg=float(head_mass_kg),
+        head_com_above_shell_top_m=float(head_com_above_shell_top_m),
+        head_magnet_face_below_com_m=float(head_com_above_shell_top_m),
+    )
 
 
 def _head_pad_xml(config: RLModelConfig) -> str:
@@ -249,8 +284,13 @@ def randomized_model_config(rng, config: RLModelConfig = DEFAULT_MODEL_CONFIG) -
     else:
         tilt_angle = 0.0
         tilt_azimuth = 0.0
+    head_com_m = float(rng.uniform(*HEAD_COM_RANDOM_RANGE_M))
     return config.with_overrides(
         ballast_mass_kg=float(rng.uniform(0.097, 0.160)),
+        # Run #15: real PLA head mass / CoM envelope.
+        head_mass_kg=float(rng.uniform(*HEAD_MASS_RANDOM_RANGE_KG)),
+        head_com_above_shell_top_m=head_com_m,
+        head_magnet_face_below_com_m=head_com_m,
         wheel_friction=float(config.wheel_friction * rng.uniform(0.70, 1.20)),
         contact_solref_timeconst_s=float(config.contact_solref_timeconst_s * rng.uniform(0.70, 1.30)),
         contact_solimp_scale=float(config.contact_solimp_scale * rng.uniform(0.85, 1.15)),

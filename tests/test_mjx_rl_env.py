@@ -4,6 +4,7 @@ import math
 
 import jax
 import jax.numpy as jnp
+import mujoco
 import numpy as np
 import pytest
 
@@ -472,3 +473,62 @@ def test_run13_training_samples_stationary_goals(env: AidaRLEnv) -> None:
     # Explicit goals (evaluation scenarios) are untouched.
     state, _obs = env.reset(jax.random.key(3), goal_pos=jnp.asarray((0.30, 0.0)))
     assert float(state.prev_dist) == pytest.approx(0.30, abs=1e-5)
+
+
+def test_run15_nominal_head_is_real_pla() -> None:
+    from simulation.rl.mjcf import (
+        DESIGN_HEAD_COM_ABOVE_SHELL_TOP_M,
+        DESIGN_HEAD_MASS_KG,
+        head_model_config,
+    )
+
+    assert DEFAULT_MODEL_CONFIG.head_mass_kg == pytest.approx(0.05617)
+    assert DEFAULT_MODEL_CONFIG.head_com_above_shell_top_m == pytest.approx(0.01215)
+    assert DEFAULT_MODEL_CONFIG.head_magnet_face_below_com_m == pytest.approx(0.01215)
+    model = build_model(DEFAULT_MODEL_CONFIG)
+    head = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "head")
+    assert float(model.body_mass[head]) == pytest.approx(0.05617, abs=1e-7)
+    design = head_model_config(DESIGN_HEAD_MASS_KG, DESIGN_HEAD_COM_ABOVE_SHELL_TOP_M)
+    assert design.head_mass_kg == pytest.approx(0.04616)
+    assert design.head_magnet_face_below_com_m == pytest.approx(0.0104)
+
+
+def test_run15_head_mass_and_com_domain_randomization() -> None:
+    from simulation.rl.mjcf import HEAD_COM_RANDOM_RANGE_M, HEAD_MASS_RANDOM_RANGE_KG
+
+    assert HEAD_MASS_RANDOM_RANGE_KG == pytest.approx((0.0494, 0.0685))
+    assert HEAD_COM_RANDOM_RANGE_M == pytest.approx((0.0104, 0.0142))
+    masses, coms = [], []
+    for seed in range(64):
+        config = randomized_model_config(seed)
+        assert HEAD_MASS_RANDOM_RANGE_KG[0] <= config.head_mass_kg <= HEAD_MASS_RANDOM_RANGE_KG[1]
+        assert HEAD_COM_RANDOM_RANGE_M[0] <= config.head_com_above_shell_top_m <= HEAD_COM_RANDOM_RANGE_M[1]
+        # Magnet face stays on the sphere top.
+        assert config.head_magnet_face_below_com_m == pytest.approx(config.head_com_above_shell_top_m)
+        masses.append(config.head_mass_kg)
+        coms.append(config.head_com_above_shell_top_m)
+    # The real PLA head (56.17 g) and the heavier 60-65 g heads are both covered.
+    assert min(masses) < 0.05617 < max(masses)
+    assert max(masses) > 0.064
+    assert min(coms) < 0.01215 < max(coms)
+    # Training model batch carries the randomized head mass into MJX.
+    batch = sample_mjx_model_batch(8, 5, variant_count=8)
+    head = mujoco.mj_name2id(build_model(), mujoco.mjtObj.mjOBJ_BODY, "head")
+    batch_mass = np.asarray(batch.body_mass)[:, head]
+    assert np.all(batch_mass >= HEAD_MASS_RANDOM_RANGE_KG[0] - 1e-7)
+    assert np.all(batch_mass <= HEAD_MASS_RANDOM_RANGE_KG[1] + 1e-7)
+    assert np.ptp(batch_mass) > 0.0
+
+
+def test_run15_keeps_run13_reward_stability() -> None:
+    from simulation.rl.env import CRUISE_REWARD_SCALE
+
+    config = AidaRLEnv().config
+    assert CRUISE_REWARD_SCALE == pytest.approx(0.80)
+    assert config.brake_profile_distance_m == pytest.approx(0.22)
+    assert config.cruise_zero_distance_m == pytest.approx(0.10)
+    assert config.goal_stop_hold_bonus == pytest.approx(5.0)
+    assert config.head_lateral_excess_weight == pytest.approx(9.0)
+    assert config.detachment_penalty == pytest.approx(220.0)
+    assert config.terminate_on_success is False
+    assert OBS_DIM == 26

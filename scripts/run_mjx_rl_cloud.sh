@@ -2,7 +2,7 @@
 set -euo pipefail
 
 SMOKE=0
-REPORT_OUT="${REPORT_OUT:-docs/rl-cloud-report-2026-12-28-run13-goal-stop.md}"
+REPORT_OUT="${REPORT_OUT:-docs/rl-cloud-report-2026-12-28-run15-pla-head.md}"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --smoke) SMOKE=1 ;;
@@ -101,6 +101,7 @@ fi
 
 "$PY" -m simulation.rl.train "${TRAIN_ARGS[@]}" | tee "$OUT_DIR/train.log"
 "$PY" -m simulation.rl.evaluate "${EVAL_ARGS[@]}" | tee "$OUT_DIR/evaluate.log"
+"$PY" -m simulation.rl.evaluate "${EVAL_ARGS[@]}" --head-mass-suite --output "$OUT_DIR/eval_head_mass" | tee "$OUT_DIR/evaluate_head_mass.log"
 "$PY" -m simulation.rl.export_cpp --checkpoint "$OUT_DIR/train/checkpoint.pkl" --output "$ROOT/simulation/rl/export" | tee "$OUT_DIR/export.log"
 cp "$ROOT/simulation/rl/export/aida_policy_weights.npz" "$OUT_DIR/aida_policy_weights.npz"
 cp "$ROOT/simulation/rl/export/aida_policy.hpp" "$OUT_DIR/aida_policy.hpp"
@@ -113,6 +114,8 @@ out = Path(os.environ["OUT_DIR"])
 smoke = os.environ["SMOKE"] == "1"
 train = json.loads((out / "train/training_summary.json").read_text())
 eval_report = json.loads((out / "eval/evaluation.json").read_text())
+head_mass_path = out / "eval_head_mass/head_mass_suite.json"
+head_mass_suite = json.loads(head_mass_path.read_text()) if head_mass_path.exists() else None
 agg = eval_report["aggregate"]
 summary = f"""# AIDA MJX RL cloud run summary
 
@@ -136,8 +139,22 @@ summary = f"""# AIDA MJX RL cloud run summary
 - emergency-stop min detachment margin: {agg['emergency_stop_min_detachment_margin']:.3f}
 - emergency-stop min gap margin: {agg['emergency_stop_min_gap_detachment_margin']:.3f}
 - wall seconds, evaluation: {agg['wall_seconds']:.3f}
+- nominal evaluation head: {agg.get('head_mass_g', float('nan')):.2f} g, CoM {agg.get('head_com_mm', float('nan')):.2f} mm above sphere top
 - training timing: {json.dumps(train['timing'])}
 """
+if head_mass_suite:
+    summary += "\n## Head-mass evaluation suite\n\n"
+    summary += "| case | head mass g | head CoM mm | detached | e-stop detached | e-stop min margin | max head slip mm | stop error m | heading err deg | head yaw err deg | cruise m/s | success |\n"
+    summary += "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n"
+    for case in head_mass_suite["cases"]:
+        summary += (
+            f"| {case['case']} | {case['head_mass_g']:.2f} | {case['head_com_mm']:.2f} | "
+            f"{case['detachment_count']} / {case['scenario_count']} | {case['emergency_stop_detached_count']} | "
+            f"{case['emergency_stop_min_detachment_margin']:.3f} | {case['max_head_lateral_mm']:.3f} | "
+            f"{case['mean_stop_position_error_m']:.3f} | {case['mean_abs_heading_error_deg']:.1f} | "
+            f"{case['mean_abs_head_yaw_error_deg']:.1f} | {case['mean_cruise_speed_m_s']:.4f} | "
+            f"{case['success_count']} / {case['scenario_count']} |\n"
+        )
 rows = eval_report.get("scenarios", [])
 if rows:
     summary += "\n## Per-scenario evaluation\n\n"

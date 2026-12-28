@@ -62,3 +62,29 @@ def test_drive_scenario_reports_cruise_speed_metrics(eval_setup) -> None:
     assert result["cruise_step_count"] > 0
     assert math.isfinite(result["mean_cruise_speed_m_s"])
     assert 0.0 <= result["cruise_in_band_fraction"] <= 1.0
+
+
+def test_run15_head_mass_suite_cases_and_nominal_pla_head(tmp_path) -> None:
+    import json
+
+    from simulation.rl.evaluate import HEAD_MASS_EVAL_CASES, run_head_mass_suite, run_suite
+    from simulation.rl.mjcf import DEFAULT_MODEL_CONFIG
+
+    cases = {name: (mass, com) for name, mass, com in HEAD_MASS_EVAL_CASES}
+    assert cases["design_lw_pla_46g"] == pytest.approx((0.04616, 0.0104))
+    assert cases["pla_085_56g"] == pytest.approx((0.05617, 0.01215))
+    assert cases["pla_60g"][0] == pytest.approx(0.060)
+    assert cases["pla_64g"][0] == pytest.approx(0.064)
+    assert DEFAULT_MODEL_CONFIG.head_mass_kg == pytest.approx(0.05617)
+
+    nominal = run_suite(None, tmp_path / "nominal", smoke=True, seed=0, max_steps=5)
+    assert nominal["aggregate"]["head_mass_g"] == pytest.approx(56.17)
+    assert nominal["aggregate"]["head_com_mm"] == pytest.approx(12.15)
+
+    suite = run_head_mass_suite(None, tmp_path / "suite", smoke=True, seed=0, max_steps=5)
+    assert [case["case"] for case in suite["cases"]] == [name for name, _, _ in HEAD_MASS_EVAL_CASES]
+    for case in suite["cases"]:
+        assert math.isfinite(case["emergency_stop_min_detachment_margin"])
+        assert case["scenario_count"] == 5
+    saved = json.loads((tmp_path / "suite" / "head_mass_suite.json").read_text())
+    assert len(saved["cases"]) == 4
