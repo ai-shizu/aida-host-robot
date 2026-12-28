@@ -1,10 +1,10 @@
 # AIDA RL policy bridge
 
-This directory holds the fixed-size C++ policy header used by `core/rl_policy_bridge.{h,cpp}`. The checked-in `aida_policy.hpp` comes from [MJX balanced-stop Run #12](../../../docs/rl-cloud-report-2026-12-28-run12-balanced-stop.md), trained with seed 0 at `8451625`. The trainer rounded the 30,000,000-step request up to 916 full updates of 256 environments × 128 steps, for 30,015,488 environment steps.
+This directory holds the fixed-size C++ policy header used by `core/rl_policy_bridge.{h,cpp}`. The checked-in `aida_policy.hpp` comes from [MJX goal-stop Run #13](../../../docs/rl-cloud-report-2026-12-28-run13-goal-stop.md), trained with seed 0 at `a078576`. The trainer rounded the 30,000,000-step request up to 916 full updates of 256 environments × 128 steps, for 30,015,488 environment steps.
 
-Only `stationary_yaw_pan` met the success criterion in the 14 simulated scenarios. The evaluator records success if the robot meets the criterion at any step and reports errors at the end of the scenario. The head detached in `stationary_yaw_pan`, `drive_045`, `drive_090`, and `combined_yaw_drive`, for 4 detachments in 14 scenarios. The head stayed attached during both emergency stops, with a maximum slip of 6.175 mm and a maximum lift of 0.000 mm.
+Only `stationary_yaw_pan` met the success criterion in the 14 simulated scenarios. The evaluator records success if the robot meets the criterion at any step and reports errors at the end of the scenario. The head stayed attached in all 14 scenarios. During the two emergency stops, maximum head slip was 5.770 mm and maximum lift was 0.000 mm.
 
-Mean stop position error was 0.492718 m. Mean absolute heading error was 66.533° and mean absolute head yaw error was 33.857°. Across the 11 driving scenarios, mean cruise speed was 0.134564 m/s and 21.4% of cruise steps fell within 0.15–0.20 m/s. The [Run #12 data and plots](../../../docs/rl-cloud-report-2026-12-28-run12-balanced-stop/) include per-scenario results and training curves.
+Mean stop position error was 0.215283 m. Mean absolute heading error was 46.383° and mean absolute head yaw error was 47.294°. Across the 11 driving scenarios, mean cruise speed was 0.034072 m/s and 0.0% of cruise steps fell within 0.15–0.20 m/s. The [Run #13 data and plots](../../../docs/rl-cloud-report-2026-12-28-run13-goal-stop/) include per-scenario results and training curves.
 
 ## Drop in a trained policy
 

@@ -1,0 +1,69 @@
+{
+  "metadata": {
+    "obs_dim": 26,
+    "action_dim": 3,
+    "hidden_dim": 64,
+    "smoke": false,
+    "num_envs": 256,
+    "num_steps": 128,
+    "updates": 916,
+    "total_env_steps": 30015488,
+    "seed": 0,
+    "velocity_curriculum": [
+      {
+        "name": "low_speed_warmup",
+        "end_fraction": 0.25,
+        "cruise_speed_min_m_s": 0.15,
+        "cruise_speed_max_m_s": 0.16,
+        "reward_weight": 0.6
+      },
+      {
+        "name": "mid_band",
+        "end_fraction": 0.6,
+        "cruise_speed_min_m_s": 0.15,
+        "cruise_speed_max_m_s": 0.18,
+        "reward_weight": 0.85
+      },
+      {
+        "name": "full_band",
+        "end_fraction": 1.01,
+        "cruise_speed_min_m_s": 0.15,
+        "cruise_speed_max_m_s": 0.2,
+        "reward_weight": 1.0
+      }
+    ]
+  },
+  "timing": {
+    "wall_seconds": 5321.955885568999,
+    "env_steps_per_second_after_compile": 6929.287561553279,
+    "ppo_updates_per_second_after_compile": 26.860188355236744,
+    "rollout_seconds_first_update": 15.80955974699998,
+    "ppo_seconds_first_update": 2.2317433070000163
+  },
+  "final_metrics": {
+    "update": 915.0,
+    "mean_reward": 0.381553590297699,
+    "mean_speed": 0.0433163121342659,
+    "action_abs_mean": 0.87126225233078,
+    "logstd_mean": -0.23663906753063202,
+    "max_reward": 7.389473915100098,
+    "done_rate": 0.2421875,
+    "success_rate": 0.00390625,
+    "detach_rate": 0.01171875,
+    "loss": 323.92620849609375,
+    "policy_loss": -0.0012233546003699303,
+    "value_loss": 647.8902587890625,
+    "entropy": 3.5515570640563965,
+    "approx_kl": 0.0024250266142189503,
+    "curriculum_stage": "full_band",
+    "cruise_speed_min_m_s": 0.15,
+    "cruise_speed_max_m_s": 0.2,
+    "cruise_reward_weight": 1.0,
+    "rollout_seconds": 4.665834149999682,
+    "ppo_seconds": 0.03509591300007742,
+    "eval_mean_reward": -0.37830132246017456,
+    "eval_detach_rate": 0.03125,
+    "eval_success_rate": 0.0,
+    "eval_final_dist": 0.25327932834625244
+  }
+}
