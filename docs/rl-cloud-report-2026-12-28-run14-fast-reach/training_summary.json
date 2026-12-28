@@ -1,0 +1,69 @@
+{
+  "metadata": {
+    "obs_dim": 26,
+    "action_dim": 3,
+    "hidden_dim": 64,
+    "smoke": false,
+    "num_envs": 256,
+    "num_steps": 128,
+    "updates": 916,
+    "total_env_steps": 30015488,
+    "seed": 0,
+    "velocity_curriculum": [
+      {
+        "name": "low_speed_warmup",
+        "end_fraction": 0.25,
+        "cruise_speed_min_m_s": 0.15,
+        "cruise_speed_max_m_s": 0.16,
+        "reward_weight": 0.6
+      },
+      {
+        "name": "mid_band",
+        "end_fraction": 0.6,
+        "cruise_speed_min_m_s": 0.15,
+        "cruise_speed_max_m_s": 0.18,
+        "reward_weight": 0.85
+      },
+      {
+        "name": "full_band",
+        "end_fraction": 1.01,
+        "cruise_speed_min_m_s": 0.15,
+        "cruise_speed_max_m_s": 0.2,
+        "reward_weight": 1.0
+      }
+    ]
+  },
+  "timing": {
+    "wall_seconds": 5302.152007016,
+    "env_steps_per_second_after_compile": 6903.273978626188,
+    "ppo_updates_per_second_after_compile": 26.691087234418244,
+    "rollout_seconds_first_update": 15.358318528000012,
+    "ppo_seconds_first_update": 2.308991397
+  },
+  "final_metrics": {
+    "update": 915.0,
+    "mean_reward": 0.7618554830551147,
+    "mean_speed": 0.048847027122974396,
+    "action_abs_mean": 0.8189519047737122,
+    "logstd_mean": -0.27311065793037415,
+    "max_reward": 11.358312606811523,
+    "done_rate": 0.26953125,
+    "success_rate": 0.00390625,
+    "detach_rate": 0.01953125,
+    "loss": 989.8104248046875,
+    "policy_loss": -0.0018686477560549974,
+    "value_loss": 1979.65869140625,
+    "entropy": 3.4252231121063232,
+    "approx_kl": 0.0025975187309086323,
+    "curriculum_stage": "full_band",
+    "cruise_speed_min_m_s": 0.15,
+    "cruise_speed_max_m_s": 0.2,
+    "cruise_reward_weight": 1.0,
+    "rollout_seconds": 4.699944766000044,
+    "ppo_seconds": 0.035362650999559264,
+    "eval_mean_reward": -0.7507713437080383,
+    "eval_detach_rate": 0.09375,
+    "eval_success_rate": 0.0,
+    "eval_final_dist": 0.235509991645813
+  }
+}
