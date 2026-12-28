@@ -317,7 +317,7 @@ def test_training_reset_samples_head_yaw_command_range(env: AidaRLEnv) -> None:
 def test_run12_braking_profile_tapers_from_22cm_to_goal() -> None:
     from simulation.rl.env import AidaRLEnv, braking_speed_profile
 
-    assert AidaRLEnv().config.brake_profile_distance_m == pytest.approx(0.22)
+    assert AidaRLEnv().config.brake_profile_distance_m == pytest.approx(0.20)
     assert AidaRLEnv().config.cruise_goal_distance_m == pytest.approx(0.22)
     assert float(braking_speed_profile(0.175, 0.22)) == pytest.approx(0.175)
     assert float(braking_speed_profile(0.175, 0.30)) == pytest.approx(0.175)
@@ -387,16 +387,16 @@ def test_run12_balanced_stop_reward_config() -> None:
 
     config = AidaRLEnv().config
     assert OBS_DIM == 26
-    assert config.brake_profile_distance_m == pytest.approx(0.22)
+    assert config.brake_profile_distance_m == pytest.approx(0.20)
     assert config.overspeed_limit_m_s == pytest.approx(0.20)
     assert config.overspeed_penalty_weight == pytest.approx(1.55)
     assert config.braking_excess_penalty_weight == pytest.approx(4.5)
     assert config.near_goal_speed_penalty_weight == pytest.approx(1.8)
     assert config.detachment_penalty == pytest.approx(220.0)
     assert config.head_lateral_excess_weight == pytest.approx(9.0)
-    assert config.heading_penalty_weight == pytest.approx(0.25)
-    # Run #11 head-yaw tracking and mast clamp are kept.
-    assert config.head_yaw_reward_weight == pytest.approx(0.80)
+    # Run #16 modest heading / head-yaw polish.
+    assert config.heading_penalty_weight == pytest.approx(0.35)
+    assert config.head_yaw_reward_weight == pytest.approx(1.00)
     assert math.degrees(SERVO_MAX_ANGLE_RAD) == pytest.approx(60.0)
     assert math.degrees(SERVO_MIN_ANGLE_RAD) == pytest.approx(-60.0)
 
@@ -419,14 +419,15 @@ def test_run13_cruise_reward_is_directional_and_zero_in_goal_zone() -> None:
         )
 
     # Approaching the goal outside the braking zone still earns the cruise reward.
-    assert cruise(0.175, 0.30, 0.175) == pytest.approx(0.80, abs=1e-5)
+    assert cruise(0.175, 0.30, 0.175) == pytest.approx(1.35, abs=1e-5)
     # Moving away from the goal (after an overshoot) earns nothing.
     assert cruise(0.175, 0.30, -0.175) == pytest.approx(0.0, abs=1e-6)
     assert cruise(0.19, 0.50, -0.19) == pytest.approx(0.0, abs=1e-6)
     # Sideways / circling motion earns nothing.
     assert cruise(0.175, 0.30, 0.0) == pytest.approx(0.0, abs=1e-6)
     # Inside the goal zone the cruise reward is off, moving or still.
-    for dist in (0.0, 0.03, 0.06, 0.10):
+    # Run #16: cruise reward is zero inside 0.08 m.
+    for dist in (0.0, 0.03, 0.06, 0.08):
         assert cruise(0.18, dist, 0.18) == pytest.approx(0.0, abs=1e-6)
         assert cruise(0.0, dist, 0.0) == pytest.approx(0.0, abs=1e-6)
     # Stationary goal: drifting away at cruise speed earns nothing.
@@ -520,15 +521,32 @@ def test_run15_head_mass_and_com_domain_randomization() -> None:
     assert np.ptp(batch_mass) > 0.0
 
 
-def test_run15_keeps_run13_reward_stability() -> None:
-    from simulation.rl.env import CRUISE_REWARD_SCALE
+def test_run16_fast_reach_keeps_pla_head_safety() -> None:
+    from simulation.rl.env import CRUISE_REWARD_SCALE, PROGRESS_REWARD_SCALE
 
     config = AidaRLEnv().config
-    assert CRUISE_REWARD_SCALE == pytest.approx(0.80)
-    assert config.brake_profile_distance_m == pytest.approx(0.22)
-    assert config.cruise_zero_distance_m == pytest.approx(0.10)
-    assert config.goal_stop_hold_bonus == pytest.approx(5.0)
+    # Balanced boost between Run #15 and Run #14.
+    assert PROGRESS_REWARD_SCALE == pytest.approx(180.0)
+    assert CRUISE_REWARD_SCALE == pytest.approx(1.35)
+    assert config.brake_profile_distance_m == pytest.approx(0.20)
+    assert config.cruise_zero_distance_m == pytest.approx(0.08)
+    assert config.goal_stop_hold_bonus == pytest.approx(6.5)
+    assert config.heading_penalty_weight == pytest.approx(0.35)
+    assert config.head_yaw_reward_weight == pytest.approx(1.00)
+    # Run #15 safety guardrails stay intact.
     assert config.head_lateral_excess_weight == pytest.approx(9.0)
     assert config.detachment_penalty == pytest.approx(220.0)
     assert config.terminate_on_success is False
+    assert config.stationary_goal_fraction == pytest.approx(0.15)
     assert OBS_DIM == 26
+    # Strict dominance: holding still at the goal beats the best cruising step.
+    min_goal_stop_hold = 0.64 * config.goal_stop_hold_bonus
+    max_cruise_step_reward = (
+        CRUISE_REWARD_SCALE
+        + config.head_yaw_reward_weight
+        + 0.80 * 0.22
+        + config.goal_attraction_weight
+    )
+    assert min_goal_stop_hold == pytest.approx(4.16)
+    assert max_cruise_step_reward == pytest.approx(3.526)
+    assert min_goal_stop_hold > max_cruise_step_reward

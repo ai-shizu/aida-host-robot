@@ -70,7 +70,9 @@ class EnvConfig:
     # target until 0.14 m, then smoothstep down to 0 at the goal.
     # Run #12: 0.14 m left too little distance to stop (final 0.12-0.26 m/s,
     # 0.308 m stop error).  Start the taper at the midpoint, 0.22 m.
-    brake_profile_distance_m: float = 0.22
+    # Run #16: start the taper slightly later, at 0.20 m, so the PLA-head
+    # policy keeps cruising a little longer before braking (Run #14 used 0.18 m).
+    brake_profile_distance_m: float = 0.20
     brake_stop_distance_m: float = 0.0
     # Run #11: 14 rad/s already caps wheel-surface speed near 0.224 m/s, so the
     # Run #9 overspeed penalty (limit 0.20, weight 2.5) is relaxed to a mild
@@ -86,11 +88,15 @@ class EnvConfig:
     # Run #13 goal stop.  cruise_speed_reward is multiplied by a gate that is 0
     # inside cruise_zero_distance_m and smoothsteps to 1 at the braking distance,
     # and by the fraction of the speed that points toward the goal.
-    cruise_zero_distance_m: float = 0.10
+    # Run #16: cruise reward fades in over 0.08..0.20 m and is 0 inside 0.08 m.
+    cruise_zero_distance_m: float = 0.08
     # Dense reward for holding still inside the goal zone (dist < 0.10 m,
     # speed < 0.03 m/s).  Minimum inside that set is 0.64 * bonus = 3.2, above
     # the best per-step reward available while cruising past the goal.
-    goal_stop_hold_bonus: float = 5.0
+    # Run #16: raised to 6.5 with the faster cruise so the minimum hold
+    # (0.64 * 6.5 = 4.16) still beats the best cruising step
+    # (1.35 + 1.00 + 0.176 + 1.0 = 3.526).
+    goal_stop_hold_bonus: float = 6.5
     goal_stop_distance_m: float = 0.10
     goal_stop_speed_m_s: float = 0.03
     # Absolute closeness shaping, paid every step: 1.0 at the goal, ~0.22 at 0.30 m.
@@ -121,9 +127,13 @@ class EnvConfig:
     wheel_action_rate_weight: float = 0.12
     servo_action_rate_weight: float = 0.04
     # Run #11: 0.30 was too weak to stop bang-bang mast commands.
-    head_yaw_reward_weight: float = 0.80
+    # Run #16: modest polish (0.80 -> 1.00) so head-yaw tracking keeps pace
+    # with the boosted progress reward (Run #15 head yaw error 58.4 deg at 56 g).
+    head_yaw_reward_weight: float = 1.00
     # Run #12: Run #11 heading error rose to 72.9 deg (Run #10: 36.3 deg).
-    heading_penalty_weight: float = 0.25
+    # Run #16: modest polish (0.25 -> 0.35) so heading does not regress while
+    # progress and cruise rewards are boosted (Run #14 heading rose to 52.1 deg).
+    heading_penalty_weight: float = 0.35
     seam_step_enabled: bool = True
     seam_step_height_m: float = 0.0005
     seam_disturbance_scale: float = 0.2
@@ -190,7 +200,13 @@ def body_frame_accelerometer(chassis_r, accel_world, gravity_world):
 # Run #3 cruised at ~0.06 m/s with wheel actions ~0.35; open-loop 0.45/0.45
 # reaches ~0.18 m/s without detachment, so the band-tracking term is doubled
 # (0.25 -> 0.50) to make the 0.15-0.20 m/s band clearly worth the action cost.
-CRUISE_REWARD_SCALE = 0.80
+# Run #16: halfway from Run #15 (0.80) to Run #14 (1.80).  Run #14 also
+# weakened head_lateral_excess_weight and trained only at 46.16 g; Run #16
+# keeps the Run #15 safety weight 9.0 and the real PLA head nominal + DR.
+CRUISE_REWARD_SCALE = 1.35
+# Run #16: progress reward halfway from Run #15 (120) to Run #14 (240).
+# Potential-based, so it cannot pay for leaving the goal and coming back.
+PROGRESS_REWARD_SCALE = 180.0
 
 
 def braking_speed_profile(target_speed, dist, brake_distance_m=0.22, stop_distance_m=0.0):
@@ -858,7 +874,7 @@ class AidaRLEnv:
         head_lift = jnp.maximum(magnet_gap - NOMINAL_MAGNET_GAP_M - self.config.head_lift_safe_m, 0.0)
         lift_penalty = self.config.head_lift_weight * jnp.square(head_lift / 0.005)
         reward = (
-            120.0 * progress
+            PROGRESS_REWARD_SCALE * progress
             - 0.025
             + cruise_reward
             + jnp.where(far_from_goal, 0.80 * speed_toward_goal, 0.0)

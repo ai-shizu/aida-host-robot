@@ -2,7 +2,7 @@
 set -euo pipefail
 
 SMOKE=0
-REPORT_OUT="${REPORT_OUT:-docs/rl-cloud-report-2026-12-28-run15-pla-head.md}"
+REPORT_OUT="${REPORT_OUT:-docs/rl-cloud-report-2026-12-29-run16-pla-fast-reach.md}"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --smoke) SMOKE=1 ;;
