@@ -1,0 +1,69 @@
+{
+  "metadata": {
+    "obs_dim": 26,
+    "action_dim": 3,
+    "hidden_dim": 64,
+    "smoke": false,
+    "num_envs": 256,
+    "num_steps": 128,
+    "updates": 916,
+    "total_env_steps": 30015488,
+    "seed": 0,
+    "velocity_curriculum": [
+      {
+        "name": "low_speed_warmup",
+        "end_fraction": 0.25,
+        "cruise_speed_min_m_s": 0.15,
+        "cruise_speed_max_m_s": 0.16,
+        "reward_weight": 0.6
+      },
+      {
+        "name": "mid_band",
+        "end_fraction": 0.6,
+        "cruise_speed_min_m_s": 0.15,
+        "cruise_speed_max_m_s": 0.18,
+        "reward_weight": 0.85
+      },
+      {
+        "name": "full_band",
+        "end_fraction": 1.01,
+        "cruise_speed_min_m_s": 0.15,
+        "cruise_speed_max_m_s": 0.2,
+        "reward_weight": 1.0
+      }
+    ]
+  },
+  "timing": {
+    "wall_seconds": 5295.365725613,
+    "env_steps_per_second_after_compile": 6859.458436957851,
+    "ppo_updates_per_second_after_compile": 27.3726537462336,
+    "rollout_seconds_first_update": 13.090018383999961,
+    "ppo_seconds_first_update": 1.6261478600000032
+  },
+  "final_metrics": {
+    "update": 915.0,
+    "mean_reward": -0.26068568229675293,
+    "mean_speed": 0.04560483992099762,
+    "action_abs_mean": 0.8495809435844421,
+    "logstd_mean": -0.21082985401153564,
+    "max_reward": 7.665552139282227,
+    "done_rate": 0.30859375,
+    "success_rate": 0.0078125,
+    "detach_rate": 0.11328125,
+    "loss": 788.4230346679688,
+    "policy_loss": -0.0023010382428765297,
+    "value_loss": 1576.88671875,
+    "entropy": 3.6229777336120605,
+    "approx_kl": 0.0023878891952335835,
+    "curriculum_stage": "full_band",
+    "cruise_speed_min_m_s": 0.15,
+    "cruise_speed_max_m_s": 0.2,
+    "cruise_reward_weight": 1.0,
+    "rollout_seconds": 4.75340387200049,
+    "ppo_seconds": 0.034567530000458646,
+    "eval_mean_reward": -0.3757505416870117,
+    "eval_detach_rate": 0.15625,
+    "eval_success_rate": 0.0,
+    "eval_final_dist": 0.2617857754230499
+  }
+}

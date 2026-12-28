@@ -1,10 +1,12 @@
 # AIDA RL policy bridge
 
-This directory holds the fixed-size C++ policy header used by `core/rl_policy_bridge.{h,cpp}`. The checked-in `aida_policy.hpp` comes from [MJX goal-stop Run #13](../../../docs/rl-cloud-report-2026-12-28-run13-goal-stop.md), trained with seed 0 at `a078576`. The trainer rounded the 30,000,000-step request up to 916 full updates of 256 environments × 128 steps, for 30,015,488 environment steps.
+This directory holds the fixed-size C++ policy header used by `core/rl_policy_bridge.{h,cpp}`. The checked-in `aida_policy.hpp` comes from [MJX PLA head Run #15](../../../docs/rl-cloud-report-2026-12-28-run15-pla-head.md), trained with seed 0 at `4313fb0` using Run #13's rewards. The trainer rounded the 30,000,000-step request up to 916 full updates of 256 environments × 128 steps, for 30,015,488 environment steps.
 
-Only `stationary_yaw_pan` met the success criterion in the 14 simulated scenarios. The evaluator records success if the robot meets the criterion at any step and reports errors at the end of the scenario. The head stayed attached in all 14 scenarios. During the two emergency stops, maximum head slip was 5.770 mm and maximum lift was 0.000 mm.
+The nominal PLA head weighs 56.17 g and its center of mass is 12.15 mm above the sphere top. Training randomized mass from 49.4 to 68.5 g and center of mass height from 10.4 to 14.2 mm. In the [head-mass suite](../../../docs/rl-cloud-report-2026-12-28-run15-pla-head/head_mass_suite.json), all four heads stayed attached in all 14 simulated scenarios. Minimum emergency-stop detachment margins were 0.262 at 46.16 g, 0.142 at 56.17 g, 0.090 at 60 g, and 0.014 at 64 g. The 0.20 m/s stop produced the smallest margin at each mass.
 
-Mean stop position error was 0.215283 m. Mean absolute heading error was 46.383° and mean absolute head yaw error was 47.294°. Across the 11 driving scenarios, mean cruise speed was 0.034072 m/s and 0.0% of cruise steps fell within 0.15–0.20 m/s. The [Run #13 data and plots](../../../docs/rl-cloud-report-2026-12-28-run13-goal-stop/) include per-scenario results and training curves.
+At 56.17 g, only `stationary_yaw_pan` met the success criterion. The evaluator records success if the robot meets the criterion at any step and reports errors at the end of the scenario. Maximum head slip during the two emergency stops was 7.260 mm and maximum lift was 0.000 mm.
+
+Mean stop position error was 0.227942 m. Mean absolute heading error was 42.562° and mean absolute head yaw error was 58.438°. Across the 11 driving scenarios, mean cruise speed was 0.035258 m/s and 0.0% of cruise steps fell within 0.15–0.20 m/s. The [Run #15 data and plots](../../../docs/rl-cloud-report-2026-12-28-run15-pla-head/) include per-scenario results and training curves.
 
 ## Drop in a trained policy
 
