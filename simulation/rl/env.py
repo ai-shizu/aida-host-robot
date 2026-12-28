@@ -70,7 +70,9 @@ class EnvConfig:
     # target until 0.14 m, then smoothstep down to 0 at the goal.
     # Run #12: 0.14 m left too little distance to stop (final 0.12-0.26 m/s,
     # 0.308 m stop error).  Start the taper at the midpoint, 0.22 m.
-    brake_profile_distance_m: float = 0.22
+    # Run #14: Run #13 stopped reliably but crawled (0.034 m/s) and timed out
+    # ~0.20 m short.  Start the taper a little later, at 0.18 m.
+    brake_profile_distance_m: float = 0.18
     brake_stop_distance_m: float = 0.0
     # Run #11: 14 rad/s already caps wheel-surface speed near 0.224 m/s, so the
     # Run #9 overspeed penalty (limit 0.20, weight 2.5) is relaxed to a mild
@@ -86,11 +88,15 @@ class EnvConfig:
     # Run #13 goal stop.  cruise_speed_reward is multiplied by a gate that is 0
     # inside cruise_zero_distance_m and smoothsteps to 1 at the braking distance,
     # and by the fraction of the speed that points toward the goal.
-    cruise_zero_distance_m: float = 0.10
+    # Run #14: cruise reward fades in over 0.08..0.18 m and is 0 inside 0.08 m.
+    cruise_zero_distance_m: float = 0.08
     # Dense reward for holding still inside the goal zone (dist < 0.10 m,
     # speed < 0.03 m/s).  Minimum inside that set is 0.64 * bonus = 3.2, above
     # the best per-step reward available while cruising past the goal.
-    goal_stop_hold_bonus: float = 5.0
+    # Run #14: raised with CRUISE_REWARD_SCALE so the minimum hold
+    # (0.64 * 6.5 = 4.16) still beats the best cruising step
+    # (1.80 + 0.80 + 0.176 + 1.0 = 3.776).
+    goal_stop_hold_bonus: float = 6.5
     goal_stop_distance_m: float = 0.10
     goal_stop_speed_m_s: float = 0.03
     # Absolute closeness shaping, paid every step: 1.0 at the goal, ~0.22 at 0.30 m.
@@ -114,7 +120,8 @@ class EnvConfig:
     # drives, combined).  Restore detachment discipline.
     detachment_penalty: float = 220.0
     head_lateral_safe_m: float = 0.0055
-    head_lateral_excess_weight: float = 9.0
+    # Run #14: Run #13 max head slip was 6.88 mm, so relax slightly.
+    head_lateral_excess_weight: float = 6.5
     head_lift_safe_m: float = 0.003
     head_lift_weight: float = 4.0
     # Run #10: rescaled from 0.32 for 14 rad/s action ceiling (same physical jerk penalty)
@@ -190,7 +197,13 @@ def body_frame_accelerometer(chassis_r, accel_world, gravity_world):
 # Run #3 cruised at ~0.06 m/s with wheel actions ~0.35; open-loop 0.45/0.45
 # reaches ~0.18 m/s without detachment, so the band-tracking term is doubled
 # (0.25 -> 0.50) to make the 0.15-0.20 m/s band clearly worth the action cost.
-CRUISE_REWARD_SCALE = 0.80
+# Run #14: directional cruise reward boosted (0.80 -> 1.80) so the policy
+# cruises in the 0.15-0.20 m/s band while still short of the goal.
+CRUISE_REWARD_SCALE = 1.80
+# Run #14: progress reward doubled (120 -> 240) so reaching the goal-stop
+# hold zone quickly is strongly rewarded.  Potential-based, so it cannot
+# pay for leaving the goal and coming back.
+PROGRESS_REWARD_SCALE = 240.0
 
 
 def braking_speed_profile(target_speed, dist, brake_distance_m=0.22, stop_distance_m=0.0):
@@ -858,7 +871,7 @@ class AidaRLEnv:
         head_lift = jnp.maximum(magnet_gap - NOMINAL_MAGNET_GAP_M - self.config.head_lift_safe_m, 0.0)
         lift_penalty = self.config.head_lift_weight * jnp.square(head_lift / 0.005)
         reward = (
-            120.0 * progress
+            PROGRESS_REWARD_SCALE * progress
             - 0.025
             + cruise_reward
             + jnp.where(far_from_goal, 0.80 * speed_toward_goal, 0.0)
