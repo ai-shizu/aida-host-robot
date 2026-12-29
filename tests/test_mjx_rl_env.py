@@ -476,19 +476,19 @@ def test_run13_training_samples_stationary_goals(env: AidaRLEnv) -> None:
     assert float(state.prev_dist) == pytest.approx(0.30, abs=1e-5)
 
 
-def test_v3_nominal_head_is_finalized_pla_cad() -> None:
+def test_v4_nominal_head_is_finalized_pla_cad() -> None:
     from simulation.rl.mjcf import (
         DESIGN_HEAD_COM_ABOVE_SHELL_TOP_M,
         DESIGN_HEAD_MASS_KG,
         head_model_config,
     )
 
-    assert DEFAULT_MODEL_CONFIG.head_mass_kg == pytest.approx(0.05877)
-    assert DEFAULT_MODEL_CONFIG.head_com_above_shell_top_m == pytest.approx(0.01258)
-    assert DEFAULT_MODEL_CONFIG.head_magnet_face_below_com_m == pytest.approx(0.01258)
+    assert DEFAULT_MODEL_CONFIG.head_mass_kg == pytest.approx(0.05967)
+    assert DEFAULT_MODEL_CONFIG.head_com_above_shell_top_m == pytest.approx(0.01282)
+    assert DEFAULT_MODEL_CONFIG.head_magnet_face_below_com_m == pytest.approx(0.01282)
     model = build_model(DEFAULT_MODEL_CONFIG)
     head = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "head")
-    assert float(model.body_mass[head]) == pytest.approx(0.05877, abs=1e-7)
+    assert float(model.body_mass[head]) == pytest.approx(0.05967, abs=1e-7)
     design = head_model_config(DESIGN_HEAD_MASS_KG, DESIGN_HEAD_COM_ABOVE_SHELL_TOP_M)
     assert design.head_mass_kg == pytest.approx(0.04616)
     assert design.head_magnet_face_below_com_m == pytest.approx(0.0104)
@@ -508,10 +508,10 @@ def test_run15_head_mass_and_com_domain_randomization() -> None:
         assert config.head_magnet_face_below_com_m == pytest.approx(config.head_com_above_shell_top_m)
         masses.append(config.head_mass_kg)
         coms.append(config.head_com_above_shell_top_m)
-    # The v3 PLA head (58.77 g) and the heavier 60-65 g heads are both covered.
-    assert min(masses) < 0.05877 < max(masses)
+    # The v4 PLA head (59.67 g) and the heavier 60-65 g heads are both covered.
+    assert min(masses) < 0.05967 < max(masses)
     assert max(masses) > 0.064
-    assert min(coms) < 0.01258 < max(coms)
+    assert min(coms) < 0.01282 < max(coms)
     # Training model batch carries the randomized head mass into MJX.
     batch = sample_mjx_model_batch(8, 5, variant_count=8)
     head = mujoco.mj_name2id(build_model(), mujoco.mjtObj.mjOBJ_BODY, "head")

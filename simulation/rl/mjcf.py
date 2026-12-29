@@ -22,17 +22,18 @@ class RLModelConfig:
     ballast_com_z_m: float = -0.054
     wheel_mass_kg: float = 0.008
     mast_mass_kg: float = 0.008
-    # v3 CAD sync: nominal head is the finalized zero-defect v3 PLA CAD
-    # (Design H shells + fixed core/rear cover + 23.6 g BOM): 58.77 g,
-    # CoM 12.58 mm above the sphere top.  Run #15/#16 used the earlier
+    # v4 CAD sync: nominal head is the v4 PLA CAD (6800ZZ bore, thicker
+    # head_core walls, mast_cap 45-deg taper, teardrop holes):
+    # 59.67 g, CoM 12.82 mm above the sphere top.  The v3 CAD head was
+    # 58.77 g / 12.58 mm.  Run #15/#16 used the earlier
     # 0.85 mm PLA head 56.17 g / 12.15 mm.  Runs #1-#14 used the LW-PLA
     # design estimate 46.16 g / 10.4 mm, which is kept below as
     # DESIGN_HEAD_* for comparison evaluations.
-    head_mass_kg: float = 0.05877
-    head_com_above_shell_top_m: float = 0.01258
+    head_mass_kg: float = 0.05967
+    head_com_above_shell_top_m: float = 0.01282
     # The head magnet face stays on the shell top, so its distance below the
     # head CoM equals the CoM height (same convention as the PLA sweep).
-    head_magnet_face_below_com_m: float = 0.01258
+    head_magnet_face_below_com_m: float = 0.01282
     mast_magnet_face_above_sphere_center_m: float = 0.0570
     wheel_radius_m: float = 0.016
     wheel_half_width_m: float = 0.004
@@ -105,12 +106,10 @@ DEFAULT_MODEL_CONFIG = RLModelConfig()
 DESIGN_HEAD_MASS_KG = 0.04616
 DESIGN_HEAD_COM_ABOVE_SHELL_TOP_M = 0.0104
 
-# Run #15 head domain randomization, kept for the v3 CAD nominal.
-# Mass 49.4..68.5 g is 0.841x..1.166x of the v3 PLA head (58.77 g), i.e.
-# about -15.9%..+16.6%.  It does not fully reach +/-17% (48.78..68.76 g),
-# but it brackets the nominal more evenly than (50.0, 70.0) g, whose lower
-# bound is only -14.9%.  CoM height is sampled independently from the
-# design 10.4 mm up to 14.2 mm, which still contains 12.58 mm.
+# Run #15 head domain randomization, kept for the v4 CAD nominal.
+# Mass 49.4..68.5 g is 0.828x..1.148x of the v4 PLA head (59.67 g), i.e.
+# about -17.2%..+14.8%.  CoM height is sampled independently from the
+# design 10.4 mm up to 14.2 mm, which still contains 12.82 mm.
 HEAD_MASS_RANDOM_RANGE_KG = (0.0494, 0.0685)
 HEAD_COM_RANDOM_RANGE_M = (0.0104, 0.0142)
 
