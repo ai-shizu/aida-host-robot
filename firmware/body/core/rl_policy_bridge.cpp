@@ -253,6 +253,9 @@ bool RlPolicyController::setGoal(float x_m, float y_m, float yaw_rad, std::uint3
         // A goal received during active RL is defined relative to the current
         // robot pose, so the local odometry frame restarts at zero here.
         resetRlOdometry(odometry_);
+#if defined(AIDA_POLICY_RECURRENT)
+        aida_policy_reset();
+#endif
     }
     last_command_ms_ = now_ms;
     return true;
@@ -327,6 +330,9 @@ bool RlPolicyController::requestEnable(
         config_.decoder.servo_max_angle_rad
     );
     resetRlOdometry(odometry_);
+#if defined(AIDA_POLICY_RECURRENT)
+    aida_policy_reset();
+#endif
     modeled_yaw_servo_rate_rad_s_ = 0.0f;
     held_servo_angle_rad_ = decoder_state_.servo_angle_rad;
     return true;

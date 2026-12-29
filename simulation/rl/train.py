@@ -21,7 +21,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from .env import ACTION_DIM, OBS_DIM, AidaRLEnv, EnvConfig, sample_mjx_model_batch
-from .policy import init_policy
+from .policy import add_gru, advance_recurrent, init_policy, pack_recurrent
 from .ppo import compute_gae, make_optimizer, ppo_update, rollout_scan
 
 
@@ -87,11 +87,14 @@ def deterministic_eval_scan(env, params, initial_states, initial_obs, num_steps:
 
     def one_step(carry, _unused):
         states, obs = carry
+        previous_obs = obs
         actions = jax.vmap(deterministic_action, in_axes=(None, 0))(params, obs)
         if models is None:
             states, obs, rewards, dones, infos = jax.vmap(env.step)(states, actions)
         else:
             states, obs, rewards, dones, infos = jax.vmap(env.step, in_axes=(0, 0, 0))(states, actions, models)
+        if "gru_wx" in params:
+            obs = advance_recurrent(params, previous_obs, obs, dones)
         return (states, obs), {
             "rewards": rewards,
             "dones": dones,
@@ -101,7 +104,7 @@ def deterministic_eval_scan(env, params, initial_states, initial_obs, num_steps:
         }
 
     (last_states, last_obs), metrics = jax.lax.scan(
-        one_step, (initial_states, initial_obs), None, length=num_steps
+        one_step, (initial_states, pack_recurrent(params, initial_obs) if initial_obs.shape[-1] == 26 else initial_obs), None, length=num_steps
     )
     return metrics, last_states, last_obs
 
@@ -145,6 +148,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--eval-interval", type=int, default=None)
     parser.add_argument("--warm-start-run16", action="store_true", help="initialize actor from the Run #16 firmware export")
     parser.add_argument("--critic-warmup-updates", type=int, default=0)
+    parser.add_argument("--gru-units", type=int, default=0, help="attach a residual GRU to the Run #16 warm start")
+    parser.add_argument("--advanced-dr", action="store_true", help="enable Run #19 domain randomization")
+    parser.add_argument("--deadline-file", default=None)
+    parser.add_argument("--deadline-epoch", type=float, default=0.0, help="save and stop at this Unix time")
     return parser
 
 
@@ -181,19 +188,23 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     episode_steps = 48 if smoke else 400
-    env = AidaRLEnv(EnvConfig(max_episode_steps=episode_steps))
+    env = AidaRLEnv(EnvConfig(max_episode_steps=episode_steps, advanced_dr=args.advanced_dr))
     rng = jax.random.key(args.seed)
     if args.warm_start_run16 and args.checkpoint:
         raise ValueError("--warm-start-run16 and --checkpoint are mutually exclusive")
     if args.warm_start_run16:
         from .warmstart_run16 import SOURCE_COMMIT, load_run16_actor
         params = load_run16_actor(seed=args.seed, hidden_dim=args.hidden_dim)
+        if args.gru_units:
+            params = add_gru(params, seed=args.seed, units=args.gru_units)
         print(json.dumps({"event": "warm_start", "source": "Run #16", "commit": SOURCE_COMMIT}), flush=True)
     elif args.checkpoint:
         params, _metadata = load_checkpoint(args.checkpoint)
     else:
         rng, policy_key = jax.random.split(rng)
         params = init_policy(policy_key, OBS_DIM, ACTION_DIM, args.hidden_dim)
+    if args.gru_units and not args.warm_start_run16:
+        raise ValueError("--gru-units requires --warm-start-run16")
     optimizer = make_optimizer(args.learning_rate)
     opt_state = optimizer.init(params)
 
@@ -241,7 +252,7 @@ def main(argv: list[str] | None = None) -> int:
     # Keep episodes alive across PPO updates.  Resetting every update limited
     # each episode to ``num_steps`` control steps (1.28 s at the default 128),
     # so braking and goal arrival were rarely observed.
-    model_batch = sample_mjx_model_batch(num_envs, args.seed + 7919)
+    model_batch = sample_mjx_model_batch(num_envs, args.seed + 7919, variant_count=16 if args.advanced_dr else 8, advanced=args.advanced_dr)
     states = None
     obs = None
 
@@ -255,7 +266,7 @@ def main(argv: list[str] | None = None) -> int:
         if states is None:
             states, obs = reset_jit(reset_keys, model_batch, cruise_min, cruise_max, cruise_weight)
         else:
-            fresh_models = sample_mjx_model_batch(num_envs, args.seed + 7919 * (update + 1))
+            fresh_models = sample_mjx_model_batch(num_envs, args.seed + 7919 * (update + 1), variant_count=16 if args.advanced_dr else 8, advanced=args.advanced_dr)
             reset_states, reset_obs = reset_jit(reset_keys, fresh_models, cruise_min, cruise_max, cruise_weight)
             done_mask = states.done
             states = jax.tree.map(
@@ -263,6 +274,8 @@ def main(argv: list[str] | None = None) -> int:
                 states,
                 reset_states,
             )
+            if "gru_wx" in params:
+                reset_obs = pack_recurrent(params, reset_obs)
             obs = jnp.where(done_mask[:, None], reset_obs, obs)
             model_batch = jax.tree.map(
                 lambda old, new: jnp.where(done_mask.reshape(done_mask.shape + (1,) * (old.ndim - 1)), new, old),
@@ -294,8 +307,8 @@ def main(argv: list[str] | None = None) -> int:
             **({"freeze_actor": True} if freeze_actor else {}),
         )
         if freeze_actor:
-            from .policy import ACTOR_PARAM_KEYS
-            params = {**params, **{k: previous_params[k] for k in ACTOR_PARAM_KEYS}}
+            from .policy import TRAINABLE_ACTOR_KEYS
+            params = {**params, **{k: previous_params[k] for k in TRAINABLE_ACTOR_KEYS if k in previous_params}}
         if args.critic_warmup_updates > 0 and update + 1 == args.critic_warmup_updates:
             opt_state = optimizer.init(params)
         metrics = jax.tree.map(lambda x: float(np.asarray(x)), jax.block_until_ready(metrics))
@@ -354,8 +367,20 @@ def main(argv: list[str] | None = None) -> int:
                 "warm_start": "Run #16 firmware actor (44567e7)",
             })
         print(json.dumps({"event": "update", **row}), flush=True)
+        deadline = args.deadline_epoch
+        if args.deadline_file and Path(args.deadline_file).exists():
+            try:
+                deadline = float(Path(args.deadline_file).read_text().strip())
+            except ValueError:
+                pass
+        if deadline and time.time() >= deadline:
+            updates = update + 1
+            print(json.dumps({"event": "deadline_reached", "completed_updates": updates}), flush=True)
+            break
 
     metadata = {
+        "gru_units": args.gru_units,
+        "advanced_dr": args.advanced_dr,
         "obs_dim": OBS_DIM,
         "action_dim": ACTION_DIM,
         "hidden_dim": args.hidden_dim,

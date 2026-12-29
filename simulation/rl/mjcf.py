@@ -46,6 +46,7 @@ class RLModelConfig:
     wheel_armature_kg_m2: float = 0.0001
     wheel_friction: float = 0.8
     shell_friction: float = 0.9
+    floor_friction: float = 1.0
     head_shell_friction: float = 0.08
     contact_solref_timeconst_s: float = 0.002
     contact_solimp_scale: float = 1.0
@@ -204,7 +205,7 @@ def generate_mjcf(config: RLModelConfig = DEFAULT_MODEL_CONFIG) -> str:
   <option timestep="{config.physics_dt_s:.8f}" solver="Newton" iterations="24" ls_iterations="8" gravity="{gravity_xyz[0]:.8f} {gravity_xyz[1]:.8f} {gravity_xyz[2]:.8f}" integrator="implicitfast"/>
   <size memory="8M"/>
   <worldbody>
-    <geom name="floor" type="plane" pos="0 0 0" size="2.5 2.5 0.05" contype="1" conaffinity="2" friction="1.0 0.01 0.001"/>
+    <geom name="floor" type="plane" pos="0 0 0" size="2.5 2.5 0.05" contype="1" conaffinity="2" friction="{config.floor_friction:.5f} 0.01 0.001"/>
     <body name="shell" pos="0 0 {radius:.8f}">
       <freejoint name="shell_free"/>
       <inertial mass="{config.shell_mass_kg:.8f}" pos="0 0 0" diaginertia="{shell_inertia:.10f} {shell_inertia:.10f} {shell_inertia:.10f}"/>
@@ -246,7 +247,7 @@ def generate_mjcf(config: RLModelConfig = DEFAULT_MODEL_CONFIG) -> str:
     <connect name="chassis_in_shell" body1="shell" body2="chassis" anchor="0 0 0" solref="0.02 1.0"/>
   </equality>
   <contact>
-    <pair geom1="floor" geom2="shell_outer" friction="{config.shell_friction:.5f} {config.shell_friction:.5f} 0.01 0.001 0.001"/>
+    <pair geom1="floor" geom2="shell_outer" friction="{config.shell_friction * config.floor_friction:.5f} {config.shell_friction * config.floor_friction:.5f} 0.01 0.001 0.001"/>
     <pair geom1="shell_outer" geom2="head_ptfe_pad_0" friction="{config.head_shell_friction:.5f} {config.head_shell_friction:.5f} 0.002 0.0001 0.0001"/>
     <pair geom1="shell_outer" geom2="head_ptfe_pad_1" friction="{config.head_shell_friction:.5f} {config.head_shell_friction:.5f} 0.002 0.0001 0.0001"/>
     <pair geom1="shell_outer" geom2="head_ptfe_pad_2" friction="{config.head_shell_friction:.5f} {config.head_shell_friction:.5f} 0.002 0.0001 0.0001"/>
@@ -309,4 +310,22 @@ def randomized_model_config(rng, config: RLModelConfig = DEFAULT_MODEL_CONFIG) -
         chassis_com_y_offset_m=cog_y,
         table_tilt_angle_rad=tilt_angle,
         table_tilt_azimuth_rad=tilt_azimuth,
+    )
+
+
+def run19_model_config(seed: int, config: RLModelConfig = DEFAULT_MODEL_CONFIG) -> RLModelConfig:
+    """Run #19 model randomization; nominal evaluation models are unchanged."""
+    import numpy as np
+
+    base = randomized_model_config(seed, config)
+    rng = np.random.default_rng(int(seed) + 190019)
+    com = float(rng.uniform(0.0100, 0.0145))
+    return base.with_overrides(
+        floor_friction=float(rng.uniform(0.70, 1.30)),
+        shell_friction=float(config.shell_friction * rng.uniform(0.70, 1.30)),
+        wheel_friction=float(config.wheel_friction * rng.uniform(0.60, 1.30)),
+        head_mass_kg=float(rng.uniform(0.046, 0.066)),
+        head_com_above_shell_top_m=com,
+        head_magnet_face_below_com_m=com,
+        motor_max_torque_nm=float(config.motor_max_torque_nm * rng.uniform(0.70, 1.20)),
     )

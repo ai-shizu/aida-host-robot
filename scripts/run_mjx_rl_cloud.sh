@@ -94,6 +94,25 @@ fi
 mkdir -p "$OUT_DIR"
 TRAIN_ARGS=(--output "$OUT_DIR/train" --total-steps "$TOTAL_STEPS" --num-envs "$NUM_ENVS" --num-steps "$NUM_STEPS" --hidden-dim "$HIDDEN_DIM" --seed "$SEED")
 EVAL_ARGS=(--checkpoint "$OUT_DIR/train/checkpoint.pkl" --output "$OUT_DIR/eval" --seed "$SEED")
+EXPORT_DIR="$ROOT/simulation/rl/export"
+if [[ "${RUN19:-0}" == "1" ]]; then
+  TRAIN_ARGS+=(--advanced-dr --gru-units "${GRU_UNITS:-64}" --deadline-epoch "${RUN19_DEADLINE_EPOCH:-0}")
+  if [[ -n "${RUN19_DEADLINE_FILE:-}" ]]; then
+    TRAIN_ARGS+=(--deadline-file "$RUN19_DEADLINE_FILE")
+  fi
+  EVAL_ARGS=(--checkpoint "$OUT_DIR/train/checkpoint.pkl" --output "$OUT_DIR/eval" --seed 0)
+  EXPORT_DIR="$OUT_DIR/export"
+  if [[ "${RUN19_TRAIN_ONLY:-0}" == "1" ]]; then
+    WARMUP_DEFAULT=20
+    if [[ "$SMOKE" == "1" ]]; then
+      WARMUP_DEFAULT=1
+      TRAIN_ARGS+=(--smoke)
+    fi
+    TRAIN_ARGS+=(--warm-start-run16 --learning-rate "${LEARNING_RATE:-5e-5}" --entropy-coef "${ENTROPY_COEF:-0.001}" --critic-warmup-updates "${CRITIC_WARMUP_UPDATES:-$WARMUP_DEFAULT}")
+    "$PY" -m simulation.rl.train "${TRAIN_ARGS[@]}" 2>&1 | tee "$OUT_DIR/train.log"
+    exit 0
+  fi
+fi
 if [[ "$SMOKE" == "1" ]]; then
   TRAIN_ARGS+=(--smoke)
   EVAL_ARGS+=(--smoke)
@@ -106,7 +125,7 @@ if [[ "${WARM_START_RUN16:-0}" == "1" ]]; then
     WARMUP_DEFAULT=20
   fi
   "$PY" -m simulation.rl.warmstart_run16 --output "$OUT_DIR/run16_baseline/checkpoint.pkl" --seed "$SEED"
-  if [[ "$SMOKE" != "1" ]]; then
+  if [[ "$SMOKE" != "1" && "${RUN19:-0}" != "1" ]]; then
     "$PY" -m simulation.rl.evaluate --checkpoint "$OUT_DIR/run16_baseline/checkpoint.pkl" --seed "$SEED" --head-mass-suite --output "$OUT_DIR/run16_baseline/eval_head_mass" | tee "$OUT_DIR/run16_baseline/evaluate_head_mass.log"
   fi
   TRAIN_ARGS+=(--warm-start-run16 --learning-rate "${LEARNING_RATE:-5e-5}" --entropy-coef "${ENTROPY_COEF:-0.001}" --critic-warmup-updates "${CRITIC_WARMUP_UPDATES:-$WARMUP_DEFAULT}")
@@ -115,9 +134,9 @@ fi
 "$PY" -m simulation.rl.train "${TRAIN_ARGS[@]}" | tee "$OUT_DIR/train.log"
 "$PY" -m simulation.rl.evaluate "${EVAL_ARGS[@]}" | tee "$OUT_DIR/evaluate.log"
 "$PY" -m simulation.rl.evaluate "${EVAL_ARGS[@]}" --head-mass-suite --output "$OUT_DIR/eval_head_mass" | tee "$OUT_DIR/evaluate_head_mass.log"
-"$PY" -m simulation.rl.export_cpp --checkpoint "$OUT_DIR/train/checkpoint.pkl" --output "$ROOT/simulation/rl/export" | tee "$OUT_DIR/export.log"
-cp "$ROOT/simulation/rl/export/aida_policy_weights.npz" "$OUT_DIR/aida_policy_weights.npz"
-cp "$ROOT/simulation/rl/export/aida_policy.hpp" "$OUT_DIR/aida_policy.hpp"
+"$PY" -m simulation.rl.export_cpp --checkpoint "$OUT_DIR/train/checkpoint.pkl" --output "$EXPORT_DIR" | tee "$OUT_DIR/export.log"
+cp "$EXPORT_DIR/aida_policy_weights.npz" "$OUT_DIR/aida_policy_weights.npz"
+cp "$EXPORT_DIR/aida_policy.hpp" "$OUT_DIR/aida_policy.hpp"
 
 OUT_DIR="$OUT_DIR" SMOKE="$SMOKE" REPORT_OUT="$REPORT_OUT" "$PY" - <<'PYSUMMARY'
 import json

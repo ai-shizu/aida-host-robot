@@ -21,6 +21,7 @@ OBS_SCALES = jnp.asarray(
     dtype=jnp.float32,
 )
 
+GRU_PARAM_KEYS = ("gru_wx", "gru_wh", "gru_b", "gru_out")
 ACTOR_PARAM_KEYS = ("w1", "b1", "w2", "b2", "wa", "ba", "logstd")
 CRITIC_PARAM_KEYS = ("vw1", "vb1", "vw2", "vb2", "wv", "bv")
 
@@ -56,15 +57,76 @@ def init_policy(rng, obs_dim: int, action_dim: int, hidden_dim: int = 64):
     }
 
 
+TRAINABLE_ACTOR_KEYS = ACTOR_PARAM_KEYS + GRU_PARAM_KEYS
+
+
+def add_gru(params, seed: int = 0, units: int = 64):
+    """Attach a residual GRU whose zero output initially preserves the actor."""
+    if units < 1:
+        raise ValueError("GRU units must be positive")
+    k1, k2 = jax.random.split(jax.random.fold_in(jax.random.key(seed), 1900))
+    init = jax.nn.initializers.orthogonal(0.5)
+    out = dict(params)
+    out["gru_wx"] = init(k1, (26, 3 * units), dtype=jnp.float32)
+    out["gru_wh"] = init(k2, (units, 3 * units), dtype=jnp.float32)
+    # Positive update-gate bias starts with a moderately persistent memory.
+    bias = jnp.zeros((3, units), dtype=jnp.float32).at[0].set(1.0)
+    out["gru_b"] = bias.reshape(-1)
+    out["gru_out"] = jnp.zeros((units, 3), dtype=jnp.float32)
+    out["vgru_out"] = jnp.zeros((units, 1), dtype=jnp.float32)
+    return out
+
+
+def gru_step(params, obs):
+    x = normalize_obs(obs[..., :26])
+    units = params["gru_wh"].shape[0]
+    if obs.shape[-1] == 26:
+        prev = jnp.zeros(obs.shape[:-1] + (units,), dtype=x.dtype)
+    else:
+        prev = obs[..., 26:]
+    gx = x @ params["gru_wx"] + params["gru_b"]
+    gh = prev @ params["gru_wh"]
+    zx, rx, nx = jnp.split(gx, 3, axis=-1)
+    zh, rh, nh = jnp.split(gh, 3, axis=-1)
+    z = jax.nn.sigmoid(zx + zh)
+    r = jax.nn.sigmoid(rx + rh)
+    n = jnp.tanh(nx + r * nh)
+    return z * prev + (1.0 - z) * n
+
+
+def pack_recurrent(params, obs, hidden=None):
+    if "gru_wx" not in params:
+        return obs
+    obs = obs[..., :26]
+    if hidden is None:
+        hidden = jnp.zeros(obs.shape[:-1] + (params["gru_wh"].shape[0],), dtype=obs.dtype)
+    return jnp.concatenate([obs, hidden], axis=-1)
+
+
+def advance_recurrent(params, obs, next_obs, done):
+    hidden = gru_step(params, obs)
+    hidden = jnp.where(done[..., None], jnp.zeros_like(hidden), hidden)
+    return pack_recurrent(params, next_obs, hidden)
+
+
 def policy_mean_value(params, obs):
+    recurrent = "gru_wx" in params
+    if recurrent:
+        memory = gru_step(params, obs)
+        obs = obs[..., :26]
     x = normalize_obs(obs)
     h = jnp.tanh(x @ params["w1"] + params["b1"])
     h = jnp.tanh(h @ params["w2"] + params["b2"])
-    mean = jnp.tanh(h @ params["wa"] + params["ba"])
+    logits = h @ params["wa"] + params["ba"]
+    if recurrent:
+        logits = logits + memory @ params["gru_out"]
+    mean = jnp.tanh(logits)
     if "vw1" in params:
         vh = jnp.tanh(x @ params["vw1"] + params["vb1"])
         vh = jnp.tanh(vh @ params["vw2"] + params["vb2"])
         value = (vh @ params["wv"] + params["bv"])[..., 0]
+        if recurrent:
+            value = value + (jax.lax.stop_gradient(memory) @ params["vgru_out"])[..., 0]
     else:
         value = (h @ params["wv"] + params["bv"])[..., 0]
     return mean, value, h

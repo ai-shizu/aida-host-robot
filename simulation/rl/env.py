@@ -145,6 +145,7 @@ class EnvConfig:
     inner_contact_stiffness_n_per_m: float = 3000.0
     inner_contact_damping_n_s_per_m: float = 20.0
     inner_contact_slip_speed_m_s: float = 0.01
+    advanced_dr: bool = False
 
     @property
     def substeps(self) -> int:
@@ -178,6 +179,9 @@ class EnvState(NamedTuple):
     done: jax.Array
     detached: jax.Array
     success: jax.Array
+    dr: jax.Array | None = None
+    action_queue: jax.Array | None = None
+    motor_state: jax.Array | None = None
 
 
 def wrap_angle(angle):
@@ -392,6 +396,25 @@ class AidaRLEnv:
         lo = jnp.asarray([0.90, -0.001, 0.030, 0.75, 0.001], dtype=jnp.float32)
         hi = jnp.asarray([1.25, 0.001, 0.120, 1.15, 0.010], dtype=jnp.float32)
         params = lo + unit * (hi - lo)
+        dr = action_queue = motor_state = None
+        if self.config.advanced_dr:
+            u = jax.random.uniform(jax.random.fold_in(key_params, 19), (19,), dtype=jnp.float32)
+            signed = 2.0 * u - 1.0
+            params = params.at[0].set(1.041 * (0.85 + 0.30 * u[0])).astype(jnp.float32)
+            # delay in control ticks, motor time constant, IMU noise level,
+            # gyro bias (3), roll/pitch bias (2), accelerometer bias (3).
+            dr = jnp.concatenate([
+                jnp.asarray([
+                    jnp.minimum(jnp.floor(u[1] * 3.0), 2.0),
+                    0.040 * u[2],
+                    u[3],
+                ], dtype=jnp.float32),
+                0.020 * signed[4:7],
+                math.radians(1.0) * signed[7:9],
+                0.10 * signed[9:12],
+            ])
+            action_queue = jnp.zeros((2, ACTION_DIM), dtype=jnp.float32)
+            motor_state = jnp.zeros((2,), dtype=jnp.float32)
 
         if cruise_speed_min is None:
             cruise_speed_min = self.config.cruise_speed_min_m_s
@@ -473,6 +496,9 @@ class AidaRLEnv:
             done=jnp.asarray(False),
             detached=jnp.asarray(False),
             success=jnp.asarray(False),
+            dr=dr,
+            action_queue=action_queue,
+            motor_state=motor_state,
         )
         obs = self.observation(state, key_noise)
         return state, obs
@@ -666,12 +692,21 @@ class AidaRLEnv:
         action = jnp.clip(jnp.asarray(action, dtype=jnp.float32), -1.0, 1.0)
         rng, noise_key = jax.random.split(state.rng)
         params = state.params
+        command = action
+        action_queue = state.action_queue
+        motor_state = state.motor_state
+        if self.config.advanced_dr:
+            action_queue = jnp.stack([action, state.action_queue[0]], axis=0)
+            command = jnp.where(
+                state.dr[0] < 0.5, action,
+                jnp.where(state.dr[0] < 1.5, state.action_queue[0], state.action_queue[1]),
+            )
         max_speed = self.model_config.motor_max_speed_rad_s
         max_wheel_delta = self.config.wheel_accel_limit_rad_s2 * self.config.control_dt_s / max_speed
-        wheel_delta = jnp.clip(action[:2] - state.smoothed_action[:2], -max_wheel_delta, max_wheel_delta)
+        wheel_delta = jnp.clip(command[:2] - state.smoothed_action[:2], -max_wheel_delta, max_wheel_delta)
         smoothed_wheels = state.smoothed_action[:2] + wheel_delta
         lag_alpha = self.config.control_dt_s / (self.config.control_dt_s + params[2])
-        smoothed_yaw = state.smoothed_action[2] + lag_alpha * (action[2] - state.smoothed_action[2])
+        smoothed_yaw = state.smoothed_action[2] + lag_alpha * (command[2] - state.smoothed_action[2])
         smoothed_action = jnp.array([smoothed_wheels[0], smoothed_wheels[1], smoothed_yaw], dtype=jnp.float32)
         # Firmware decoder-equivalent neck servo model.  The normalized
         # smoothed yaw action maps to pi radians, is clamped to +/-60 degrees,
@@ -691,7 +726,13 @@ class AidaRLEnv:
             -max_servo_delta,
             max_servo_delta,
         )
-        ctrl = self._compose_ctrl(smoothed_action).at[2].set(modeled_yaw_servo_angle)
+        physical_action = smoothed_action
+        if self.config.advanced_dr:
+            tau = state.dr[1]
+            alpha = jnp.where(tau > 1e-6, 1.0 - jnp.exp(-self.config.control_dt_s / jnp.maximum(tau, 1e-6)), 1.0)
+            motor_state = state.motor_state + alpha * (smoothed_action[:2] - state.motor_state)
+            physical_action = smoothed_action.at[:2].set(motor_state)
+        ctrl = self._compose_ctrl(physical_action).at[2].set(modeled_yaw_servo_angle)
 
         def one_physics_step(data, _unused):
             xfrc, _shell, _chassis = self._magnetic_xfrc(data, params, state.detached)
@@ -907,6 +948,8 @@ class AidaRLEnv:
         # the observation after control step k has consumed exactly k samples.
         linvel_world, gyro_body, wheel_l, wheel_r = self._onboard_sensor_values(data)
         encoder_forward_speed = WHEEL_RADIUS_M * 0.5 * (wheel_l + wheel_r)
+        if self.config.advanced_dr:
+            gyro_body = gyro_body + state.dr[3:6]
         yaw_mid = state.odom_yaw + 0.5 * gyro_body[2] * self.config.control_dt_s
         odom_x = state.odom_x + encoder_forward_speed * jnp.cos(yaw_mid) * self.config.control_dt_s
         odom_y = state.odom_y + encoder_forward_speed * jnp.sin(yaw_mid) * self.config.control_dt_s
@@ -949,6 +992,9 @@ class AidaRLEnv:
             done=done,
             detached=detached,
             success=state.success | success,
+            dr=state.dr,
+            action_queue=action_queue,
+            motor_state=motor_state,
         )
         obs = self.observation(next_state, noise_key)
         info = {
@@ -1070,6 +1116,12 @@ class AidaRLEnv:
             )
             noise = jax.random.normal(noise_key, obs.shape) * per_slot_units * noise_scale
             obs = obs + noise
+            if self.config.advanced_dr:
+                level = state.dr[2]
+                extra = jax.random.normal(jax.random.fold_in(noise_key, 19), (8,), dtype=jnp.float32)
+                obs = obs.at[7:10].add(state.dr[3:6] + extra[0:3] * 0.020 * level)
+                obs = obs.at[10:12].add(state.dr[6:8] + extra[3:5] * math.radians(0.2) * level)
+                obs = obs.at[12:15].add(state.dr[8:11] + extra[5:8] * 0.10 * level)
         return jnp.nan_to_num(obs, nan=0.0, posinf=10.0, neginf=-10.0)
 
     def batch_reset(self, rngs, models=None):
@@ -1095,16 +1147,19 @@ def stack_mjx_models(models: list[mjx.Model]):
     return jax.tree.unflatten(treedef, batched)
 
 
-def sample_mjx_model_batch(num_envs: int, seed: int, variant_count: int = 8):
+def sample_mjx_model_batch(num_envs: int, seed: int, variant_count: int = 8, advanced: bool = False):
     """Sample friction/solref/ballast model variants and tile them over envs.
 
     The returned model is a dynamic JAX pytree.  Training can resample it
     between updates without changing array shapes, so episodes see freshly
     randomized contact parameters while the compiled rollout is reused.
     """
+    from .mjcf import run19_model_config
+
+    sampler = run19_model_config if advanced else randomized_model_config
     variant_count = max(1, min(int(variant_count), int(num_envs)))
     variants = [
-        mjx.put_model(build_model(randomized_model_config(seed + 1009 * index)))
+        mjx.put_model(build_model(sampler(seed + 1009 * index)))
         for index in range(variant_count)
     ]
     stacked = stack_mjx_models(variants)

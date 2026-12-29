@@ -39,6 +39,11 @@ def c_array(name: str, array: np.ndarray, dtype: str = "float") -> str:
     return f"static const {dtype} {name}[{flat.size}] = {{{values}}};\n"
 
 
+def extra_insert(header: str, extra: str) -> str:
+    marker = "inline void aida_policy_infer"
+    return header.replace(marker, extra + marker, 1)
+
+
 def export_policy(checkpoint: str | None, output_dir: str | Path, hidden_dim: int = 64) -> dict:
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -84,6 +89,57 @@ inline void aida_policy_infer(const float obs[AIDA_POLICY_OBS_DIM], float action
   }
 }
 '''
+    recurrent = "gru_wx" in params
+    if recurrent:
+        units = params["gru_wh"].shape[0]
+        extra = "#define AIDA_POLICY_RECURRENT 1\n"
+        extra += f"constexpr std::size_t AIDA_POLICY_GRU_DIM = {units};\n"
+        for key in ("gru_wx", "gru_wh", "gru_b", "gru_out"):
+            extra += c_array(f"AIDA_POLICY_{key.upper()}", params[key])
+        extra += r'''
+// C++17 inline storage: one state shared across translation units.
+inline float aida_policy_memory[AIDA_POLICY_GRU_DIM] = {};
+inline void aida_policy_reset() {
+  for (std::size_t j = 0; j < AIDA_POLICY_GRU_DIM; ++j) aida_policy_memory[j] = 0.0f;
+}
+'''
+        start = header.index("  for (std::size_t j = 0; j < AIDA_POLICY_ACTION_DIM; ++j) {")
+        end = header.rfind("}")
+        header = extra_insert(header, extra)
+        start = header.index("  for (std::size_t j = 0; j < AIDA_POLICY_ACTION_DIM; ++j) {")
+        end = header.rfind("}")
+        del end
+        header = header[:start] + r'''  for (std::size_t j = 0; j < AIDA_POLICY_GRU_DIM; ++j) {
+    float gx[3];
+    float gh[3];
+    for (std::size_t g = 0; g < 3; ++g) {
+      const std::size_t k = g * AIDA_POLICY_GRU_DIM + j;
+      gx[g] = AIDA_POLICY_GRU_B[k];
+      gh[g] = 0.0f;
+      for (std::size_t i = 0; i < AIDA_POLICY_OBS_DIM; ++i)
+        gx[g] += (obs[i] / AIDA_POLICY_OBS_SCALE[i]) * AIDA_POLICY_GRU_WX[i * 3 * AIDA_POLICY_GRU_DIM + k];
+      for (std::size_t i = 0; i < AIDA_POLICY_GRU_DIM; ++i)
+        gh[g] += aida_policy_memory[i] * AIDA_POLICY_GRU_WH[i * 3 * AIDA_POLICY_GRU_DIM + k];
+    }
+    const float z = 1.0f / (1.0f + std::exp(-(gx[0] + gh[0])));
+    const float r = 1.0f / (1.0f + std::exp(-(gx[1] + gh[1])));
+    const float n = std::tanh(gx[2] + r * gh[2]);
+    next_memory[j] = z * aida_policy_memory[j] + (1.0f - z) * n;
+  }
+  for (std::size_t j = 0; j < AIDA_POLICY_GRU_DIM; ++j) aida_policy_memory[j] = next_memory[j];
+  for (std::size_t j = 0; j < AIDA_POLICY_ACTION_DIM; ++j) {
+    float acc = AIDA_POLICY_BA[j];
+    for (std::size_t i = 0; i < AIDA_POLICY_HIDDEN_DIM; ++i) {
+      acc += h2[i] * AIDA_POLICY_WA[i * AIDA_POLICY_ACTION_DIM + j];
+    }
+    for (std::size_t i = 0; i < AIDA_POLICY_GRU_DIM; ++i) {
+      acc += aida_policy_memory[i] * AIDA_POLICY_GRU_OUT[i * AIDA_POLICY_ACTION_DIM + j];
+    }
+    action[j] = std::tanh(acc);
+  }
+}
+'''
+        header = header.replace("  float h2[AIDA_POLICY_HIDDEN_DIM];", "  float h2[AIDA_POLICY_HIDDEN_DIM];\n  float next_memory[AIDA_POLICY_GRU_DIM];")
     (output_dir / "aida_policy.hpp").write_text(header)
 
     rng = np.random.default_rng(123)
@@ -94,6 +150,16 @@ inline void aida_policy_infer(const float obs[AIDA_POLICY_OBS_DIM], float action
         [np.asarray(deterministic_action(jax.tree.map(lambda x: jnp.asarray(x), params), jnp.asarray(row))) for row in vectors],
         dtype=np.float32,
     )
+    if recurrent:
+        from .policy import gru_step, pack_recurrent
+        jp = jax.tree.map(lambda x: jnp.asarray(x), params)
+        memory = jnp.zeros((params["gru_wh"].shape[0],), dtype=jnp.float32)
+        expected_rows = []
+        for row in vectors:
+            packed = pack_recurrent(jp, jnp.asarray(row), memory)
+            expected_rows.append(np.asarray(deterministic_action(jp, packed)))
+            memory = gru_step(jp, packed)
+        expected = np.asarray(expected_rows, dtype=np.float32)
     tests_cpp = """// Generated host parity test.  No dynamic allocation.\n#include <cmath>\n#include <cstdio>\n#include "aida_policy.hpp"\n\n"""
     tests_cpp += f"static const float TEST_OBS[{vectors.shape[0]}][{obs_dim}] = {{\n"
     for row in vectors:

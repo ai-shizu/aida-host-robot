@@ -8,7 +8,7 @@ import jax
 import jax.numpy as jnp
 import optax
 
-from .policy import ACTOR_PARAM_KEYS, gaussian_log_prob, policy_mean_value, sample_action
+from .policy import TRAINABLE_ACTOR_KEYS as ACTOR_PARAM_KEYS, advance_recurrent, gru_step, gaussian_log_prob, pack_recurrent, policy_mean_value, sample_action
 
 
 def rollout_scan(env, params, initial_states, initial_obs, rng, num_steps: int, models=None):
@@ -37,8 +37,12 @@ def rollout_scan(env, params, initial_states, initial_obs, rng, num_steps: int, 
             "success": infos["success"],
             "speed": infos["speed"],
         }
+        if "gru_wx" in params:
+            next_obs = advance_recurrent(params, obs, next_obs, dones)
         return (next_states, next_obs, rng), transition
 
+    if "gru_wx" in params and initial_obs.shape[-1] == 26:
+        initial_obs = pack_recurrent(params, initial_obs)
     (last_states, last_obs, _rng), transitions = jax.lax.scan(
         one_step,
         (initial_states, initial_obs, rng),
@@ -116,6 +120,11 @@ def ppo_update(
     rng=None,
     freeze_actor=False,
 ):
+    if "gru_wx" in params:
+        options = dict(locals())
+        for name in ("params", "opt_state", "optimizer", "transitions", "advantages", "returns"):
+            options.pop(name)
+        return recurrent_ppo_update(params, opt_state, optimizer, transitions, advantages, returns, **options)
     dones = transitions["dones"].astype(jnp.bool_)
     prev_done = jnp.concatenate([jnp.zeros_like(dones[:1]), dones[:-1]], axis=0)
     valid = (1.0 - prev_done.astype(jnp.float32)).reshape((-1,))
@@ -214,3 +223,111 @@ def checkpoint_to_numpy(params) -> dict[str, Any]:
     import numpy as np
 
     return jax.tree.map(lambda x: np.asarray(x), params)
+
+
+def recurrent_chunk_inputs(params, obs, dones):
+    """Unroll chunks [N, C, D] from their stored initial memory."""
+
+    def one_step(carry, inputs):
+        hidden, reset = carry
+        frame, done = inputs
+        hidden = jnp.where(reset[:, None], jnp.zeros_like(hidden), hidden)
+        packed = jnp.concatenate([frame[:, :26], hidden], axis=-1)
+        return (gru_step(params, packed), done), packed
+
+    initial = (obs[:, 0, 26:], jnp.zeros((obs.shape[0],), dtype=jnp.bool_))
+    sequence = jax.tree.map(lambda x: jnp.swapaxes(x, 0, 1), (obs, dones.astype(jnp.bool_)))
+    _, packed = jax.lax.scan(one_step, initial, sequence)
+    packed = jnp.swapaxes(packed, 0, 1)
+    return packed.reshape((-1, packed.shape[-1]))
+
+
+def recurrent_ppo_update(params, opt_state, optimizer, transitions, advantages, returns, **kwargs):
+    epochs = kwargs.get("epochs", 6)
+    num_minibatches = kwargs.get("num_minibatches", 16)
+    clip_coef = kwargs.get("clip_coef", 0.2)
+    value_coef = kwargs.get("value_coef", 0.5)
+    entropy_coef = kwargs.get("entropy_coef", 0.005)
+    max_grad_norm = kwargs.get("max_grad_norm", 0.5)
+    logstd_min = kwargs.get("logstd_min", -2.0)
+    logstd_max = kwargs.get("logstd_max", -0.2)
+    rng = kwargs.get("rng")
+    freeze_actor = kwargs.get("freeze_actor", False)
+    if rng is None:
+        rng = jax.random.key(0)
+
+    dones = transitions["dones"].astype(jnp.bool_)
+    steps, envs = dones.shape
+    chunk = next(c for c in range(min(16, steps), 0, -1) if steps % c == 0)
+    prev_done = jnp.concatenate([jnp.zeros_like(dones[:1]), dones[:-1]], axis=0)
+    valid = 1.0 - prev_done.astype(jnp.float32)
+    advantages = advantages.astype(jnp.float32)
+    returns = returns.astype(jnp.float32)
+    count = jnp.maximum(jnp.sum(valid), 1.0)
+    adv_mean = jnp.sum(advantages * valid) / count
+    adv_var = jnp.sum(jnp.square(advantages - adv_mean) * valid) / count
+    advantages = (advantages - adv_mean) / (jnp.sqrt(adv_var) + 1e-6)
+
+    def chunks(x):
+        x = x.reshape((steps // chunk, chunk, envs) + x.shape[2:])
+        x = jnp.swapaxes(x, 1, 2)
+        return x.reshape(((steps // chunk) * envs, chunk) + x.shape[3:])
+
+    batch = jax.tree.map(chunks, {
+        "obs": transitions["obs"],
+        "raw": transitions["raw_actions"],
+        "logp": transitions["logprobs"],
+        "values": transitions["values"],
+        "dones": dones,
+        "adv": advantages,
+        "ret": returns,
+        "valid": valid,
+    })
+    batch_size = (steps // chunk) * envs
+    mb_count = _choose_minibatch_count(batch_size, num_minibatches)
+    mb_size = batch_size // mb_count
+
+    def loss_fn(current, mb):
+        packed = recurrent_chunk_inputs(current, mb["obs"], mb["dones"])
+        means, values, _ = policy_mean_value(current, packed)
+
+        def flat(x):
+            return x.reshape((-1,) + x.shape[2:])
+
+        raw, old_logp, old_val, adv, ret, mask = [flat(mb[k]) for k in ("raw", "logp", "values", "adv", "ret", "valid")]
+        logp = gaussian_log_prob(current, raw, means)
+        ratio = jnp.exp(jnp.clip(logp - old_logp, -10.0, 10.0))
+        denom = jnp.maximum(jnp.sum(mask), 1.0)
+        pg = jnp.maximum(-adv * ratio, -adv * jnp.clip(ratio, 1.0 - clip_coef, 1.0 + clip_coef))
+        policy_loss = jnp.sum(pg * mask) / denom
+        val_clipped = old_val + jnp.clip(values - old_val, -clip_coef * 10.0, clip_coef * 10.0)
+        vf = 0.5 * jnp.maximum(jnp.square(values - ret), jnp.square(val_clipped - ret))
+        value_loss = jnp.sum(vf * mask) / denom
+        logstd = jnp.clip(current["logstd"], logstd_min, logstd_max)
+        entropy = jnp.sum(logstd + 0.5 * jnp.log(2.0 * jnp.pi * jnp.e), axis=-1)
+        total = policy_loss + value_coef * value_loss - entropy_coef * jnp.mean(entropy)
+        approx_kl = jnp.sum(((ratio - 1.0) - jnp.log(jnp.maximum(ratio, 1e-8))) * mask) / denom
+        return total, {"policy_loss": policy_loss, "value_loss": value_loss, "entropy": entropy, "approx_kl": approx_kl}
+
+    def one_minibatch(carry, idx):
+        current, opt_state = carry
+        mb = jax.tree.map(lambda x: x[idx], batch)
+        (loss, metrics), grads = jax.value_and_grad(loss_fn, has_aux=True)(current, mb)
+        grads, actor_norm, critic_norm = _clip_actor_critic_grads(grads, max_grad_norm)
+        grads = {k: (jnp.where(freeze_actor, jnp.zeros_like(v), v) if k in ACTOR_PARAM_KEYS else v) for k, v in grads.items()}
+        updates, opt_state = optimizer.update(grads, opt_state, current)
+        current = optax.apply_updates(current, updates)
+        current = {**current, "logstd": jnp.clip(current["logstd"], logstd_min, logstd_max)}
+        return (current, opt_state), {**metrics, "loss": loss, "grad_norm": actor_norm, "critic_grad_norm": critic_norm}
+
+    def one_epoch(carry, _):
+        current, opt_state, epoch_rng = carry
+        epoch_rng, perm_key = jax.random.split(epoch_rng)
+        perm = jax.random.permutation(perm_key, batch_size).reshape((mb_count, mb_size))
+        (current, opt_state), metrics = jax.lax.scan(one_minibatch, (current, opt_state), perm)
+        return (current, opt_state, epoch_rng), jax.tree.map(jnp.mean, metrics)
+
+    (params, opt_state, _), metrics = jax.lax.scan(
+        one_epoch, (params, opt_state, rng), None, length=epochs
+    )
+    return params, opt_state, jax.tree.map(jnp.mean, metrics)

@@ -28,7 +28,7 @@ from .mjcf import (
     RLModelConfig,
     head_model_config,
 )
-from .policy import deterministic_action, init_policy
+from .policy import advance_recurrent, deterministic_action, init_policy, pack_recurrent
 
 
 def load_policy_or_untrained(checkpoint: str | None, seed: int = 0, hidden_dim: int = 64):
@@ -104,7 +104,13 @@ def evaluate_scenario(env, params, spec: dict, seed: int, max_steps: int, determ
     if is_emergency:
         max_steps = max(max_steps, 100)
         state = initialize_emergency_speed(env, state, float(spec["entry_speed"]))
+        if env.config.advanced_dr:
+            state = state._replace(
+                action_queue=jnp.stack([state.prev_action, state.prev_action]),
+                motor_state=state.smoothed_action[:2],
+            )
 
+    memory = None
     traj = []
     lateral = []
     rewards = []
@@ -140,7 +146,8 @@ def evaluate_scenario(env, params, spec: dict, seed: int, max_steps: int, determ
             # sees the flipped head-yaw command on this same control step.
             obs = obs.at[23:26].set(env.observation(state)[23:26])
 
-        action = deterministic_action(params, obs)
+        memory_obs = pack_recurrent(params, obs, memory) if "gru_wx" in params else obs
+        action = deterministic_action(params, memory_obs)
         if is_emergency:
             if not brake_started:
                 brake_started = True
@@ -154,6 +161,8 @@ def evaluate_scenario(env, params, spec: dict, seed: int, max_steps: int, determ
 
         attached_before_step = not detached
         state, obs, reward, done, info = step_jit(state, action)
+        if "gru_wx" in params:
+            memory = advance_recurrent(params, memory_obs, obs, done)[26:]
         shell_xy = np.asarray(state.data.xpos[env.bodies["shell"], :2])
         traj.append(shell_xy)
         if attached_before_step:
@@ -294,13 +303,14 @@ def run_suite(
     seed: int = 0,
     max_steps: int | None = None,
     model_config: RLModelConfig | None = None,
+    advanced_dr: bool = False,
 ) -> dict:
     output_dir = Path(output)
     output_dir.mkdir(parents=True, exist_ok=True)
     params, policy_kind = load_policy_or_untrained(checkpoint, seed)
     steps = max_steps or (40 if smoke else 400)
     env = AidaRLEnv(
-        EnvConfig(max_episode_steps=max(steps, 100), terminate_on_success=False),
+        EnvConfig(max_episode_steps=max(steps, 100), terminate_on_success=False, advanced_dr=advanced_dr),
         model_config=model_config if model_config is not None else DEFAULT_MODEL_CONFIG,
     )
     specs = scenario_specs()
@@ -390,19 +400,25 @@ def run_head_mass_suite(
     smoke: bool = False,
     seed: int = 0,
     max_steps: int | None = None,
+    advanced_dr: bool = False,
 ) -> dict:
     """Evaluate one checkpoint at each fixed head mass / CoM case."""
     output_dir = Path(output)
     output_dir.mkdir(parents=True, exist_ok=True)
     cases = []
     for name, mass_kg, com_m in HEAD_MASS_EVAL_CASES:
+        case_config = head_model_config(mass_kg, com_m)
+        if advanced_dr:
+            from .mjcf import run19_model_config
+            case_config = head_model_config(mass_kg, com_m, run19_model_config(seed + 1900))
         report = run_suite(
             checkpoint,
             output_dir / name,
             smoke=smoke,
             seed=seed,
             max_steps=max_steps,
-            model_config=head_model_config(mass_kg, com_m),
+            advanced_dr=advanced_dr,
+            model_config=case_config,
         )
         agg = report["aggregate"]
         cases.append(
@@ -413,6 +429,7 @@ def run_head_mass_suite(
                 "scenario_count": agg["scenario_count"],
                 "detachment_count": agg["detachment_count"],
                 "emergency_stop_detached_count": agg["emergency_stop_detached_count"],
+                "emergency_stop_count": agg["emergency_stop_count"],
                 "emergency_stop_min_detachment_margin": agg["emergency_stop_min_detachment_margin"],
                 "max_head_lateral_mm": agg["max_head_lateral_mm"],
                 "mean_stop_position_error_m": agg["mean_stop_position_error_m"],
@@ -447,13 +464,14 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="evaluate the design 46.16 g head and the PLA 56.17 g, v3 58.77 g, 60 g and 64 g heads",
     )
+    parser.add_argument("--advanced-dr", action="store_true", help="stress evaluation with Run #19 randomization")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_arg_parser().parse_args(argv)
     if args.head_mass_suite:
-        run_head_mass_suite(args.checkpoint, args.output, smoke=args.smoke, seed=args.seed, max_steps=args.max_steps)
+        run_head_mass_suite(args.checkpoint, args.output, smoke=args.smoke, seed=args.seed, max_steps=args.max_steps, advanced_dr=args.advanced_dr)
         return 0
     model_config = None
     if args.head_mass_g is not None or args.head_com_mm is not None:
@@ -471,6 +489,7 @@ def main(argv: list[str] | None = None) -> int:
         seed=args.seed,
         max_steps=args.max_steps,
         model_config=model_config,
+        advanced_dr=args.advanced_dr,
     )
     return 0
 
