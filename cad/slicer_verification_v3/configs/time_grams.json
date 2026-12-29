@@ -1,65 +1,106 @@
-[
-  {
-    "part": "aida_head_cosmetic_front",
-    "time_str": "1h 33m 11s",
-    "time_s": 5591,
-    "grams": 16.95,
-    "warnings": 0
+{
+  "aida_head_cosmetic_front": {
+    "time": "1h 32m 41s",
+    "sec": 5561,
+    "grams": 16.63,
+    "xy_hole_compensation": "0.05",
+    "precise_outer_wall": "1",
+    "outer_wall_speed": [
+      "35",
+      "35"
+    ]
   },
-  {
-    "part": "aida_head_cosmetic_rear",
-    "time_str": "1h 22m 44s",
-    "time_s": 4964,
-    "grams": 14.79,
-    "warnings": 0
+  "aida_head_cosmetic_rear": {
+    "time": "1h 21m 32s",
+    "sec": 4892,
+    "grams": 14.5,
+    "xy_hole_compensation": "0.05",
+    "precise_outer_wall": "1",
+    "outer_wall_speed": [
+      "35",
+      "35"
+    ]
   },
-  {
-    "part": "aida_head_core_m15x3",
-    "time_str": "1h 50m 0s",
-    "time_s": 6600,
-    "grams": 27.18,
-    "warnings": 0
+  "aida_head_core_m15x3": {
+    "time": "1h 49m 19s",
+    "sec": 6559,
+    "grams": 26.98,
+    "xy_hole_compensation": "0",
+    "precise_outer_wall": "1",
+    "outer_wall_speed": [
+      "200",
+      "200"
+    ]
   },
-  {
-    "part": "aida_head_core_rear_cover",
-    "time_str": "4m 10s",
-    "time_s": 250,
-    "grams": 1.52,
-    "warnings": 0
+  "aida_head_core_rear_cover": {
+    "time": "4m 16s",
+    "sec": 256,
+    "grams": 1.51,
+    "xy_hole_compensation": "0.04",
+    "precise_outer_wall": "1",
+    "outer_wall_speed": [
+      "200",
+      "200"
+    ]
   },
-  {
-    "part": "aida_diff_lower_chassis",
-    "time_str": "2h 59m 8s",
-    "time_s": 10748,
-    "grams": 58.54,
-    "warnings": 0
+  "aida_diff_lower_chassis": {
+    "time": "2h 58m 24s",
+    "sec": 10704,
+    "grams": 58.2,
+    "xy_hole_compensation": "0.04",
+    "precise_outer_wall": "1",
+    "outer_wall_speed": [
+      "200",
+      "350"
+    ]
   },
-  {
-    "part": "aida_diff_upper_frame",
-    "time_str": "1h 31m 29s",
-    "time_s": 5489,
-    "grams": 29.2,
-    "warnings": 0
+  "aida_diff_upper_frame": {
+    "time": "1h 31m 8s",
+    "sec": 5468,
+    "grams": 28.5,
+    "xy_hole_compensation": "0.08",
+    "precise_outer_wall": "1",
+    "outer_wall_speed": [
+      "200",
+      "350"
+    ]
   },
-  {
-    "part": "aida_diff_mast_cap_m15x3",
-    "time_str": "28m 10s",
-    "time_s": 1690,
-    "grams": 6.46,
-    "warnings": 0
+  "aida_diff_mast_cap_m15x3": {
+    "time": "28m 20s",
+    "sec": 1700,
+    "grams": 6.38,
+    "xy_hole_compensation": "0",
+    "precise_outer_wall": "1",
+    "outer_wall_speed": [
+      "200",
+      "200"
+    ]
   },
-  {
-    "part": "aida_diff_mast_servo_shaft",
-    "time_str": "27m 38s",
-    "time_s": 1658,
-    "grams": 2.6,
-    "warnings": 0
+  "aida_diff_mast_servo_shaft": {
+    "time": "27m 26s",
+    "sec": 1646,
+    "grams": 2.57,
+    "xy_hole_compensation": "0",
+    "precise_outer_wall": "1",
+    "outer_wall_speed": [
+      "200",
+      "200"
+    ]
   },
-  {
-    "part": "aida_diff_mast_horn_coupler",
-    "time_str": "12m 16s",
-    "time_s": 736,
-    "grams": 2.61,
-    "warnings": 0
+  "aida_diff_mast_horn_coupler": {
+    "time": "12m 15s",
+    "sec": 735,
+    "grams": 2.56,
+    "xy_hole_compensation": "0",
+    "precise_outer_wall": "1",
+    "outer_wall_speed": [
+      "200",
+      "200"
+    ]
+  },
+  "_total": {
+    "time": "10h 25m 21s",
+    "sec": 37521,
+    "grams": 157.83
   }
-]
+}
