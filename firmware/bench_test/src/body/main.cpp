@@ -7,7 +7,6 @@
 #include <ESP32Encoder.h>
 #include <ICM42688.h>
 #include <SPI.h>
-#include <VL53L4CD.h>
 #include <Wire.h>
 #include <driver/i2s.h>
 
@@ -39,7 +38,6 @@ constexpr std::uint32_t kAudioRateHz = 16000;
 
 ESP32Encoder encoders[2];
 ICM42688 imu(SPI, board::kImuCsPin);
-VL53L4CD tof[3];
 
 bool motors_ready = false;
 bool encoders_ready = false;
@@ -140,18 +138,10 @@ void audioOff() {
     }
 }
 
-void tofOff() {
-    for (auto p : board::kTofXshutPins) {
-        pinMode(p, OUTPUT);
-        digitalWrite(p, LOW);  // VL53L4CD held in shutdown
-    }
-}
-
 void allOff() {
     motorsOff();
     servoOff();
     audioOff();
-    tofOff();
 }
 
 bool keyPressed() {
@@ -324,61 +314,8 @@ int scanBus(const char* label) {
 
 void testI2cScan() {
     beginWire();
-    tofOff();
-    delay(10);
-    int total = scanBus("all-XSHUT-low");
-    for (int i = 0; i < 3; ++i) {
-        digitalWrite(board::kTofXshutPins[i], HIGH);
-        delay(10);
-        char label[24];
-        std::snprintf(label, sizeof(label), "ToF%d-only", i);
-        total += scanBus(label);
-        digitalWrite(board::kTofXshutPins[i], LOW);
-        delay(5);
-    }
-    tofOff();
-    Serial.printf("RESULT i2c_scan devices_found=%d (VL53L4CD default address is 0x29; 0 expected if no ToF fitted)\n", total);
-}
-
-void testTof() {
-    beginWire();
-    Wire.setClock(400000);
-    tofOff();
-    delay(10);
-    int ok = 0;
-    for (int i = 0; i < 3; ++i) {
-        digitalWrite(board::kTofXshutPins[i], HIGH);
-        delay(10);
-        tof[i].setBus(&Wire);
-        tof[i].setTimeout(50);
-        bool ready = tof[i].init();
-        if (ready) {
-            tof[i].setAddress(board::kTofAddresses[i]);
-            ready = tof[i].setRangeTiming(20, 25);
-        }
-        if (!ready) {
-            Serial.printf("RESULT tof%d=not_detected\n", i);
-            continue;
-        }
-        tof[i].startContinuous();
-        int good = 0;
-        std::uint32_t sum = 0;
-        const std::uint32_t t0 = millis();
-        while (millis() - t0 < 1000) {
-            if (tof[i].dataReady()) {
-                const std::uint16_t mm = tof[i].read(false);
-                if (!tof[i].timeoutOccurred() && tof[i].ranging_data.range_status == 0 && mm > 0) { ++good; sum += mm; }
-            }
-            delay(25);
-        }
-        tof[i].stopContinuous();
-        ++ok;
-        Serial.printf("RESULT tof%d=detected addr=0x%02X valid_samples=%d mean_mm=%lu\n", i,
-                      board::kTofAddresses[i], good, (unsigned long)(good ? sum / good : 0));
-    }
-    tofOff();
-    Wire.setClock(100000);
-    Serial.printf("RESULT tof detected=%d/3\n", ok);
+    const int total = scanBus("GPIO47/48");
+    Serial.printf("RESULT i2c_scan devices_found=%d\n", total);
 }
 
 void testBattery() {
@@ -467,7 +404,7 @@ void printPins() {
     Serial.println(F("  encoder A GPIO8/9, encoder B GPIO10/11"));
     Serial.println(F("  servo GPIO12, I2S BCLK/LRC/DIN GPIO13/14/15, DRV8833 nFAULT GPIO17"));
     Serial.println(F("  pack ADC GPIO1 (100k/33k), IMU SCK/MOSI/MISO/CS/INT GPIO16/18/21/2/39"));
-    Serial.println(F("  ToF XSHUT GPIO40/41/42, SDA/SCL GPIO47/48"));
+    Serial.println(F("  I2C SDA/SCL GPIO47/48"));
 }
 
 void printMenu() {
@@ -484,7 +421,6 @@ void printMenu() {
     Serial.println(F("  imu                  ICM-42688 WHO_AM_I"));
     Serial.println(F("  imul [ms]            IMU live accel/gyro"));
     Serial.println(F("  i2c                  I2C scan on GPIO47/48"));
-    Serial.println(F("  tof                  VL53L4CD read (optional; 1/18 demo is no-ToF)"));
     Serial.println(F("  bat                  pack voltage via 100k/33k divider"));
     Serial.println(F("  fault                DRV8833 nFAULT level"));
     Serial.println(F("  tone [hz] [ms]       speaker tone on MAX98357A (quiet, <=2000 ms)"));
@@ -514,7 +450,6 @@ void handle(char* cmd) {
     else if (!std::strcmp(tok, "imu")) testImuId();
     else if (!std::strcmp(tok, "imul")) testImuLive(u1);
     else if (!std::strcmp(tok, "i2c")) testI2cScan();
-    else if (!std::strcmp(tok, "tof")) testTof();
     else if (!std::strcmp(tok, "bat")) testBattery();
     else if (!std::strcmp(tok, "fault")) testFault();
     else if (!std::strcmp(tok, "tone")) testTone(u1, u2);
@@ -525,8 +460,7 @@ void handle(char* cmd) {
 }  // namespace
 
 void setup() {
-    // Safe state before anything else: motor inputs low, servo and I2S low,
-    // ToF held in shutdown.
+    // Safe state before anything else: motor inputs low, servo and I2S low.
     motorsOff();
     servoOff();
     const std::uint8_t audio_pins[3] = {board::kI2sBclkPin, board::kI2sLrcPin, board::kI2sDinPin};
@@ -534,7 +468,6 @@ void setup() {
         pinMode(p, OUTPUT);
         digitalWrite(p, LOW);
     }
-    tofOff();
     pinMode(board::kDriverFaultPin, INPUT);
     analogReadResolution(12);
     analogSetPinAttenuation(board::kPackVoltageAdcPin, ADC_11db);
