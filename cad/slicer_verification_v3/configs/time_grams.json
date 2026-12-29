@@ -1,0 +1,65 @@
+[
+  {
+    "part": "aida_head_cosmetic_front",
+    "time_str": "1h 33m 11s",
+    "time_s": 5591,
+    "grams": 16.95,
+    "warnings": 0
+  },
+  {
+    "part": "aida_head_cosmetic_rear",
+    "time_str": "1h 22m 44s",
+    "time_s": 4964,
+    "grams": 14.79,
+    "warnings": 0
+  },
+  {
+    "part": "aida_head_core_m15x3",
+    "time_str": "1h 50m 0s",
+    "time_s": 6600,
+    "grams": 27.18,
+    "warnings": 0
+  },
+  {
+    "part": "aida_head_core_rear_cover",
+    "time_str": "4m 10s",
+    "time_s": 250,
+    "grams": 1.52,
+    "warnings": 0
+  },
+  {
+    "part": "aida_diff_lower_chassis",
+    "time_str": "2h 59m 8s",
+    "time_s": 10748,
+    "grams": 58.54,
+    "warnings": 0
+  },
+  {
+    "part": "aida_diff_upper_frame",
+    "time_str": "1h 31m 29s",
+    "time_s": 5489,
+    "grams": 29.2,
+    "warnings": 0
+  },
+  {
+    "part": "aida_diff_mast_cap_m15x3",
+    "time_str": "28m 10s",
+    "time_s": 1690,
+    "grams": 6.46,
+    "warnings": 0
+  },
+  {
+    "part": "aida_diff_mast_servo_shaft",
+    "time_str": "27m 38s",
+    "time_s": 1658,
+    "grams": 2.6,
+    "warnings": 0
+  },
+  {
+    "part": "aida_diff_mast_horn_coupler",
+    "time_str": "12m 16s",
+    "time_s": 736,
+    "grams": 2.61,
+    "warnings": 0
+  }
+]
