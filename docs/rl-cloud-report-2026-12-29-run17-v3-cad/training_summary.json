@@ -1,0 +1,69 @@
+{
+  "metadata": {
+    "obs_dim": 26,
+    "action_dim": 3,
+    "hidden_dim": 64,
+    "smoke": false,
+    "num_envs": 256,
+    "num_steps": 128,
+    "updates": 916,
+    "total_env_steps": 30015488,
+    "seed": 0,
+    "velocity_curriculum": [
+      {
+        "name": "low_speed_warmup",
+        "end_fraction": 0.25,
+        "cruise_speed_min_m_s": 0.15,
+        "cruise_speed_max_m_s": 0.16,
+        "reward_weight": 0.6
+      },
+      {
+        "name": "mid_band",
+        "end_fraction": 0.6,
+        "cruise_speed_min_m_s": 0.15,
+        "cruise_speed_max_m_s": 0.18,
+        "reward_weight": 0.85
+      },
+      {
+        "name": "full_band",
+        "end_fraction": 1.01,
+        "cruise_speed_min_m_s": 0.15,
+        "cruise_speed_max_m_s": 0.2,
+        "reward_weight": 1.0
+      }
+    ]
+  },
+  "timing": {
+    "wall_seconds": 5830.682204171,
+    "env_steps_per_second_after_compile": 6469.967236630712,
+    "ppo_updates_per_second_after_compile": 25.2661537854748,
+    "rollout_seconds_first_update": 18.44616470799997,
+    "ppo_seconds_first_update": 3.0061457990000235
+  },
+  "final_metrics": {
+    "update": 915.0,
+    "mean_reward": -0.9447494149208069,
+    "mean_speed": 0.06256433576345444,
+    "action_abs_mean": 0.9034924507141113,
+    "logstd_mean": -0.20270228385925293,
+    "max_reward": 11.409798622131348,
+    "done_rate": 0.3828125,
+    "success_rate": 0.0,
+    "detach_rate": 0.1875,
+    "loss": 1207.1767578125,
+    "policy_loss": -0.001930071273818612,
+    "value_loss": 2414.39404296875,
+    "entropy": 3.65348219871521,
+    "approx_kl": 0.002155875088647008,
+    "curriculum_stage": "full_band",
+    "cruise_speed_min_m_s": 0.15,
+    "cruise_speed_max_m_s": 0.2,
+    "cruise_reward_weight": 1.0,
+    "rollout_seconds": 5.2427627339993705,
+    "ppo_seconds": 0.03589029599970672,
+    "eval_mean_reward": -1.015189528465271,
+    "eval_detach_rate": 0.3125,
+    "eval_success_rate": 0.0,
+    "eval_final_dist": 0.2638949453830719
+  }
+}
