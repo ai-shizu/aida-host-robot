@@ -1,0 +1,112 @@
+{
+  "provenance": {
+    "description": "Run #16 frozen policy full v4 head-mass evaluation baseline",
+    "policy_file": "simulation/rl/baselines/run16_aida_policy.hpp",
+    "policy_sha256": "b9f8560743fac76722acc121018deb7d952a2c94bae265fd668de5e70dc29c65",
+    "policy_source": "firmware/body/rl_policy/aida_policy.hpp byte-identical to Run #16 export at commit 44567e7; restored by 24792b2",
+    "suite_source": "/workspace/aida-v4-rl-sync-eval/run16_suite/head_mass_suite.json",
+    "report": "docs/rl-v4-cad-sync-run16-eval-2026-12-29.md",
+    "conditions": {
+      "smoke": false,
+      "seed": 0,
+      "backend": "cpu",
+      "max_steps": null,
+      "scenarios_per_case": 14
+    }
+  },
+  "suite": {
+    "smoke": false,
+    "cases": [
+      {
+        "case": "design_lw_pla_46g",
+        "head_mass_g": 46.16,
+        "head_com_mm": 10.4,
+        "scenario_count": 14,
+        "detachment_count": 0,
+        "emergency_stop_detached_count": 0,
+        "emergency_stop_min_detachment_margin": 0.2632373490116813,
+        "max_head_lateral_mm": 6.632521748542786,
+        "mean_stop_position_error_m": 0.19605566945392638,
+        "mean_abs_heading_error_deg": 37.705795862901695,
+        "mean_abs_head_yaw_error_deg": 35.49377802488544,
+        "mean_cruise_speed_m_s": 0.04325673973668629,
+        "success_count": 1
+      },
+      {
+        "case": "pla_085_56g",
+        "head_mass_g": 56.169999999999995,
+        "head_com_mm": 12.149999999999999,
+        "scenario_count": 14,
+        "detachment_count": 0,
+        "emergency_stop_detached_count": 0,
+        "emergency_stop_min_detachment_margin": 0.14317584850571374,
+        "max_head_lateral_mm": 8.195767179131508,
+        "mean_stop_position_error_m": 0.19639021760251904,
+        "mean_abs_heading_error_deg": 37.305808642113014,
+        "mean_abs_head_yaw_error_deg": 36.66234935750272,
+        "mean_cruise_speed_m_s": 0.04231290000668484,
+        "success_count": 1
+      },
+      {
+        "case": "pla_v3_59g",
+        "head_mass_g": 58.77,
+        "head_com_mm": 12.579999999999998,
+        "scenario_count": 14,
+        "detachment_count": 0,
+        "emergency_stop_detached_count": 0,
+        "emergency_stop_min_detachment_margin": 0.1025099022821947,
+        "max_head_lateral_mm": 7.920075207948685,
+        "mean_stop_position_error_m": 0.1939376766094938,
+        "mean_abs_heading_error_deg": 34.52342892054397,
+        "mean_abs_head_yaw_error_deg": 40.21576182896378,
+        "mean_cruise_speed_m_s": 0.042875772808970716,
+        "success_count": 1
+      },
+      {
+        "case": "pla_v4_60g",
+        "head_mass_g": 59.67,
+        "head_com_mm": 12.82,
+        "scenario_count": 14,
+        "detachment_count": 0,
+        "emergency_stop_detached_count": 0,
+        "emergency_stop_min_detachment_margin": 0.08187924460931262,
+        "max_head_lateral_mm": 8.38454905897379,
+        "mean_stop_position_error_m": 0.19550096463145955,
+        "mean_abs_heading_error_deg": 35.06574199193987,
+        "mean_abs_head_yaw_error_deg": 39.71093096048009,
+        "mean_cruise_speed_m_s": 0.04265120900309738,
+        "success_count": 1
+      },
+      {
+        "case": "pla_60g",
+        "head_mass_g": 60.0,
+        "head_com_mm": 12.72,
+        "scenario_count": 14,
+        "detachment_count": 0,
+        "emergency_stop_detached_count": 0,
+        "emergency_stop_min_detachment_margin": 0.07852865078232507,
+        "max_head_lateral_mm": 9.041653014719486,
+        "mean_stop_position_error_m": 0.19461791327090136,
+        "mean_abs_heading_error_deg": 35.13630187099901,
+        "mean_abs_head_yaw_error_deg": 39.47092896816792,
+        "mean_cruise_speed_m_s": 0.04300900171686317,
+        "success_count": 1
+      },
+      {
+        "case": "pla_64g",
+        "head_mass_g": 64.0,
+        "head_com_mm": 13.24,
+        "scenario_count": 14,
+        "detachment_count": 0,
+        "emergency_stop_detached_count": 0,
+        "emergency_stop_min_detachment_margin": 0.012096835808320439,
+        "max_head_lateral_mm": 14.283081516623497,
+        "mean_stop_position_error_m": 0.194802750800071,
+        "mean_abs_heading_error_deg": 35.87086242457936,
+        "mean_abs_head_yaw_error_deg": 36.55103431901252,
+        "mean_cruise_speed_m_s": 0.04210405514652621,
+        "success_count": 1
+      }
+    ]
+  }
+}

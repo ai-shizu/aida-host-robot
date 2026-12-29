@@ -28,7 +28,7 @@ from .mjcf import (
     RLModelConfig,
     head_model_config,
 )
-from .policy import deterministic_action, init_policy
+from .policy import advance_recurrent, deterministic_action, init_policy, pack_recurrent
 
 
 def load_policy_or_untrained(checkpoint: str | None, seed: int = 0, hidden_dim: int = 64):
@@ -110,6 +110,7 @@ def evaluate_scenario(env, params, spec: dict, seed: int, max_steps: int, determ
     rewards = []
     speeds = []
     dists = []
+    memory = None
     detached = False
     success = False
     final_info = {}
@@ -140,7 +141,8 @@ def evaluate_scenario(env, params, spec: dict, seed: int, max_steps: int, determ
             # sees the flipped head-yaw command on this same control step.
             obs = obs.at[23:26].set(env.observation(state)[23:26])
 
-        action = deterministic_action(params, obs)
+        memory_obs = pack_recurrent(params, obs, memory) if "gru_wx" in params else obs
+        action = deterministic_action(params, memory_obs)
         if is_emergency:
             if not brake_started:
                 brake_started = True
@@ -154,6 +156,8 @@ def evaluate_scenario(env, params, spec: dict, seed: int, max_steps: int, determ
 
         attached_before_step = not detached
         state, obs, reward, done, info = step_jit(state, action)
+        if "gru_wx" in params:
+            memory = advance_recurrent(params, memory_obs, obs, done)[26:]
         shell_xy = np.asarray(state.data.xpos[env.bodies["shell"], :2])
         traj.append(shell_xy)
         if attached_before_step:
@@ -295,10 +299,16 @@ def run_suite(
     seed: int = 0,
     max_steps: int | None = None,
     model_config: RLModelConfig | None = None,
+    params_override=None,
+    policy_label: str | None = None,
 ) -> dict:
     output_dir = Path(output)
     output_dir.mkdir(parents=True, exist_ok=True)
-    params, policy_kind = load_policy_or_untrained(checkpoint, seed)
+    if params_override is None:
+        params, policy_kind = load_policy_or_untrained(checkpoint, seed)
+    else:
+        params = params_override
+        policy_kind = policy_label or "provided"
     steps = max_steps or (40 if smoke else 400)
     env = AidaRLEnv(
         EnvConfig(max_episode_steps=max(steps, 100), terminate_on_success=False),
@@ -391,6 +401,8 @@ def run_head_mass_suite(
     smoke: bool = False,
     seed: int = 0,
     max_steps: int | None = None,
+    params_override=None,
+    policy_label: str | None = None,
 ) -> dict:
     """Evaluate one checkpoint at each fixed head mass / CoM case."""
     output_dir = Path(output)
@@ -404,6 +416,8 @@ def run_head_mass_suite(
             seed=seed,
             max_steps=max_steps,
             model_config=head_model_config(mass_kg, com_m),
+            params_override=params_override,
+            policy_label=policy_label,
         )
         agg = report["aggregate"]
         cases.append(
@@ -414,6 +428,7 @@ def run_head_mass_suite(
                 "scenario_count": agg["scenario_count"],
                 "detachment_count": agg["detachment_count"],
                 "emergency_stop_detached_count": agg["emergency_stop_detached_count"],
+                "emergency_stop_count": agg["emergency_stop_count"],
                 "emergency_stop_min_detachment_margin": agg["emergency_stop_min_detachment_margin"],
                 "max_head_lateral_mm": agg["max_head_lateral_mm"],
                 "mean_stop_position_error_m": agg["mean_stop_position_error_m"],
