@@ -114,6 +114,7 @@ def ppo_update(
     logstd_min: float = -2.0,
     logstd_max: float = -0.2,
     rng=None,
+    freeze_actor=False,
 ):
     dones = transitions["dones"].astype(jnp.bool_)
     prev_done = jnp.concatenate([jnp.zeros_like(dones[:1]), dones[:-1]], axis=0)
@@ -179,6 +180,10 @@ def ppo_update(
             current, mb_obs, mb_raw, mb_old_logp, mb_old_val, mb_adv, mb_ret, mb_valid
         )
         grads, actor_norm, critic_norm = _clip_actor_critic_grads(grads, max_grad_norm)
+        grads = {
+            k: (jnp.where(freeze_actor, jnp.zeros_like(v), v) if k in ACTOR_PARAM_KEYS else v)
+            for k, v in grads.items()
+        }
         updates, opt_state = optimizer.update(grads, opt_state, current)
         current = optax.apply_updates(current, updates)
         current = {**current, "logstd": jnp.clip(current["logstd"], logstd_min, logstd_max)}

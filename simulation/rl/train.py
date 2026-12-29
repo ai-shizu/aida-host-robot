@@ -143,6 +143,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--checkpoint", default=None)
     parser.add_argument("--eval-interval", type=int, default=None)
+    parser.add_argument("--warm-start-run16", action="store_true", help="initialize actor from the Run #16 firmware export")
+    parser.add_argument("--critic-warmup-updates", type=int, default=0)
     return parser
 
 
@@ -181,7 +183,13 @@ def main(argv: list[str] | None = None) -> int:
     episode_steps = 48 if smoke else 400
     env = AidaRLEnv(EnvConfig(max_episode_steps=episode_steps))
     rng = jax.random.key(args.seed)
-    if args.checkpoint:
+    if args.warm_start_run16 and args.checkpoint:
+        raise ValueError("--warm-start-run16 and --checkpoint are mutually exclusive")
+    if args.warm_start_run16:
+        from .warmstart_run16 import SOURCE_COMMIT, load_run16_actor
+        params = load_run16_actor(seed=args.seed, hidden_dim=args.hidden_dim)
+        print(json.dumps({"event": "warm_start", "source": "Run #16", "commit": SOURCE_COMMIT}), flush=True)
+    elif args.checkpoint:
         params, _metadata = load_checkpoint(args.checkpoint)
     else:
         rng, policy_key = jax.random.split(rng)
@@ -205,7 +213,7 @@ def main(argv: list[str] | None = None) -> int:
         donate_argnums=(),
     )
     update_jit = jax.jit(
-        lambda p, os, tr, adv, ret, key: ppo_update(
+        lambda p, os, tr, adv, ret, key, freeze_actor=False: ppo_update(
             p,
             os,
             optimizer,
@@ -216,6 +224,7 @@ def main(argv: list[str] | None = None) -> int:
             num_minibatches=num_minibatches,
             entropy_coef=args.entropy_coef,
             rng=key,
+            freeze_actor=freeze_actor,
         )
     )
     eval_jit = jax.jit(
@@ -237,7 +246,7 @@ def main(argv: list[str] | None = None) -> int:
     obs = None
 
     for update in range(updates):
-        curriculum = velocity_curriculum_for_update(update, updates)
+        curriculum = VELOCITY_CURRICULUM[-1] if args.warm_start_run16 else velocity_curriculum_for_update(update, updates)
         cruise_min = jnp.asarray(curriculum.cruise_speed_min_m_s, dtype=jnp.float32)
         cruise_max = jnp.asarray(curriculum.cruise_speed_max_m_s, dtype=jnp.float32)
         cruise_weight = jnp.asarray(curriculum.reward_weight, dtype=jnp.float32)
@@ -278,7 +287,17 @@ def main(argv: list[str] | None = None) -> int:
             lam=0.95,
         )
         update_start = time.perf_counter()
-        params, opt_state, metrics = update_jit(params, opt_state, transitions, advantages, returns, ppo_key)
+        freeze_actor = update < args.critic_warmup_updates
+        previous_params = params
+        params, opt_state, metrics = update_jit(
+            params, opt_state, transitions, advantages, returns, ppo_key,
+            **({"freeze_actor": True} if freeze_actor else {}),
+        )
+        if freeze_actor:
+            from .policy import ACTOR_PARAM_KEYS
+            params = {**params, **{k: previous_params[k] for k in ACTOR_PARAM_KEYS}}
+        if args.critic_warmup_updates > 0 and update + 1 == args.critic_warmup_updates:
+            opt_state = optimizer.init(params)
         metrics = jax.tree.map(lambda x: float(np.asarray(x)), jax.block_until_ready(metrics))
         update_elapsed = time.perf_counter() - update_start
         if compiled_update:
@@ -327,6 +346,13 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"event": "periodic_eval", "update": float(update), **eval_summary}), flush=True)
 
         rows.append(row)
+        if args.warm_start_run16 and not smoke and (update + 1) % 200 == 0:
+            save_checkpoint(output_dir / "checkpoint_periodic.pkl", params, {
+                "obs_dim": OBS_DIM, "action_dim": ACTION_DIM,
+                "hidden_dim": args.hidden_dim, "seed": args.seed,
+                "completed_updates": update + 1,
+                "warm_start": "Run #16 firmware actor (44567e7)",
+            })
         print(json.dumps({"event": "update", **row}), flush=True)
 
     metadata = {
@@ -339,6 +365,10 @@ def main(argv: list[str] | None = None) -> int:
         "updates": updates,
         "total_env_steps": num_envs * num_steps * updates,
         "seed": args.seed,
+        "warm_start": "Run #16 firmware actor (44567e7)" if args.warm_start_run16 else (args.checkpoint or "scratch"),
+        "learning_rate": args.learning_rate,
+        "entropy_coef": args.entropy_coef,
+        "critic_warmup_updates": args.critic_warmup_updates,
         "velocity_curriculum": [
             {
                 "name": stage.name,
@@ -347,7 +377,7 @@ def main(argv: list[str] | None = None) -> int:
                 "cruise_speed_max_m_s": stage.cruise_speed_max_m_s,
                 "reward_weight": stage.reward_weight,
             }
-            for stage in VELOCITY_CURRICULUM
+            for stage in ((VELOCITY_CURRICULUM[-1],) if args.warm_start_run16 else VELOCITY_CURRICULUM)
         ],
     }
     checkpoint_path = output_dir / "checkpoint.pkl"
