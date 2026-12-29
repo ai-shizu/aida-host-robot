@@ -1,24 +1,23 @@
 # AIDA RL policy bridge
 
-This directory holds the fixed-size C++ policy header used by `core/rl_policy_bridge.{h,cpp}`. The checked-in `aida_policy.hpp` comes from [MJX v3 CAD Run #17](../../../docs/rl-cloud-report-2026-12-29-run17-v3-cad.md), trained on a Tesla T4 with seed 0 at `3073e08`. The trainer rounded the 30,000,000-step request up to 916 full updates of 256 environments × 128 steps, for 30,015,488 environment steps.
+> **Restored policy:** The Run #16 firmware policy (`44567e7`) was restored because Run #17 (`80352cb`) regressed. At 56.17 g, stop error increased from 0.195 m to 0.356 m and heading error from 37.8° to 85.3°. Run #17 also detached in 1/14 scenarios at 58.77 g and 2/14 at 64 g. The simulation retains the v3 CAD head settings.
 
-The finalized v3 PLA head weighs 58.77 g and its center of mass is 12.58 mm above the sphere top. Training randomized mass from 49.4 to 68.5 g and center of mass height from 10.4 to 14.2 mm. Run #17 used Run #16’s cruise reward scale of 1.35, progress reward scale of 180.0, head-slip weight of 9.0 and detachment penalty of 220.0.
+This directory holds the fixed-size C++ policy header used by `core/rl_policy_bridge.{h,cpp}`. The checked-in `aida_policy.hpp` comes from [MJX PLA fast-reach Run #16](../../../docs/rl-cloud-report-2026-12-29-run16-pla-fast-reach.md), trained on a Tesla T4 with seed 0 at `9b1d2e0`. The trainer rounded the 30,000,000-step request up to 916 full updates of 256 environments × 128 steps, for 30,015,488 environment steps.
 
-**Run #17 missed the zero-detachment target at both 58.77 g and 60 g.** The head detached during `drive_270` at step 297 and step 305, respectively. Both heads stayed attached through both emergency stops. At 64 g, the head detached during `stop_and_go` and the 0.20 m/s emergency stop.
+The nominal PLA head weighs 56.17 g and its center of mass is 12.15 mm above the sphere top. Training randomized mass from 49.4 to 68.5 g and center of mass height from 10.4 to 14.2 mm. Run #16 used cruise and progress reward scales of 1.35 and 180.0 and retained the Run #15 head-slip weight of 9.0 and detachment penalty of 220.0.
 
-The table compares [Run #16](../../../docs/rl-cloud-report-2026-12-29-run16-pla-fast-reach/head_mass_suite.json) → [Run #17](../../../docs/rl-cloud-report-2026-12-29-run17-v3-cad/head_mass_suite.json) across 14 simulated scenarios per head. Run #17 added the 58.77 g case. Stop error is the mean final position error. Heading and head yaw are mean absolute final errors. Cruise speed averages cruise steps across the 11 driving scenarios.
+The table compares [Run #15](../../../docs/rl-cloud-report-2026-12-28-run15-pla-head/head_mass_suite.json) → [Run #16](../../../docs/rl-cloud-report-2026-12-29-run16-pla-fast-reach/head_mass_suite.json) across 14 simulated scenarios per head. Stop error is the mean final position error. Heading and head yaw are mean absolute final errors. Cruise speed averages cruise steps across the 11 driving scenarios.
 
 | Head (g) | Detachments | Min emergency-stop margin | Stop error (mm) | Cruise (mm/s) | Heading (°) | Head yaw (°) |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 46.16 | 0/14 → 0/14 | 0.2632 → 0.2524 | 195.2 → 352.5 | 43.00 → 55.24 | 37.9 → 79.0 | 34.5 → 54.4 |
-| 56.17 | 0/14 → 0/14 | 0.1447 → 0.1312 | 195.4 → 355.6 | 42.76 → 58.18 | 37.8 → 85.3 | 37.3 → 57.7 |
-| 58.77 | 1/14 | 0.0874 | 358.3 | 58.04 | 80.0 | 64.6 |
-| 60.00 | 0/14 → 1/14 | 0.0785 → 0.0641 | 194.7 → 362.1 | 42.96 → 58.86 | 35.2 → 77.0 | 41.2 → 63.8 |
-| 64.00 | 0/14 → 2/14 | 0.0097 → -0.0139 | 194.4 → 358.0 | 42.25 → 58.42 | 35.9 → 83.4 | 38.8 → 59.5 |
+| 46.16 | 0/14 → 0/14 | 0.2618 → 0.2632 | 228.0 → 195.2 | 34.49 → 43.00 | 41.1 → 37.9 | 48.2 → 34.5 |
+| 56.17 | 0/14 → 0/14 | 0.1417 → 0.1447 | 227.9 → 195.4 | 35.26 → 42.76 | 42.6 → 37.8 | 58.4 → 37.3 |
+| 60.00 | 0/14 → 0/14 | 0.0902 → 0.0785 | 224.7 → 194.7 | 35.84 → 42.96 | 40.7 → 35.2 | 41.6 → 41.2 |
+| 64.00 | 0/14 → 0/14 | 0.0143 → 0.0097 | 226.1 → 194.4 | 35.56 → 42.25 | 42.5 → 35.9 | 48.5 → 38.8 |
 
-Across all four shared masses, cruise speed increased, stop and angular errors grew, and emergency-stop margins fell. The 0.20 m/s emergency stop produced the smallest margin at every mass. At 58.77 g, maximum head slip during the two emergency stops was 8.476 mm and maximum lift was 0.000 mm.
+The 0.20 m/s emergency stop produced the smallest detachment margin at every mass. The margin decreased at 60 g and 64 g. At 56.17 g, maximum head slip during the two emergency stops was 6.687 mm and maximum lift was 0.000 mm.
 
-For each mass in Run #17, only `stationary_yaw_pan` met the success criterion. The evaluator records success if the robot meets the criterion at any step. At 58.77 g, 0.6% of driving cruise steps fell within 0.15–0.20 m/s. The [Run #17 data and plots](../../../docs/rl-cloud-report-2026-12-29-run17-v3-cad/) include nominal per-scenario results and training curves.
+For each mass in Run #16, only `stationary_yaw_pan` met the success criterion and 0.0% of driving cruise steps fell within 0.15–0.20 m/s. The evaluator records success if the robot meets the criterion at any step. The [Run #16 data and plots](../../../docs/rl-cloud-report-2026-12-29-run16-pla-fast-reach/) include nominal per-scenario results and training curves.
 
 ## Drop in a trained policy
 
