@@ -126,7 +126,7 @@ class HeadParams:
     screw_clearance_m2: float = 2.2
     screw_pilot_m2: float = 1.6
     screw_head_diameter_m2: float = 3.5
-    shell_screw_z: float = -2.0
+    shell_screw_z: float = -1.0
     screw_head_insertion_clearance: float = 0.75
     screw_pilot_m3: float = 2.5
     petg_density_g_cm3: float = 1.24
@@ -219,7 +219,7 @@ def microphone_hole_pattern():
 
 
 def validate_microphone_hole_antenna_clearance():
-    antenna_bosses = [((10.0, 3.0), max(2.1, 0.75 + 1.25)), ((16.0, 7.0), max(2.1, 1.0 + 1.25))]
+    antenna_bosses = [((10.0, 4.5), max(2.1, 0.75 + 1.25)), ((16.0, 7.0), max(2.1, 1.0 + 1.25))]
     clearances = []
     for hx, hy, hole_radius in microphone_hole_pattern():
         for (ax, ay), boss_radius in antenna_bosses:
@@ -502,19 +502,36 @@ def make_core_front(magnet_diameter=15.0, magnet_thickness=3.0):
 
     # Rear cover screw bosses: four M2 self-tapping posts tied into the tray's
     # side/top/bottom walls.  The cover itself is a separate printed part.
+    # AID-35 fix: moved inward/down so the rear-cover holes are closed circles
+    # with >= 1.8 mm edge wall; lower bosses drop below the XIAO stack.
     boss_positions = []
-    for x in (-18.5, 18.5):
-        for z in (14.5, 29.5):
+    for x in (-COVER_BOSS_X, COVER_BOSS_X):
+        for z in (COVER_BOSS_Z_LOW, COVER_BOSS_Z_HIGH):
             boss_positions.append((x, z))
             boss = cyl_y(3.1, 5.8, (x, P.tray_rear_y - 4.7, z))
             core = core.union(boss)
+            # Horizontal web tying the boss into the tray side wall (the
+            # relocated boss no longer reaches x = +-20.6 by itself).
+            sx = 1.0 if x > 0 else -1.0
+            web_x0, web_x1 = abs(x), 21.3
+            web = box((web_x1 - web_x0, 5.8, 2.0 * WEB_HALF_Z), (sx * (web_x0 + web_x1) / 2.0, P.tray_rear_y - 4.7, z))
+            core = core.union(web)
+            if z == COVER_BOSS_Z_HIGH:
+                # Vertical web tying the upper boss into the tray roof.
+                vweb = box((2.0 * WEB_HALF_Z, 5.8, 31.5 - z), (x, P.tray_rear_y - 4.7, (z + 31.5) / 2.0))
+                core = core.union(vweb)
             core = core.cut(cyl_y(P.screw_pilot_m2 / 2.0, 6.5, (x, P.tray_rear_y - 4.0, z)))
 
     # Four radial M2 pilot holes in the circular base for the cosmetic shell's
     # radial screws.  Angles avoid the magnet centreline and the three pads.
     for angle in (45, 135, 225, 315):
-        center = radial_point(P.base_radius - 3.2, angle, P.shell_screw_z)
-        core = core.cut(cylinder_along_vector(P.screw_pilot_m2 / 2.0, 6.5, radial_direction(angle), center))
+        # v3: pilot shortened 6.5 -> 4.5 and shifted outward so the OUTER end
+        # stays at rho 30.55 (mouth fully open) while the inner end moves
+        # 24.05 -> 26.05, leaving a closed bottom above the sphere underside.
+        d = np.array(radial_direction(angle), dtype=float)
+        c0 = np.array(radial_point(P.base_radius - 3.2, angle, P.shell_screw_z), dtype=float)
+        center = tuple(c0 + d * 1.0)
+        core = core.cut(cylinder_along_vector(P.screw_pilot_m2 / 2.0, 4.5, radial_direction(angle), center))
 
     # Reserve the hollow dome volume for the swappable shell.  This trims only
     # the thin outermost slivers of the face pods while leaving the electronics
@@ -531,6 +548,12 @@ def make_core_front(magnet_diameter=15.0, magnet_thickness=3.0):
     }
 
 
+COVER_BOSS_X = 17.2
+COVER_BOSS_Z_LOW = 8.5
+COVER_BOSS_Z_HIGH = 27.3
+WEB_HALF_Z = 1.6
+
+
 def make_rear_cover():
     thickness = P.rear_cover_thickness
     width = P.tray_width - 2.0 * P.wall - 0.6
@@ -540,8 +563,8 @@ def make_rear_cover():
     center_z = (z0 + z1) / 2.0
     cover = box((width, thickness, z1 - z0), (0, center_y, center_z))
     cover = cover.edges("|Y").fillet(2.0)
-    for x in (-18.5, 18.5):
-        for z in (14.5, 29.5):
+    for x in (-COVER_BOSS_X, COVER_BOSS_X):
+        for z in (COVER_BOSS_Z_LOW, COVER_BOSS_Z_HIGH):
             cover = cover.cut(cyl_y(P.screw_clearance_m2 / 2.0, thickness + 1.0, (x, center_y, z)))
     return cover
 
@@ -657,7 +680,7 @@ def make_cosmetic_shell_whole():
 
     # Concept-A antenna sockets near the top/rear.  They accept 1.8–2.3 mm wire
     # or carbon rod; no antenna mass is included in the baseline budget.
-    antenna_points = [(10.0, 3.0, 0.75, 4.5), (16.0, 7.0, 1.0, 3.5)]
+    antenna_points = [(10.0, 4.5, 0.75, 4.5), (16.0, 7.0, 1.0, 3.5)]
     for x, y, rod_radius, boss_h in antenna_points:
         z_surface = cz + math.sqrt(max(0.0, R * R - x * x - y * y))
         boss = cyl_z(max(2.1, rod_radius + 1.25), boss_h, (x, y, z_surface + boss_h / 2.0 - 0.5))

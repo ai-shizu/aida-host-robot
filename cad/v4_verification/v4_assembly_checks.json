@@ -1,0 +1,120 @@
+{
+  "head_refs": [
+    {
+      "ref": "reference_camera_module",
+      "vol_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "ref": "reference_dtp502035_lipo",
+      "vol_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "ref": "reference_xiao_sense_stack",
+      "vol_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "ref": "reference_head_battery_breakout",
+      "vol_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "ref": "reference_head_battery_plug_wire",
+      "vol_mm3": 0.0,
+      "pass": true
+    }
+  ],
+  "mic_bore_blocked_mm3": 0.0,
+  "body_ref_issues": 0,
+  "uf_bore_stl_d": 19.057,
+  "uf_tower_wall_mm": 3.47,
+  "mast_cap_max_r_mm": 71.723,
+  "mast_cap_uf_gap_mm": 1.0,
+  "mast_cap_bed_area_mm2": 103.7,
+  "m3_checks": {
+    "mc": 0.0,
+    "sh": 0.0,
+    "nut": 0.0,
+    "head": 0.0
+  },
+  "pin_checks": {
+    "coupler": 0.0,
+    "shaft": 0.0
+  },
+  "orient_info": {
+    "aida_diff_lower_chassis": {
+      "ext": [
+        105.9,
+        68.98,
+        50.6
+      ],
+      "a005": 2815.8
+    },
+    "aida_diff_mast_cap_m15x3": {
+      "ext": [
+        34.49,
+        18.0,
+        24.62
+      ],
+      "a005": 103.7
+    },
+    "aida_diff_mast_horn_coupler": {
+      "ext": [
+        23.0,
+        21.6,
+        12.0
+      ],
+      "a005": 59.6
+    },
+    "aida_diff_mast_servo_shaft": {
+      "ext": [
+        9.9,
+        9.9,
+        35.3
+      ],
+      "a005": 67.9
+    },
+    "aida_diff_upper_frame": {
+      "ext": [
+        53.4,
+        54.0,
+        63.25
+      ],
+      "a005": 2659.3
+    },
+    "aida_head_core_m15x3": {
+      "ext": [
+        61.0,
+        61.0,
+        54.04
+      ],
+      "a005": 0.3
+    },
+    "aida_head_core_rear_cover": {
+      "ext": [
+        40.6,
+        25.5,
+        1.2
+      ],
+      "a005": 1016.7
+    },
+    "aida_head_cosmetic_front": {
+      "ext": [
+        92.7,
+        58.84,
+        47.53
+      ],
+      "a005": 318.9
+    },
+    "aida_head_cosmetic_rear": {
+      "ext": [
+        92.61,
+        60.64,
+        43.5
+      ],
+      "a005": 318.9
+    }
+  }
+}

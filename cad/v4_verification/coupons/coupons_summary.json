@@ -1,0 +1,41 @@
+{
+  "coupons": [
+    {
+      "coupon": "coupon_1_6800zz_bore",
+      "time": "10m 11s",
+      "sec": 611,
+      "grams": 3.16,
+      "warnings": 0
+    },
+    {
+      "coupon": "coupon_2_shaft_pin_3p2",
+      "time": "10m 7s",
+      "sec": 607,
+      "grams": 1.01,
+      "warnings": 0
+    },
+    {
+      "coupon": "coupon_3_m2_m3_holes",
+      "time": "4m 53s",
+      "sec": 293,
+      "grams": 1.46,
+      "warnings": 0
+    },
+    {
+      "coupon": "coupon_4_magnet_pocket",
+      "time": "7m 26s",
+      "sec": 446,
+      "grams": 1.1,
+      "warnings": 0
+    },
+    {
+      "coupon": "coupon_5_servo_horn_spline",
+      "time": "12m 14s",
+      "sec": 734,
+      "grams": 2.56,
+      "warnings": 0
+    }
+  ],
+  "total_sec": 2691,
+  "total_grams": 9.29
+}

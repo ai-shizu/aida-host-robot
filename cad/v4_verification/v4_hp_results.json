@@ -1,0 +1,192 @@
+{
+  "gcode": {
+    "uf_6800ZZ_bore_all": {
+      "n_layers": 46,
+      "d_mean": 19.046,
+      "d_min": 19.044,
+      "d_max": 19.049,
+      "d_shrink04_min": 18.968
+    },
+    "uf_6800ZZ_bore_lower": {
+      "n_layers": 21,
+      "d_mean": 19.046,
+      "d_min": 19.045,
+      "d_max": 19.049,
+      "d_shrink04_min": 18.969
+    },
+    "uf_6800ZZ_bore_upper": {
+      "n_layers": 21,
+      "d_mean": 19.046,
+      "d_min": 19.044,
+      "d_max": 19.049,
+      "d_shrink04_min": 18.968
+    },
+    "uf_M3_FL": {
+      "n_layers": 4,
+      "d_mean": 3.398,
+      "d_min": 3.398,
+      "d_max": 3.4,
+      "d_shrink04_min": 3.384
+    },
+    "uf_M2_servo": {
+      "n_layers": 7,
+      "d_mean": 2.202,
+      "d_min": 2.2,
+      "d_max": 2.204,
+      "d_shrink04_min": 2.191
+    },
+    "shaft_OD": {
+      "n_layers": 125,
+      "d_mean": 9.889,
+      "d_min": 9.884,
+      "d_max": 9.891,
+      "d_shrink04_min": 9.845
+    },
+    "mast_cap_socket_ID": {
+      "n_layers": 9,
+      "d_mean": 10.204,
+      "d_min": 10.199,
+      "d_max": 10.207,
+      "d_shrink04_min": 10.158
+    },
+    "mast_cap_mag_pocket_R": {
+      "n_layers": 76,
+      "d_mean": 15.402,
+      "d_min": 15.398,
+      "d_max": 15.404,
+      "d_shrink04_min": 15.337
+    },
+    "coupler_socket_ID": {
+      "n_layers": 3,
+      "d_mean": 10.106,
+      "d_min": 10.106,
+      "d_max": 10.107,
+      "d_shrink04_min": 10.065
+    },
+    "head_core_mag_pocket_R": {
+      "n_layers": 18,
+      "d_mean": 15.398,
+      "d_min": 15.392,
+      "d_max": 15.404,
+      "d_shrink04_min": 15.33
+    }
+  },
+  "teardrops": {
+    "aida_diff_mast_cap_m15x3:M3_3p4_cross": {
+      "cad_d": 3.4,
+      "y_width": 3.4,
+      "z_height": 4.104,
+      "expected_teardrop_z": 4.104,
+      "apex_points_up_in_print": true
+    },
+    "aida_diff_mast_servo_shaft:pin_3p2_bottom": {
+      "cad_d": 3.2,
+      "y_width": 3.794,
+      "z_height": 5.091,
+      "expected_teardrop_z": 3.863,
+      "apex_points_up_in_print": true
+    },
+    "aida_diff_mast_servo_shaft:M3_3p4_top": {
+      "cad_d": 3.4,
+      "y_width": 3.4,
+      "z_height": 4.104,
+      "expected_teardrop_z": 4.104,
+      "apex_points_up_in_print": true
+    },
+    "aida_diff_mast_horn_coupler:pin_3p2_cross_inverted": {
+      "cad_d": 3.2,
+      "y_width": 3.336,
+      "z_height": 5.113,
+      "expected_teardrop_z": 3.863,
+      "apex_points_up_in_print": true
+    }
+  },
+  "fea": {
+    "LC1_aida_diff_mast_servo_shaft": {
+      "hexes": 7834,
+      "vm995": 2.01,
+      "SF_min": 15.53
+    },
+    "LC1_aida_diff_mast_horn_coupler": {
+      "hexes": 5211,
+      "vm995": 0.83,
+      "SF_min": 38.54
+    },
+    "LC1_aida_diff_mast_cap_m15x3": {
+      "hexes": 6212,
+      "vm995": 0.3,
+      "SF_min": 106.41
+    },
+    "LC2_aida_diff_lower_chassis": {
+      "SF_min": 4.98,
+      "note": "STL unchanged from v3.1"
+    },
+    "LC3_aida_head_cosmetic_front": {
+      "hexes": 5379,
+      "vm995_wood": 4.94,
+      "sz995_wood": 3.54,
+      "tz995_wood": 2.22,
+      "SF_wood": 7.07,
+      "SF_concrete": 3.54
+    },
+    "LC3_aida_head_core_m15x3": {
+      "hexes": 5512,
+      "vm995_wood": 11.25,
+      "sz995_wood": 7.81,
+      "tz995_wood": 5.88,
+      "SF_wood": 3.06,
+      "SF_concrete": 1.53
+    },
+    "LC4_head_core_magnets": {
+      "SF_operating": 298.8,
+      "SF_snap_25N": 6.29
+    },
+    "LC5_upper_frame_6800ZZ": {
+      "bore_gcode_min_mm": 19.044,
+      "bore_gcode_mean_mm": 19.046,
+      "bore_shrink04_min_mm": 18.968,
+      "interference_mm": 0.032,
+      "tower_min_outer_r_mm": 13.0,
+      "sigma_vm_MPa": 5.7,
+      "SF_hoop": 8.78
+    }
+  },
+  "monte_carlo": {
+    "N": 20000,
+    "6800ZZ_bore_clearance": {
+      "mean_mm": -0.0277,
+      "p05_mm": -0.0728,
+      "p95_mm": 0.0178,
+      "P_heavy_interference_lt_m0p10": 0.0043,
+      "P_loose_gt_0p08": 0.0001
+    },
+    "shaft_in_6800ZZ": {
+      "mean_mm": 0.1468,
+      "P_interference": 0.0
+    },
+    "mast_cap_on_shaft": {
+      "mean_mm": 0.3141,
+      "P_interference": 0.0
+    },
+    "horn_coupler_on_shaft": {
+      "mean_mm": 0.2162,
+      "P_interference": 0.0
+    },
+    "head_core_mag_pocket": {
+      "mean_mm": 0.3362,
+      "P_interference": 0.0
+    },
+    "mast_cap_mag_pocket": {
+      "mean_mm": 0.3405,
+      "P_interference": 0.0
+    },
+    "bolt_pattern_margin": {
+      "mean_mm": 0.1601,
+      "P_fail": 0.0
+    },
+    "magnet_Fz_N35": {
+      "mean_N": 1.023,
+      "P_lt_0p95N": 0.0084
+    }
+  }
+}
