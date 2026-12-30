@@ -1,0 +1,13 @@
+{
+  "best_seed": 0,
+  "mode": "parallel",
+  "wall_seconds": 3261.648563146591,
+  "requested_total_steps": 240000000,
+  "decision_at_training_end": {
+    "targets_met": false,
+    "beats_run16": false,
+    "beats_run18": false,
+    "eligible": false
+  },
+  "selected_checkpoint": "/home/ubuntu/repos/aida-host-robot/results/mjx_rl/run19/seed_0/train/checkpoint.pkl"
+}

@@ -1,0 +1,57 @@
+{
+  "metadata": {
+    "gru_units": 64,
+    "advanced_dr": true,
+    "obs_dim": 26,
+    "action_dim": 3,
+    "hidden_dim": 256,
+    "smoke": false,
+    "num_envs": 256,
+    "num_steps": 128,
+    "updates": 1872,
+    "total_env_steps": 61341696,
+    "seed": 2,
+    "warm_start": "Run #16 firmware actor (44567e7)",
+    "learning_rate": 5e-05,
+    "entropy_coef": 0.001,
+    "critic_warmup_updates": 20,
+    "velocity_curriculum": [
+      {
+        "name": "full_band",
+        "end_fraction": 1.01,
+        "cruise_speed_min_m_s": 0.15,
+        "cruise_speed_max_m_s": 0.2,
+        "reward_weight": 1.0
+      }
+    ]
+  },
+  "timing": {
+    "wall_seconds": 39544.838700693,
+    "env_steps_per_second_after_compile": 1782.6731726281469,
+    "ppo_updates_per_second_after_compile": 2.862971005172194,
+    "rollout_seconds_first_update": 26.54499665899999,
+    "ppo_seconds_first_update": 3.5216229039999973
+  },
+  "final_metrics": {
+    "update": 1871.0,
+    "mean_reward": -0.10183236002922058,
+    "mean_speed": 0.052936796098947525,
+    "action_abs_mean": 0.81328946352005,
+    "logstd_mean": -0.7492029070854187,
+    "max_reward": 51.45743942260742,
+    "done_rate": 0.2890625,
+    "success_rate": 0.00390625,
+    "detach_rate": 0.09765625,
+    "loss": 1281.400390625,
+    "policy_loss": -0.0020468325819820166,
+    "value_loss": 2562.808837890625,
+    "entropy": 2.00874400138855,
+    "approx_kl": 0.002003664383664727,
+    "curriculum_stage": "full_band",
+    "cruise_speed_min_m_s": 0.15,
+    "cruise_speed_max_m_s": 0.2,
+    "cruise_reward_weight": 1.0,
+    "rollout_seconds": 12.387978807993932,
+    "ppo_seconds": 0.23032328900444554
+  }
+}

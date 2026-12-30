@@ -143,6 +143,7 @@ def write_json(path, data):
 def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--eval-only", action="store_true", help="evaluate existing seed checkpoints")
     args = parser.parse_args(argv)
     smoke = args.smoke
     os.chdir(ROOT)
@@ -195,56 +196,67 @@ def main(argv=None):
             raise RuntimeError(f"seed {seed} failed with exit code {code}\n{tail}")
 
     mode = "sequential"
-    try:
-        first = launch(seeds[0])
-        if not smoke and len(seeds) > 1 and os.environ.get("RUN19_PARALLEL", "auto") != "0":
-            log_path = out / f"seed_{seeds[0]}" / "train.log"
-            while first[1].poll() is None:
-                text = log_path.read_text(errors="replace") if log_path.exists() else ""
-                # Measure after the second update, when PPO has compiled.
-                if text.count('"event": "update"') >= 2:
-                    memory = gpu_memory()
-                    if memory and can_run_parallel(memory[0], memory[1], len(seeds)):
-                        mode = "parallel"
-                    print(json.dumps({"event": "gpu_memory_check", "memory_mib": memory, "mode": mode}), flush=True)
-                    break
-                time.sleep(5)
-        if mode == "sequential" and not smoke:
-            (out / f"seed_{seeds[0]}" / "deadline.txt").write_text(
-                str(started + (deadline - started) / len(seeds))
-            )
-        if mode == "parallel":
-            rest = [launch(seed) for seed in seeds[1:]]
-            errors = []
-            for worker in [first] + rest:
-                try:
-                    finish(worker)
-                except RuntimeError as exc:
-                    errors.append(str(exc))
-            if errors:
-                raise RuntimeError("\n".join(errors))
-        else:
-            finish(first)
-            for seed in seeds[1:]:
-                if not smoke and time.time() >= deadline:
-                    print(json.dumps({"event": "seed_skipped_deadline", "seed": seed}), flush=True)
-                    continue
-                index = seeds.index(seed)
-                remaining = len(seeds) - index
-                directory = out / f"seed_{seed}"
-                directory.mkdir(parents=True, exist_ok=True)
-                now = time.time()
-                (directory / "deadline.txt").write_text(str(now + max(0.0, deadline - now) / remaining))
-                finish(launch(seed))
-    finally:
-        for _, proc, log in workers:
-            if proc.poll() is None:
-                proc.terminate()
-                proc.wait()
-            if not log.closed:
-                log.close()
+    if args.eval_only:
+        # Re-evaluate existing seed checkpoints without retraining.
+        mode = os.environ.get("RUN19_EVAL_MODE", "parallel")
+        for seed in seeds:
+            checkpoint = out / f"seed_{seed}" / "train/checkpoint.pkl"
+            if not checkpoint.exists():
+                raise FileNotFoundError(f"--eval-only needs {checkpoint}")
+            workers.append((seed, None, None))
+    else:
+        try:
+            first = launch(seeds[0])
+            if not smoke and len(seeds) > 1 and os.environ.get("RUN19_PARALLEL", "auto") != "0":
+                log_path = out / f"seed_{seeds[0]}" / "train.log"
+                while first[1].poll() is None:
+                    text = log_path.read_text(errors="replace") if log_path.exists() else ""
+                    # Measure after the second update, when PPO has compiled.
+                    if text.count('"event": "update"') >= 2:
+                        memory = gpu_memory()
+                        if memory and can_run_parallel(memory[0], memory[1], len(seeds)):
+                            mode = "parallel"
+                        print(json.dumps({"event": "gpu_memory_check", "memory_mib": memory, "mode": mode}), flush=True)
+                        break
+                    time.sleep(5)
+            if mode == "sequential" and not smoke:
+                (out / f"seed_{seeds[0]}" / "deadline.txt").write_text(
+                    str(started + (deadline - started) / len(seeds))
+                )
+            if mode == "parallel":
+                rest = [launch(seed) for seed in seeds[1:]]
+                errors = []
+                for worker in [first] + rest:
+                    try:
+                        finish(worker)
+                    except RuntimeError as exc:
+                        errors.append(str(exc))
+                if errors:
+                    raise RuntimeError("\n".join(errors))
+            else:
+                finish(first)
+                for seed in seeds[1:]:
+                    if not smoke and time.time() >= deadline:
+                        print(json.dumps({"event": "seed_skipped_deadline", "seed": seed}), flush=True)
+                        continue
+                    index = seeds.index(seed)
+                    remaining = len(seeds) - index
+                    directory = out / f"seed_{seed}"
+                    directory.mkdir(parents=True, exist_ok=True)
+                    now = time.time()
+                    (directory / "deadline.txt").write_text(str(now + max(0.0, deadline - now) / remaining))
+                    finish(launch(seed))
+        finally:
+            for _, proc, log in workers:
+                if proc.poll() is None:
+                    proc.terminate()
+                    proc.wait()
+                if not log.closed:
+                    log.close()
 
     eval_env = dict(os.environ)
+    # Evaluations run concurrently on one GPU, so they must not preallocate its memory.
+    eval_env.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
     if smoke:
         eval_env["JAX_PLATFORMS"] = "cpu"
 

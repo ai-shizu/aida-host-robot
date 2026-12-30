@@ -1,0 +1,272 @@
+{"event": "seed_started", "seed": 0, "pid": 4047}
+{"event": "gpu_memory_check", "memory_mib": [611.0, 15360.0], "mode": "parallel"}
+{"event": "seed_started", "seed": 1, "pid": 4846}
+{"event": "seed_started", "seed": 2, "pid": 4847}
+{"event": "seed_finished", "seed": 0, "returncode": 0}
+{"event": "seed_finished", "seed": 1, "returncode": 0}
+{"event": "seed_finished", "seed": 2, "returncode": 0}
+RUN16_WARM_START_OK source=44567e7b8b0d6280ab0af8046cf98070b0f215ab output=/home/ubuntu/repos/aida-host-robot/results/mjx_rl/run19/run16_baseline/checkpoint.pkl
+W1230 00:47:17.339410   28579 bfc_allocator.cc:362] GPU_0_bfc: initial shared region is 2.77GiB instead of the configured 10.92GiB; collective (lower-end) capacity is limited to it.
+W1230 00:47:17.362163   28577 bfc_allocator.cc:362] GPU_0_bfc: initial shared region is 244.00MiB instead of the configured 10.92GiB; collective (lower-end) capacity is limited to it.
+W1230 00:47:17.362929   28574 bfc_allocator.cc:362] GPU_0_bfc: initial shared region is 12.00MiB instead of the configured 10.92GiB; collective (lower-end) capacity is limited to it.
+E1230 00:47:28.445907   28574 cuda_blas.cc:197] failed to create cublas handle: the resource allocation failed
+E1230 00:47:28.445968   28574 cuda_blas.cc:200] Failure to initialize cublas may be due to OOM (cublas needs some free memory when you initialize it, and your deep-learning framework may have preallocated more than its fair share), or may be because this binary was not built with support for the GPU in your machine.
+E1230 00:47:28.445988   28574 config_assigner.cc:637] Could not get config for HLO: %custom-call.1 = (f32[21,21]{1,0}, s8[4194304]{0}) custom-call(%a.1, %b.1), custom_call_target="__cublas$lt$matmul", metadata={op_name="jit(matmul)/dot_general" stack_frame_id=15}, backend_config={"operation_queue_id":"0","gemm_backend_config":{"alpha_real":1,"beta":0,"dot_dimension_numbers":{"lhs_contracting_dimensions":["1"],"rhs_contracting_dimensions":["0"],"lhs_batch_dimensions":[],"rhs_batch_dimensions":[]},"alpha_imag":0,"precision_config":{"operand_precision":["DEFAULT","DEFAULT"],"algorithm":"ALG_UNSET"},"epilogue":"DEFAULT","lhs_stride":"126","rhs_stride":"126","grad_x":false,"grad_y":false,"damax_output":false,"autotune_workspace_size":"0","scale_mode":0},"force_earliest_schedule":false,"reification_cost":[],"device_type":"DEVICE_TYPE_INVALID"}. Status: INTERNAL: All backends failed to find supported configs:
+ - INTERNAL: BlasLt is unavailable
+=== Source Location Trace: ===
+external/xla+/xla/core/autotuner/codegen_orchestrator.cc:58
+external/xla+/xla/core/autotuner/autotuner.cc:186
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/evaluate.py", line 498, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/evaluate.py", line 474, in main
+    run_head_mass_suite(args.checkpoint, args.output, smoke=args.smoke, seed=args.seed, max_steps=args.max_steps, advanced_dr=args.advanced_dr)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/evaluate.py", line 414, in run_head_mass_suite
+    report = run_suite(
+        checkpoint,
+    ...<5 lines>...
+        model_config=case_config,
+    )
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/evaluate.py", line 323, in run_suite
+    evaluate_scenario(env, params, spec, seed + 1000 + index, steps, step_jit=step_jit)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/evaluate.py", line 97, in evaluate_scenario
+    state, obs = env.reset(
+                 ~~~~~~~~~^
+        rng,
+        ^^^^
+    ...<2 lines>...
+        head_yaw_cmd=head_yaw,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/env.py", line 450, in reset
+    data = mjx.forward(model, data)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/forward.py", line 63, in wrapper
+    res = fn(*args, **kwargs)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/forward.py", line 586, in forward
+    return _forward(m, d)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/forward.py", line 558, in _forward
+    d = fwd_position(m, d)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/forward.py", line 63, in wrapper
+    res = fn(*args, **kwargs)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/forward.py", line 77, in fwd_position
+    d = smooth.crb(m, d)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/smooth.py", line 319, in crb
+    qm = support.make_m(m, crb_cdof, d.cdof, m.dof_armature)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/support.py", line 67, in make_m
+    qm = a @ b.T
+         ~~^~~~~
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/jax/_src/numpy/array_methods.py", line 884, in _operator_matmul
+    return tensor_contractions.matmul(self, cast(ArrayLike, other))
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+jax.errors.JaxRuntimeError: INTERNAL: All backends failed to find supported configs:
+ - INTERNAL: BlasLt is unavailable
+--------------------
+For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.
+E1230 00:47:28.507109   28579 cuda_blas.cc:197] failed to create cublas handle: the resource allocation failed
+E1230 00:47:28.507157   28579 cuda_blas.cc:200] Failure to initialize cublas may be due to OOM (cublas needs some free memory when you initialize it, and your deep-learning framework may have preallocated more than its fair share), or may be because this binary was not built with support for the GPU in your machine.
+E1230 00:47:28.507174   28579 config_assigner.cc:637] Could not get config for HLO: %custom-call.1 = (f32[21,21]{1,0}, s8[4194304]{0}) custom-call(%a.1, %b.1), custom_call_target="__cublas$lt$matmul", metadata={op_name="jit(matmul)/dot_general" stack_frame_id=15}, backend_config={"operation_queue_id":"0","gemm_backend_config":{"alpha_real":1,"beta":0,"dot_dimension_numbers":{"lhs_contracting_dimensions":["1"],"rhs_contracting_dimensions":["0"],"lhs_batch_dimensions":[],"rhs_batch_dimensions":[]},"alpha_imag":0,"precision_config":{"operand_precision":["DEFAULT","DEFAULT"],"algorithm":"ALG_UNSET"},"epilogue":"DEFAULT","lhs_stride":"126","rhs_stride":"126","grad_x":false,"grad_y":false,"damax_output":false,"autotune_workspace_size":"0","scale_mode":0},"force_earliest_schedule":false,"reification_cost":[],"device_type":"DEVICE_TYPE_INVALID"}. Status: INTERNAL: All backends failed to find supported configs:
+ - INTERNAL: BlasLt is unavailable
+=== Source Location Trace: ===
+external/xla+/xla/core/autotuner/codegen_orchestrator.cc:58
+external/xla+/xla/core/autotuner/autotuner.cc:186
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/evaluate.py", line 498, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/evaluate.py", line 474, in main
+    run_head_mass_suite(args.checkpoint, args.output, smoke=args.smoke, seed=args.seed, max_steps=args.max_steps, advanced_dr=args.advanced_dr)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/evaluate.py", line 414, in run_head_mass_suite
+    report = run_suite(
+        checkpoint,
+    ...<5 lines>...
+        model_config=case_config,
+    )
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/evaluate.py", line 323, in run_suite
+    evaluate_scenario(env, params, spec, seed + 1000 + index, steps, step_jit=step_jit)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/evaluate.py", line 97, in evaluate_scenario
+    state, obs = env.reset(
+                 ~~~~~~~~~^
+        rng,
+        ^^^^
+    ...<2 lines>...
+        head_yaw_cmd=head_yaw,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/env.py", line 450, in reset
+    data = mjx.forward(model, data)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/forward.py", line 63, in wrapper
+    res = fn(*args, **kwargs)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/forward.py", line 586, in forward
+    return _forward(m, d)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/forward.py", line 558, in _forward
+    d = fwd_position(m, d)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/forward.py", line 63, in wrapper
+    res = fn(*args, **kwargs)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/forward.py", line 77, in fwd_position
+    d = smooth.crb(m, d)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/smooth.py", line 319, in crb
+    qm = support.make_m(m, crb_cdof, d.cdof, m.dof_armature)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/support.py", line 67, in make_m
+    qm = a @ b.T
+         ~~^~~~~
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/jax/_src/numpy/array_methods.py", line 884, in _operator_matmul
+    return tensor_contractions.matmul(self, cast(ArrayLike, other))
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+jax.errors.JaxRuntimeError: INTERNAL: All backends failed to find supported configs:
+ - INTERNAL: BlasLt is unavailable
+--------------------
+For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.
+E1230 00:47:28.585733   28577 cuda_blas.cc:197] failed to create cublas handle: the resource allocation failed
+E1230 00:47:28.585827   28577 cuda_blas.cc:200] Failure to initialize cublas may be due to OOM (cublas needs some free memory when you initialize it, and your deep-learning framework may have preallocated more than its fair share), or may be because this binary was not built with support for the GPU in your machine.
+E1230 00:47:28.585846   28577 config_assigner.cc:637] Could not get config for HLO: %custom-call.1 = (f32[21,21]{1,0}, s8[4194304]{0}) custom-call(%a.1, %b.1), custom_call_target="__cublas$lt$matmul", metadata={op_name="jit(matmul)/dot_general" stack_frame_id=15}, backend_config={"operation_queue_id":"0","gemm_backend_config":{"alpha_real":1,"beta":0,"dot_dimension_numbers":{"lhs_contracting_dimensions":["1"],"rhs_contracting_dimensions":["0"],"lhs_batch_dimensions":[],"rhs_batch_dimensions":[]},"alpha_imag":0,"precision_config":{"operand_precision":["DEFAULT","DEFAULT"],"algorithm":"ALG_UNSET"},"epilogue":"DEFAULT","lhs_stride":"126","rhs_stride":"126","grad_x":false,"grad_y":false,"damax_output":false,"autotune_workspace_size":"0","scale_mode":0},"force_earliest_schedule":false,"reification_cost":[],"device_type":"DEVICE_TYPE_INVALID"}. Status: INTERNAL: All backends failed to find supported configs:
+ - INTERNAL: BlasLt is unavailable
+=== Source Location Trace: ===
+external/xla+/xla/core/autotuner/codegen_orchestrator.cc:58
+external/xla+/xla/core/autotuner/autotuner.cc:186
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/evaluate.py", line 498, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/evaluate.py", line 474, in main
+    run_head_mass_suite(args.checkpoint, args.output, smoke=args.smoke, seed=args.seed, max_steps=args.max_steps, advanced_dr=args.advanced_dr)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/evaluate.py", line 414, in run_head_mass_suite
+    report = run_suite(
+        checkpoint,
+    ...<5 lines>...
+        model_config=case_config,
+    )
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/evaluate.py", line 323, in run_suite
+    evaluate_scenario(env, params, spec, seed + 1000 + index, steps, step_jit=step_jit)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/evaluate.py", line 97, in evaluate_scenario
+    state, obs = env.reset(
+                 ~~~~~~~~~^
+        rng,
+        ^^^^
+    ...<2 lines>...
+        head_yaw_cmd=head_yaw,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/env.py", line 450, in reset
+    data = mjx.forward(model, data)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/forward.py", line 63, in wrapper
+    res = fn(*args, **kwargs)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/forward.py", line 586, in forward
+    return _forward(m, d)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/forward.py", line 558, in _forward
+    d = fwd_position(m, d)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/forward.py", line 63, in wrapper
+    res = fn(*args, **kwargs)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/forward.py", line 77, in fwd_position
+    d = smooth.crb(m, d)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/smooth.py", line 319, in crb
+    qm = support.make_m(m, crb_cdof, d.cdof, m.dof_armature)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/support.py", line 67, in make_m
+    qm = a @ b.T
+         ~~^~~~~
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/jax/_src/numpy/array_methods.py", line 884, in _operator_matmul
+    return tensor_contractions.matmul(self, cast(ArrayLike, other))
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+jax.errors.JaxRuntimeError: INTERNAL: All backends failed to find supported configs:
+ - INTERNAL: BlasLt is unavailable
+--------------------
+For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.
+E1230 00:47:28.654032   28576 cuda_blas.cc:197] failed to create cublas handle: the resource allocation failed
+E1230 00:47:28.654114   28576 cuda_blas.cc:200] Failure to initialize cublas may be due to OOM (cublas needs some free memory when you initialize it, and your deep-learning framework may have preallocated more than its fair share), or may be because this binary was not built with support for the GPU in your machine.
+E1230 00:47:28.654134   28576 config_assigner.cc:637] Could not get config for HLO: %custom-call.1 = (f32[21,21]{1,0}, s8[4194304]{0}) custom-call(%a.1, %b.1), custom_call_target="__cublas$lt$matmul", metadata={op_name="jit(matmul)/dot_general" stack_frame_id=15}, backend_config={"operation_queue_id":"0","gemm_backend_config":{"alpha_real":1,"beta":0,"dot_dimension_numbers":{"lhs_contracting_dimensions":["1"],"rhs_contracting_dimensions":["0"],"lhs_batch_dimensions":[],"rhs_batch_dimensions":[]},"alpha_imag":0,"precision_config":{"operand_precision":["DEFAULT","DEFAULT"],"algorithm":"ALG_UNSET"},"epilogue":"DEFAULT","lhs_stride":"126","rhs_stride":"126","grad_x":false,"grad_y":false,"damax_output":false,"autotune_workspace_size":"0","scale_mode":0},"force_earliest_schedule":false,"reification_cost":[],"device_type":"DEVICE_TYPE_INVALID"}. Status: INTERNAL: All backends failed to find supported configs:
+ - INTERNAL: BlasLt is unavailable
+=== Source Location Trace: ===
+external/xla+/xla/core/autotuner/codegen_orchestrator.cc:58
+external/xla+/xla/core/autotuner/autotuner.cc:186
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/evaluate.py", line 498, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/evaluate.py", line 474, in main
+    run_head_mass_suite(args.checkpoint, args.output, smoke=args.smoke, seed=args.seed, max_steps=args.max_steps, advanced_dr=args.advanced_dr)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/evaluate.py", line 414, in run_head_mass_suite
+    report = run_suite(
+        checkpoint,
+    ...<5 lines>...
+        model_config=case_config,
+    )
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/evaluate.py", line 323, in run_suite
+    evaluate_scenario(env, params, spec, seed + 1000 + index, steps, step_jit=step_jit)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/evaluate.py", line 97, in evaluate_scenario
+    state, obs = env.reset(
+                 ~~~~~~~~~^
+        rng,
+        ^^^^
+    ...<2 lines>...
+        head_yaw_cmd=head_yaw,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/env.py", line 450, in reset
+    data = mjx.forward(model, data)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/forward.py", line 63, in wrapper
+    res = fn(*args, **kwargs)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/forward.py", line 586, in forward
+    return _forward(m, d)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/forward.py", line 558, in _forward
+    d = fwd_position(m, d)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/forward.py", line 63, in wrapper
+    res = fn(*args, **kwargs)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/forward.py", line 77, in fwd_position
+    d = smooth.crb(m, d)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/smooth.py", line 319, in crb
+    qm = support.make_m(m, crb_cdof, d.cdof, m.dof_armature)
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/mujoco/mjx/_src/support.py", line 67, in make_m
+    qm = a @ b.T
+         ~~^~~~~
+  File "/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/lib/python3.13/site-packages/jax/_src/numpy/array_methods.py", line 884, in _operator_matmul
+    return tensor_contractions.matmul(self, cast(ArrayLike, other))
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+jax.errors.JaxRuntimeError: INTERNAL: All backends failed to find supported configs:
+ - INTERNAL: BlasLt is unavailable
+--------------------
+For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.
+Traceback (most recent call last):
+  File "<string>", line 8, in <module>
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/run19.py", line 273, in main
+    evaluated = list(pool.map(evaluate_job, jobs))
+  File "/usr/lib/python3.10/concurrent/futures/_base.py", line 621, in result_iterator
+    yield _result_or_cancel(fs.pop())
+  File "/usr/lib/python3.10/concurrent/futures/_base.py", line 319, in _result_or_cancel
+    return fut.result(timeout)
+  File "/usr/lib/python3.10/concurrent/futures/_base.py", line 458, in result
+    return self.__get_result()
+  File "/usr/lib/python3.10/concurrent/futures/_base.py", line 403, in __get_result
+    raise self._exception
+  File "/usr/lib/python3.10/concurrent/futures/thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/run19.py", line 265, in evaluate_job
+    run("simulation.rl.evaluate", "--checkpoint", checkpoint, "--seed", 0,
+  File "/home/ubuntu/repos/aida-host-robot/simulation/rl/run19.py", line 252, in run
+    subprocess.run([py, "-m", *map(str, cmd)], check=True, env=eval_env)
+  File "/usr/lib/python3.10/subprocess.py", line 526, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/home/ubuntu/repos/aida-host-robot/.venv-rl-cloud/bin/python', '-m', 'simulation.rl.evaluate', '--checkpoint', '/home/ubuntu/repos/aida-host-robot/results/mjx_rl/run19/seed_0/train/checkpoint.pkl', '--seed', '0', '--head-mass-suite', '--output', '/home/ubuntu/repos/aida-host-robot/results/mjx_rl/run19/seed_0/eval_head_mass']' returned non-zero exit status 1.

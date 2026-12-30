@@ -1,0 +1,16 @@
+{
+  "recorded_run16": {
+    "targets_met": false,
+    "beats_run16": false,
+    "beats_run18": false,
+    "eligible": false
+  },
+  "fresh_run16": {
+    "targets_met": false,
+    "beats_run16": false,
+    "beats_run18": false,
+    "eligible": false
+  },
+  "eligible": false,
+  "applied": false
+}
