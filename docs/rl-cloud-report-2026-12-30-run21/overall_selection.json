@@ -1,0 +1,255 @@
+{
+  "smoke": false,
+  "best_run": "warm",
+  "best_selected": "actor00100",
+  "gate_passed": false,
+  "best_score": [
+    1,
+    0,
+    -4,
+    0.30390505492687225,
+    0.16051668410987724,
+    17.331593205195674
+  ],
+  "runs": [
+    {
+      "label": "warm",
+      "selected": "actor00100",
+      "gate_pass": false,
+      "score": [
+        1,
+        0,
+        -4,
+        0.30390505492687225,
+        0.16051668410987724,
+        17.331593205195674
+      ]
+    },
+    {
+      "label": "scratch",
+      "selected": "actor00100",
+      "gate_pass": false,
+      "score": [
+        1,
+        11,
+        -2,
+        0.326906681060791,
+        0.23439628444612026,
+        48.07995543009426
+      ]
+    }
+  ],
+  "best_gate": {
+    "pass": false,
+    "checks": [
+      {
+        "mass_g": 46.16,
+        "check": "0/14 detachments",
+        "value": 0,
+        "pass": true
+      },
+      {
+        "mass_g": 46.16,
+        "check": "0/2 emergency-stop detachments",
+        "value": 0,
+        "pass": true
+      },
+      {
+        "mass_g": 46.16,
+        "check": "e-stop max braking distance <= Run #16 + 5mm",
+        "value": 0.07799795269966125,
+        "baseline": 0.07796985656023026,
+        "pass": true
+      },
+      {
+        "mass_g": 46.16,
+        "check": "e-stop min detachment margin >= Run #16 - 0.01",
+        "value": 0.26285723393613647,
+        "baseline": 0.263237552209334,
+        "pass": true
+      },
+      {
+        "mass_g": 56.17,
+        "check": "0/14 detachments",
+        "value": 0,
+        "pass": true
+      },
+      {
+        "mass_g": 56.17,
+        "check": "0/2 emergency-stop detachments",
+        "value": 0,
+        "pass": true
+      },
+      {
+        "mass_g": 56.17,
+        "check": "e-stop max braking distance <= Run #16 + 5mm",
+        "value": 0.08180780708789825,
+        "baseline": 0.08179158717393875,
+        "pass": true
+      },
+      {
+        "mass_g": 56.17,
+        "check": "e-stop min detachment margin >= Run #16 - 0.01",
+        "value": 0.1439444774931128,
+        "baseline": 0.1446558047424663,
+        "pass": true
+      },
+      {
+        "mass_g": 58.77,
+        "check": "0/14 detachments",
+        "value": 0,
+        "pass": true
+      },
+      {
+        "mass_g": 58.77,
+        "check": "0/2 emergency-stop detachments",
+        "value": 0,
+        "pass": true
+      },
+      {
+        "mass_g": 58.77,
+        "check": "e-stop max braking distance <= Run #16 + 5mm",
+        "value": 0.08296152204275131,
+        "baseline": 0.082977794110775,
+        "pass": true
+      },
+      {
+        "mass_g": 58.77,
+        "check": "e-stop min detachment margin >= Run #16 - 0.01",
+        "value": 0.10071837631138891,
+        "baseline": 0.10269725051793188,
+        "pass": true
+      },
+      {
+        "mass_g": 59.67,
+        "check": "0/14 detachments",
+        "value": 0,
+        "pass": true
+      },
+      {
+        "mass_g": 59.67,
+        "check": "0/2 emergency-stop detachments",
+        "value": 0,
+        "pass": true
+      },
+      {
+        "mass_g": 59.67,
+        "check": "e-stop max braking distance <= Run #16 + 5mm",
+        "value": 0.08353710919618607,
+        "baseline": 0.08348910510540009,
+        "pass": true
+      },
+      {
+        "mass_g": 59.67,
+        "check": "e-stop min detachment margin >= Run #16 - 0.01",
+        "value": 0.08274330876090308,
+        "baseline": 0.08343201333826233,
+        "pass": true
+      },
+      {
+        "mass_g": 60.0,
+        "check": "0/14 detachments",
+        "value": 0,
+        "pass": true
+      },
+      {
+        "mass_g": 60.0,
+        "check": "0/2 emergency-stop detachments",
+        "value": 0,
+        "pass": true
+      },
+      {
+        "mass_g": 60.0,
+        "check": "e-stop max braking distance <= Run #16 + 5mm",
+        "value": 0.08361547440290451,
+        "baseline": 0.08359753340482712,
+        "pass": true
+      },
+      {
+        "mass_g": 60.0,
+        "check": "e-stop min detachment margin >= Run #16 - 0.01",
+        "value": 0.07890646295114001,
+        "baseline": 0.07853075049140235,
+        "pass": true
+      },
+      {
+        "mass_g": 64.0,
+        "check": "0/14 detachments",
+        "value": 0,
+        "pass": true
+      },
+      {
+        "mass_g": 64.0,
+        "check": "0/2 emergency-stop detachments",
+        "value": 0,
+        "pass": true
+      },
+      {
+        "mass_g": 64.0,
+        "check": "e-stop max braking distance <= Run #16 + 5mm",
+        "value": 0.0855577290058136,
+        "baseline": 0.08560682088136673,
+        "pass": true
+      },
+      {
+        "mass_g": 64.0,
+        "check": "e-stop min detachment margin >= Run #16 - 0.01",
+        "value": 0.011592025106603399,
+        "baseline": 0.009719355539842045,
+        "pass": true
+      },
+      {
+        "mass_g": 58.77,
+        "check": "12-scenario stop <= 0.18 m",
+        "value": 0.1608238347273852,
+        "pass": true
+      },
+      {
+        "mass_g": 58.77,
+        "check": "12-scenario heading <= 30 deg",
+        "value": 15.862114010502918,
+        "pass": true
+      },
+      {
+        "mass_g": 58.77,
+        "check": "12-scenario success_count > Run #16",
+        "value": 2,
+        "baseline": 1,
+        "pass": true
+      },
+      {
+        "mass_g": 58.77,
+        "check": "12-scenario worst_stop < Run #16",
+        "value": 0.3021189868450165,
+        "baseline": 0.2954534888267517,
+        "pass": false
+      },
+      {
+        "mass_g": 59.67,
+        "check": "12-scenario stop <= 0.18 m",
+        "value": 0.1602095334923693,
+        "pass": true
+      },
+      {
+        "mass_g": 59.67,
+        "check": "12-scenario heading <= 30 deg",
+        "value": 18.801072399888426,
+        "pass": true
+      },
+      {
+        "mass_g": 59.67,
+        "check": "12-scenario success_count > Run #16",
+        "value": 2,
+        "baseline": 1,
+        "pass": true
+      },
+      {
+        "mass_g": 59.67,
+        "check": "12-scenario worst_stop < Run #16",
+        "value": 0.305691123008728,
+        "baseline": 0.2994893789291382,
+        "pass": false
+      }
+    ]
+  }
+}
