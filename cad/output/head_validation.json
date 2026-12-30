@@ -19,11 +19,11 @@
     "tray_top_z": 32.2,
     "wall": 1.4,
     "rear_cover_thickness": 1.2,
-    "camera_center_x": 20.0,
+    "camera_center_x": 0.0,
     "camera_center_z": 22.0,
-    "camera_pod_radius": 6.5,
-    "camera_pod_depth": 12.0,
-    "camera_pod_front_y": -26.0,
+    "camera_pod_radius": 9.0,
+    "camera_pod_depth": 14.0,
+    "camera_pod_front_y": -33.0,
     "camera_module_size": 8.4,
     "camera_module_depth": 6.5,
     "battery_size": [
@@ -74,13 +74,15 @@
     "cosmetic_dome_base_z": 6.0,
     "core_cosmetic_clearance": 0.5,
     "cosmetic_split_y": 2.0,
-    "camera_bezel_outer_radius": 7.0,
+    "camera_bezel_outer_radius": 16.5,
     "camera_bezel_inner_radius": 4.8,
+    "camera_aperture_rear_radius": 3.7,
+    "camera_aperture_half_angle": 50.0,
     "camera_bezel_depth": 11.0,
     "screw_clearance_m2": 2.2,
     "screw_pilot_m2": 1.6,
     "screw_head_diameter_m2": 3.5,
-    "shell_screw_z": -2.0,
+    "shell_screw_z": -1.0,
     "screw_head_insertion_clearance": 0.75,
     "screw_pilot_m3": 2.5,
     "petg_density_g_cm3": 1.24,
@@ -245,14 +247,14 @@
     "aida_head_core_m15x3": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 22926.2,
+      "volume_mm3": 25162.4,
       "bounds_mm": {
         "x": [
           -30.5,
           30.5
         ],
         "y": [
-          -30.5,
+          -33.0,
           30.5
         ],
         "z": [
@@ -264,7 +266,7 @@
     "aida_head_core_rear_cover": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 1220.3,
+      "volume_mm3": 1220.0,
       "bounds_mm": {
         "x": [
           -20.3,
@@ -283,26 +285,26 @@
     "aida_head_cosmetic_front": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 8290.1,
+      "volume_mm3": 8171.0,
       "bounds_mm": {
         "x": [
           -45.5,
           45.5
         ],
         "y": [
-          -45.5,
+          -44.66,
           2.0
         ],
         "z": [
           -6.08,
-          54.29
+          51.5
         ]
       }
     },
     "aida_head_cosmetic_rear": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 7352.9,
+      "volume_mm3": 7365.1,
       "bounds_mm": {
         "x": [
           -45.46,
@@ -314,7 +316,7 @@
         ],
         "z": [
           -6.08,
-          54.29
+          54.16
         ]
       }
     }
@@ -323,14 +325,14 @@
     "aida_dummy_head_m20x5": 27.95,
     "aida_dummy_head_m15x3": 29.41,
     "aida_dummy_ballast_lid": 1.75,
-    "aida_head_core_m15x3": 12.51,
+    "aida_head_core_m15x3": 13.73,
     "aida_head_core_rear_cover": 0.67,
-    "aida_head_cosmetic_front": 4.97,
-    "aida_head_cosmetic_rear": 4.41
+    "aida_head_cosmetic_front": 4.9,
+    "aida_head_cosmetic_rear": 4.42
   },
-  "production_printed_mass_estimate_g": 22.56,
+  "production_printed_mass_estimate_g": 23.72,
   "fixed_component_mass_estimate_g": 23.6,
-  "total_mass_estimate_g": 46.16,
+  "total_mass_estimate_g": 47.32,
   "component_interference": [
     {
       "printed_part": "core",
@@ -608,9 +610,9 @@
   },
   "m2_screw_head_insertion": {
     "part": "m2_screw_head_insertion",
-    "clearance_below_flare_mm": 1.0,
+    "clearance_below_flare_mm": 0.0,
     "required_clearance_mm": 0.75,
-    "pass": true
+    "pass": false
   },
   "microphone_bore": {
     "part": "microphone_acoustic_bore",

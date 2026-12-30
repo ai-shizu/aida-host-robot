@@ -81,11 +81,11 @@ class HeadParams:
 
     # Face layout.  The production exterior is smooth where the round LCD
     # used to be; only the small camera aperture remains on the face.
-    camera_center_x: float = 20.0
+    camera_center_x: float = 0.0  # v6: centered (was 20.0) for symmetric FOV and shell clearance
     camera_center_z: float = 22.0
-    camera_pod_radius: float = 6.5
-    camera_pod_depth: float = 12.0
-    camera_pod_front_y: float = -26.0
+    camera_pod_radius: float = 9.0  # v6: enlarged so the conical aperture keeps >=1.2 mm wall
+    camera_pod_depth: float = 14.0
+    camera_pod_front_y: float = -33.0  # v6: moved forward to shorten the aperture tunnel
 
     # Component envelopes, based on vendor mechanical models/datasheets.
     camera_module_size: float = 8.4
@@ -118,8 +118,10 @@ class HeadParams:
     cosmetic_dome_base_z: float = 6.0
     core_cosmetic_clearance: float = 0.5
     cosmetic_split_y: float = 2.0
-    camera_bezel_outer_radius: float = 7.0
+    camera_bezel_outer_radius: float = 16.5
     camera_bezel_inner_radius: float = 4.8
+    camera_aperture_rear_radius: float = 3.7
+    camera_aperture_half_angle: float = 50.0
     camera_bezel_depth: float = 11.0
 
     # Fasteners and print assumptions.
@@ -160,6 +162,17 @@ def sphere_cutter(radius):
 def cone_z(radius_bottom, radius_top, height, z_bottom=0.0):
     solid = cq.Solid.makeCone(radius_bottom, radius_top, height)
     return cq.Workplane(obj=solid).translate((0, 0, z_bottom))
+
+
+def camera_aperture_cone(start_y, end_y, start_radius, half_angle_deg, x, z):
+    """Conical cutter opening toward -Y (front). start_y is the rear (small) end."""
+    import math as _m
+    length = start_y - end_y
+    end_radius = start_radius + length * _m.tan(_m.radians(half_angle_deg))
+    # makeCone base at z=0 radius radius_bottom; rotate so axis points to -Y: +Z -> -Y
+    solid = cq.Solid.makeCone(start_radius, end_radius, length)
+    wp = cq.Workplane(obj=solid).rotate((0, 0, 0), (1, 0, 0), 90)
+    return wp.translate((x, start_y, z))
 
 
 def torus_z(major_radius, minor_radius, z):
@@ -433,7 +446,7 @@ def make_core_front(magnet_diameter=15.0, magnet_thickness=3.0):
     # The removed round display leaves the front-left volume empty.  The
     # production cosmetic shell now closes that area smoothly.
     bridge = box((30.0, 17.0, 8.0), (-1.0, -14.0, 8.0))
-    camera_bridge = box((14.0, 12.0, 12.0), (15.0, -15.0, 24.0))
+    camera_bridge = box((14.0, 16.0, 12.0), (P.camera_center_x, -17.0, 24.0))
     core = union_all([base, tray, camera_pod, bridge, camera_bridge])
 
     # Spherical underside, magnet pockets and PTFE-pad lands.
@@ -467,11 +480,16 @@ def make_core_front(magnet_diameter=15.0, magnet_thickness=3.0):
             (P.camera_center_x, cam_pocket_center_y, P.camera_center_z),
         )
     )
+    # v6 conical lens aperture: starts behind the lens front and opens forward
+    # at 50 deg half-angle so the lens diagonal FOV is not clipped.
     core = core.cut(
-        cyl_y(
-            4.0,
-            7.0,
-            (P.camera_center_x, P.camera_pod_front_y + 1.5, P.camera_center_z),
+        camera_aperture_cone(
+            P.camera_pod_front_y + 2.2,
+            P.camera_pod_front_y - 14.0,
+            P.camera_aperture_rear_radius,
+            P.camera_aperture_half_angle,
+            P.camera_center_x,
+            P.camera_center_z,
         )
     )
     # FPC exit relief below the camera module.
@@ -661,10 +679,13 @@ def make_cosmetic_shell_whole():
     # rather than raised tori.  This keeps the 1 mm printed skin manufacturable
     # and avoids thin boolean artifacts where those lines cross the camera aperture.
     shell = shell.cut(
-        cyl_y(
-            P.camera_bezel_inner_radius,
-            55.0,
-            (P.camera_center_x, -22.5, P.camera_center_z),
+        camera_aperture_cone(
+            P.camera_pod_front_y + 2.2,
+            -60.0,
+            P.camera_aperture_rear_radius,
+            P.camera_aperture_half_angle,
+            P.camera_center_x,
+            P.camera_center_z,
         )
     )
 
