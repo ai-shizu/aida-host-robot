@@ -1,0 +1,2188 @@
+{
+  "interference": [
+    {
+      "kind": "printed-printed",
+      "part_a": "aida_head_core_m15x3",
+      "part_b": "aida_head_core_rear_cover",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-printed",
+      "part_a": "aida_head_core_m15x3",
+      "part_b": "aida_head_cosmetic_front",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-printed",
+      "part_a": "aida_head_core_m15x3",
+      "part_b": "aida_head_cosmetic_rear",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-printed",
+      "part_a": "aida_head_core_m15x3",
+      "part_b": "aida_head_tof_bracket",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-printed",
+      "part_a": "aida_head_core_m15x3",
+      "part_b": "aida_head_antenna_mast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-printed",
+      "part_a": "aida_head_core_rear_cover",
+      "part_b": "aida_head_cosmetic_front",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-printed",
+      "part_a": "aida_head_core_rear_cover",
+      "part_b": "aida_head_cosmetic_rear",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-printed",
+      "part_a": "aida_head_core_rear_cover",
+      "part_b": "aida_head_tof_bracket",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-printed",
+      "part_a": "aida_head_core_rear_cover",
+      "part_b": "aida_head_antenna_mast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-printed",
+      "part_a": "aida_head_cosmetic_front",
+      "part_b": "aida_head_cosmetic_rear",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-printed",
+      "part_a": "aida_head_cosmetic_front",
+      "part_b": "aida_head_tof_bracket",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-printed",
+      "part_a": "aida_head_cosmetic_front",
+      "part_b": "aida_head_antenna_mast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-printed",
+      "part_a": "aida_head_cosmetic_rear",
+      "part_b": "aida_head_tof_bracket",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-printed",
+      "part_a": "aida_head_cosmetic_rear",
+      "part_b": "aida_head_antenna_mast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-printed",
+      "part_a": "aida_head_tof_bracket",
+      "part_b": "aida_head_antenna_mast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_core_m15x3",
+      "part_b": "reference_camera_module",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_core_m15x3",
+      "part_b": "reference_dtp502035_lipo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_core_m15x3",
+      "part_b": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_core_m15x3",
+      "part_b": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_core_m15x3",
+      "part_b": "reference_head_battery_plug_wire",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_core_m15x3",
+      "part_b": "reference_vl53l5cx_pololu3417",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_core_m15x3",
+      "part_b": "reference_vl53l5cx_i2c_harness",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_core_m15x3",
+      "part_b": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_core_m15x3",
+      "part_b": "reference_ufl_113mm_wire_antenna",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_core_m15x3",
+      "part_b": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 15.990332,
+      "pass": true,
+      "intentional_contact": true
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_core_rear_cover",
+      "part_b": "reference_camera_module",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_core_rear_cover",
+      "part_b": "reference_dtp502035_lipo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_core_rear_cover",
+      "part_b": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_core_rear_cover",
+      "part_b": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_core_rear_cover",
+      "part_b": "reference_head_battery_plug_wire",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_core_rear_cover",
+      "part_b": "reference_vl53l5cx_pololu3417",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_core_rear_cover",
+      "part_b": "reference_vl53l5cx_i2c_harness",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_core_rear_cover",
+      "part_b": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_core_rear_cover",
+      "part_b": "reference_ufl_113mm_wire_antenna",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_core_rear_cover",
+      "part_b": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": true
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_cosmetic_front",
+      "part_b": "reference_camera_module",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_cosmetic_front",
+      "part_b": "reference_dtp502035_lipo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_cosmetic_front",
+      "part_b": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_cosmetic_front",
+      "part_b": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_cosmetic_front",
+      "part_b": "reference_head_battery_plug_wire",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_cosmetic_front",
+      "part_b": "reference_vl53l5cx_pololu3417",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_cosmetic_front",
+      "part_b": "reference_vl53l5cx_i2c_harness",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_cosmetic_front",
+      "part_b": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_cosmetic_front",
+      "part_b": "reference_ufl_113mm_wire_antenna",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_cosmetic_front",
+      "part_b": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": true
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_cosmetic_rear",
+      "part_b": "reference_camera_module",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_cosmetic_rear",
+      "part_b": "reference_dtp502035_lipo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_cosmetic_rear",
+      "part_b": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_cosmetic_rear",
+      "part_b": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_cosmetic_rear",
+      "part_b": "reference_head_battery_plug_wire",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_cosmetic_rear",
+      "part_b": "reference_vl53l5cx_pololu3417",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_cosmetic_rear",
+      "part_b": "reference_vl53l5cx_i2c_harness",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_cosmetic_rear",
+      "part_b": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_cosmetic_rear",
+      "part_b": "reference_ufl_113mm_wire_antenna",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_cosmetic_rear",
+      "part_b": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": true
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_tof_bracket",
+      "part_b": "reference_camera_module",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_tof_bracket",
+      "part_b": "reference_dtp502035_lipo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_tof_bracket",
+      "part_b": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_tof_bracket",
+      "part_b": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_tof_bracket",
+      "part_b": "reference_head_battery_plug_wire",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_tof_bracket",
+      "part_b": "reference_vl53l5cx_pololu3417",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_tof_bracket",
+      "part_b": "reference_vl53l5cx_i2c_harness",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_tof_bracket",
+      "part_b": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_tof_bracket",
+      "part_b": "reference_ufl_113mm_wire_antenna",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_tof_bracket",
+      "part_b": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": true
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_antenna_mast",
+      "part_b": "reference_camera_module",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_antenna_mast",
+      "part_b": "reference_dtp502035_lipo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_antenna_mast",
+      "part_b": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_antenna_mast",
+      "part_b": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_antenna_mast",
+      "part_b": "reference_head_battery_plug_wire",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_antenna_mast",
+      "part_b": "reference_vl53l5cx_pololu3417",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_antenna_mast",
+      "part_b": "reference_vl53l5cx_i2c_harness",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_antenna_mast",
+      "part_b": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_antenna_mast",
+      "part_b": "reference_ufl_113mm_wire_antenna",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "printed-reference",
+      "part_a": "aida_head_antenna_mast",
+      "part_b": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": true
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_camera_module",
+      "part_b": "reference_dtp502035_lipo",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_camera_module",
+      "part_b": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_camera_module",
+      "part_b": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_camera_module",
+      "part_b": "reference_head_battery_plug_wire",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_camera_module",
+      "part_b": "reference_vl53l5cx_pololu3417",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_camera_module",
+      "part_b": "reference_vl53l5cx_i2c_harness",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_camera_module",
+      "part_b": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_camera_module",
+      "part_b": "reference_ufl_113mm_wire_antenna",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_camera_module",
+      "part_b": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": true
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_dtp502035_lipo",
+      "part_b": "reference_xiao_sense_stack",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_dtp502035_lipo",
+      "part_b": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_dtp502035_lipo",
+      "part_b": "reference_head_battery_plug_wire",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_dtp502035_lipo",
+      "part_b": "reference_vl53l5cx_pololu3417",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_dtp502035_lipo",
+      "part_b": "reference_vl53l5cx_i2c_harness",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_dtp502035_lipo",
+      "part_b": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_dtp502035_lipo",
+      "part_b": "reference_ufl_113mm_wire_antenna",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_dtp502035_lipo",
+      "part_b": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": true
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_xiao_sense_stack",
+      "part_b": "reference_head_battery_breakout",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_xiao_sense_stack",
+      "part_b": "reference_head_battery_plug_wire",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_xiao_sense_stack",
+      "part_b": "reference_vl53l5cx_pololu3417",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_xiao_sense_stack",
+      "part_b": "reference_vl53l5cx_i2c_harness",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_xiao_sense_stack",
+      "part_b": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_xiao_sense_stack",
+      "part_b": "reference_ufl_113mm_wire_antenna",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_xiao_sense_stack",
+      "part_b": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": true
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_head_battery_breakout",
+      "part_b": "reference_head_battery_plug_wire",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_head_battery_breakout",
+      "part_b": "reference_vl53l5cx_pololu3417",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_head_battery_breakout",
+      "part_b": "reference_vl53l5cx_i2c_harness",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_head_battery_breakout",
+      "part_b": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_head_battery_breakout",
+      "part_b": "reference_ufl_113mm_wire_antenna",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_head_battery_breakout",
+      "part_b": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": true
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_head_battery_plug_wire",
+      "part_b": "reference_vl53l5cx_pololu3417",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_head_battery_plug_wire",
+      "part_b": "reference_vl53l5cx_i2c_harness",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_head_battery_plug_wire",
+      "part_b": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_head_battery_plug_wire",
+      "part_b": "reference_ufl_113mm_wire_antenna",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_head_battery_plug_wire",
+      "part_b": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": true
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_vl53l5cx_pololu3417",
+      "part_b": "reference_vl53l5cx_i2c_harness",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_vl53l5cx_pololu3417",
+      "part_b": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_vl53l5cx_pololu3417",
+      "part_b": "reference_ufl_113mm_wire_antenna",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_vl53l5cx_pololu3417",
+      "part_b": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": true
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_vl53l5cx_i2c_harness",
+      "part_b": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_vl53l5cx_i2c_harness",
+      "part_b": "reference_ufl_113mm_wire_antenna",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_vl53l5cx_i2c_harness",
+      "part_b": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": true
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_head_ballast",
+      "part_b": "reference_ufl_113mm_wire_antenna",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_head_ballast",
+      "part_b": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": true
+    },
+    {
+      "kind": "reference-reference",
+      "part_a": "reference_ufl_113mm_wire_antenna",
+      "part_b": "reference_ptfe_contact_pads",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": true
+    }
+  ],
+  "mass_com": {
+    "method": "v5 delta remainder, STL volume x 1.24 g/cm3, ballast and small parts itemized",
+    "printed_only": {
+      "mass_g": 59.29349873704797,
+      "com_z_mm": 13.746595882355594,
+      "com_above_sphere_top_mm": 13.746595882355594,
+      "items": [
+        {
+          "name": "aida_head_core_m15x3",
+          "mass_g": 30.4048,
+          "center_z_mm": 9.1911,
+          "moment_g_mm": 279.4522
+        },
+        {
+          "name": "aida_head_core_rear_cover",
+          "mass_g": 1.4971,
+          "center_z_mm": 17.6265,
+          "moment_g_mm": 26.3892
+        },
+        {
+          "name": "aida_head_cosmetic_front",
+          "mass_g": 10.4974,
+          "center_z_mm": 22.3067,
+          "moment_g_mm": 234.1631
+        },
+        {
+          "name": "aida_head_cosmetic_rear",
+          "mass_g": 9.1712,
+          "center_z_mm": 20.951,
+          "moment_g_mm": 192.1453
+        },
+        {
+          "name": "aida_head_tof_bracket",
+          "mass_g": 0.7,
+          "center_z_mm": 50.2663,
+          "moment_g_mm": 35.1872
+        },
+        {
+          "name": "aida_head_antenna_mast",
+          "mass_g": 0.3329,
+          "center_z_mm": 67.6588,
+          "moment_g_mm": 22.5255
+        },
+        {
+          "name": "fixed_components_remainder",
+          "mass_g": 6.69,
+          "center_z_mm": 3.77,
+          "moment_g_mm": 25.2213
+        }
+      ]
+    },
+    "nominal": {
+      "mass_g": 67.11423539394667,
+      "com_z_mm": 13.499608086959636,
+      "com_above_sphere_top_mm": 13.499608086959636,
+      "items": [
+        {
+          "name": "aida_head_core_m15x3",
+          "mass_g": 30.4048,
+          "center_z_mm": 9.1911,
+          "moment_g_mm": 279.4522
+        },
+        {
+          "name": "aida_head_core_rear_cover",
+          "mass_g": 1.4971,
+          "center_z_mm": 17.6265,
+          "moment_g_mm": 26.3892
+        },
+        {
+          "name": "aida_head_cosmetic_front",
+          "mass_g": 10.4974,
+          "center_z_mm": 22.3067,
+          "moment_g_mm": 234.1631
+        },
+        {
+          "name": "aida_head_cosmetic_rear",
+          "mass_g": 9.1712,
+          "center_z_mm": 20.951,
+          "moment_g_mm": 192.1453
+        },
+        {
+          "name": "aida_head_tof_bracket",
+          "mass_g": 0.7,
+          "center_z_mm": 50.2663,
+          "moment_g_mm": 35.1872
+        },
+        {
+          "name": "aida_head_antenna_mast",
+          "mass_g": 0.3329,
+          "center_z_mm": 67.6588,
+          "moment_g_mm": 22.5255
+        },
+        {
+          "name": "fixed_components_remainder",
+          "mass_g": 6.69,
+          "center_z_mm": 3.77,
+          "moment_g_mm": 25.2213
+        },
+        {
+          "name": "reference_head_ballast",
+          "mass_g": 6.0207,
+          "center_z_mm": 1.75,
+          "moment_g_mm": 10.5363
+        },
+        {
+          "name": "tof_sensor",
+          "mass_g": 0.5,
+          "center_z_mm": 47.6607,
+          "moment_g_mm": 23.8304
+        },
+        {
+          "name": "tof_harness",
+          "mass_g": 0.5,
+          "center_z_mm": 33.9611,
+          "moment_g_mm": 16.9805
+        },
+        {
+          "name": "antenna_coax",
+          "mass_g": 0.5,
+          "center_z_mm": 49.0101,
+          "moment_g_mm": 24.505
+        },
+        {
+          "name": "epoxy",
+          "mass_g": 0.3,
+          "center_z_mm": 50.2663,
+          "moment_g_mm": 15.0799
+        }
+      ]
+    },
+    "conservative": {
+      "mass_g": 68.11423539394667,
+      "com_z_mm": 13.958215642569805,
+      "com_above_sphere_top_mm": 13.958215642569805,
+      "items": [
+        {
+          "name": "aida_head_core_m15x3",
+          "mass_g": 30.4048,
+          "center_z_mm": 9.1911,
+          "moment_g_mm": 279.4522
+        },
+        {
+          "name": "aida_head_core_rear_cover",
+          "mass_g": 1.4971,
+          "center_z_mm": 17.6265,
+          "moment_g_mm": 26.3892
+        },
+        {
+          "name": "aida_head_cosmetic_front",
+          "mass_g": 10.4974,
+          "center_z_mm": 22.3067,
+          "moment_g_mm": 234.1631
+        },
+        {
+          "name": "aida_head_cosmetic_rear",
+          "mass_g": 9.1712,
+          "center_z_mm": 20.951,
+          "moment_g_mm": 192.1453
+        },
+        {
+          "name": "aida_head_tof_bracket",
+          "mass_g": 0.7,
+          "center_z_mm": 50.2663,
+          "moment_g_mm": 35.1872
+        },
+        {
+          "name": "aida_head_antenna_mast",
+          "mass_g": 0.3329,
+          "center_z_mm": 67.6588,
+          "moment_g_mm": 22.5255
+        },
+        {
+          "name": "fixed_components_remainder",
+          "mass_g": 6.69,
+          "center_z_mm": 3.77,
+          "moment_g_mm": 25.2213
+        },
+        {
+          "name": "reference_head_ballast",
+          "mass_g": 6.0207,
+          "center_z_mm": 1.75,
+          "moment_g_mm": 10.5363
+        },
+        {
+          "name": "tof_sensor",
+          "mass_g": 0.6,
+          "center_z_mm": 47.6607,
+          "moment_g_mm": 28.5964
+        },
+        {
+          "name": "tof_harness",
+          "mass_g": 0.8,
+          "center_z_mm": 33.9611,
+          "moment_g_mm": 27.1689
+        },
+        {
+          "name": "antenna_coax",
+          "mass_g": 0.8,
+          "center_z_mm": 49.0101,
+          "moment_g_mm": 39.2081
+        },
+        {
+          "name": "epoxy",
+          "mass_g": 0.6,
+          "center_z_mm": 50.2663,
+          "moment_g_mm": 30.1598
+        }
+      ]
+    }
+  },
+  "camera_fov": {
+    "left": {
+      "clear_half_angle_deg": 62.5,
+      "blocker": [
+        "aida_head_cosmetic_front"
+      ],
+      "pass": true
+    },
+    "right": {
+      "clear_half_angle_deg": 62.5,
+      "blocker": [
+        "aida_head_cosmetic_front"
+      ],
+      "pass": true
+    },
+    "up": {
+      "clear_half_angle_deg": 62.5,
+      "blocker": [
+        "aida_head_cosmetic_front"
+      ],
+      "pass": true
+    },
+    "down": {
+      "clear_half_angle_deg": 60.5,
+      "blocker": [
+        "aida_head_cosmetic_front"
+      ],
+      "pass": true
+    },
+    "diag": {
+      "clear_half_angle_deg": 62.5,
+      "blocker": [
+        "aida_head_cosmetic_front"
+      ],
+      "pass": true
+    },
+    "pass": true
+  },
+  "tof": {
+    "center_mm": [
+      0.0,
+      -39.5946,
+      47.6607
+    ],
+    "tilt_down_deg": 25.0,
+    "blocked_count": 0,
+    "blocked_zones": [],
+    "lowest_row_table_hits": [
+      {
+        "zone": [
+          0,
+          0
+        ],
+        "table_y_mm": -231.75888264192446,
+        "beyond_sphere_edge_mm": 156.75888264192446,
+        "range_mm": 290.6863935386132
+      },
+      {
+        "zone": [
+          0,
+          1
+        ],
+        "table_y_mm": -235.5583884593944,
+        "beyond_sphere_edge_mm": 160.5583884593944,
+        "range_mm": 285.92002694168474
+      },
+      {
+        "zone": [
+          0,
+          2
+        ],
+        "table_y_mm": -238.04265924180328,
+        "beyond_sphere_edge_mm": 163.04265924180328,
+        "range_mm": 282.8035834240684
+      },
+      {
+        "zone": [
+          0,
+          3
+        ],
+        "table_y_mm": -239.27047657915313,
+        "beyond_sphere_edge_mm": 164.27047657915313,
+        "range_mm": 281.26332323629214
+      },
+      {
+        "zone": [
+          0,
+          4
+        ],
+        "table_y_mm": -239.27047657915313,
+        "beyond_sphere_edge_mm": 164.27047657915313,
+        "range_mm": 281.26332323629214
+      },
+      {
+        "zone": [
+          0,
+          5
+        ],
+        "table_y_mm": -238.04265924180328,
+        "beyond_sphere_edge_mm": 163.04265924180328,
+        "range_mm": 282.8035834240684
+      },
+      {
+        "zone": [
+          0,
+          6
+        ],
+        "table_y_mm": -235.5583884593944,
+        "beyond_sphere_edge_mm": 160.5583884593944,
+        "range_mm": 285.92002694168474
+      },
+      {
+        "zone": [
+          0,
+          7
+        ],
+        "table_y_mm": -231.75888264192446,
+        "beyond_sphere_edge_mm": 156.75888264192446,
+        "range_mm": 290.6863935386132
+      }
+    ],
+    "lowest_row_min_beyond_sphere_edge_mm": 156.75888264192446,
+    "pass_blocked": true,
+    "pass_lowest_row": true,
+    "zones": [
+      [
+        {
+          "zone": [
+            0,
+            0
+          ],
+          "hit": "table",
+          "range_mm": 290.6864,
+          "point_mm": [
+            -92.2047,
+            -231.7589,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            0,
+            1
+          ],
+          "hit": "table",
+          "range_mm": 285.92,
+          "point_mm": [
+            -65.4118,
+            -235.5584,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            0,
+            2
+          ],
+          "hit": "table",
+          "range_mm": 282.8036,
+          "point_mm": [
+            -39.0702,
+            -238.0427,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            0,
+            3
+          ],
+          "hit": "table",
+          "range_mm": 281.2633,
+          "point_mm": [
+            -12.9942,
+            -239.2705,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            0,
+            4
+          ],
+          "hit": "table",
+          "range_mm": 281.2633,
+          "point_mm": [
+            12.9942,
+            -239.2705,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            0,
+            5
+          ],
+          "hit": "table",
+          "range_mm": 282.8036,
+          "point_mm": [
+            39.0702,
+            -238.0427,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            0,
+            6
+          ],
+          "hit": "table",
+          "range_mm": 285.92,
+          "point_mm": [
+            65.4118,
+            -235.5584,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            0,
+            7
+          ],
+          "hit": "table",
+          "range_mm": 290.6864,
+          "point_mm": [
+            92.2047,
+            -231.7589,
+            -150.0
+          ]
+        }
+      ],
+      [
+        {
+          "zone": [
+            1,
+            0
+          ],
+          "hit": "table",
+          "range_mm": 326.0632,
+          "point_mm": [
+            -106.5554,
+            -276.0125,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            1,
+            1
+          ],
+          "hit": "table",
+          "range_mm": 319.9004,
+          "point_mm": [
+            -75.4,
+            -279.5558,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            1,
+            2
+          ],
+          "hit": "table",
+          "range_mm": 315.8878,
+          "point_mm": [
+            -44.9613,
+            -281.8628,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            1,
+            3
+          ],
+          "hit": "table",
+          "range_mm": 313.9096,
+          "point_mm": [
+            -14.9412,
+            -283.0001,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            1,
+            4
+          ],
+          "hit": "table",
+          "range_mm": 313.9096,
+          "point_mm": [
+            14.9412,
+            -283.0001,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            1,
+            5
+          ],
+          "hit": "table",
+          "range_mm": 315.8878,
+          "point_mm": [
+            44.9613,
+            -281.8628,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            1,
+            6
+          ],
+          "hit": "table",
+          "range_mm": 319.9004,
+          "point_mm": [
+            75.4,
+            -279.5558,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            1,
+            7
+          ],
+          "hit": "table",
+          "range_mm": 326.0632,
+          "point_mm": [
+            106.5554,
+            -276.0125,
+            -150.0
+          ]
+        }
+      ],
+      [
+        {
+          "zone": [
+            2,
+            0
+          ],
+          "hit": "table",
+          "range_mm": 375.3599,
+          "point_mm": [
+            -125.0862,
+            -333.1567,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            2,
+            1
+          ],
+          "hit": "table",
+          "range_mm": 367.0588,
+          "point_mm": [
+            -88.2227,
+            -336.0388,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            2,
+            2
+          ],
+          "hit": "table",
+          "range_mm": 361.6832,
+          "point_mm": [
+            -52.4955,
+            -337.9052,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            2,
+            3
+          ],
+          "hit": "table",
+          "range_mm": 359.0414,
+          "point_mm": [
+            -17.4266,
+            -338.8224,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            2,
+            4
+          ],
+          "hit": "table",
+          "range_mm": 359.0414,
+          "point_mm": [
+            17.4266,
+            -338.8224,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            2,
+            5
+          ],
+          "hit": "table",
+          "range_mm": 361.6832,
+          "point_mm": [
+            52.4955,
+            -337.9052,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            2,
+            6
+          ],
+          "hit": "table",
+          "range_mm": 367.0588,
+          "point_mm": [
+            88.2227,
+            -336.0388,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            2,
+            7
+          ],
+          "hit": "table",
+          "range_mm": 375.3599,
+          "point_mm": [
+            125.0862,
+            -333.1567,
+            -150.0
+          ]
+        }
+      ],
+      [
+        {
+          "zone": [
+            3,
+            0
+          ],
+          "hit": "table",
+          "range_mm": 447.2925,
+          "point_mm": [
+            -150.5068,
+            -411.5469,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            3,
+            1
+          ],
+          "hit": "table",
+          "range_mm": 435.4436,
+          "point_mm": [
+            -105.6767,
+            -412.9226,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            3,
+            2
+          ],
+          "hit": "table",
+          "range_mm": 427.8269,
+          "point_mm": [
+            -62.6996,
+            -413.8069,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            3,
+            3
+          ],
+          "hit": "table",
+          "range_mm": 424.0998,
+          "point_mm": [
+            -20.7845,
+            -414.2396,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            3,
+            4
+          ],
+          "hit": "table",
+          "range_mm": 424.0998,
+          "point_mm": [
+            20.7845,
+            -414.2396,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            3,
+            5
+          ],
+          "hit": "table",
+          "range_mm": 427.8269,
+          "point_mm": [
+            62.6996,
+            -413.8069,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            3,
+            6
+          ],
+          "hit": "table",
+          "range_mm": 435.4436,
+          "point_mm": [
+            105.6767,
+            -412.9226,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            3,
+            7
+          ],
+          "hit": "table",
+          "range_mm": 447.2925,
+          "point_mm": [
+            150.5068,
+            -411.5469,
+            -150.0
+          ]
+        }
+      ],
+      [
+        {
+          "zone": [
+            4,
+            0
+          ],
+          "hit": "table",
+          "range_mm": 560.0024,
+          "point_mm": [
+            -188.4319,
+            -528.4979,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            4,
+            1
+          ],
+          "hit": "table",
+          "range_mm": 541.5529,
+          "point_mm": [
+            -131.4281,
+            -526.3558,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            4,
+            2
+          ],
+          "hit": "table",
+          "range_mm": 529.8219,
+          "point_mm": [
+            -77.6474,
+            -524.9938,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            4,
+            3
+          ],
+          "hit": "table",
+          "range_mm": 524.1177,
+          "point_mm": [
+            -25.6863,
+            -524.3315,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            4,
+            4
+          ],
+          "hit": "table",
+          "range_mm": 524.1177,
+          "point_mm": [
+            25.6863,
+            -524.3315,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            4,
+            5
+          ],
+          "hit": "table",
+          "range_mm": 529.8219,
+          "point_mm": [
+            77.6474,
+            -524.9938,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            4,
+            6
+          ],
+          "hit": "table",
+          "range_mm": 541.5529,
+          "point_mm": [
+            131.4281,
+            -526.3558,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            4,
+            7
+          ],
+          "hit": "table",
+          "range_mm": 560.0024,
+          "point_mm": [
+            188.4319,
+            -528.4979,
+            -150.0
+          ]
+        }
+      ],
+      [
+        {
+          "zone": [
+            5,
+            0
+          ],
+          "hit": "table",
+          "range_mm": 758.4135,
+          "point_mm": [
+            -252.7364,
+            -726.7959,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            5,
+            1
+          ],
+          "hit": "table",
+          "range_mm": 725.273,
+          "point_mm": [
+            -174.3196,
+            -715.2897,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            5,
+            2
+          ],
+          "hit": "table",
+          "range_mm": 704.5813,
+          "point_mm": [
+            -102.2646,
+            -708.1057,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            5,
+            3
+          ],
+          "hit": "table",
+          "range_mm": 694.6247,
+          "point_mm": [
+            -33.7147,
+            -704.6488,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            5,
+            4
+          ],
+          "hit": "table",
+          "range_mm": 694.6247,
+          "point_mm": [
+            33.7147,
+            -704.6488,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            5,
+            5
+          ],
+          "hit": "table",
+          "range_mm": 704.5813,
+          "point_mm": [
+            102.2646,
+            -708.1057,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            5,
+            6
+          ],
+          "hit": "table",
+          "range_mm": 725.273,
+          "point_mm": [
+            174.3196,
+            -715.2897,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            5,
+            7
+          ],
+          "hit": "table",
+          "range_mm": 758.4135,
+          "point_mm": [
+            252.7364,
+            -726.7959,
+            -150.0
+          ]
+        }
+      ],
+      [
+        {
+          "zone": [
+            6,
+            0
+          ],
+          "hit": "table",
+          "range_mm": 1192.3511,
+          "point_mm": [
+            -389.6528,
+            -1149.0098,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            6,
+            1
+          ],
+          "hit": "table",
+          "range_mm": 1113.8806,
+          "point_mm": [
+            -262.5398,
+            -1103.894,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            6,
+            2
+          ],
+          "hit": "table",
+          "range_mm": 1066.7008,
+          "point_mm": [
+            -151.8269,
+            -1076.7684,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            6,
+            3
+          ],
+          "hit": "table",
+          "range_mm": 1044.4738,
+          "point_mm": [
+            -49.714,
+            -1063.9892,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            6,
+            4
+          ],
+          "hit": "table",
+          "range_mm": 1044.4738,
+          "point_mm": [
+            49.714,
+            -1063.9892,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            6,
+            5
+          ],
+          "hit": "table",
+          "range_mm": 1066.7008,
+          "point_mm": [
+            151.8269,
+            -1076.7684,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            6,
+            6
+          ],
+          "hit": "table",
+          "range_mm": 1113.8806,
+          "point_mm": [
+            262.5398,
+            -1103.894,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            6,
+            7
+          ],
+          "hit": "table",
+          "range_mm": 1192.3511,
+          "point_mm": [
+            389.6528,
+            -1149.0098,
+            -150.0
+          ]
+        }
+      ],
+      [
+        {
+          "zone": [
+            7,
+            0
+          ],
+          "hit": "table",
+          "range_mm": 2851.1195,
+          "point_mm": [
+            -904.3655,
+            -2736.2472,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            7,
+            1
+          ],
+          "hit": "table",
+          "range_mm": 2450.4554,
+          "point_mm": [
+            -560.6067,
+            -2416.8582,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            7,
+            2
+          ],
+          "hit": "table",
+          "range_mm": 2238.9947,
+          "point_mm": [
+            -309.3243,
+            -2248.2924,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            7,
+            3
+          ],
+          "hit": "table",
+          "range_mm": 2145.9547,
+          "point_mm": [
+            -99.1418,
+            -2174.1256,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            7,
+            4
+          ],
+          "hit": "table",
+          "range_mm": 2145.9547,
+          "point_mm": [
+            99.1418,
+            -2174.1256,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            7,
+            5
+          ],
+          "hit": "table",
+          "range_mm": 2238.9947,
+          "point_mm": [
+            309.3243,
+            -2248.2924,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            7,
+            6
+          ],
+          "hit": "table",
+          "range_mm": 2450.4554,
+          "point_mm": [
+            560.6067,
+            -2416.8582,
+            -150.0
+          ]
+        },
+        {
+          "zone": [
+            7,
+            7
+          ],
+          "hit": "table",
+          "range_mm": 2851.1195,
+          "point_mm": [
+            904.3655,
+            -2736.2472,
+            -150.0
+          ]
+        }
+      ]
+    ]
+  },
+  "mast": {
+    "bore_diameter_mm": 2.0,
+    "outer_diameter_mm": 3.8,
+    "height_above_dome_mm": 36.0,
+    "exposed_tip_length_mm": 31.0,
+    "socket_top_z_mm": 53.1218470630147,
+    "mast_top_z_mm": 84.1218470630147,
+    "plug_diameter_mm": 2.85,
+    "socket_bore_diameter_mm": 2.95,
+    "plug_diametral_clearance_mm": 0.1,
+    "pass_exposed_tip": true
+  },
+  "magnet": {
+    "estimated_total_magnet_gap_mm": 18.014239552214455,
+    "pass": true
+  },
+  "forbidden_features": {
+    "core_roof_window": false,
+    "core_roof_window_evidence": {
+      "harness_entry": "+X side slot",
+      "side_slot_top_mm": 30.3,
+      "tray_roof_inner_z_mm": 30.800000000000004,
+      "margin_below_roof_mm": 0.5000000000000036
+    },
+    "lcd_hole": false,
+    "pass": true
+  },
+  "summary": {
+    "nonzero_non_intentional_interference_pairs": 0,
+    "reference_reference_pairs_checked": 45,
+    "interference_pass": true,
+    "conservative_mass_pass": true,
+    "conservative_com_pass": true,
+    "camera_fov_pass": true,
+    "tof_pass": true,
+    "mast_pass": true,
+    "magnet_pass": true,
+    "forbidden_features_pass": true
+  }
+}

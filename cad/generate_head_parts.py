@@ -137,8 +137,8 @@ class HeadParams:
 
     # ST VL53L5CX on Pololu #3417 (12.7 x 17.8 mm carrier).  The carrier
     # center is outside the front/top dome and looks forward/down.
-    tof_center: tuple[float, float, float] = (0.0, -26.0, 54.0)
-    tof_tilt_down_deg: float = 20.0
+    tof_center: tuple[float, float, float] = (0.0, -39.5946, 47.6607)
+    tof_tilt_down_deg: float = 25.0
     tof_carrier_width_mm: float = 12.7
     tof_carrier_height_mm: float = 17.8
     tof_carrier_envelope_thickness_mm: float = 3.0
@@ -157,6 +157,14 @@ class HeadParams:
     antenna_plug_depth_mm: float = 4.5
     antenna_coax_diameter_mm: float = 1.13
     antenna_active_tip_length_mm: float = 31.0
+
+    # Low lead ballast slug in a front pocket of the core base.  The pocket
+    # opens into the tray floor and keeps about 1 mm of material over the
+    # spherical underside at the pocket rim.
+    ballast_center: tuple[float, float, float] = (0.0, -19.0, 1.75)
+    ballast_radius_mm: float = 6.5
+    ballast_height_mm: float = 4.0
+    ballast_density_g_cm3: float = 11.34
 
 
 P = HeadParams()
@@ -330,6 +338,18 @@ def antenna_socket_geometry():
         "bore_bottom_z": bore_bottom_z,
         "mast_top_z": mast_top_z,
         "mast_length_mm": mast_top_z - bore_bottom_z,
+    }
+
+
+def ballast_spec():
+    volume_mm3 = math.pi * P.ballast_radius_mm**2 * P.ballast_height_mm
+    return {
+        "center": P.ballast_center,
+        "radius_mm": P.ballast_radius_mm,
+        "height_mm": P.ballast_height_mm,
+        "density_g_cm3": P.ballast_density_g_cm3,
+        "volume_mm3": volume_mm3,
+        "mass_g": volume_mm3 * P.ballast_density_g_cm3 / 1000.0,
     }
 
 
@@ -606,6 +626,31 @@ def make_core_front(magnet_diameter=15.0, magnet_thickness=3.0):
     cavity_top = P.tray_top_z - P.wall
     cavity_h = cavity_top - cavity_bottom
     core = core.cut(box((inner_w, cavity_depth, cavity_h), (0, cavity_y, cavity_bottom + cavity_h / 2.0)))
+
+    # Low ballast pocket in the front base.  It opens through the tray floor
+    # but does not approach the magnet pockets, contact pads, or shell screws.
+    ballast = ballast_spec()
+    bx, by, bz = ballast["center"]
+    pocket_bottom = bz - P.ballast_height_mm / 2.0
+    pocket_top = cavity_bottom + 0.05
+    pocket_h = pocket_top - pocket_bottom
+    core = core.cut(
+        cyl_z(
+            P.ballast_radius_mm + 0.15,
+            pocket_h,
+            (bx, by, (pocket_bottom + pocket_top) / 2.0),
+        )
+    )
+
+    # Side entry slot for the VL53L5CX harness.  The tray roof remains solid;
+    # the harness enters through the +X wall below the roof and above the
+    # battery/XIAO envelopes.
+    core = core.cut(
+        box(
+            (4.4, 5.0, 3.6),
+            (P.tray_width / 2.0 - P.wall / 2.0, -12.0, 28.5),
+        )
+    )
 
     # Camera module pocket and circular lens aperture.  The Sense camera is
     # used unfolded on its FPC; the main XIAO stack stays inside the tray.
@@ -1010,7 +1055,7 @@ def make_tof_bracket():
     # remains a clean rotated shell print.
     surface, foot_x, foot_tangent, foot_normal = tof_shell_mount_frame()
     recess_bottom_offset = 1.50 - 0.70
-    foot_bottom_offset = recess_bottom_offset + 0.10
+    foot_bottom_offset = recess_bottom_offset + 0.25
     foot_thickness = 0.55
     foot_center = surface + foot_normal * (foot_bottom_offset + foot_thickness / 2.0)
     foot = oriented_box(
@@ -1023,7 +1068,7 @@ def make_tof_bracket():
 
     ribs = []
     for sx in (-4.5, 4.5):
-        a = foot_center + foot_x * sx + foot_normal * 0.60
+        a = foot_center + foot_x * sx + foot_normal * 1.10
         b = plate_center + x_axis * sx - optical * (plate_thickness / 2.0 + 0.05)
         vec = b - a
         length = float(np.linalg.norm(vec))
@@ -1040,11 +1085,11 @@ def make_antenna_mast():
     center_z = (top_z + bottom_z) / 2.0
     x, y = antenna["x"], antenna["y"]
     socket_top_z = antenna["socket_top_z"]
-    tube_height = top_z - socket_top_z + 0.1
+    tube_height = top_z - socket_top_z
     tube = cyl_z(
         P.antenna_mast_outer_diameter_mm / 2.0,
         tube_height,
-        (x, y, socket_top_z + tube_height / 2.0 - 0.1),
+        (x, y, socket_top_z + tube_height / 2.0),
     )
     plug = cyl_z(
         2.85 / 2.0,
@@ -1093,43 +1138,51 @@ def tof_harness_points():
     through = wire_surface + wire_normal * 0.4
     inside = wire_surface - wire_normal * 5.0
 
-    # A smooth exterior loop clears both the curved dome and the lower edge of
-    # the carrier before straightening into the reinforced grommet.  Interior
-    # points stay in the empty shell volume, pass through the core roof wire
-    # slot, and terminate above the XIAO envelope.
+    x_axis, vertical, optical = tof_sensor_frame()
+    center = np.asarray(P.tof_center, dtype=float)
+    carrier_lower_back = (
+        center
+        - vertical * (P.tof_carrier_height_mm / 2.0)
+        - optical * (P.tof_carrier_envelope_thickness_mm / 2.0)
+    )
+    start = carrier_lower_back - vertical * 1.0 - optical * 1.0
+
+    # Stay outside the dome until the reinforced grommet, then run sideways in
+    # the hollow shell volume above the solid tray roof.  The harness enters
+    # the electronics tray through the +X side slot, not through the roof.
     exterior_curve = quadratic_bezier_points(
-        (0.0, -28.8, 43.6),
-        (0.0, -31.5, 46.0),
+        tuple(start),
+        tuple(start + np.array([0.0, 6.0, 5.0])),
         tuple(approach),
         count=6,
     )
-    interior_curve = quadratic_bezier_points(
+    sideways_curve = quadratic_bezier_points(
         tuple(inside),
-        (0.0, -22.5, 38.7),
-        (0.0, -20.5, 37.0),
-        count=5,
+        (4.0, -20.0, 37.0),
+        (24.0, -14.0, 33.0),
+        count=6,
     )
     return [
-        (0.0, -26.0, 44.3),
-        *exterior_curve[:-1],
+        tuple(start),
+        *exterior_curve[1:-1],
         tuple(approach),
         tuple(through),
         tuple(inside),
-        *interior_curve[1:-1],
-        (0.0, -20.5, 37.0),
-        (0.0, -17.5, 32.0),
-        (0.0, -17.5, 30.0),
-        (2.0, -14.5, 25.5),
+        *sideways_curve[1:-1],
+        (24.0, -14.0, 33.0),
+        (24.0, -12.0, 28.5),
+        (20.5, -12.0, 28.5),
+        (14.0, -12.2, 25.0),
+        (8.0, -11.6, 22.6),
         (4.0, -11.2, 21.6),
     ]
-
 
 def antenna_coax_points():
     antenna = antenna_socket_geometry()
     return [
         (6.0, 9.8, 18.5),
-        (5.0, 10.8, 25.0),
-        (1.8, 11.3, 29.4),
+        (4.5, 10.8, 25.0),
+        (0.0, 10.9, 29.3),
         (0.0, 13.4, 29.6),
         (2.0, 15.0, 34.0),
         (6.0, 15.0, 36.0),
@@ -1194,6 +1247,15 @@ def make_reference_meshes(core_info):
     # bending, while the shell/core slots retain the specified 4 x 2 mm pass.
     refs.append(("reference_vl53l5cx_i2c_harness", mesh_path_tube(tof_harness_points(), 0.8)))
 
+    ballast = ballast_spec()
+    ballast_mesh = trimesh.creation.cylinder(
+        radius=ballast["radius_mm"],
+        height=ballast["height_mm"],
+        sections=48,
+    )
+    ballast_mesh.apply_translation(ballast["center"])
+    refs.append(("reference_head_ballast", ballast_mesh))
+
     # U.FL/IPEX-1 pigtail: Ø1.13 mm coax plus a small bending envelope.  The
     # final 31 mm inside the mast is the stripped quarter-wave monopole.
     refs.append(("reference_ufl_113mm_wire_antenna", mesh_path_tube(antenna_coax_points(), 0.65)))
@@ -1240,7 +1302,7 @@ def interference_checks(printed_meshes, reference_meshes):
         for ref_name, ref_mesh in reference_meshes:
             volume = intersection_volume_mm3(pm, ref_mesh)
             intentional_contact = ref_name == "reference_ptfe_contact_pads"
-            threshold = 50.0 if intentional_contact else 0.5
+            threshold = 50.0 if intentional_contact else 1e-3
             rows.append(
                 {
                     "printed_part": printed_name,
@@ -1518,7 +1580,7 @@ def main():
                 "part_a": name_a,
                 "part_b": name_b,
                 "intersection_volume_mm3": None if volume is None else round(volume, 3),
-                "pass": None if volume is None else volume < 0.5,
+                "pass": None if volume is None else volume < 1e-3,
             }
         )
 
@@ -1535,7 +1597,7 @@ def main():
                 "part_a": name_a,
                 "part_b": name_b,
                 "intersection_volume_mm3": None if volume is None else round(volume, 3),
-                "pass": None if volume is None else volume < 0.5,
+                "pass": None if volume is None else volume < 1e-3,
             }
         )
 
@@ -1680,6 +1742,9 @@ def main():
         ("リアカバー", printed_mass["aida_head_core_rear_cover"]),
         ("コスメティックシェル front", printed_mass["aida_head_cosmetic_front"]),
         ("コスメティックシェル rear", printed_mass["aida_head_cosmetic_rear"]),
+        ("ToFブラケット", printed_mass["aida_head_tof_bracket"]),
+        ("アンテナマスト", printed_mass["aida_head_antenna_mast"]),
+        ("鉛バラスト slug（reference_head_ballast）", ballast_spec()["mass_g"]),
     ]
     write_notes(validation, mass_rows, validation["magnetic"])
 

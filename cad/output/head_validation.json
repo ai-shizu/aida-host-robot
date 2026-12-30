@@ -90,20 +90,16 @@
     "lwpla_expanded_density_g_cm3": 0.6,
     "tof_center": [
       0.0,
-      -26.0,
-      50.0
+      -39.5946,
+      47.6607
     ],
-    "tof_tilt_down_deg": 20.0,
+    "tof_tilt_down_deg": 25.0,
     "tof_carrier_width_mm": 12.7,
     "tof_carrier_height_mm": 17.8,
     "tof_carrier_envelope_thickness_mm": 3.0,
     "tof_fov_half_angle_deg": 22.5,
     "tof_wire_slot_xy": [
-      4.0,
-      2.0
-    ],
-    "tof_core_wire_slot_xy": [
-      4.2,
+      4.4,
       2.4
     ],
     "antenna_socket_xy": [
@@ -117,7 +113,15 @@
     "antenna_socket_height_mm": 6.0,
     "antenna_plug_depth_mm": 4.5,
     "antenna_coax_diameter_mm": 1.13,
-    "antenna_active_tip_length_mm": 31.0
+    "antenna_active_tip_length_mm": 31.0,
+    "ballast_center": [
+      0.0,
+      -19.0,
+      1.75
+    ],
+    "ballast_radius_mm": 6.5,
+    "ballast_height_mm": 4.0,
+    "ballast_density_g_cm3": 11.34
   },
   "magnetic": {
     "production": {
@@ -277,7 +281,7 @@
     "aida_head_core_m15x3": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 25181.2,
+      "volume_mm3": 24520.0,
       "bounds_mm": {
         "x": [
           -30.5,
@@ -315,7 +319,7 @@
     "aida_head_cosmetic_front": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 8368.8,
+      "volume_mm3": 8465.7,
       "bounds_mm": {
         "x": [
           -45.5,
@@ -353,26 +357,26 @@
     "aida_head_tof_bracket": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 553.2,
+      "volume_mm3": 564.5,
       "bounds_mm": {
         "x": [
           -7.5,
           7.5
         ],
         "y": [
-          -28.34,
-          -11.65
+          -42.78,
+          -12.19
         ],
         "z": [
-          41.0,
-          60.47
+          41.89,
+          58.06
         ]
       }
     },
     "aida_head_antenna_mast": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 290.8,
+      "volume_mm3": 268.5,
       "bounds_mm": {
         "x": [
           8.1,
@@ -393,16 +397,16 @@
     "aida_dummy_head_m20x5": 27.95,
     "aida_dummy_head_m15x3": 29.41,
     "aida_dummy_ballast_lid": 1.75,
-    "aida_head_core_m15x3": 13.74,
+    "aida_head_core_m15x3": 13.38,
     "aida_head_core_rear_cover": 0.66,
-    "aida_head_cosmetic_front": 5.02,
+    "aida_head_cosmetic_front": 5.08,
     "aida_head_cosmetic_rear": 4.44,
-    "aida_head_tof_bracket": 0.3,
-    "aida_head_antenna_mast": 0.16
+    "aida_head_tof_bracket": 0.31,
+    "aida_head_antenna_mast": 0.15
   },
-  "production_printed_mass_estimate_g": 23.86,
+  "production_printed_mass_estimate_g": 23.55,
   "fixed_component_mass_estimate_g": 23.6,
-  "total_mass_estimate_g": 47.46,
+  "total_mass_estimate_g": 47.15,
   "component_interference": [
     {
       "printed_part": "core",
@@ -449,6 +453,13 @@
     {
       "printed_part": "core",
       "reference_part": "reference_vl53l5cx_i2c_harness",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "core",
+      "reference_part": "reference_head_ballast",
       "intersection_volume_mm3": 0.0,
       "pass": true,
       "intentional_contact": false
@@ -518,8 +529,15 @@
     },
     {
       "printed_part": "rear_cover",
+      "reference_part": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "rear_cover",
       "reference_part": "reference_ufl_113mm_wire_antenna",
-      "intersection_volume_mm3": 0.014,
+      "intersection_volume_mm3": 0.0,
       "pass": true,
       "intentional_contact": false
     },
@@ -568,15 +586,22 @@
     {
       "printed_part": "cosmetic_front",
       "reference_part": "reference_vl53l5cx_pololu3417",
-      "intersection_volume_mm3": 33.144,
-      "pass": false,
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
       "intentional_contact": false
     },
     {
       "printed_part": "cosmetic_front",
       "reference_part": "reference_vl53l5cx_i2c_harness",
-      "intersection_volume_mm3": 9.02,
-      "pass": false,
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_front",
+      "reference_part": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
       "intentional_contact": false
     },
     {
@@ -644,6 +669,13 @@
     },
     {
       "printed_part": "cosmetic_rear",
+      "reference_part": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "cosmetic_rear",
       "reference_part": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true,
@@ -701,8 +733,15 @@
     {
       "printed_part": "tof_bracket",
       "reference_part": "reference_vl53l5cx_i2c_harness",
-      "intersection_volume_mm3": 4.225,
-      "pass": false,
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "tof_bracket",
+      "reference_part": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
       "intentional_contact": false
     },
     {
@@ -764,6 +803,13 @@
     {
       "printed_part": "antenna_mast",
       "reference_part": "reference_vl53l5cx_i2c_harness",
+      "intersection_volume_mm3": 0.0,
+      "pass": true,
+      "intentional_contact": false
+    },
+    {
+      "printed_part": "antenna_mast",
+      "reference_part": "reference_head_ballast",
       "intersection_volume_mm3": 0.0,
       "pass": true,
       "intentional_contact": false
@@ -847,8 +893,8 @@
     {
       "part_a": "cosmetic_front",
       "part_b": "tof_bracket",
-      "intersection_volume_mm3": 23.461,
-      "pass": false
+      "intersection_volume_mm3": 0.0,
+      "pass": true
     },
     {
       "part_a": "cosmetic_front",
@@ -865,8 +911,8 @@
     {
       "part_a": "cosmetic_rear",
       "part_b": "antenna_mast",
-      "intersection_volume_mm3": 20.238,
-      "pass": false
+      "intersection_volume_mm3": 0.0,
+      "pass": true
     },
     {
       "part_a": "tof_bracket",
@@ -914,6 +960,12 @@
     },
     {
       "part_a": "reference_camera_module",
+      "part_b": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_camera_module",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -950,6 +1002,12 @@
     },
     {
       "part_a": "reference_dtp502035_lipo",
+      "part_b": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_dtp502035_lipo",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -980,6 +1038,12 @@
     },
     {
       "part_a": "reference_xiao_sense_stack",
+      "part_b": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_xiao_sense_stack",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1004,6 +1068,12 @@
     },
     {
       "part_a": "reference_head_battery_breakout",
+      "part_b": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_head_battery_breakout",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1022,6 +1092,12 @@
     },
     {
       "part_a": "reference_head_battery_plug_wire",
+      "part_b": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_head_battery_plug_wire",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1029,8 +1105,14 @@
     {
       "part_a": "reference_vl53l5cx_pololu3417",
       "part_b": "reference_vl53l5cx_i2c_harness",
-      "intersection_volume_mm3": 3.242,
-      "pass": false
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_vl53l5cx_pololu3417",
+      "part_b": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
     },
     {
       "part_a": "reference_vl53l5cx_pololu3417",
@@ -1040,6 +1122,18 @@
     },
     {
       "part_a": "reference_vl53l5cx_i2c_harness",
+      "part_b": "reference_head_ballast",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_vl53l5cx_i2c_harness",
+      "part_b": "reference_ufl_113mm_wire_antenna",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "part_a": "reference_head_ballast",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true
