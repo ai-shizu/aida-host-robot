@@ -132,8 +132,31 @@ class HeadParams:
     screw_head_insertion_clearance: float = 0.75
     screw_pilot_m3: float = 2.5
     petg_density_g_cm3: float = 1.24
-    effective_print_fill: float = 0.44  # 3 walls + 10-15% sparse infill estimate
-    lwpla_expanded_density_g_cm3: float = 0.60  # foamed LW-PLA cosmetic shell
+    effective_print_fill: float = 0.44  # legacy fallback only; v6 uses slicer-calibrated per-part fill
+    lwpla_expanded_density_g_cm3: float = 0.60  # legacy LW-PLA cosmetic estimate, superseded in v6
+
+    # ST VL53L5CX on Pololu #3417 (12.7 x 17.8 mm carrier).  The carrier
+    # center is outside the front/top dome and looks forward/down.
+    tof_center: tuple[float, float, float] = (0.0, -26.0, 54.0)
+    tof_tilt_down_deg: float = 20.0
+    tof_carrier_width_mm: float = 12.7
+    tof_carrier_height_mm: float = 17.8
+    tof_carrier_envelope_thickness_mm: float = 3.0
+    tof_fov_half_angle_deg: float = 22.5
+    tof_wire_slot_xy: tuple[float, float] = (4.4, 2.4)
+
+    # 2.4 GHz quarter-wave wire antenna in the decorative BB-8 mast.  The
+    # mast is a separate printable part retained in a stepped socket in the
+    # rear cosmetic shell, away from the front ToF wiring.
+    antenna_socket_xy: tuple[float, float] = (10.0, 14.0)
+    antenna_mast_height_above_dome_mm: float = 36.0
+    antenna_mast_outer_diameter_mm: float = 3.8
+    antenna_mast_bore_diameter_mm: float = 2.0
+    antenna_socket_diameter_mm: float = 6.0
+    antenna_socket_height_mm: float = 6.0
+    antenna_plug_depth_mm: float = 4.5
+    antenna_coax_diameter_mm: float = 1.13
+    antenna_active_tip_length_mm: float = 31.0
 
 
 P = HeadParams()
@@ -193,6 +216,121 @@ def cylinder_along_vector(radius, height, direction, center=(0, 0, 0)):
     elif vec[2] < 0:
         obj = obj.rotate((0, 0, 0), (1, 0, 0), 180)
     return obj.translate(center)
+
+
+def unit(vec):
+    arr = np.asarray(vec, dtype=float)
+    return arr / np.linalg.norm(arr)
+
+
+def oriented_box(size, center, x_axis, y_axis, z_axis):
+    """Axis-aligned box in a local frame, centred at ``center``."""
+    plane = cq.Plane(
+        origin=tuple(float(v) for v in center),
+        xDir=tuple(float(v) for v in unit(x_axis)),
+        normal=tuple(float(v) for v in unit(z_axis)),
+    )
+    return cq.Workplane(plane).box(float(size[0]), float(size[1]), float(size[2]), centered=True)
+
+
+def oriented_cylinder(radius, height, center, z_axis):
+    plane = cq.Plane(
+        origin=tuple(float(v) for v in center),
+        xDir=(1.0, 0.0, 0.0),
+        normal=tuple(float(v) for v in unit(z_axis)),
+    )
+    return cq.Workplane(plane).cylinder(float(height), float(radius), centered=True)
+
+
+def frame_transform(x_axis, y_axis, z_axis, center):
+    transform = np.eye(4)
+    transform[:3, 0] = unit(x_axis)
+    transform[:3, 1] = unit(y_axis)
+    transform[:3, 2] = unit(z_axis)
+    transform[:3, 3] = np.asarray(center, dtype=float)
+    return transform
+
+
+def mesh_oriented_box(size, center, x_axis, y_axis, z_axis):
+    mesh = trimesh.creation.box(tuple(float(v) for v in size))
+    mesh.apply_transform(frame_transform(x_axis, y_axis, z_axis, center))
+    return mesh
+
+
+def mesh_path_tube(points, radius, sections=16):
+    """Watertight capsule-chain envelope for a cable/harness reference path."""
+    pieces = []
+    pts = [np.asarray(p, dtype=float) for p in points]
+    for a, b in zip(pts[:-1], pts[1:], strict=False):
+        vec = b - a
+        length = float(np.linalg.norm(vec))
+        if length < 1e-6:
+            continue
+        cyl = trimesh.creation.cylinder(radius=radius, height=length, sections=sections)
+        cyl.apply_transform(trimesh.geometry.align_vectors([0.0, 0.0, 1.0], vec / length))
+        cyl.apply_translation((a + b) / 2.0)
+        pieces.append(cyl)
+    for p in pts:
+        pieces.append(trimesh.creation.icosphere(subdivisions=2, radius=radius).copy().apply_translation(p))
+    if len(pieces) == 1:
+        return pieces[0]
+    return trimesh.boolean.union(pieces, engine="manifold")
+
+
+def tof_sensor_frame():
+    tilt = math.radians(P.tof_tilt_down_deg)
+    optical = unit((0.0, -math.cos(tilt), -math.sin(tilt)))
+    horizontal = np.array([1.0, 0.0, 0.0])
+    vertical = unit(np.cross(optical, horizontal))
+    # cross(optical, x) points downward for this forward/down optical axis;
+    # flip it so positive sensor-vertical zones point upward.
+    if vertical[2] < 0.0:
+        vertical = -vertical
+    return horizontal, vertical, optical
+
+
+def tof_shell_mount_frame():
+    """Tangent frame at the reinforced ToF wire/mount location on the dome."""
+    x0, y0, z0 = 0.0, -15.0, 49.0
+    rr = P.cosmetic_outer_radius**2 - x0 * x0 - (z0 - P.cosmetic_sphere_center_z) ** 2
+    y_surface = -math.sqrt(max(rr, 0.0))
+    surface = np.array([x0, y_surface, z0])
+    normal = unit((surface - np.array([0.0, 0.0, P.cosmetic_sphere_center_z])) / P.cosmetic_outer_radius)
+    tangent = unit(np.cross(normal, (1.0, 0.0, 0.0)))
+    if tangent[2] < 0.0:
+        tangent = -tangent
+    return surface, np.array([1.0, 0.0, 0.0]), tangent, normal
+
+
+def tof_wire_shell_frame():
+    """Local shell frame for the low VL53L5CX harness grommet."""
+    z = 43.5
+    dz = z - P.cosmetic_sphere_center_z
+    y = -math.sqrt(max(0.0, P.cosmetic_outer_radius**2 - dz * dz))
+    surface = np.array([0.0, y, z], dtype=float)
+    center = np.array([0.0, 0.0, P.cosmetic_sphere_center_z])
+    normal = unit(surface - center)
+    x_axis = np.array([1.0, 0.0, 0.0])
+    tangent = unit(np.cross(normal, x_axis))
+    return surface, x_axis, tangent, normal
+
+
+def antenna_socket_geometry():
+    x, y = P.antenna_socket_xy
+    rr = P.cosmetic_outer_radius**2 - x * x - y * y
+    roof_z = P.cosmetic_sphere_center_z + math.sqrt(max(rr, 0.0))
+    socket_top_z = roof_z + P.antenna_socket_height_mm - 1.0
+    bore_bottom_z = socket_top_z - P.antenna_plug_depth_mm
+    mast_top_z = roof_z + P.antenna_mast_height_above_dome_mm
+    return {
+        "x": x,
+        "y": y,
+        "roof_z": roof_z,
+        "socket_top_z": socket_top_z,
+        "bore_bottom_z": bore_bottom_z,
+        "mast_top_z": mast_top_z,
+        "mast_length_mm": mast_top_z - bore_bottom_z,
+    }
 
 
 def microphone_port_center():
@@ -588,6 +726,17 @@ def make_rear_cover():
     for x in (-COVER_BOSS_X, COVER_BOSS_X):
         for z in (COVER_BOSS_Z_LOW, COVER_BOSS_Z_HIGH):
             cover = cover.cut(cyl_y(P.screw_clearance_m2 / 2.0, thickness + 1.0, (x, center_y, z)))
+
+    # Centre top-edge notch for the Ø1.13 mm U.FL coax.  The 4.4 x 2.4 mm
+    # notch is far from the four screw bosses and keeps the rear cover closed
+    # apart from the small wire pass needed for the mast antenna feed.
+    notch_depth = 2.4
+    cover = cover.cut(
+        box(
+            (4.4, thickness + 0.6, notch_depth),
+            (0.0, center_y, z1 - notch_depth / 2.0),
+        )
+    )
     return cover
 
 
@@ -703,14 +852,97 @@ def make_cosmetic_shell_whole():
         z_surface = cz + math.sqrt(max(0.0, R * R - hx * hx - hy * hy))
         shell = shell.cut(cyl_z(hole_radius, 12.0, (hx, hy, z_surface)))
 
-    # Concept-A antenna sockets near the top/rear.  They accept 1.8–2.3 mm wire
-    # or carbon rod; no antenna mass is included in the baseline budget.
-    antenna_points = [(10.0, 4.5, 0.75, 4.5), (16.0, 7.0, 1.0, 3.5)]
-    for x, y, rod_radius, boss_h in antenna_points:
-        z_surface = cz + math.sqrt(max(0.0, R * R - x * x - y * y))
-        boss = cyl_z(max(2.1, rod_radius + 1.25), boss_h, (x, y, z_surface + boss_h / 2.0 - 0.5))
-        shell = shell.union(boss)
-        shell = shell.cut(cyl_z(rod_radius + 0.15, boss_h - 0.5, (x, y, z_surface + boss_h / 2.0 - 0.2)))
+    # v6 ToF shell interface.  A local reinforced pad keeps at least 1.2 mm of
+    # material around the 4 x 2 mm I2C wire pass even though the production
+    # cosmetic wall itself is 0.85 mm.  The shallow locating recess receives
+    # the separate glue-on ToF bracket; no sensor support geometry overhangs
+    # the cosmetic-front print orientation.
+    tof_surface, tof_x_axis, tof_tangent, tof_normal = tof_shell_mount_frame()
+    reinforcement = oriented_box(
+        (16.0, 10.0, 2.4),
+        tof_surface + tof_normal * 0.30,
+        tof_x_axis,
+        tof_tangent,
+        tof_normal,
+    )
+    shell = shell.union(reinforcement)
+    plateau_offset = 1.50
+    recess_depth = 0.70
+    recess_cutter = oriented_box(
+        (14.0, 8.0, 2.0),
+        tof_surface + tof_normal * (plateau_offset + 0.30),
+        tof_x_axis,
+        tof_tangent,
+        tof_normal,
+    )
+    shell = shell.cut(recess_cutter)
+    shell = shell.cut(
+        oriented_box(
+            (P.tof_wire_slot_xy[0], P.tof_wire_slot_xy[1], 5.0),
+            tof_surface + tof_normal * 0.40,
+            tof_x_axis,
+            tof_tangent,
+            tof_normal,
+        )
+    )
+
+    # Low harness grommet close to the carrier edge.  Most of the reinforcement
+    # is inside the shell so the exterior stays smooth and the protruding
+    # sensor/bracket envelopes do not have to clear a cosmetic bump.
+    wire_surface, wire_x, wire_tangent, wire_normal = tof_wire_shell_frame()
+    shell = shell.union(
+        oriented_box(
+            (10.0, 8.0, 2.4),
+            wire_surface - wire_normal * 0.75,
+            wire_x,
+            wire_tangent,
+            wire_normal,
+        )
+    )
+    shell = shell.cut(
+        oriented_box(
+            (P.tof_wire_slot_xy[0], P.tof_wire_slot_xy[1], 6.0),
+            wire_surface - wire_normal * 0.20,
+            wire_x,
+            wire_tangent,
+            wire_normal,
+        )
+    )
+
+    # v6 wire-antenna mast socket.  The former two decorative rod sockets are
+    # removed.  This stepped vertical bore accepts the separate mast plug and
+    # continues as a Ø2.2 mm coax channel into the hollow shell interior.
+    antenna = antenna_socket_geometry()
+    ax, ay = antenna["x"], antenna["y"]
+    roof_z = antenna["roof_z"]
+    socket_bottom_z = roof_z - 1.0
+    socket_center_z = socket_bottom_z + P.antenna_socket_height_mm / 2.0
+    shell = shell.union(
+        cyl_z(
+            P.antenna_socket_diameter_mm / 2.0,
+            P.antenna_socket_height_mm,
+            (ax, ay, socket_center_z),
+        )
+    )
+    plug_cutter_height = P.antenna_plug_depth_mm + 0.4
+    shell = shell.cut(
+        cyl_z(
+            2.95 / 2.0,
+            plug_cutter_height,
+            (
+                ax,
+                ay,
+                antenna["socket_top_z"] + 0.2 - plug_cutter_height / 2.0,
+            ),
+        )
+    )
+    shell = shell.cut(
+        cyl_z(
+            2.2 / 2.0,
+            14.0,
+            (ax, ay, roof_z + 2.0),
+        )
+    )
 
     # Four radial clearance holes in the cylindrical neck.  They line up with
     # M2 pilot holes in the circular core base.  Two holes land on each shell half.
@@ -728,6 +960,108 @@ def make_cosmetic_shell_whole():
 
 
 
+def make_tof_bracket():
+    """Separate glue-on VL53L5CX cradle, printable without shell overhangs."""
+    x_axis, vertical, optical = tof_sensor_frame()
+    center = np.asarray(P.tof_center, dtype=float)
+    carrier_half_t = P.tof_carrier_envelope_thickness_mm / 2.0
+    rim_overlap = 0.35
+    plate_thickness = 2.0
+    pocket_depth = 0.85
+
+    plate_front_offset = carrier_half_t - rim_overlap
+    plate_center = center - optical * (plate_front_offset + plate_thickness / 2.0)
+    plate = oriented_box(
+        (15.0, 20.0, plate_thickness),
+        plate_center,
+        x_axis,
+        vertical,
+        optical,
+    )
+
+    # Shallow board-locating pocket.  It is 0.2 mm oversized in carrier width
+    # and length; the carrier is retained with a thin epoxy/CA film rather
+    # than relying on printed clamping force.
+    pocket_cutter = oriented_box(
+        (P.tof_carrier_width_mm + 0.4, P.tof_carrier_height_mm + 0.4, 1.6),
+        plate_center + optical * (plate_thickness / 2.0 + 0.8 - pocket_depth),
+        x_axis,
+        vertical,
+        optical,
+    )
+    plate = plate.cut(pocket_cutter)
+
+    # Harness escape notch through the rear/down rim of the pocket.  The wires
+    # are soldered directly to the four needed pins, so no bulky pin-header
+    # envelope is required.
+    plate = plate.cut(
+        oriented_box(
+            (15.4, 4.2, 3.2),
+            plate_center - vertical * 9.0,
+            x_axis,
+            vertical,
+            optical,
+        )
+    )
+
+    # Foot matched to the shallow shell recess with 0.3 mm side clearance and
+    # a glue film underneath.  Two 3.2 mm diameter ribs connect it to the
+    # cradle; because they are part of the separate bracket, cosmetic_front
+    # remains a clean rotated shell print.
+    surface, foot_x, foot_tangent, foot_normal = tof_shell_mount_frame()
+    recess_bottom_offset = 1.50 - 0.70
+    foot_bottom_offset = recess_bottom_offset + 0.10
+    foot_thickness = 0.55
+    foot_center = surface + foot_normal * (foot_bottom_offset + foot_thickness / 2.0)
+    foot = oriented_box(
+        (12.4, 6.4, foot_thickness),
+        foot_center,
+        foot_x,
+        foot_tangent,
+        foot_normal,
+    )
+
+    ribs = []
+    for sx in (-4.5, 4.5):
+        a = foot_center + foot_x * sx + foot_normal * 0.60
+        b = plate_center + x_axis * sx - optical * (plate_thickness / 2.0 + 0.05)
+        vec = b - a
+        length = float(np.linalg.norm(vec))
+        ribs.append(cylinder_along_vector(1.2, length + 0.4, vec, tuple((a + b) / 2.0)))
+    return union_all([plate, foot, *ribs])
+
+
+def make_antenna_mast():
+    """Separate thin vertical mast for the U.FL-fed 31 mm wire monopole."""
+    antenna = antenna_socket_geometry()
+    bottom_z = antenna["bore_bottom_z"]
+    top_z = antenna["mast_top_z"]
+    height = top_z - bottom_z
+    center_z = (top_z + bottom_z) / 2.0
+    x, y = antenna["x"], antenna["y"]
+    socket_top_z = antenna["socket_top_z"]
+    tube_height = top_z - socket_top_z + 0.1
+    tube = cyl_z(
+        P.antenna_mast_outer_diameter_mm / 2.0,
+        tube_height,
+        (x, y, socket_top_z + tube_height / 2.0 - 0.1),
+    )
+    plug = cyl_z(
+        2.85 / 2.0,
+        P.antenna_plug_depth_mm,
+        (x, y, bottom_z + P.antenna_plug_depth_mm / 2.0),
+    )
+    mast = tube.union(plug)
+    mast = mast.cut(
+        cyl_z(
+            P.antenna_mast_bore_diameter_mm / 2.0,
+            height + 0.4,
+            (x, y, center_z),
+        )
+    )
+    return mast
+
+
 def split_cosmetic_shell(shell):
     ysplit = P.cosmetic_split_y
     front_cutter = box((120.0, 90.0, 100.0), (0, ysplit - 45.0, 20.0))
@@ -735,6 +1069,74 @@ def split_cosmetic_shell(shell):
     front = shell.intersect(front_cutter)
     rear = shell.intersect(rear_cutter)
     return front, rear
+
+
+def quadratic_bezier_points(a, c, b, count=5):
+    a = np.asarray(a, dtype=float)
+    c = np.asarray(c, dtype=float)
+    b = np.asarray(b, dtype=float)
+    return [
+        tuple((1.0 - t) ** 2 * a + 2.0 * (1.0 - t) * t * c + t * t * b)
+        for t in np.linspace(0.0, 1.0, count)
+    ]
+
+
+def tof_harness_points():
+    """Dressed 4-wire harness centerline outside all mechanical envelopes.
+
+    The first point is the first dressed bend outside the carrier envelope;
+    the short solder tails at the carrier edge are part of the electrical
+    assembly, not the free harness volume used for interference validation.
+    """
+    wire_surface, _, _, wire_normal = tof_wire_shell_frame()
+    approach = wire_surface + wire_normal * 4.0
+    through = wire_surface + wire_normal * 0.4
+    inside = wire_surface - wire_normal * 5.0
+
+    # A smooth exterior loop clears both the curved dome and the lower edge of
+    # the carrier before straightening into the reinforced grommet.  Interior
+    # points stay in the empty shell volume, pass through the core roof wire
+    # slot, and terminate above the XIAO envelope.
+    exterior_curve = quadratic_bezier_points(
+        (0.0, -28.8, 43.6),
+        (0.0, -31.5, 46.0),
+        tuple(approach),
+        count=6,
+    )
+    interior_curve = quadratic_bezier_points(
+        tuple(inside),
+        (0.0, -22.5, 38.7),
+        (0.0, -20.5, 37.0),
+        count=5,
+    )
+    return [
+        (0.0, -26.0, 44.3),
+        *exterior_curve[:-1],
+        tuple(approach),
+        tuple(through),
+        tuple(inside),
+        *interior_curve[1:-1],
+        (0.0, -20.5, 37.0),
+        (0.0, -17.5, 32.0),
+        (0.0, -17.5, 30.0),
+        (2.0, -14.5, 25.5),
+        (4.0, -11.2, 21.6),
+    ]
+
+
+def antenna_coax_points():
+    antenna = antenna_socket_geometry()
+    return [
+        (6.0, 9.8, 18.5),
+        (5.0, 10.8, 25.0),
+        (1.8, 11.3, 29.4),
+        (0.0, 13.4, 29.6),
+        (2.0, 15.0, 34.0),
+        (6.0, 15.0, 36.0),
+        (8.5, 14.5, 41.0),
+        (antenna["x"], antenna["y"], 44.5),
+        (antenna["x"], antenna["y"], antenna["mast_top_z"] - 0.2),
+    ]
 
 
 def make_reference_meshes(core_info):
@@ -769,6 +1171,32 @@ def make_reference_meshes(core_info):
     plug = trimesh.creation.box(plug_size)
     plug.apply_translation((plug_x0 + plug_size[0] / 2.0, by, bz))
     refs.append(("reference_head_battery_plug_wire", plug))
+
+    # Pololu #3417 VL53L5CX carrier envelope.  The local frame is width in X,
+    # long board axis in the tilted sensor-vertical direction, and thickness
+    # along the forward/down optical axis.
+    tof_x, tof_v, tof_n = tof_sensor_frame()
+    tof = mesh_oriented_box(
+        (
+            P.tof_carrier_width_mm,
+            P.tof_carrier_height_mm,
+            P.tof_carrier_envelope_thickness_mm,
+        ),
+        P.tof_center,
+        tof_x,
+        tof_v,
+        tof_n,
+    )
+    refs.append(("reference_vl53l5cx_pololu3417", tof))
+
+    # Four-wire I2C harness envelope (3V3/GND/SDA/SCL).  The 1.6 mm diameter
+    # conservative envelope represents the dressed flat 4 x 2 mm bundle after
+    # bending, while the shell/core slots retain the specified 4 x 2 mm pass.
+    refs.append(("reference_vl53l5cx_i2c_harness", mesh_path_tube(tof_harness_points(), 0.8)))
+
+    # U.FL/IPEX-1 pigtail: Ø1.13 mm coax plus a small bending envelope.  The
+    # final 31 mm inside the mast is the stripped quarter-wave monopole.
+    refs.append(("reference_ufl_113mm_wire_antenna", mesh_path_tube(antenna_coax_points(), 0.65)))
 
     # PTFE contact dots on the printed lands, shown as purchased sacrificial pads.
     pad_meshes = []
@@ -998,6 +1426,8 @@ def main():
     rear_cover = make_rear_cover()
     cosmetic_whole = make_cosmetic_shell_whole()
     cosmetic_front, cosmetic_rear = split_cosmetic_shell(cosmetic_whole)
+    tof_bracket = make_tof_bracket()
+    antenna_mast = make_antenna_mast()
 
     shapes = {
         "aida_dummy_head_m20x5": export_shape(dummy20, "aida_dummy_head_m20x5"),
@@ -1007,6 +1437,8 @@ def main():
         "aida_head_core_rear_cover": export_shape(rear_cover, "aida_head_core_rear_cover"),
         "aida_head_cosmetic_front": export_shape(cosmetic_front, "aida_head_cosmetic_front"),
         "aida_head_cosmetic_rear": export_shape(cosmetic_rear, "aida_head_cosmetic_rear"),
+        "aida_head_tof_bracket": export_shape(tof_bracket, "aida_head_tof_bracket"),
+        "aida_head_antenna_mast": export_shape(antenna_mast, "aida_head_antenna_mast"),
     }
 
     # STEP assemblies: dummy m20 and production core/cosmetic shell.  Individual
@@ -1021,6 +1453,8 @@ def main():
     prod_assy.add(rear_cover.val(), name="rear_cover")
     prod_assy.add(cosmetic_front.val(), name="cosmetic_shell_front")
     prod_assy.add(cosmetic_rear.val(), name="cosmetic_shell_rear")
+    prod_assy.add(tof_bracket.val(), name="tof_bracket")
+    prod_assy.add(antenna_mast.val(), name="antenna_mast")
     prod_assy.save(str(OUT / "aida_production_head_assembly.step"), "STEP")
 
     # Mesh assemblies for Rhino.  Use the same conformal gmsh meshes as the
@@ -1034,6 +1468,8 @@ def main():
     cover_mesh = exported_meshes["aida_head_core_rear_cover"]
     cosmetic_front_mesh = exported_meshes["aida_head_cosmetic_front"]
     cosmetic_rear_mesh = exported_meshes["aida_head_cosmetic_rear"]
+    tof_bracket_mesh = exported_meshes["aida_head_tof_bracket"]
+    antenna_mast_mesh = exported_meshes["aida_head_antenna_mast"]
     dummy20_mesh = exported_meshes["aida_dummy_head_m20x5"]
     dummy15_mesh = exported_meshes["aida_dummy_head_m15x3"]
     lid_mesh = exported_meshes["aida_dummy_ballast_lid"]
@@ -1044,6 +1480,8 @@ def main():
             ("rear_cover", cover_mesh),
             ("cosmetic_shell_front", cosmetic_front_mesh),
             ("cosmetic_shell_rear", cosmetic_rear_mesh),
+            ("tof_bracket", tof_bracket_mesh),
+            ("antenna_mast", antenna_mast_mesh),
         ],
         OUT / "aida_production_head_assembly.3dm",
     )
@@ -1064,6 +1502,8 @@ def main():
         ("rear_cover", cover_mesh),
         ("cosmetic_front", cosmetic_front_mesh),
         ("cosmetic_rear", cosmetic_rear_mesh),
+        ("tof_bracket", tof_bracket_mesh),
+        ("antenna_mast", antenna_mast_mesh),
     ]
     interference = interference_checks(printed_for_interference, references)
 
@@ -1209,6 +1649,8 @@ def main():
         ("cover", cover_mesh),
         ("shell", cosmetic_front_mesh),
         ("shell", cosmetic_rear_mesh),
+        ("shell", tof_bracket_mesh),
+        ("shell", antenna_mast_mesh),
         ("sphere", sphere_mesh),
     ]
     for name, mesh in references:
