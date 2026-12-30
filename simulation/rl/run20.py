@@ -180,8 +180,32 @@ def suite_cases(suite: dict) -> dict[float, dict]:
     return {_mass_key(c["head_mass_g"]): c for c in cases}
 
 
+
+STOP_METRIC_KEY = "non_emergency_mean_stop_position_error_m"
+HEADING_METRIC_KEY = "non_emergency_mean_abs_heading_error_deg"
+
+
+def accuracy_value(case: dict, key: str) -> float:
+    """Read a corrected (non-emergency-stop) accuracy metric.
+
+    Suites evaluated before the 2026-12-30 emergency-stop frame fix lack these
+    fields; refuse them instead of silently falling back to the legacy
+    all-14-scenario means.
+    """
+    if key not in case:
+        raise KeyError(
+            f"head-mass suite case {case.get('case')!r} has no {key!r}; "
+            "re-evaluate with the fixed evaluator (2026-12-30 e-stop frame fix)"
+        )
+    return float(case[key])
+
 def gate_report(candidate: dict, baseline: dict) -> dict:
-    """Apply the Run #20 firmware gate to a head-mass suite against Run #16."""
+    """Apply the Run #20 firmware gate to a head-mass suite against Run #16.
+
+    Stop and heading checks use the corrected metric: means over the 12
+    non-emergency-stop scenarios (non_emergency_* fields). Detachment checks
+    are unchanged and still cover all 14 scenarios / both e-stops.
+    """
     cand = suite_cases(candidate)
     base = suite_cases(baseline)
     checks = []
@@ -196,8 +220,10 @@ def gate_report(candidate: dict, baseline: dict) -> dict:
         c = cand.get(_mass_key(g))
         if c is None:
             continue
-        checks.append({"mass_g": g, "check": f"stop<={STOP_LIMIT_M}", "value": c["mean_stop_position_error_m"], "pass": c["mean_stop_position_error_m"] <= STOP_LIMIT_M})
-        checks.append({"mass_g": g, "check": f"heading<={HEADING_LIMIT_DEG}", "value": c["mean_abs_heading_error_deg"], "pass": c["mean_abs_heading_error_deg"] <= HEADING_LIMIT_DEG})
+        stop = accuracy_value(c, STOP_METRIC_KEY)
+        checks.append({"mass_g": g, "check": f"stop_non_estop<={STOP_LIMIT_M}", "value": stop, "pass": stop <= STOP_LIMIT_M})
+        heading = accuracy_value(c, HEADING_METRIC_KEY)
+        checks.append({"mass_g": g, "check": f"heading_non_estop<={HEADING_LIMIT_DEG}", "value": heading, "pass": heading <= HEADING_LIMIT_DEG})
     for g, b in base.items():
         c = cand.get(g)
         if c is None:
@@ -206,13 +232,13 @@ def gate_report(candidate: dict, baseline: dict) -> dict:
         ok = (
             c["detachment_count"] <= b["detachment_count"]
             and c["emergency_stop_detached_count"] <= b["emergency_stop_detached_count"]
-            and c["mean_stop_position_error_m"] <= b["mean_stop_position_error_m"] + TOL_STOP_M
-            and c["mean_abs_heading_error_deg"] <= b["mean_abs_heading_error_deg"] + TOL_HEADING_DEG
+            and accuracy_value(c, STOP_METRIC_KEY) <= accuracy_value(b, STOP_METRIC_KEY) + TOL_STOP_M
+            and accuracy_value(c, HEADING_METRIC_KEY) <= accuracy_value(b, HEADING_METRIC_KEY) + TOL_HEADING_DEG
         )
         checks.append({
             "mass_g": g, "check": "no worse than Run #16",
-            "candidate": [c["detachment_count"], c["emergency_stop_detached_count"], c["mean_stop_position_error_m"], c["mean_abs_heading_error_deg"]],
-            "run16": [b["detachment_count"], b["emergency_stop_detached_count"], b["mean_stop_position_error_m"], b["mean_abs_heading_error_deg"]],
+            "candidate": [c["detachment_count"], c["emergency_stop_detached_count"], accuracy_value(c, STOP_METRIC_KEY), accuracy_value(c, HEADING_METRIC_KEY)],
+            "run16": [b["detachment_count"], b["emergency_stop_detached_count"], accuracy_value(b, STOP_METRIC_KEY), accuracy_value(b, HEADING_METRIC_KEY)],
             "pass": bool(ok),
         })
     return {"pass": all(ch["pass"] for ch in checks), "checks": checks}
@@ -222,8 +248,8 @@ def suite_score(suite: dict) -> tuple:
     """Lower is better: detachments, then mean stop error, then mean heading."""
     cases = list(suite_cases(suite).values())
     det = sum(c["detachment_count"] + c["emergency_stop_detached_count"] for c in cases)
-    stop = float(np.mean([c["mean_stop_position_error_m"] for c in cases]))
-    head = float(np.mean([c["mean_abs_heading_error_deg"] for c in cases]))
+    stop = float(np.mean([accuracy_value(c, STOP_METRIC_KEY) for c in cases]))
+    head = float(np.mean([accuracy_value(c, HEADING_METRIC_KEY) for c in cases]))
     return (det, stop, head)
 
 
@@ -238,8 +264,8 @@ def beats_run16(candidate: dict, baseline: dict) -> bool:
         if (
             c["detachment_count"] > b["detachment_count"]
             or c["emergency_stop_detached_count"] > b["emergency_stop_detached_count"]
-            or c["mean_stop_position_error_m"] > b["mean_stop_position_error_m"] + TOL_STOP_M
-            or c["mean_abs_heading_error_deg"] > b["mean_abs_heading_error_deg"] + TOL_HEADING_DEG
+            or accuracy_value(c, STOP_METRIC_KEY) > accuracy_value(b, STOP_METRIC_KEY) + TOL_STOP_M
+            or accuracy_value(c, HEADING_METRIC_KEY) > accuracy_value(b, HEADING_METRIC_KEY) + TOL_HEADING_DEG
         ):
             return False
     return suite_score(candidate) < suite_score(baseline)

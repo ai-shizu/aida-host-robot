@@ -322,4 +322,6 @@ def test_comparison_markdown_is_explicitly_labeled_and_paired_with_run16() -> No
     assert "| design_lw_pla_46g | 46.16 | 1/5 / 0/5 |" not in markdown
     assert "| design_lw_pla_46g | 46.16 | 1/14 / 0/14 |" in markdown
     assert "0/2 / 0/2" in markdown
-    assert "0.196 / 0.196 (+0.000)" in markdown
+    assert "12 non-e-stop" in markdown
+    assert "0.172 / 0.172 (+0.000)" in markdown  # corrected 12-scenario stop mean, 46.16 g
+    assert "Legacy all-scenario means" in markdown

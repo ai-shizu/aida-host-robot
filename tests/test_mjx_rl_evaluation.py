@@ -3,10 +3,12 @@ from __future__ import annotations
 import math
 
 import jax
+import jax.numpy as jnp
+import numpy as np
 import pytest
 
-from simulation.rl.env import ACTION_DIM, OBS_DIM, AidaRLEnv, EnvConfig
-from simulation.rl.evaluate import evaluate_scenario, scenario_specs
+from simulation.rl.env import ACTION_DIM, OBS_DIM, AidaRLEnv, EnvConfig, yaw_from_matrix
+from simulation.rl.evaluate import accuracy_metrics, evaluate_scenario, initialize_emergency_speed, scenario_specs
 from simulation.rl.policy import init_policy
 
 
@@ -91,3 +93,52 @@ def test_v4_head_mass_suite_cases_and_nominal_pla_head(tmp_path) -> None:
         assert case["scenario_count"] == 5
     saved = json.loads((tmp_path / "suite" / "head_mass_suite.json").read_text())
     assert len(saved["cases"]) == 6
+
+
+@pytest.mark.parametrize("key", ["emergency_stop_015", "emergency_stop_020"])
+def test_emergency_stop_init_keeps_goal_frame_aligned_with_chassis(eval_setup, key) -> None:
+    """Regression: initialize_emergency_speed resets the bodies to yaw 0 but
+    used to leave initial_yaw at the random reset yaw, rotating the goal."""
+    env, _params, _step_jit = eval_setup
+    spec = next(spec for spec in scenario_specs() if spec["key"] == key)
+    # Pick a seed whose reset yaw is clearly away from 0 so the old bug shows.
+    for seed in range(5, 40):
+        state, _obs = env.reset(
+            jax.random.key(seed),
+            goal_pos=jnp.asarray(spec["goal"], dtype=jnp.float32),
+            goal_yaw=jnp.asarray(spec["goal_yaw"], dtype=jnp.float32),
+            head_yaw_cmd=jnp.asarray(spec["head_yaw"], dtype=jnp.float32),
+        )
+        if abs(float(state.initial_yaw)) > 0.5:
+            break
+    assert abs(float(state.initial_yaw)) > 0.5
+    fixed = initialize_emergency_speed(env, state, float(spec["entry_speed"]))
+    chassis_yaw = float(yaw_from_matrix(fixed.data.xmat[env.bodies["chassis"]]))
+    assert float(fixed.initial_yaw) == pytest.approx(chassis_yaw, abs=1e-5)
+
+    # The goal is straight ahead in the odometry frame, so in the world it
+    # must lie along the chassis heading.
+    world_goal, world_goal_yaw = env._world_goal(fixed)
+    shell_xy = np.asarray(fixed.data.xpos[env.bodies["shell"], :2])
+    goal_dir = math.atan2(*(np.asarray(world_goal) - shell_xy)[::-1])
+    assert math.cos(goal_dir - chassis_yaw) == pytest.approx(1.0, abs=1e-5)
+
+    # A perfectly stopped robot (still at the start pose, aligned) has ~0 heading error.
+    heading_error = math.atan2(math.sin(float(world_goal_yaw) - chassis_yaw), math.cos(float(world_goal_yaw) - chassis_yaw))
+    assert abs(math.degrees(heading_error)) < 1e-3
+
+
+def test_accuracy_metrics_exclude_emergency_stops() -> None:
+    rows = [
+        {"scenario": "drive_000", "kind": "drive", "success": True, "stop_position_error_m": 0.01, "heading_error_deg": 2.0},
+        {"scenario": "drive_180", "kind": "drive", "success": False, "stop_position_error_m": 0.27, "heading_error_deg": -40.0},
+        {"scenario": "emergency_stop_015", "kind": "emergency_stop", "success": False, "stop_position_error_m": 0.30, "heading_error_deg": -87.0},
+    ]
+    m = accuracy_metrics(rows)
+    assert m["non_emergency_scenario_count"] == 2
+    assert m["non_emergency_success_count"] == 1
+    assert m["non_emergency_mean_stop_position_error_m"] == pytest.approx(0.14)
+    assert m["non_emergency_mean_abs_heading_error_deg"] == pytest.approx(21.0)
+    assert m["non_emergency_worst_stop_position_error_m"] == pytest.approx(0.27)
+    assert m["non_emergency_worst_stop_scenario"] == "drive_180"
+    assert m["non_emergency_scenario_success"] == {"drive_000": True, "drive_180": False}

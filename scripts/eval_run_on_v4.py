@@ -526,7 +526,13 @@ def baseline_suite_for_conditions(
     conditions = current_conditions(smoke, seed, max_steps, backend)
     if not refresh:
         stored = stored_baseline_suite()
-        if stored and conditions_match(stored[1], conditions):
+        # A stored baseline from before the 2026-12-30 e-stop frame fix has no
+        # corrected (non-emergency-stop) accuracy fields; re-evaluate instead.
+        if (
+            stored
+            and conditions_match(stored[1], conditions)
+            and all("non_emergency_mean_stop_position_error_m" in case for case in stored[0].get("cases", []))
+        ):
             return stored[0], "stored full CPU Run #16 baseline with provenance"
     code_hash = evaluation_code_fingerprint()
     cache_dir = output_root / "baseline_cache"
@@ -573,8 +579,11 @@ def comparison_markdown(
         lines.append("- candidate evaluation: reused the identical Run #16 evaluation because policy and conditions match")
     lines += [
         "",
-        "| Case | Head mass (g) | Detached candidate / Run #16 | E-stop detached candidate / Run #16 | Stop error m candidate / Run #16 (Δ) | Heading error deg candidate / Run #16 (Δ) |",
-        "|---|---:|---:|---:|---:|---:|",
+        "Stop and heading use the corrected metric: means over the 12 non-emergency-stop scenarios "
+        "(after the 2026-12-30 emergency-stop goal-frame fix). The legacy all-14-scenario means are listed below for continuity.",
+        "",
+        "| Case | Head mass (g) | Detached candidate / Run #16 | E-stop detached candidate / Run #16 | Stop error m, 12 non-e-stop, candidate / Run #16 (Δ) | Heading error deg, 12 non-e-stop, candidate / Run #16 (Δ) | Success, 12 non-e-stop, candidate / Run #16 | Worst stop m (scenario) candidate / Run #16 |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for case in candidate_suite["cases"]:
         mass = round(float(case["head_mass_g"]), 2)
@@ -582,14 +591,34 @@ def comparison_markdown(
         if baseline is None:
             continue
         e_count = int(case.get("emergency_stop_count", baseline.get("emergency_stop_count", 2)))
-        stop_delta = float(case["mean_stop_position_error_m"]) - float(baseline["mean_stop_position_error_m"])
-        heading_delta = float(case["mean_abs_heading_error_deg"]) - float(baseline["mean_abs_heading_error_deg"])
+        stop_delta = float(case["non_emergency_mean_stop_position_error_m"]) - float(baseline["non_emergency_mean_stop_position_error_m"])
+        heading_delta = float(case["non_emergency_mean_abs_heading_error_deg"]) - float(baseline["non_emergency_mean_abs_heading_error_deg"])
+        n_acc = int(case.get("non_emergency_scenario_count", 12))
         lines.append(
             f"| {case['case']} | {float(case['head_mass_g']):.2f} | "
             f"{case['detachment_count']}/{case['scenario_count']} / {baseline['detachment_count']}/{baseline['scenario_count']} | "
             f"{case['emergency_stop_detached_count']}/{e_count} / {baseline['emergency_stop_detached_count']}/{e_count} | "
-            f"{fmt_float(case['mean_stop_position_error_m'])} / {fmt_float(baseline['mean_stop_position_error_m'])} ({stop_delta:+.3f}) | "
-            f"{fmt_float(case['mean_abs_heading_error_deg'], 1)} / {fmt_float(baseline['mean_abs_heading_error_deg'], 1)} ({heading_delta:+.1f}) |"
+            f"{fmt_float(case['non_emergency_mean_stop_position_error_m'])} / {fmt_float(baseline['non_emergency_mean_stop_position_error_m'])} ({stop_delta:+.3f}) | "
+            f"{fmt_float(case['non_emergency_mean_abs_heading_error_deg'], 1)} / {fmt_float(baseline['non_emergency_mean_abs_heading_error_deg'], 1)} ({heading_delta:+.1f}) | "
+            f"{case['non_emergency_success_count']}/{n_acc} / {baseline['non_emergency_success_count']}/{int(baseline.get('non_emergency_scenario_count', n_acc))} | "
+            f"{fmt_float(case['non_emergency_worst_stop_position_error_m'])} ({case['non_emergency_worst_stop_scenario']}) / "
+            f"{fmt_float(baseline['non_emergency_worst_stop_position_error_m'])} ({baseline['non_emergency_worst_stop_scenario']}) |"
+        )
+    lines += [
+        "",
+        "Legacy all-scenario means (including the 2 emergency-stop scenarios; continuity only, not used for the gate):",
+        "",
+        "| Case | Head mass (g) | Legacy stop error m, all scenarios, candidate / Run #16 | Legacy heading error deg, all scenarios, candidate / Run #16 |",
+        "|---|---:|---:|---:|",
+    ]
+    for case in candidate_suite["cases"]:
+        baseline = baseline_by_mass.get(round(float(case["head_mass_g"]), 2))
+        if baseline is None:
+            continue
+        lines.append(
+            f"| {case['case']} | {float(case['head_mass_g']):.2f} | "
+            f"{fmt_float(case['mean_stop_position_error_m'])} / {fmt_float(baseline['mean_stop_position_error_m'])} | "
+            f"{fmt_float(case['mean_abs_heading_error_deg'], 1)} / {fmt_float(baseline['mean_abs_heading_error_deg'], 1)} |"
         )
     lines.append("")
     return "\n".join(lines)

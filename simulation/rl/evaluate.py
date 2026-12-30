@@ -20,7 +20,7 @@ import matplotlib.pyplot as plt
 
 from mujoco import mjx
 
-from .env import ACTION_DIM, CAPTURE_LIMIT_M, OBS_DIM, AidaRLEnv, EnvConfig
+from .env import ACTION_DIM, CAPTURE_LIMIT_M, OBS_DIM, AidaRLEnv, EnvConfig, yaw_from_matrix
 from .mjcf import (
     DEFAULT_MODEL_CONFIG,
     DESIGN_HEAD_COM_ABOVE_SHELL_TOP_M,
@@ -55,9 +55,31 @@ def initialize_emergency_speed(env: AidaRLEnv, state, speed_m_s: float):
     qvel = qvel.at[env.qveladr["wheel_left_spin"]].set(wheel_speed)
     qvel = qvel.at[env.qveladr["wheel_right_spin"]].set(wheel_speed)
     data = mjx.forward(env.model, state.data.replace(qpos=qpos, qvel=qvel))
+    # The goal is stored in the odometry frame defined by the reset pose.
+    # Resetting the bodies to yaw 0 moves that frame, so re-anchor
+    # initial_yaw (and the progress reference prev_dist) to the new pose;
+    # otherwise the e-stop goal is rotated by the stale random reset yaw.
+    initial_yaw = yaw_from_matrix(data.xmat[env.bodies["chassis"]]).astype(jnp.float32)
+    shell_pos = data.qpos[env.qposadr["shell_free"] : env.qposadr["shell_free"] + 2]
+    c = jnp.cos(initial_yaw)
+    sn = jnp.sin(initial_yaw)
+    world_goal = state.initial_shell_pos + jnp.array(
+        [
+            c * state.goal_pos[0] - sn * state.goal_pos[1],
+            sn * state.goal_pos[0] + c * state.goal_pos[1],
+        ],
+        dtype=jnp.float32,
+    )
+    prev_dist = jnp.linalg.norm(world_goal - shell_pos).astype(jnp.float32)
     cruise_command = float(jnp.clip(wheel_speed / env.model_config.motor_max_speed_rad_s, -1.0, 1.0))
     cruise_action = jnp.asarray([cruise_command, cruise_command, 0.0], dtype=jnp.float32)
-    return state._replace(data=data, prev_action=cruise_action, smoothed_action=cruise_action)
+    return state._replace(
+        data=data,
+        prev_action=cruise_action,
+        smoothed_action=cruise_action,
+        initial_yaw=initial_yaw,
+        prev_dist=prev_dist,
+    )
 
 
 def scenario_specs() -> list[dict]:
@@ -258,6 +280,53 @@ def evaluate_scenario(env, params, spec: dict, seed: int, max_steps: int, determ
     return result
 
 
+LEGACY_ALL_SCENARIO_METRIC_NOTE = (
+    "mean_stop_position_error_m / mean_abs_heading_error_deg / success_count average or count all "
+    "scenarios, including the 2 emergency-stop scenarios (legacy, kept for continuity). "
+    "Before 2026-12-30 the emergency-stop scenarios were measured in a wrongly rotated goal frame. "
+    "Accuracy metrics for gates use the non_emergency_* fields (the 12 non-emergency-stop scenarios)."
+)
+
+
+def accuracy_metrics(rows: list[dict]) -> dict:
+    """Stop/heading accuracy over the non-emergency-stop scenarios.
+
+    Emergency-stop scenarios start at speed and end when the robot brakes, so
+    they test detachment, braking distance and margin, not goal arrival.
+    """
+    drive_rows = [row for row in rows if row["kind"] != "emergency_stop"]
+    out = {
+        "non_emergency_scenario_count": len(drive_rows),
+        "non_emergency_success_count": int(sum(bool(row["success"]) for row in drive_rows)),
+        "non_emergency_mean_stop_position_error_m": float("nan"),
+        "non_emergency_mean_abs_heading_error_deg": float("nan"),
+        "non_emergency_worst_stop_position_error_m": float("nan"),
+        "non_emergency_worst_stop_scenario": None,
+        "non_emergency_scenario_success": {row["scenario"]: bool(row["success"]) for row in drive_rows},
+        "non_emergency_scenario_stop_error_m": {row["scenario"]: float(row["stop_position_error_m"]) for row in drive_rows},
+    }
+    if drive_rows:
+        out["non_emergency_mean_stop_position_error_m"] = float(np.mean([row["stop_position_error_m"] for row in drive_rows]))
+        out["non_emergency_mean_abs_heading_error_deg"] = float(
+            np.mean([abs(row["heading_error_deg"]) for row in drive_rows])
+        )
+        worst = max(drive_rows, key=lambda row: float(row["stop_position_error_m"]))
+        out["non_emergency_worst_stop_position_error_m"] = float(worst["stop_position_error_m"])
+        out["non_emergency_worst_stop_scenario"] = worst["scenario"]
+    return out
+
+
+ACCURACY_CASE_KEYS = (
+    "non_emergency_scenario_count",
+    "non_emergency_success_count",
+    "non_emergency_mean_stop_position_error_m",
+    "non_emergency_mean_abs_heading_error_deg",
+    "non_emergency_worst_stop_position_error_m",
+    "non_emergency_worst_stop_scenario",
+    "non_emergency_scenario_success",
+)
+
+
 def plot_evaluations(output_dir: Path, results: list[dict]) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     fig, ax = plt.subplots(figsize=(7, 7))
@@ -382,6 +451,8 @@ def run_suite(
         "emergency_stop_min_gap_detachment_margin": finite_min("gap_detachment_margin"),
         "wall_seconds": time.perf_counter() - started,
     }
+    aggregate.update(accuracy_metrics(serializable))
+    aggregate["legacy_all_scenario_metric_note"] = LEGACY_ALL_SCENARIO_METRIC_NOTE
     for row, traj in zip(serializable, trajectories):
         row["trajectory_xy"] = traj["trajectory_xy"]
     plot_evaluations(output_dir, [dict(row) for row in serializable])
@@ -438,7 +509,12 @@ def run_head_mass_suite(
                 "success_count": agg["success_count"],
             }
         )
-    summary = {"smoke": smoke, "cases": cases}
+        cases[-1].update({key: agg[key] for key in ACCURACY_CASE_KEYS})
+    summary = {
+        "smoke": smoke,
+        "legacy_all_scenario_metric_note": LEGACY_ALL_SCENARIO_METRIC_NOTE,
+        "cases": cases,
+    }
     (output_dir / "head_mass_suite.json").write_text(json.dumps(summary, indent=2, allow_nan=True))
     print(json.dumps({"event": "head_mass_suite_done", **summary, "output": str(output_dir)}), flush=True)
     return summary
