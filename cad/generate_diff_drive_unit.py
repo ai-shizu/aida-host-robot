@@ -54,6 +54,12 @@ RENDERS.mkdir(exist_ok=True)
 class DiffDriveParams(DriveParams):
     """Parameters for the production two-wheel differential drive."""
 
+    # Akizuki MG12A06E-060310-50 encoder gearmotor (9 mm gearbox + up to 23 mm motor/encoder)
+    # and 86.8 mm battery tray envelope (explicitly pinned here so production CAD never inherits legacy DriveParams).
+    motor_body_length: float = 32.0
+    battery_box_length: float = 86.0
+    battery_box_height: float = 20.5
+
     # Pololu Wheel 32 x 7 mm pair (item 1087), silicone tire on 3 mm D shaft.
     wheel_diameter: float = 32.0
     wheel_width: float = 7.0
@@ -87,6 +93,8 @@ class DiffDriveParams(DriveParams):
     power_carrier_pin_header_standoff: float = 2.54
     power_carrier_insulation_radius: float = 2.5
     fixed_frame_bottom_z: float = -20.50
+    frame_standoff_height: float = 1.25
+    frame_standoff_diameter: float = 9.0
     frame_fastener_hole_x: float = 13.0
     frame_fastener_hole_y: float = 12.0
 
@@ -188,6 +196,10 @@ class DiffDriveParams(DriveParams):
     @property
     def frame_bottom_z(self) -> float:
         return self.fixed_frame_bottom_z
+
+    @property
+    def upper_frame_deck_bottom_z(self) -> float:
+        return self.frame_bottom_z + self.frame_standoff_height
 
     @property
     def motor_cross_x(self) -> float:
@@ -561,8 +573,10 @@ def rounded_fillet_y(length: float, radius: float, x_sign: float = 1.0, z_sign: 
 def make_diff_upper_frame(p: DiffDriveParams):
     """Deck, vertical HS-5065MG mount, audio retainers, and mast tower."""
     z0 = p.frame_bottom_z
-    deck = box((44.0, 54.0, 2.5), (0, 0, -18.0))
-    deck_top = -18.0 + 1.25
+    deck_bottom = p.upper_frame_deck_bottom_z
+    deck_thickness = 2.5
+    deck = box((44.0, 54.0, deck_thickness), (0, 0, deck_bottom + deck_thickness / 2.0))
+    deck_top = deck_bottom + deck_thickness
     parts = [deck]
     parts.extend(make_audio_retainers(p, deck_top))
 
@@ -1173,10 +1187,11 @@ def make_final_bom_lower_mounts(p: DiffDriveParams):
 
     # Negative-Y XT30U shelf.  Its rear edge stops before the fuse envelope;
     # the shelf top is the XT30U support plane.
-    parts.append(box((37.2, 11.5, 3.0), (35.6, -14.25, flange_z)))
+    parts.append(box((39.2, 11.5, 3.0), (36.6, -14.25, flange_z)))
     parts.append(box((19.9, 1.4, 6.5), (42.35, -8.5, -17.25)))
     parts.append(box((1.4, 11.5, 6.5), (52.7, -14.5, -17.25)))
-    parts.append(box((1.2, 11.5, 1.1), (30.7, -14.5, -19.95)))
+    # Reduced lip height 1.1 -> 0.7 mm (top z=-19.80) for >=0.55 mm clearance to upper_frame speaker shelf (z=-19.25)
+    parts.append(box((1.2, 11.5, 0.7), (30.7, -14.5, -20.15)))
 
     # XT30U tie slots wrap in the x/z plane.  The 4.4 mm y dimension accepts
     # the nominal 3.5 mm tie width with print clearance.
@@ -1228,8 +1243,15 @@ def make_diff_lower_chassis(p: DiffDriveParams):
     parts = []
     final_bom_mount_parts, final_bom_mount_cutters = make_final_bom_lower_mounts(p)
 
-    # PR #24 keel flange and bolt pattern.
+    # PR #24 keel flange and bolt pattern, plus 4x 1.25 mm standoff bosses so
+    # upper_frame (bottom z=-19.25) seats flush on lower_chassis with 0.000 mm
+    # gap while preserving mast height and the 18.03 mm magnet gap.
     parts.append(box((38.0, 48.0, 3.0), (0, 0, frame_top - 1.5)))
+    standoff_r = p.frame_standoff_diameter / 2.0
+    standoff_h = p.frame_standoff_height
+    for x in (-p.frame_fastener_hole_x, p.frame_fastener_hole_x):
+        for y in (-p.frame_fastener_hole_y, p.frame_fastener_hole_y):
+            parts.append(cyl_z(standoff_r, standoff_h + 0.5, (x, y, frame_top + (standoff_h - 0.5) / 2.0)))
 
     # Raised battery-cage side plates.  The inner faces keep the same 44 mm
     # nominal bay width as the original tray.  Wheel arches are cut later.
@@ -1377,14 +1399,16 @@ def make_diff_lower_chassis(p: DiffDriveParams):
     countersink_depth = fastener["countersink_depth"]
     countersink_r = fastener["countersink_r"]
     hole_r = fastener["hole_r"]
+    through_h = 5.0 + p.frame_standoff_height
+    through_z = frame_top - 1.5 + p.frame_standoff_height / 2.0
     for x in (-p.frame_fastener_hole_x, p.frame_fastener_hole_x):
         for y in (-p.frame_fastener_hole_y, p.frame_fastener_hole_y):
-            chassis = chassis.cut(cyl_z(hole_r, 5.0, (x, y, frame_top - 1.5)))
+            chassis = chassis.cut(cyl_z(hole_r, through_h, (x, y, through_z)))
             cone = cq.Workplane(obj=cq.Solid.makeCone(countersink_r, hole_r, countersink_depth)).translate((x, y, flange_bottom))
             chassis = chassis.cut(cone)
 
     # Battery strap slots in both side plates.
-    for x in (-24.0, 24.0):
+    for x in (-26.0, 26.0):
         for y in (-23.5, 23.5):
             chassis = chassis.cut(box((5.0, 5.0, 4.0), (x, y, -39.5)))
 
