@@ -500,6 +500,8 @@ def run_head_mass_suite(
                 "detachment_count": agg["detachment_count"],
                 "emergency_stop_detached_count": agg["emergency_stop_detached_count"],
                 "emergency_stop_count": agg["emergency_stop_count"],
+                "emergency_stop_mean_braking_distance_m": agg["emergency_stop_mean_braking_distance_m"],
+                "emergency_stop_max_braking_distance_m": agg["emergency_stop_max_braking_distance_m"],
                 "emergency_stop_min_detachment_margin": agg["emergency_stop_min_detachment_margin"],
                 "max_head_lateral_mm": agg["max_head_lateral_mm"],
                 "mean_stop_position_error_m": agg["mean_stop_position_error_m"],
@@ -512,6 +514,7 @@ def run_head_mass_suite(
         cases[-1].update({key: agg[key] for key in ACCURACY_CASE_KEYS})
     summary = {
         "smoke": smoke,
+        "max_steps": max_steps,
         "legacy_all_scenario_metric_note": LEGACY_ALL_SCENARIO_METRIC_NOTE,
         "cases": cases,
     }

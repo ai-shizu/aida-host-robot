@@ -112,8 +112,14 @@ class EnvConfig:
     cruise_speed_reward_weight: float = 1.0
     # Run #12: stronger residual-speed penalty near the goal (target < 0.03 m/s).
     near_goal_speed_penalty_weight: float = 1.8
+    # Optional override for the distance inside which near_goal_speed_penalty
+    # applies; None keeps brake_profile_distance_m for backward compatibility.
+    near_goal_speed_penalty_distance_m: float | None = None
     settled_bonus: float = 2.5
     success_bonus: float = 40.0
+    # When True, success_bonus is paid once on first success instead of every
+    # step while terminate_on_success is False (Run #21 fix for stationary scale).
+    success_bonus_once: bool = False
     # Run #7 head retention: Run #6 detached in 9/14 scenarios after the
     # wheel torque cap was raised to the rated 0.0343 N m.
     # Run #12: Run #11 detached in 5/14 scenarios (yaw pan, 90/270/315 deg
@@ -816,14 +822,19 @@ class AidaRLEnv:
         # dense bonus only for the full success condition (pose + stopped).
         # Residual-speed penalty grows as the robot closes on the goal inside
         # the braking zone, so carrying cruise speed through the goal is costly.
+        near_goal_dist = (
+            self.config.near_goal_speed_penalty_distance_m
+            if self.config.near_goal_speed_penalty_distance_m is not None
+            else self.config.brake_profile_distance_m
+        )
         brake_progress = jnp.clip(
-            (self.config.brake_profile_distance_m - dist)
-            / jnp.maximum(self.config.brake_profile_distance_m - self.config.brake_stop_distance_m, 1e-6),
+            (near_goal_dist - dist)
+            / jnp.maximum(near_goal_dist - self.config.brake_stop_distance_m, 1e-6),
             0.0,
             1.0,
         )
         near_goal_speed_penalty = jnp.where(
-            dist > self.config.brake_profile_distance_m,
+            dist > near_goal_dist,
             0.0,
             self.config.near_goal_speed_penalty_weight
             * (0.35 + 0.65 * brake_progress)
@@ -898,7 +909,11 @@ class AidaRLEnv:
             - self.config.servo_action_rate_weight * servo_action_rate
             - 0.25 * tilt * tilt
             - jnp.where(newly_detached & (~state.done), self.config.detachment_penalty, 0.0)
-            + jnp.where(success & (~state.done), self.config.success_bonus, 0.0)
+            + jnp.where(
+                success & (~state.done) & ((~state.success) if self.config.success_bonus_once else True),
+                self.config.success_bonus,
+                0.0,
+            )
         )
         reward = jnp.where(state.done, 0.0, reward).astype(jnp.float32)
 
