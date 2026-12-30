@@ -88,7 +88,7 @@ class HeadParams:
     camera_pod_front_y: float = -33.0  # v6: moved forward to shorten the aperture tunnel
 
     # Component envelopes, based on vendor mechanical models/datasheets.
-    camera_module_size: float = 8.4
+    camera_module_size: float = 8.3  # v6: pocket 9.0 for 8.5 mm OV5640 module (+0.25/side) ; was 8.4
     camera_module_depth: float = 6.5
     battery_size: tuple[float, float, float] = (38.0, 21.0, 6.2)  # DTP502035 plus tolerance/initial-swelling allowance, x/y/z flat
     xiao_sense_size: tuple[float, float, float] = (22.5, 19.0, 8.8)  # x, y, z, flat
@@ -493,10 +493,14 @@ def make_core_front(magnet_diameter=15.0, magnet_thickness=3.0):
         )
     )
     # FPC exit relief below the camera module.
+    # v6: the pod moved forward; keep the relief's front end 1.4 mm behind the
+    # pod front face so no 0.3 mm skin remains (v5 skin was 0.8 mm).
+    relief_rear_y = cam_pocket_center_y + 0.8 + (cam_pocket_depth + 2.0) / 2.0
+    relief_front_y = P.camera_pod_front_y + 1.4
     core = core.cut(
         box(
-            (5.5, cam_pocket_depth + 2.0, 8.0),
-            (P.camera_center_x, cam_pocket_center_y + 0.8, P.camera_center_z - 6.0),
+            (5.5, relief_rear_y - relief_front_y, 8.0),
+            (P.camera_center_x, (relief_rear_y + relief_front_y) / 2.0, P.camera_center_z - 6.0),
         )
     )
 

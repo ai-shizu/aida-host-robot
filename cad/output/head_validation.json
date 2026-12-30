@@ -24,7 +24,7 @@
     "camera_pod_radius": 9.0,
     "camera_pod_depth": 14.0,
     "camera_pod_front_y": -33.0,
-    "camera_module_size": 8.4,
+    "camera_module_size": 8.3,
     "camera_module_depth": 6.5,
     "battery_size": [
       38.0,
@@ -247,7 +247,7 @@
     "aida_head_core_m15x3": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 25162.4,
+      "volume_mm3": 25195.7,
       "bounds_mm": {
         "x": [
           -30.5,
@@ -325,14 +325,14 @@
     "aida_dummy_head_m20x5": 27.95,
     "aida_dummy_head_m15x3": 29.41,
     "aida_dummy_ballast_lid": 1.75,
-    "aida_head_core_m15x3": 13.73,
+    "aida_head_core_m15x3": 13.75,
     "aida_head_core_rear_cover": 0.67,
     "aida_head_cosmetic_front": 4.9,
     "aida_head_cosmetic_rear": 4.42
   },
-  "production_printed_mass_estimate_g": 23.72,
+  "production_printed_mass_estimate_g": 23.73,
   "fixed_component_mass_estimate_g": 23.6,
-  "total_mass_estimate_g": 47.32,
+  "total_mass_estimate_g": 47.33,
   "component_interference": [
     {
       "printed_part": "core",
