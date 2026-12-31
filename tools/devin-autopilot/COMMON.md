@@ -1,0 +1,8 @@
+# Common rules for every AIDA autopilot stage (read first)
+- You are Devin CLI working alone; no human or Grok is watching. Work only in the directory named in the stage. Hard limit ~18 min: do one narrow job, write progress to tools/devin-autopilot/STATE.md (in repo) (append a dated line: stage id, what changed, real measured numbers, PASS/FAIL, next) within the first 10 min and at the end.
+- Read tools/devin-autopilot/STATE.md (in repo) and tools/devin-autopilot/STATE_v6_briefs.md first for context. Use rg, never read whole big files. Do not invoke skills/playbooks.
+- Design rules (AIDA head): product-level, never compromise: unintended interference 0.0 mm3, wall thickness, tolerances, printability (Bambu P1S, 0.4 mm, PLA), assemblability, conservative mass <= 68.5 g, CoG <= 14.2 mm, drop/magnet margins. No roof window on head core, no LCD hole. Purchased parts' dimensions are fixed; solve fit on the printed side.
+- CAD: `LD_LIBRARY_PATH=/workspace/ros-hw/env/lib /workspace/aida-venvs/cadopt/bin/python3 cad/generate_head_parts.py`; verify: cad/v6_verification/verify_v6_head.py, drop_fea_v6.py, compute_head_inertia_v6.py, magnet_margin_v6.py.
+- Git: commit only when the stage says and only when checks PASS; push only the stage's branch. Never merge, never push main, never force-push, never rewrite history, never delete files except those the stage names. Never commit .venv/, result.json, secrets. No purchases, no Devin Cloud, no network uploads, no messages to anyone.
+- Never fabricate numbers: report only real command output. If you cannot pass, leave the tree at the last passing state (git stash or keep patch under /workspace/aida-autopilot/failed/) and record why in STATE.md.
+- Do not touch other running processes.

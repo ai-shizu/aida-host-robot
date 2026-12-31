@@ -1,0 +1,34 @@
+# v6 head state (updated 2026-12-31 14:16 JST)
+- HEAD cbc765e, nothing committed. Branch aida/20261231-v6-head-sensors.
+- Owner 13:25: relocate ToF eye away from camera; keep camera x=+8.
+- R1: ToF moved to (-17.93,-31.76,16.74) tilt 12 yaw left 22; reinforcement ring removed.
+- R1v (official): 64/64 zones clear, bottom row min 158.0 mm beyond ball edge, eye (-21.0,-39.35,15.0) outer round dia 13.82 mm, camera FOV L62.5 R63 U63 D61 pass. FAIL: core/front shell 6.716 mm3, front shell/harness 31.407 mm3, conservative mass 70.606 g (deep uncapped bezel), CoG 13.182.
+- R2 (exit 0): restored bezel depth cap surface_y+4.5. Targeted (not official): all interference 0.0, cosmetic front 9.923 g, conservative mass est 68.153 g, CoG 12.882. Orange crescent still visible.
+- Next: R2v official regen+verify; then crescent fix stage; A3 mic; B full verify; commit+push; C-G.
+- Snapshots in snapshots/. Other devin processes are not ours.
+- R2v (official, 14:21): ALL PASS. interference 0 pairs; conservative mass 68.153 g, CoG 12.882 mm; nominal 67.153 / 12.673; camera FOV L62.5 R63 U63 D61 diag63; ToF 0/64 blocked, bottom min 158.0 mm; eye outer round dia 13.82; FEA v6 SF_concrete core 1.535 (at 68.354), cosmetic_front 2.59. Orange crescent under camera bezel still visible. Eye interior appears orange (core behind), not black.
+- Next: crescent fix stage (R3), then A3 mic.
+- R3 crescent (exit 124): enlarged bezel to outer radius 21.8 with 1.1 mm mask tier. Candidate render /workspace/aida-v6-briefs/R3_front.png looks worse (large disk, orange ring still inside). REJECTED; source restored to after_R2 (passing). R3 copy saved as snapshots/generate_head_parts.after_R3_rejected.py.
+- R3 note: crescent is geometric: shell aperture cone intersects curved dome asymmetrically (projected radius ~10-21 mm). ToF eye interior orange = core visible through bore; options: print core black / black shroud / paint.
+- Next: A3 mic duct look (keep R2 geometry), then B.
+- A3 mic (log shows 'Permission denied' exit 1 at 14:56; transcript ended 14:54): replaced 7 pinholes with single Ø3.0 mm port normal to dome (microphone_shell_port_diameter=3.0). Not yet verified/rendered. Source compiles.
+- Next: B verify (regen, verify, FEA, renders incl top/mic closeup).
+- 15:3x restore done. Tree survived (generator md5 == snapshots/after_A3).
+- pytest: 7 failures, all preflight/electrical-metadata, identical failures at baseline HEAD (pre-existing). RL tests pass after fixing MJCF CoM rounding (0.012675915747755269).
+- Committed+pushed: 4d1dfd4 design, 3d88612 renders, 8246860 RL sync. Left uncommitted: cad/output/aida_head_tof_bracket.step (stale), .venv/.
+- Magnet margin JSON: no producer script; not regenerated.
+- Next: C slice+zip.
+- C/D done: /workspace/aida-print-3mf/AIDA_v6_10parts_3mf_20261231.zip (10 parts: 5 body v5 copies + core, rear cover, cosmetic front/rear, antenna mast). STL zip aida_final_v6_20261231_stl.zip. Crosscheck v6_3mf_stl_crosscheck.md all PASS. Bambu needed webkit_stub via LD_LIBRARY_PATH (wrapper v6_work/run_v6_head_slice.sh).
+- Next: F audit doc, G review.
+- F audit doc written (uncommitted): docs/v6_head_sensors_audit_2026-12-31.md. Untracked result.json in repo root (slicer leftover) - do not commit.
+- Next: G review (started).
+- G review done: 15 findings, no design defect fixed (PTFE intentional contact pre-existing; verify-script weaknesses). Audit+review committed.
+- 18:54 owner: 全部進めていいよ (black core PLA, magnet recompute, delete stale tof_bracket outputs).
+- Parent steering: cosmetic_front camera hole not concentric with bezel (crescent gap) -> fix first.
+- H1 black renders started then stopped (must come after geometry fix).
+- H0 camera concentric: FAILED (moved camera pod, bezel ring disappeared, interference 0.998 mm3, FOV down 52.5). Reverted; patch in H0_failed/.
+- H0b: shell cut by coaxial cylinder r=16.25, cone cuts bezel only. Visual: concentric, crescent gone (small gap at top edge per parent). Verify: interference 0, conservative 67.997 g / 12.800 mm, ToF pass, FOV left 61.5 down 54.0 FAIL.
+- H2 magnet: cad/v6_verification/magnet_margin_v6.py written, legacy cases reproduced; v6.1 conservative hold/weight N35 1.557, Br 1.505, y20 1.861 PASS (pre-camera-fix mass 68.158 g; rerun after geometry settles).
+- H0c FOV restore: running.
+- H0c: FOV restored 62.5/63/63/60.5/63, mass 68.339/12.886, interference 0, but render shows crescent back -> rejected visually. H0d started (last narrow camera stage).
+- New requirement: ToF yaw 22 left -> FoV misses front-right; after camera fix search ToF position/yaw to center FoV ahead.
