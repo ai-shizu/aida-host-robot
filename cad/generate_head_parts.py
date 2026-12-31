@@ -100,8 +100,12 @@ class HeadParams:
     xiao_center: tuple[float, float, float] = (3.0, -0.5, 16.0)
     microphone_offset_xy: tuple[float, float] = (0.7, 6.35)
     microphone_duct_inner_radius: float = 1.8
-    microphone_duct_outer_radius: float = 2.6
+    microphone_duct_outer_radius: float = 3.2
     microphone_duct_shell_gap: float = 0.8
+    microphone_collar_base_radius: float = 4.5
+    microphone_collar_top_z: float = 34.8
+    roof_cross_rib_width: float = 1.6
+    roof_cross_rib_height: float = 1.8
     head_battery_breakout_size: tuple[float, float, float] = (13.5, 10.5, 8.0)
     head_battery_breakout_center: tuple[float, float, float] = (3.0, -3.0, 26.0)
     head_battery_plug_envelope_size: tuple[float, float, float] = (10.0, 7.0, 7.0)
@@ -162,7 +166,7 @@ class HeadParams:
     # opens into the tray floor and keeps about 1 mm of material over the
     # spherical underside at the pocket rim.
     ballast_center: tuple[float, float, float] = (0.0, -19.0, 1.75)
-    ballast_radius_mm: float = 6.5
+    ballast_radius_mm: float = 6.32
     ballast_height_mm: float = 4.0
     ballast_density_g_cm3: float = 11.34
 
@@ -695,8 +699,24 @@ def make_core_front(magnet_diameter=15.0, magnet_thickness=3.0):
     mic_center_z = (mic["bottom_z"] + mic["top_z"]) / 2.0
     mic_h = mic["height"]
     duct = cyl_z(P.microphone_duct_outer_radius, mic_h, (mic["center_x"], mic["center_y"], mic_center_z))
-    duct = duct.cut(cyl_z(P.microphone_duct_inner_radius, mic_h + 0.4, (mic["center_x"], mic["center_y"], mic_center_z)))
-    core = core.union(duct)
+    reinforcements = [duct]
+    collar_h = P.microphone_collar_top_z - P.tray_top_z
+    if collar_h > 0.0 and P.microphone_collar_base_radius > P.microphone_duct_outer_radius + 0.01:
+        collar = cone_z(
+            P.microphone_collar_base_radius,
+            P.microphone_duct_outer_radius,
+            collar_h,
+            P.tray_top_z,
+        ).translate((mic["center_x"], mic["center_y"], 0.0))
+        reinforcements.append(collar)
+    if P.roof_cross_rib_width > 0.0 and P.roof_cross_rib_height > 0.0:
+        rib_z = P.tray_top_z + P.roof_cross_rib_height / 2.0 - 0.2
+        cross_rib = box(
+            (P.tray_width - 0.4, P.roof_cross_rib_width, P.roof_cross_rib_height),
+            (0.0, mic["center_y"], rib_z),
+        )
+        reinforcements.append(cross_rib)
+    core = core.union(union_all(reinforcements))
     core = core.cut(
         cyl_z(
             P.microphone_duct_inner_radius,

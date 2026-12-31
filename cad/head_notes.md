@@ -37,13 +37,13 @@
 
 | 部品 | 概算重量(g) |
 |---|---:|
-| 機能インナーコア | 13.4 |
+| 機能インナーコア | 13.6 |
 | リアカバー | 0.7 |
 | コスメティックシェル front | 5.1 |
 | コスメティックシェル rear | 4.4 |
 | ToFブラケット | 0.3 |
 | アンテナマスト | 0.1 |
-| 鉛バラスト slug（reference_head_ballast） | 6.0 |
+| 鉛バラスト slug（reference_head_ballast） | 5.7 |
 | XIAO ESP32S3 Sense（基板+拡張、実測待ち） | 5.0 |
 | DTP502035 300mAh LiPo | 7.5 |
 | Adafruit 1862 JST-PH breakout | 0.7 |

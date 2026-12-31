@@ -45,9 +45,12 @@ for part in ["aida_head_core_m15x3","aida_head_cosmetic_front"]:
     print("  v5 oriented bounds", o.bounds.round(2).tolist(), "ref", ref.bounds.round(2).tolist(), flush=True)
     r = lc3(p, part, 59.67); r["case"]="v5_assembly_oriented"; out.append(r); print(r, flush=True)
 # 3) v6
-for mass in [59.67, 67.114, 68.114]:
+for mass in [59.67, 67.354, 68.354]:
   for part in ["aida_head_core_m15x3","aida_head_cosmetic_front"]:
     m = trimesh.load(f"{REPO}/cad/output/{part}.stl", force="mesh")
     o = orient(part, m); p=f"/workspace/aida-v6-drop/v6_{part}_oriented.stl"; o.export(p)
     r = lc3(p, part, mass); r["case"]="v6"; out.append(r); print(r, flush=True)
-json.dump(out, open("/workspace/aida-v6-drop/drop_fea_v6.json","w"), indent=1)
+payload = json.dumps(out, indent=1)
+for output_path in ["/workspace/aida-v6-drop/drop_fea_v6.json", f"{REPO}/cad/v6_verification/drop_fea_v6.json"]:
+    with open(output_path, "w") as f:
+        f.write(payload)

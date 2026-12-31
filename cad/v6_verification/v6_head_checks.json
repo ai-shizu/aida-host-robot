@@ -964,15 +964,15 @@
   "mass_com": {
     "method": "v5 delta remainder, STL volume x 1.24 g/cm3, ballast and small parts itemized",
     "printed_only": {
-      "mass_g": 59.29349873704797,
-      "com_z_mm": 13.746595882355594,
-      "com_above_sphere_top_mm": 13.746595882355594,
+      "mass_g": 59.862574830833516,
+      "com_z_mm": 13.921751143868748,
+      "com_above_sphere_top_mm": 13.921751143868748,
       "items": [
         {
           "name": "aida_head_core_m15x3",
-          "mass_g": 30.4048,
-          "center_z_mm": 9.1911,
-          "moment_g_mm": 279.4522
+          "mass_g": 30.9739,
+          "center_z_mm": 9.6133,
+          "moment_g_mm": 297.7603
         },
         {
           "name": "aida_head_core_rear_cover",
@@ -983,7 +983,7 @@
         {
           "name": "aida_head_cosmetic_front",
           "mass_g": 10.4974,
-          "center_z_mm": 22.3067,
+          "center_z_mm": 22.3068,
           "moment_g_mm": 234.1631
         },
         {
@@ -1013,15 +1013,15 @@
       ]
     },
     "nominal": {
-      "mass_g": 67.11423539394667,
-      "com_z_mm": 13.499608086959636,
-      "com_above_sphere_top_mm": 13.499608086959636,
+      "mass_g": 67.35447238928347,
+      "com_z_mm": 13.714731594213319,
+      "com_above_sphere_top_mm": 13.714731594213319,
       "items": [
         {
           "name": "aida_head_core_m15x3",
-          "mass_g": 30.4048,
-          "center_z_mm": 9.1911,
-          "moment_g_mm": 279.4522
+          "mass_g": 30.9739,
+          "center_z_mm": 9.6133,
+          "moment_g_mm": 297.7603
         },
         {
           "name": "aida_head_core_rear_cover",
@@ -1032,7 +1032,7 @@
         {
           "name": "aida_head_cosmetic_front",
           "mass_g": 10.4974,
-          "center_z_mm": 22.3067,
+          "center_z_mm": 22.3068,
           "moment_g_mm": 234.1631
         },
         {
@@ -1061,9 +1061,9 @@
         },
         {
           "name": "reference_head_ballast",
-          "mass_g": 6.0207,
+          "mass_g": 5.6919,
           "center_z_mm": 1.75,
-          "moment_g_mm": 10.5363
+          "moment_g_mm": 9.9608
         },
         {
           "name": "tof_sensor",
@@ -1092,15 +1092,15 @@
       ]
     },
     "conservative": {
-      "mass_g": 68.11423539394667,
-      "com_z_mm": 13.958215642569805,
-      "com_above_sphere_top_mm": 13.958215642569805,
+      "mass_g": 68.35447238928347,
+      "com_z_mm": 14.168580163365373,
+      "com_above_sphere_top_mm": 14.168580163365373,
       "items": [
         {
           "name": "aida_head_core_m15x3",
-          "mass_g": 30.4048,
-          "center_z_mm": 9.1911,
-          "moment_g_mm": 279.4522
+          "mass_g": 30.9739,
+          "center_z_mm": 9.6133,
+          "moment_g_mm": 297.7603
         },
         {
           "name": "aida_head_core_rear_cover",
@@ -1111,7 +1111,7 @@
         {
           "name": "aida_head_cosmetic_front",
           "mass_g": 10.4974,
-          "center_z_mm": 22.3067,
+          "center_z_mm": 22.3068,
           "moment_g_mm": 234.1631
         },
         {
@@ -1140,9 +1140,9 @@
         },
         {
           "name": "reference_head_ballast",
-          "mass_g": 6.0207,
+          "mass_g": 5.6919,
           "center_z_mm": 1.75,
-          "moment_g_mm": 10.5363
+          "moment_g_mm": 9.9608
         },
         {
           "name": "tof_sensor",
