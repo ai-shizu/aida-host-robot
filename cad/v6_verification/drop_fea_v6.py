@@ -1,56 +1,153 @@
-import sys, json, numpy as np, trimesh, skfem
+#!/usr/bin/env python3
+"""Run the v6 head 0.75 m drop FEA for the current exported STLs.
+
+The material model, voxel hex meshing, load distribution, and wood/concrete
+stopping-distance scaling reuse the v4 high-precision verification helpers so
+the current results remain comparable with the earlier v6 audit.  Only the
+current head geometry is solved here; the old workspace-local v4/v5 reference
+meshes are not inputs to this script.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import trimesh
+import skfem
 from skfem.helpers import sym_grad, trace
 from scipy.sparse.linalg import spsolve
-REPO = "/workspace/aida-v4-audit"
-src = open(REPO + "/cad/v4_verification/scripts/verify_v4_hp.py").read()
-# reuse the exact v4 helper definitions
-a = src.index("def stl_to_skfem_hex"); b = src.index("fea_res = {}")
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT_DIR = ROOT / "cad" / "output"
+INERTIA_PATH = ROOT / "cad" / "v6_verification" / "head_inertia_v6.json"
+OUTPUT_PATH = ROOT / "cad" / "v6_verification" / "drop_fea_v6.json"
+V4_HELPERS = ROOT / "cad" / "v4_verification" / "scripts" / "verify_v4_hp.py"
+
+src = V4_HELPERS.read_text()
+a = src.index("def stl_to_skfem_hex")
+b = src.index("fea_res = {}")
 ns = dict(np=np, trimesh=trimesh, skfem=skfem, sym_grad=sym_grad, trace=trace, spsolve=spsolve)
 exec(src[a:b], ns)
-stl_to_skfem_hex = ns["stl_to_skfem_hex"]; solve = ns["solve_hex_elasticity"]; p995 = ns["p995_max"]
-E_BULK=3500.0; NU=0.35; SIGMA_Y_XY=50.0; SIGMA_Y_Z=25.0; TAU_Y_Z=18.0; EFF_STRUCT=0.65; EFF_SHELL=0.90
+stl_to_skfem_hex = ns["stl_to_skfem_hex"]
+solve_hex_elasticity = ns["solve_hex_elasticity"]
+p995_max = ns["p995_max"]
 
-def orient(part, m):
-    m = m.copy()
+E_BULK = 3500.0
+NU = 0.35
+SIGMA_Y_XY = 50.0
+SIGMA_Y_Z = 25.0
+TAU_Y_Z = 18.0
+EFF_STRUCT = 0.65
+EFF_SHELL = 0.90
+DROP_HEIGHT_M = 0.75
+WOOD_STOP_M = 0.0020
+CONCRETE_STOP_M = 0.0010
+
+
+def orient(part: str, mesh: trimesh.Trimesh) -> trimesh.Trimesh:
+    oriented = mesh.copy()
     if part == "aida_head_cosmetic_front":
-        # print orientation used by v4 FEA: rotate assembly frame so the front face points up
-        m.apply_transform(trimesh.transformations.rotation_matrix(-np.pi/2, [1,0,0]))
-    m.apply_translation([0,0,-m.bounds[0][2]])
-    return m
+        # Legacy print/drop orientation: rotate the assembly frame so the
+        # front face points upward before the lowest 4 mm is fixed.
+        oriented.apply_transform(trimesh.transformations.rotation_matrix(-np.pi / 2.0, [1.0, 0.0, 0.0]))
+    oriented.apply_translation([0.0, 0.0, -oriented.bounds[0][2]])
+    return oriented
 
-def lc3(path, part, mass_g):
+
+def drop_case(path: Path, part: str, mass_g: float) -> dict:
     pitch, e_fac, f_frac = (1.8, EFF_SHELL, 1.00) if "cosmetic" in part else (2.0, EFF_STRUCT, 0.71)
-    E_K = mass_g/1000*9.81*0.75
-    F_WOOD = 2*E_K/0.0020; F_CONC = 2*E_K/0.0010
-    mh,_ = stl_to_skfem_hex(path, pitch)
-    P = mh.p.T
-    fix = np.where(P[:,2] <= P[:,2].min()+4.0)[0]
-    load = np.where(P[:,2] >= P[:,2].max()-4.0)[0]
-    f_app = F_WOOD*f_frac
-    forces = {int(n):(0.0,0.0,-f_app/len(load)) for n in load}
-    u, vm, sz, tz = solve(mh, E_BULK*e_fac, NU, fix, forces)
-    vm99=p995(vm)[0]; sz99=p995(sz)[0]; tz99=p995(tz)[0]
-    sf_w = min(SIGMA_Y_XY/max(vm99,1e-6), SIGMA_Y_Z/max(sz99,1e-6), TAU_Y_Z/max(tz99,1e-6))
-    return dict(part=part, mass_g=mass_g, hexes=int(mh.t.shape[1]), F_wood_N=round(f_app,1), vm995=round(vm99,2), sz995=round(sz99,2), tz995=round(tz99,2), SF_wood=round(sf_w,3), SF_concrete=round(sf_w*F_WOOD/F_CONC,3), z_extent=round(float(P[:,2].max()-P[:,2].min()),2))
+    kinetic_energy_j = mass_g / 1000.0 * 9.81 * DROP_HEIGHT_M
+    force_wood_n = 2.0 * kinetic_energy_j / WOOD_STOP_M
+    force_concrete_n = 2.0 * kinetic_energy_j / CONCRETE_STOP_M
+    mesh_hex, _ = stl_to_skfem_hex(str(path), pitch)
+    points = mesh_hex.p.T
+    fix = np.where(points[:, 2] <= points[:, 2].min() + 4.0)[0]
+    load = np.where(points[:, 2] >= points[:, 2].max() - 4.0)[0]
+    applied_force = force_wood_n * f_frac
+    forces = {int(node): (0.0, 0.0, -applied_force / len(load)) for node in load}
+    _u, vm, sz, tz = solve_hex_elasticity(mesh_hex, E_BULK * e_fac, NU, fix, forces)
+    vm995 = p995_max(vm)[0]
+    sz995 = p995_max(sz)[0]
+    tz995 = p995_max(tz)[0]
+    sf_wood = min(
+        SIGMA_Y_XY / max(vm995, 1e-6),
+        SIGMA_Y_Z / max(sz995, 1e-6),
+        TAU_Y_Z / max(tz995, 1e-6),
+    )
+    sf_concrete = sf_wood * force_wood_n / force_concrete_n
+    return {
+        "part": part,
+        "mass_g": float(mass_g),
+        "hexes": int(mesh_hex.t.shape[1]),
+        "F_wood_N": round(float(applied_force), 1),
+        "vm995_MPa": round(float(vm995), 2),
+        "sz995_MPa": round(float(sz995), 2),
+        "tz995_MPa": round(float(tz995), 2),
+        "SF_wood": round(float(sf_wood), 3),
+        "SF_concrete": round(float(sf_concrete), 3),
+        "pass_SF_concrete_gt_1": bool(sf_concrete > 1.0),
+        "z_extent_mm": round(float(points[:, 2].max() - points[:, 2].min()), 2),
+    }
 
-out = []
-# 1) reproduce v4 reference
-for part in ["aida_head_core_m15x3","aida_head_cosmetic_front"]:
-    r = lc3(f"/workspace/aida-slicer-verify/v4_work/oriented/{part}.stl", part, 59.67); r["case"]="v4_oriented_ref"; out.append(r); print(r, flush=True)
-# 2) v5 assembly meshes oriented the same way (sanity)
-for part in ["aida_head_core_m15x3","aida_head_cosmetic_front"]:
-    m = trimesh.load(f"/workspace/aida-print-3mf/final_9parts_v5_20261231_stls/{part}.stl", force="mesh")
-    o = orient(part, m); p=f"/workspace/aida-v6-drop/v5_{part}_oriented.stl"; o.export(p)
-    ref = trimesh.load(f"/workspace/aida-slicer-verify/v4_work/oriented/{part}.stl", force="mesh")
-    print("  v5 oriented bounds", o.bounds.round(2).tolist(), "ref", ref.bounds.round(2).tolist(), flush=True)
-    r = lc3(p, part, 59.67); r["case"]="v5_assembly_oriented"; out.append(r); print(r, flush=True)
-# 3) v6
-for mass in [59.67, 67.354, 68.354]:
-  for part in ["aida_head_core_m15x3","aida_head_cosmetic_front"]:
-    m = trimesh.load(f"{REPO}/cad/output/{part}.stl", force="mesh")
-    o = orient(part, m); p=f"/workspace/aida-v6-drop/v6_{part}_oriented.stl"; o.export(p)
-    r = lc3(p, part, mass); r["case"]="v6"; out.append(r); print(r, flush=True)
-payload = json.dumps(out, indent=1)
-for output_path in ["/workspace/aida-v6-drop/drop_fea_v6.json", f"{REPO}/cad/v6_verification/drop_fea_v6.json"]:
-    with open(output_path, "w") as f:
-        f.write(payload)
+
+def main() -> int:
+    inertia = json.loads(INERTIA_PATH.read_text())
+    cases = {
+        "v6_1_nominal": float(inertia["nominal"]["mass_g"]),
+        "v6_1_conservative": float(inertia["conservative"]["mass_g"]),
+    }
+    rows = []
+    with tempfile.TemporaryDirectory(prefix="aida_v6_drop_") as tmp:
+        tmpdir = Path(tmp)
+        oriented_paths = {}
+        for part in ("aida_head_core_m15x3", "aida_head_cosmetic_front"):
+            mesh = trimesh.load(OUT_DIR / f"{part}.stl", force="mesh")
+            oriented = orient(part, mesh)
+            path = tmpdir / f"{part}_oriented.stl"
+            oriented.export(path)
+            oriented_paths[part] = path
+        for case_name, mass_g in cases.items():
+            for part, path in oriented_paths.items():
+                row = drop_case(path, part, mass_g)
+                row["case"] = case_name
+                rows.append(row)
+                print(row, flush=True)
+
+    result = {
+        "schema": "drop_fea_v6/v2",
+        "generated_by": "cad/v6_verification/drop_fea_v6.py",
+        "method": {
+            "source": "v4 high-precision LC3 voxel-hex linear elasticity helper, current v6 STL geometry",
+            "drop_height_m": DROP_HEIGHT_M,
+            "wood_stop_m": WOOD_STOP_M,
+            "concrete_stop_m": CONCRETE_STOP_M,
+            "material": {"E_bulk_MPa": E_BULK, "nu": NU, "sigma_y_xy_MPa": SIGMA_Y_XY, "sigma_y_z_MPa": SIGMA_Y_Z, "tau_y_z_MPa": TAU_Y_Z},
+            "effective_modulus_factors": {"structural_core": EFF_STRUCT, "cosmetic_shell": EFF_SHELL},
+            "stress_percentile": 99.5,
+            "pass_criterion": "SF_concrete > 1.0, matching the reference boundary stated in the v6 audit",
+        },
+        "inputs": {
+            "head_inertia_json": str(INERTIA_PATH),
+            "parts": ["aida_head_core_m15x3", "aida_head_cosmetic_front"],
+            "mass_cases_g": cases,
+        },
+        "rows": rows,
+        "pass_summary": {
+            "per_case": {
+                case_name: all(row["pass_SF_concrete_gt_1"] for row in rows if row["case"] == case_name)
+                for case_name in cases
+            },
+        },
+    }
+    result["pass_summary"]["all_cases_pass"] = all(result["pass_summary"]["per_case"].values())
+    OUTPUT_PATH.write_text(json.dumps(result, indent=2) + "\n")
+    print(json.dumps({"output": str(OUTPUT_PATH), "pass_summary": result["pass_summary"]}, indent=2))
+    return 0 if result["pass_summary"]["all_cases_pass"] else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

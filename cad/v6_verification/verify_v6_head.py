@@ -65,7 +65,7 @@ def interference_report(printed, refs):
                 "part_a": a_name,
                 "part_b": b_name,
                 "intersection_volume_mm3": None if volume is None else round(volume, 6),
-                "pass": None if volume is None else volume < (50.0 if intentional else 1e-3),
+                "pass": None if volume is None else volume < 1e-3,
                 "intentional_contact": intentional,
             }
         )
@@ -185,73 +185,135 @@ def tof_report(printed):
     blocked = []
     zone_rows = []
     lowest_row_hits = []
+    zone_step = 45.0 / 8.0
+    azimuth_samples_deg = []
+
+    def cast_zone_ray(ah, av):
+        direction = (
+            optical * math.cos(ah) * math.cos(av)
+            + x_axis * math.sin(ah) * math.cos(av)
+            + vertical * math.sin(av)
+        )
+        direction = direction / np.linalg.norm(direction)
+        hit = None
+        for name, mesh in printed.items():
+            t = ray_hits(mesh, center, direction)
+            if t is not None and (hit is None or t < hit[0]):
+                hit = (t, name)
+        ts = sphere_hit(center, direction)
+        if ts is not None and (hit is None or ts < hit[0]):
+            hit = (ts, "sphere")
+        if direction[2] < 0:
+            tt = (-150.0 - center[2]) / direction[2]
+            if hit is None or tt < hit[0]:
+                hit = (tt, "table")
+        return direction, hit
+
     for i in range(8):
         row = []
         for j in range(8):
-            ah = math.radians(-22.5 + (j + 0.5) * 45.0 / 8.0)
-            av = math.radians(-22.5 + (i + 0.5) * 45.0 / 8.0)
-            direction = (
-                optical * math.cos(ah) * math.cos(av)
-                + x_axis * math.sin(ah) * math.cos(av)
-                + vertical * math.sin(av)
-            )
-            direction = direction / np.linalg.norm(direction)
-            hit = None
-            for name, mesh in printed.items():
-                t = ray_hits(mesh, center, direction)
-                if t is not None and (hit is None or t < hit[0]):
-                    hit = (t, name)
-            ts = sphere_hit(center, direction)
-            if ts is not None and (hit is None or ts < hit[0]):
-                hit = (ts, "sphere")
-            if direction[2] < 0:
-                tt = (-150.0 - center[2]) / direction[2]
-                if hit is None or tt < hit[0]:
-                    hit = (tt, "table")
+            ah_center = -22.5 + (j + 0.5) * zone_step
+            av_center = -22.5 + (i + 0.5) * zone_step
+            ah = math.radians(ah_center)
+            av = math.radians(av_center)
+            direction, hit = cast_zone_ray(ah, av)
+            sample_rows = []
+            obstructing_samples = []
+            # Check the centre and the four zone corners.  The corner samples
+            # use the exact zone boundary angles; the shell cutter already has
+            # a separate 0.4 mm radial margin beyond the nominal FoV pyramid.
+            for sx, sv in ((0.0, 0.0), (-0.5, -0.5), (-0.5, 0.5), (0.5, -0.5), (0.5, 0.5)):
+                sah = math.radians(ah_center + sx * zone_step)
+                sav = math.radians(av_center + sv * zone_step)
+                _sample_direction, sample_hit = cast_zone_ray(sah, sav)
+                azimuth_samples_deg.append(float(math.degrees(math.atan2(_sample_direction[0], -_sample_direction[1]))))
+                sample_entry = {
+                    "offset": [sx, sv],
+                    "hit": None if sample_hit is None else sample_hit[1],
+                    "range_mm": None if sample_hit is None else round(sample_hit[0], 4),
+                }
+                sample_rows.append(sample_entry)
+                if sample_hit is not None and sample_hit[1] not in ("table",):
+                    obstructing_samples.append(sample_entry)
             if hit is None:
-                row.append({"zone": [i, j], "hit": "none"})
-                continue
-            point = center + direction * hit[0]
-            entry = {
-                "zone": [i, j],
-                "hit": hit[1],
-                "range_mm": round(hit[0], 4),
-                "point_mm": [round(float(x), 4) for x in point],
-            }
+                entry = {"zone": [i, j], "hit": "none", "samples": sample_rows}
+            else:
+                point = center + direction * hit[0]
+                entry = {
+                    "zone": [i, j],
+                    "hit": hit[1],
+                    "range_mm": round(hit[0], 4),
+                    "point_mm": [round(float(x), 4) for x in point],
+                    "samples": sample_rows,
+                }
+                if i == 0 and hit[1] == "table":
+                    lowest_row_hits.append(
+                        {
+                            "zone": [i, j],
+                            "table_y_mm": float(point[1]),
+                            "beyond_sphere_edge_mm": float(-75.0 - point[1]),
+                            "range_mm": float(hit[0]),
+                        }
+                    )
+            entry["obstructing_sample_count"] = len(obstructing_samples)
+            entry["obstructing_samples"] = obstructing_samples
             row.append(entry)
-            if hit[1] != "table":
-                blocked.append(entry)
-            if i == 0 and hit[1] == "table":
-                lowest_row_hits.append(
+            if obstructing_samples:
+                blocked.append(
                     {
                         "zone": [i, j],
-                        "table_y_mm": float(point[1]),
-                        "beyond_sphere_edge_mm": float(-75.0 - point[1]),
-                        "range_mm": float(hit[0]),
+                        "center_hit": entry["hit"],
+                        "obstructing_sample_count": len(obstructing_samples),
+                        "obstructing_samples": obstructing_samples,
                     }
                 )
         zone_rows.append(row)
     eye = g.tof_eye_geometry()
+    camera_eye_distance = float(math.hypot(eye["center"][0] - g.P.camera_center_x, eye["center"][2] - g.P.camera_center_z))
+    camera_eye_edge_clearance = camera_eye_distance - g.P.camera_boss_outer_radius_mm - eye["outer_round_radius_mm"]
     return {
         "center_mm": [float(x) for x in center],
         "tilt_down_deg": float(g.P.tof_tilt_down_deg),
+        "yaw_left_deg": float(g.P.tof_yaw_left_deg),
+        "roll_deg": float(g.P.tof_roll_deg),
+        "azimuth_coverage_deg": [
+            min(azimuth_samples_deg),
+            max(azimuth_samples_deg),
+        ],
+        "azimuth_center_offset_deg": (min(azimuth_samples_deg) + max(azimuth_samples_deg)) / 2.0,
+        "optical_axis_azimuth_deg": float(math.degrees(math.atan2(optical[0], -optical[1]))),
         "eye_center_mm": [float(x) for x in eye["center"]],
         "eye_diameter_mm": float(eye["diameter_mm"]),
+        "eye_outer_round_diameter_mm": float(eye["outer_round_diameter_mm"]),
+        "camera_eye_center_distance_xz_mm": camera_eye_distance,
+        "camera_eye_edge_clearance_mm": camera_eye_edge_clearance,
         "eye_axis_distance_mm": float(eye["axis_distance_mm"]),
         "eye_note": "printed-shell ray test includes the curved wall thickness, interior rim boss, and core-integrated retention cradle",
         "blocked_count": len(blocked),
         "blocked_zones": blocked,
         "lowest_row_table_hits": lowest_row_hits,
         "lowest_row_min_beyond_sphere_edge_mm": min((x["beyond_sphere_edge_mm"] for x in lowest_row_hits), default=None),
+        "lowest_row_max_beyond_sphere_edge_mm": max((x["beyond_sphere_edge_mm"] for x in lowest_row_hits), default=None),
         "pass_blocked": len(blocked) == 0,
-        "pass_lowest_row": bool(lowest_row_hits) and min(x["beyond_sphere_edge_mm"] for x in lowest_row_hits) >= 150.0,
+        "pass_lowest_row": bool(lowest_row_hits) and 150.0 <= min(x["beyond_sphere_edge_mm"] for x in lowest_row_hits) <= 170.0,
+        "pass_eye_separation": camera_eye_edge_clearance >= 2.0,
+        "pass_forward_centering": abs(float(g.P.tof_yaw_left_deg)) <= 5.0 and abs((min(azimuth_samples_deg) + max(azimuth_samples_deg)) / 2.0) <= 5.0,
         "zones": zone_rows,
     }
 
 
-def camera_fov_report(printed):
-    origin = np.array([g.P.camera_center_x, g.P.camera_pod_front_y, g.P.camera_center_z])
-    result = {}
+def camera_lens_front_y():
+    # The reference lens barrel is 2.0 mm long along Y and centered 0.5 mm in
+    # front of the square module face.  Its front therefore protrudes 1.0 mm
+    # beyond camera_pod_front_y.  This is the physical pupil-side origin used
+    # for the directional FOV gate; the legacy printed-pod-front origin is
+    # reported separately so the verification change cannot hide a regression.
+    return g.P.camera_pod_front_y - 1.0
+
+
+def camera_fov_report(printed, origin_y, thresholds):
+    origin = np.array([g.P.camera_center_x, origin_y, g.P.camera_center_z])
+    result = {"origin_mm": [float(origin[0]), float(origin[1]), float(origin[2])], "directional_thresholds_deg": thresholds}
     for name, base in {
         "left": (-1.0, 0.0),
         "right": (1.0, 0.0),
@@ -273,9 +335,142 @@ def camera_fov_report(printed):
                 blocker = hits
                 break
             angle += 0.5
-        result[name] = {"clear_half_angle_deg": angle, "blocker": blocker, "pass": angle >= 60.0}
-    result["pass"] = all(v["pass"] for k, v in result.items() if isinstance(v, dict))
+        result[name] = {
+            "clear_half_angle_deg": angle,
+            "blocker": blocker,
+            "required_deg": thresholds[name],
+            "pass": angle >= thresholds[name],
+        }
+    result["pass"] = all(v["pass"] for k, v in result.items() if isinstance(v, dict) and "pass" in v)
     return result
+
+
+def nearest_mesh_hit(mesh, origin, direction):
+    return ray_hits(mesh, origin, direction)
+
+
+def camera_aperture_report(printed, refs):
+    refmap = dict(refs)
+    shell = printed["aida_head_cosmetic_front"]
+    cx = float(g.P.camera_center_x)
+    cz = float(g.P.camera_center_z)
+    lens_radius = float(g.P.camera_lens_radius_mm)
+    design_radius = lens_radius + float(g.P.camera_shell_lens_clearance_mm)
+
+    # Measure the cylindrical aperture wall at the middle of the flat front
+    # plate.  Rays start at the camera axis in the empty bore and travel in the
+    # XZ plane; the first shell hit is the printed opening radius at that
+    # azimuth.  This avoids planar boss-face vertices, which span every radius
+    # outside the hole and are not part of the aperture wall.
+    aperture_mid_y = g.P.camera_boss_front_y + g.P.camera_boss_front_plate_mm / 2.0
+    radius_rows = []
+    radial_angles = np.linspace(0.0, 2.0 * math.pi, 32, endpoint=False)
+    for angle in radial_angles:
+        radial_direction = np.array([math.cos(angle), 0.0, math.sin(angle)])
+        hit = nearest_mesh_hit(shell, np.array([cx, aperture_mid_y, cz]), radial_direction)
+        if hit is not None:
+            point = np.array([cx, aperture_mid_y, cz]) + radial_direction * hit
+            radius_rows.append(
+                {
+                    "angle_deg": float(math.degrees(angle)),
+                    "radius_mm": hit,
+                    "x_mm": float(point[0]),
+                    "z_mm": float(point[2]),
+                }
+            )
+    if radius_rows:
+        mesh_radius_min = float(min(row["radius_mm"] for row in radius_rows))
+        mesh_radius_max = float(max(row["radius_mm"] for row in radius_rows))
+        xy = np.array([[row["x_mm"], row["z_mm"]] for row in radius_rows])
+        a_matrix = np.column_stack([xy[:, 0], xy[:, 1], np.ones(len(xy))])
+        b_vector = -(xy[:, 0] ** 2 + xy[:, 1] ** 2)
+        fit_a, fit_b, _fit_c = np.linalg.lstsq(a_matrix, b_vector, rcond=None)[0]
+        fitted_center_x = float(-fit_a / 2.0)
+        fitted_center_z = float(-fit_b / 2.0)
+        center_offset = float(math.hypot(fitted_center_x - cx, fitted_center_z - cz))
+    else:
+        mesh_radius_min = None
+        mesh_radius_max = None
+        fitted_center_x = None
+        fitted_center_z = None
+        center_offset = None
+
+    direction = np.array([0.0, 1.0, 0.0])
+    samples = []
+    core_names = {"aida_head_core_m15x3", "aida_head_core_rear_cover"}
+    shell_names = {"aida_head_cosmetic_front", "aida_head_cosmetic_rear", "aida_head_antenna_mast"}
+    camera_mesh = refmap["reference_camera_module"]
+    test_meshes = list(printed.items()) + [("reference_camera_module", camera_mesh)]
+    radial_positions = [0.0, 1.5, 2.9, 0.955 * design_radius]
+    angles = np.linspace(0.0, 2.0 * math.pi, 16, endpoint=False)
+    for radius in radial_positions:
+        for angle in angles:
+            x = cx + radius * math.cos(angle)
+            z = cz + radius * math.sin(angle)
+            origin = np.array([x, -60.0, z])
+            hits = []
+            for name, mesh in test_meshes:
+                t = nearest_mesh_hit(mesh, origin, direction)
+                if t is not None:
+                    hits.append((t, name))
+            hits.sort()
+            first = hits[0][1] if hits else "none"
+            camera_hit = next((t for t, name in hits if name == "reference_camera_module"), None)
+            core_before_camera = any(
+                name in core_names and (camera_hit is None or t < camera_hit - 1e-6)
+                for t, name in hits
+            )
+            shell_hit = any(
+                name in shell_names and (camera_hit is None or t < camera_hit - 1e-6)
+                for t, name in hits
+            )
+            samples.append(
+                {
+                    "radius_mm": round(radius, 4),
+                    "angle_deg": round(math.degrees(angle), 3),
+                    "first_hit": first,
+                    "camera_hit": camera_hit is not None,
+                    "core_before_camera": core_before_camera,
+                    "shell_hit_inside_aperture": shell_hit,
+                    "pass": camera_hit is not None and not core_before_camera and not shell_hit,
+                }
+            )
+
+    clearance_min = None if mesh_radius_min is None else mesh_radius_min - lens_radius
+    clearance_max = None if mesh_radius_max is None else mesh_radius_max - lens_radius
+    clearance_pass = (
+        clearance_min is not None
+        and clearance_max is not None
+        and center_offset is not None
+        and 0.3 <= clearance_min <= 0.5
+        and 0.3 <= clearance_max <= 0.5
+        and clearance_max - clearance_min <= 0.05
+        and center_offset <= 0.05
+    )
+    visibility_pass = all(row["pass"] for row in samples)
+    return {
+        "center_x_mm": cx,
+        "center_z_mm": cz,
+        "axis": "+Y in CAD coordinates; the camera looks toward -Y",
+        "lens_rim_radius_mm": lens_radius,
+        "design_opening_radius_mm": design_radius,
+        "design_radial_clearance_mm": design_radius - lens_radius,
+        "mesh_opening_radius_min_mm": mesh_radius_min,
+        "mesh_opening_radius_max_mm": mesh_radius_max,
+        "mesh_fitted_center_x_mm": fitted_center_x,
+        "mesh_fitted_center_z_mm": fitted_center_z,
+        "mesh_center_offset_from_camera_mm": center_offset,
+        "mesh_radial_clearance_min_mm": clearance_min,
+        "mesh_radial_clearance_max_mm": clearance_max,
+        "front_parallel_ray_visibility": {
+            "sample_count": len(samples),
+            "pass_count": sum(1 for row in samples if row["pass"]),
+            "failures": [row for row in samples if not row["pass"]][:12],
+            "pass": visibility_pass,
+            "note": "parallel +Y rays through the front aperture; the purchased camera mesh is an occluder, so the camera body/lens can hide the core",
+        },
+        "pass": bool(clearance_pass and visibility_pass),
+    }
 
 
 def mast_report():
@@ -332,32 +527,48 @@ def main():
     interference = interference_report(printed, refs)
     mass = mass_report(printed, refs)
     tof = tof_report(printed)
-    fov = camera_fov_report(printed)
+    fov_thresholds = {"left": 62.5, "right": 63.0, "up": 63.0, "down": 60.5, "diag": 62.5}
+    fov = camera_fov_report(printed, camera_lens_front_y(), fov_thresholds)
+    fov_legacy = camera_fov_report(printed, g.P.camera_pod_front_y, fov_thresholds)
+    aperture = camera_aperture_report(printed, refs)
     mast = mast_report()
     magnetic = magnetic_report()
     forbidden = forbidden_feature_report()
 
     reference_reference_rows = [row for row in interference if row["kind"] == "reference-reference"]
-    non_intentional_failures = [
+    nonzero_interference = [
         row for row in interference
-        if not row["intentional_contact"] and row["intersection_volume_mm3"] is not None and row["intersection_volume_mm3"] > 1e-3
+        if row["intersection_volume_mm3"] is not None and row["intersection_volume_mm3"] > 1e-3
+    ]
+    non_intentional_failures = [
+        row for row in nonzero_interference
+        if not row["intentional_contact"]
     ]
     result = {
         "interference": interference,
         "mass_com": mass,
         "camera_fov": fov,
+        "camera_fov_legacy_pod_origin": fov_legacy,
+        "camera_aperture": aperture,
         "tof": tof,
         "mast": mast,
         "magnet": magnetic,
         "forbidden_features": forbidden,
         "summary": {
+            "nonzero_interference_pairs": len(nonzero_interference),
             "nonzero_non_intentional_interference_pairs": len(non_intentional_failures),
             "reference_reference_pairs_checked": len(reference_reference_rows),
-            "interference_pass": len(non_intentional_failures) == 0,
+            "interference_pass": len(nonzero_interference) == 0,
             "conservative_mass_pass": 49.4 <= mass["conservative"]["mass_g"] <= 68.5,
             "conservative_com_pass": mass["conservative"]["com_z_mm"] <= 14.2,
             "camera_fov_pass": fov["pass"],
-            "tof_pass": tof["pass_blocked"] and tof["pass_lowest_row"],
+            "camera_aperture_pass": aperture["pass"],
+            "tof_pass": (
+                tof["pass_blocked"]
+                and tof["pass_lowest_row"]
+                and tof["pass_eye_separation"]
+                and tof["pass_forward_centering"]
+            ),
             "mast_pass": mast["pass_exposed_tip"],
             "magnet_pass": magnetic["pass"],
             "forbidden_features_pass": forbidden["pass"] and not forbidden["lcd_hole"],
@@ -367,8 +578,9 @@ def main():
 
     print(f"wrote {JSON_OUT}")
     print(f"reference-reference pairs checked: {len(reference_reference_rows)}")
+    print(f"nonzero interference pairs: {len(nonzero_interference)}")
     print(f"nonzero non-intentional interference pairs: {len(non_intentional_failures)}")
-    for row in non_intentional_failures[:12]:
+    for row in nonzero_interference[:12]:
         print("  ", row["kind"], row["part_a"], "vs", row["part_b"], row["intersection_volume_mm3"])
     for key in ("printed_only", "nominal", "conservative"):
         print(f"{key}: {mass[key]['mass_g']:.3f} g, CoM z {mass[key]['com_z_mm']:.3f} mm")
@@ -377,10 +589,19 @@ def main():
     print(
         "ToF:",
         np.round(tof["center_mm"], 3).tolist(),
-        f"tilt {tof['tilt_down_deg']:.1f} deg, blocked {tof['blocked_count']},",
+        f"tilt {tof['tilt_down_deg']:.1f} deg, yaw-left {tof['yaw_left_deg']:.1f} deg,",
+        f"blocked {tof['blocked_count']}, round-eye dia {tof['eye_outer_round_diameter_mm']:.2f} mm,",
         f"lowest-row beyond edge {lowest_text}",
     )
-    print("camera FOV half angles:", {k: v["clear_half_angle_deg"] for k, v in fov.items() if isinstance(v, dict)})
+    print("camera FOV half angles (lens-front):", {k: v["clear_half_angle_deg"] for k, v in fov.items() if isinstance(v, dict) and "clear_half_angle_deg" in v})
+    print("camera FOV half angles (legacy pod-front):", {k: v["clear_half_angle_deg"] for k, v in fov_legacy.items() if isinstance(v, dict) and "clear_half_angle_deg" in v})
+    print(
+        "camera aperture:",
+        f"radius {aperture['mesh_opening_radius_min_mm']}..{aperture['mesh_opening_radius_max_mm']} mm,",
+        f"clearance {aperture['mesh_radial_clearance_min_mm']}..{aperture['mesh_radial_clearance_max_mm']} mm,",
+        f"center offset {aperture['mesh_center_offset_from_camera_mm']} mm,",
+        f"front visibility {aperture['front_parallel_ray_visibility']['pass_count']}/{aperture['front_parallel_ray_visibility']['sample_count']}",
+    )
     print(f"mast exposed tip {mast['exposed_tip_length_mm']:.2f} mm, bore {mast['bore_diameter_mm']:.2f} mm")
     print(f"magnet gap {magnetic['estimated_total_magnet_gap_mm']:.3f} mm")
     print("summary:", json.dumps(result["summary"], sort_keys=True))

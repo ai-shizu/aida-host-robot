@@ -1,132 +1,99 @@
-[
- {
-  "part": "aida_head_core_m15x3",
-  "mass_g": 59.67,
-  "hexes": 5512,
-  "F_wood_N": 311.7,
-  "vm995": 11.25,
-  "sz995": 7.81,
-  "tz995": 5.88,
-  "SF_wood": 3.06,
-  "SF_concrete": 1.53,
-  "z_extent": 56.0,
-  "case": "v4_oriented_ref"
- },
- {
-  "part": "aida_head_cosmetic_front",
-  "mass_g": 59.67,
-  "hexes": 5379,
-  "F_wood_N": 439.0,
-  "vm995": 4.94,
-  "sz995": 3.54,
-  "tz995": 2.22,
-  "SF_wood": 7.071,
-  "SF_concrete": 3.535,
-  "z_extent": 48.6,
-  "case": "v4_oriented_ref"
- },
- {
-  "part": "aida_head_core_m15x3",
-  "mass_g": 59.67,
-  "hexes": 5512,
-  "F_wood_N": 311.7,
-  "vm995": 11.25,
-  "sz995": 7.81,
-  "tz995": 5.88,
-  "SF_wood": 3.06,
-  "SF_concrete": 1.53,
-  "z_extent": 56.0,
-  "case": "v5_assembly_oriented"
- },
- {
-  "part": "aida_head_cosmetic_front",
-  "mass_g": 59.67,
-  "hexes": 5379,
-  "F_wood_N": 439.0,
-  "vm995": 4.94,
-  "sz995": 3.54,
-  "tz995": 2.22,
-  "SF_wood": 7.071,
-  "SF_concrete": 3.535,
-  "z_extent": 48.6,
-  "case": "v5_assembly_oriented"
- },
- {
-  "part": "aida_head_core_m15x3",
-  "mass_g": 59.67,
-  "hexes": 6039,
-  "F_wood_N": 311.7,
-  "vm995": 10.74,
-  "sz995": 7.11,
-  "tz995": 5.01,
-  "SF_wood": 3.518,
-  "SF_concrete": 1.759,
-  "z_extent": 56.0,
-  "case": "v6"
- },
- {
-  "part": "aida_head_cosmetic_front",
-  "mass_g": 59.67,
-  "hexes": 5065,
-  "F_wood_N": 439.0,
-  "vm995": 6.21,
-  "sz995": 4.39,
-  "tz995": 2.75,
-  "SF_wood": 5.695,
-  "SF_concrete": 2.848,
-  "z_extent": 48.6,
-  "case": "v6"
- },
- {
-  "part": "aida_head_core_m15x3",
-  "mass_g": 67.354,
-  "hexes": 6039,
-  "F_wood_N": 351.8,
-  "vm995": 12.12,
-  "sz995": 8.02,
-  "tz995": 5.66,
-  "SF_wood": 3.116,
-  "SF_concrete": 1.558,
-  "z_extent": 56.0,
-  "case": "v6"
- },
- {
-  "part": "aida_head_cosmetic_front",
-  "mass_g": 67.354,
-  "hexes": 5065,
-  "F_wood_N": 495.6,
-  "vm995": 7.01,
-  "sz995": 4.96,
-  "tz995": 3.11,
-  "SF_wood": 5.045,
-  "SF_concrete": 2.523,
-  "z_extent": 48.6,
-  "case": "v6"
- },
- {
-  "part": "aida_head_core_m15x3",
-  "mass_g": 68.354,
-  "hexes": 6039,
-  "F_wood_N": 357.1,
-  "vm995": 12.3,
-  "sz995": 8.14,
-  "tz995": 5.74,
-  "SF_wood": 3.071,
-  "SF_concrete": 1.535,
-  "z_extent": 56.0,
-  "case": "v6"
- },
- {
-  "part": "aida_head_cosmetic_front",
-  "mass_g": 68.354,
-  "hexes": 5065,
-  "F_wood_N": 502.9,
-  "vm995": 7.12,
-  "sz995": 5.03,
-  "tz995": 3.16,
-  "SF_wood": 4.972,
-  "SF_concrete": 2.486,
-  "z_extent": 48.6,
-  "case": "v6"
- }
-]
+{
+  "schema": "drop_fea_v6/v2",
+  "generated_by": "cad/v6_verification/drop_fea_v6.py",
+  "method": {
+    "source": "v4 high-precision LC3 voxel-hex linear elasticity helper, current v6 STL geometry",
+    "drop_height_m": 0.75,
+    "wood_stop_m": 0.002,
+    "concrete_stop_m": 0.001,
+    "material": {
+      "E_bulk_MPa": 3500.0,
+      "nu": 0.35,
+      "sigma_y_xy_MPa": 50.0,
+      "sigma_y_z_MPa": 25.0,
+      "tau_y_z_MPa": 18.0
+    },
+    "effective_modulus_factors": {
+      "structural_core": 0.65,
+      "cosmetic_shell": 0.9
+    },
+    "stress_percentile": 99.5,
+    "pass_criterion": "SF_concrete > 1.0, matching the reference boundary stated in the v6 audit"
+  },
+  "inputs": {
+    "head_inertia_json": "/home/ubuntu/repos/aida-host-robot/cad/v6_verification/head_inertia_v6.json",
+    "parts": [
+      "aida_head_core_m15x3",
+      "aida_head_cosmetic_front"
+    ],
+    "mass_cases_g": {
+      "v6_1_nominal": 66.58660342191476,
+      "v6_1_conservative": 67.58660342191475
+    }
+  },
+  "rows": [
+    {
+      "part": "aida_head_core_m15x3",
+      "mass_g": 66.58660342191476,
+      "hexes": 6033,
+      "F_wood_N": 347.8,
+      "vm995_MPa": 12.01,
+      "sz995_MPa": 7.94,
+      "tz995_MPa": 5.58,
+      "SF_wood": 3.147,
+      "SF_concrete": 1.573,
+      "pass_SF_concrete_gt_1": true,
+      "z_extent_mm": 56.0,
+      "case": "v6_1_nominal"
+    },
+    {
+      "part": "aida_head_cosmetic_front",
+      "mass_g": 66.58660342191476,
+      "hexes": 5194,
+      "F_wood_N": 489.9,
+      "vm995_MPa": 6.29,
+      "sz995_MPa": 4.33,
+      "tz995_MPa": 2.66,
+      "SF_wood": 5.779,
+      "SF_concrete": 2.89,
+      "pass_SF_concrete_gt_1": true,
+      "z_extent_mm": 48.6,
+      "case": "v6_1_nominal"
+    },
+    {
+      "part": "aida_head_core_m15x3",
+      "mass_g": 67.58660342191475,
+      "hexes": 6033,
+      "F_wood_N": 353.1,
+      "vm995_MPa": 12.19,
+      "sz995_MPa": 8.06,
+      "tz995_MPa": 5.67,
+      "SF_wood": 3.1,
+      "SF_concrete": 1.55,
+      "pass_SF_concrete_gt_1": true,
+      "z_extent_mm": 56.0,
+      "case": "v6_1_conservative"
+    },
+    {
+      "part": "aida_head_cosmetic_front",
+      "mass_g": 67.58660342191475,
+      "hexes": 5194,
+      "F_wood_N": 497.3,
+      "vm995_MPa": 6.38,
+      "sz995_MPa": 4.39,
+      "tz995_MPa": 2.7,
+      "SF_wood": 5.694,
+      "SF_concrete": 2.847,
+      "pass_SF_concrete_gt_1": true,
+      "z_extent_mm": 48.6,
+      "case": "v6_1_conservative"
+    }
+  ],
+  "pass_summary": {
+    "per_case": {
+      "v6_1_nominal": true,
+      "v6_1_conservative": true
+    },
+    "all_cases_pass": true
+  }
+}

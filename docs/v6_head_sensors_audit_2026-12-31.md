@@ -299,3 +299,38 @@ RL test files（`tests/test_mjx_rl_env.py`、`tests/test_mjx_rl_evaluation.py`�
 **条件付きPASS相当。設計幾何そのものには、camera +8 mm、内装ToF、丸い外側eye、単一Ø3 mic port、質量/CoG上限に反する決定的証拠は見つからなかった。ただし検証証跡は完全ではない。特に literalな `interference 0.0 mm³` は PTFE padとの15.990332 mm³ overlapにより現状failであり、roof/LCD禁止チェックはhard-code、camera baselineとToF全立体角は弱いgateである。**
 
 したがって、**印刷や組立を即停止する製品幾何の blocker は確認できないが、release evidence としては1・2を修正またはowner例外承認し、磁気マージンを現行CoMで再計算するまでは完全な独立PASSとは言えない**。
+
+---
+
+## 2027-01-01 v6.1 更新（camera aperture / forward ToF / black-core print set）
+
+この節は 2027-01-01 にクラウド環境で再実行した結果だけを記録する。元の監査時点の数値とは幾何が異なる。
+
+### 実測検証値
+
+- `verify_v6_head.py`: 全 PASS。nonzero interference pairs **0**、nonzero non-intentional pairs **0**。PTFE pad を含む literal な体積干渉も **0 mm³**。
+- 質量/重心: nominal **66.58660342191476 g / z 12.530420816584853 mm**、conservative **67.58660342191475 g / z 12.750257363909071 mm**。
+- カメラ開口: 実メッシュ半径 **3.392720587181452..3.3999996185302734 mm**、レンズ縁半径3.0 mmに対する径方向すき間 **0.3927205871814521..0.39999961853027344 mm**、中心ずれ **0.0006954551523727482 mm**。正面平行光線 visibility **64/64**。
+- カメラFOV: レンズ前端基準 left/right/up/down/diag = **80/80/80/70/80 deg**。旧pod-front基準でも **67.5/67.5/67.5/64/67.5 deg**。
+- ToF pose: center `(-10.0, -34.9762, 16.709)` mm、tilt down **14.4761 deg**、yaw left **0.0 deg**、roll **20.0 deg**。rollはzone gridへ明示的に入っている。
+- ToF実測azimuth coverage: **-27.593132970273658..+31.13065532598997 deg**、center offset **+1.7687611778581562 deg**、optical axis azimuth **0 deg**。
+- ToF eye: outer round diameter **14.981843119834302 mm**、camera bossとのedge clearance **3.0125883223218963 mm**、coverなし。
+- ToF zone検査: center+4 corners per zone、blocked **0/64**。最下段 table hitは球前端から minimum **157.99975754120493 mm**、maximum **277.70218140799676 mm**（roll 20 degのためrow内に勾配がある。pass判定は従来どおりminimum基準）。
+- magnet gap: **18.014 mm**。
+- `compute_head_inertia_v6.py`: checks against `v6_head_checks.json` all PASS。diag inertia conservative `(4.108529828720419e-05, 3.6146116422151375e-05, 4.749320828780622e-05) kg m²`。
+- `drop_fea_v6.py`: conservative case core **SF_concrete 1.55**、cosmetic front **2.847**、両case全 PASS。
+- `magnet_margin_v6.py`: reproduction check PASS、現行nominal/conservative両case PASS。conservative pull/weight **1.570**（N35 1.0408 N）、**1.517**（Br1.17 sweep）、20 mm lateral margins x **2.099** / y **1.877**。
+
+### 黒コアと印刷セット
+
+- head core/rear coverは黒PLA `#151515`、cosmetic shell/antenna mastは白PLA `#E8E5DC` の profile を `cad/printing/profiles/` に追加した。
+- 黒コアレンダー: `docs/assets/v6/v6_black_front.png`、`v6_black_front_closeup.png`、`v6_black_iso.png`。
+- stale output `cad/output/aida_head_tof_bracket.step/.stl` は削除した。
+- BambuStudio 02.09.02.65、Bambu Lab P1S、0.4 mm nozzle、PLAで5 head partsを再スライスした。`v6_slice_crosscheck.json` の geometry/settings/slice checks は5/5 PASS。最大双方向vertex errorは core **2.19342433821117e-06 mm**、cover **5.272059466466301e-07 mm**、cosmetic front **2.628576169422779e-06 mm**、cosmetic rear **1.7728231381314556e-06 mm**、antenna mast **5.0176151521808854e-08 mm**。
+- スライス時間/重量（サポート・ブリムを含むG-code重量。最終頭部質量ではない）: core **2h 9m 7s / 31.93 g**、rear cover **3m 42s / 1.43 g**、cosmetic front **1h 23m 3s / 14.60 g**、cosmetic rear **1h 18m 26s / 13.76 g**、antenna mast **7m 2s / 0.39 g**。
+- print bundleは `/tmp/aida_v6_1_print/AIDA_v6_1_head_5parts_print_20270101.zip` に生成し、sha256 **`18454310694ba656173415a70a59b3aa4ef93b3abf76156554fbbdd51f2d303f`**、13,449,994 bytes。リポジトリには再現スクリプトとcrosscheck JSONを置く。
+
+### 残る注意
+
+- ToFはyaw 0 degで正面中心化したが、固定サイズのPololu carrierを曲面内へ収めるため光軸まわりに20 deg rollしている。fusion firmwareはこのrollを含むzone mappingを使う必要がある。
+- roof window / LCD hole禁止の検証は生成形状上の該当featureがないことを確認しているが、verify scriptの一部は従来どおり構造パラメータに基づく。

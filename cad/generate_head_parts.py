@@ -83,9 +83,11 @@ class HeadParams:
     # used to be; only the small camera aperture remains on the face.
     camera_center_x: float = 8.0  # v6.1: +X offset on the v5 camera side; 8 mm is visible without large shell-geometry asymmetry
     camera_center_z: float = 22.0
-    camera_pod_radius: float = 9.0  # v6: enlarged so the conical aperture keeps >=1.2 mm wall
-    camera_pod_depth: float = 14.0
-    camera_pod_front_y: float = -33.0  # v6: moved forward to shorten the aperture tunnel
+    camera_pod_radius: float = 7.7  # v6.1: minimum housing radius for the square camera pocket plus >=1.2 mm wall at its corners
+    camera_pod_depth: float = 10.0
+    camera_pod_front_y: float = -40.2  # v6.1: lens front is 1.0 mm ahead of this face, nearly flush with the dome
+    camera_neck_radius: float = 5.2
+    camera_neck_rear_y: float = -17.8
 
     # Component envelopes, based on vendor mechanical models/datasheets.
     camera_module_size: float = 8.3  # v6: pocket 9.0 for 8.5 mm OV5640 module (+0.25/side) ; was 8.4
@@ -127,8 +129,15 @@ class HeadParams:
     camera_bezel_inner_radius: float = 4.8
     camera_aperture_rear_radius: float = 3.7
     camera_aperture_half_angle: float = 50.0
-    camera_shell_aperture_clearance: float = 0.25  # radial print/alignment tolerance applied only to the cosmetic shell cutter
-    camera_bezel_depth: float = 11.0
+    camera_lens_radius_mm: float = 3.0  # purchased OV5640 lens rim; fixed dimensions, matched on the printed side
+    camera_shell_lens_clearance_mm: float = 0.4
+    camera_boss_inner_radius_mm: float = 8.0
+    camera_boss_outer_radius_mm: float = 9.0
+    camera_boss_front_y: float = -41.60
+    camera_boss_rear_y: float = -33.75
+    camera_boss_front_plate_mm: float = 1.2
+    camera_shell_aperture_clearance: float = 0.25  # legacy cone clearance inside the core aperture
+    camera_bezel_depth: float = 11.0  # legacy parameter; no raised camera bezel is used in v6.1
 
     # Fasteners and print assumptions.
     screw_clearance_m2: float = 2.2
@@ -141,14 +150,16 @@ class HeadParams:
     effective_print_fill: float = 0.44  # legacy fallback only; v6 uses slicer-calibrated per-part fill
     lwpla_expanded_density_g_cm3: float = 0.60  # legacy LW-PLA cosmetic estimate, superseded in v6
 
-    # ST VL53L5CX on Pololu #3417 (12.7 x 17.8 mm carrier).  v6-R1 moves
-    # the carrier to the opposite side of the face from the x=+8 camera.
-    # Its optical axis looks forward/down through a small uncovered eye near
-    # x=-21 on the dome; the 20 deg left yaw keeps the bottom-row table return
-    # in the required >=150 mm ahead-of-ball band while clearing the bezel.
-    tof_center: tuple[float, float, float] = (-17.93, -31.76, 16.74)
-    tof_tilt_down_deg: float = 12.0
-    tof_yaw_left_deg: float = 22.0
+    # ST VL53L5CX on Pololu #3417 (12.7 x 17.8 mm carrier).  The sensor stays
+    # on the opposite side of the face from the x=+8 camera.  The old 22 deg
+    # left yaw is removed so the 45 deg FoV is centred on the forward axis.
+    # The carrier is rolled about its optical axis as part of the packaging
+    # solution that keeps the fixed-size Pololu board inside the curved shell;
+    # that roll is represented explicitly in the zone-mapping frame.
+    tof_center: tuple[float, float, float] = (-10.0, -34.9762, 16.709)
+    tof_tilt_down_deg: float = 14.4761
+    tof_yaw_left_deg: float = 0.0
+    tof_roll_deg: float = 20.0
     tof_carrier_width_mm: float = 17.8
     tof_carrier_height_mm: float = 12.7
     tof_carrier_envelope_thickness_mm: float = 3.0
@@ -316,17 +327,23 @@ def mesh_path_tube(points, radius, sections=16):
 def tof_sensor_frame():
     tilt = math.radians(P.tof_tilt_down_deg)
     yaw = math.radians(P.tof_yaw_left_deg)
+    roll = math.radians(P.tof_roll_deg)
     optical = unit((
         -math.sin(yaw) * math.cos(tilt),
         -math.cos(yaw) * math.cos(tilt),
         -math.sin(tilt),
     ))
-    horizontal = unit((math.cos(yaw), -math.sin(yaw), 0.0))
-    vertical = unit(np.cross(optical, horizontal))
+    horizontal0 = unit((math.cos(yaw), -math.sin(yaw), 0.0))
+    vertical0 = unit(np.cross(optical, horizontal0))
     # cross(optical, x) points downward for this forward/down optical axis;
-    # flip it so positive sensor-vertical zones point upward.
-    if vertical[2] < 0.0:
-        vertical = -vertical
+    # flip it so positive sensor-vertical zones point upward before roll.
+    if vertical0[2] < 0.0:
+        vertical0 = -vertical0
+    # Positive roll rotates the carrier's +width axis toward +vertical in the
+    # plane normal to the optical axis.  The zone grid uses these rolled axes;
+    # the optical ray direction itself is unchanged.
+    horizontal = unit(horizontal0 * math.cos(roll) + vertical0 * math.sin(roll))
+    vertical = unit(-horizontal0 * math.sin(roll) + vertical0 * math.cos(roll))
     return horizontal, vertical, optical
 
 
@@ -584,7 +601,27 @@ def make_tof_retention_cradle():
         length = float(np.linalg.norm(vec))
         if length > 0.1:
             roots.append(cylinder_along_vector(1.4, length + 0.25, vec, tuple((a + b) / 2.0)))
-    return union_all([*pieces, *roots])
+    cradle = union_all([*pieces, *roots])
+
+    # The shell's circular camera boss is fixed purchased-camera packaging on
+    # the opposite side of the face.  The forward cradle is the adaptable
+    # printed part, so its camera-facing edge is relieved around the boss
+    # envelope instead of relying on hidden nominal interference.
+    boss_clearance_radius = P.camera_boss_outer_radius_mm + 0.3
+    boss_cut_front_y = P.camera_boss_front_y - 0.3
+    boss_cut_rear_y = P.camera_boss_rear_y + 0.3
+    cradle = cradle.cut(
+        cyl_y(
+            boss_clearance_radius,
+            boss_cut_rear_y - boss_cut_front_y,
+            (
+                P.camera_center_x,
+                (boss_cut_front_y + boss_cut_rear_y) / 2.0,
+                P.camera_center_z,
+            ),
+        )
+    )
+    return cradle
 
 
 def microphone_port_center():
@@ -863,19 +900,25 @@ def make_core_front(magnet_diameter=15.0, magnet_thickness=3.0):
     tray = tray.edges("|Y").fillet(2.5)
 
     camera_center_y = P.camera_pod_front_y + P.camera_pod_depth / 2.0
-    camera_pod = cyl_y(
+    camera_housing = cyl_y(
         P.camera_pod_radius,
         P.camera_pod_depth,
         (P.camera_center_x, camera_center_y, P.camera_center_z),
     )
+    neck_front_y = P.camera_pod_front_y + P.camera_pod_depth - 0.4
+    neck_height = P.camera_neck_rear_y - neck_front_y
+    camera_neck = cyl_y(
+        P.camera_neck_radius,
+        neck_height,
+        (P.camera_center_x, (neck_front_y + P.camera_neck_rear_y) / 2.0, P.camera_center_z),
+    )
+    camera_pod = camera_housing.union(camera_neck)
 
-    # Short bridges make the camera pod, tray and circular magnetic base one
-    # printable solid without making the whole core a heavy rectangular block.
-    # The removed round display leaves the front-left volume empty.  The
-    # production cosmetic shell now closes that area smoothly.
+    # The low bridge ties the tray into the circular magnetic base.  The
+    # forward camera housing reaches the tray through its own 10.4 mm diameter
+    # neck, avoiding the much heavier v6 rectangular camera bridge.
     bridge = box((30.0, 17.0, 8.0), (-1.0, -14.0, 8.0))
-    camera_bridge = box((14.0, 16.0, 12.0), (P.camera_center_x, -17.0, 24.0))
-    core = union_all([base, tray, camera_pod, bridge, camera_bridge])
+    core = union_all([base, tray, camera_pod, bridge])
 
     # Spherical underside, magnet pockets and PTFE-pad lands.
     core = cut_for_sphere(core, P.general_shell_clearance)
@@ -1144,38 +1187,43 @@ def make_cosmetic_shell_whole():
     # follows the Ø150 mm curvature instead of becoming a second friction ring.
     shell = cut_for_sphere(shell, 1.20)
 
-    # Shallow cosmetic trim bezel.  The camera remains supported by the inner
-    # core; the rest of the former LCD/face opening is continuous shell.
-    def bezel(outer_r, inner_r, depth, x, z):
-        dims = face_bezel_dimensions(x, z, depth)
-        height = dims["height"]
-        cy = (dims["front_y"] + dims["rear_y"]) / 2.0
-        outer_c = cyl_y(outer_r, height, (x, cy, z))
-        inner_c = cyl_y(inner_r, height + 1.0, (x, cy, z))
-        return outer_c.cut(inner_c)
-
-    cam_bezel = bezel(
-        P.camera_bezel_outer_radius,
-        P.camera_bezel_inner_radius,
-        P.camera_bezel_depth,
-        P.camera_center_x,
-        P.camera_center_z,
+    # Compact circular camera boss.  The old 33 mm trim bezel is gone; this
+    # 18.0 mm boss provides clearance around the fixed camera support core
+    # behind the curved dome.  Its visible aperture is coaxial
+    # with the purchased 3.0 mm lens rim and leaves a uniform 0.4 mm radial
+    # clearance.  The front plate is flat normal to the camera axis, so the
+    # aperture depth is uniform instead of becoming a crescent on the sphere.
+    shell_camera_radius = P.camera_lens_radius_mm + P.camera_shell_lens_clearance_mm
+    boss_height = P.camera_boss_rear_y - P.camera_boss_front_y
+    boss_center_y = (P.camera_boss_front_y + P.camera_boss_rear_y) / 2.0
+    boss = cyl_y(
+        P.camera_boss_outer_radius_mm,
+        boss_height,
+        (P.camera_center_x, boss_center_y, P.camera_center_z),
     )
-    shell = shell.union(cam_bezel)
-
-    # BB-8's circumferential lines are paint/decals in the production finish
-    # rather than raised tori.  This keeps the 1 mm printed skin manufacturable
-    # and avoids thin boolean artifacts where those lines cross the camera aperture.
-    shell = shell.cut(
-        camera_aperture_cone(
-            P.camera_pod_front_y + 2.2,
-            -60.0,
-            P.camera_aperture_rear_radius + P.camera_shell_aperture_clearance,
-            P.camera_aperture_half_angle,
-            P.camera_center_x,
-            P.camera_center_z,
+    cavity_front_y = P.camera_boss_front_y + P.camera_boss_front_plate_mm
+    cavity_rear_y = P.camera_boss_rear_y + 0.6
+    boss = boss.cut(
+        cyl_y(
+            P.camera_boss_inner_radius_mm,
+            cavity_rear_y - cavity_front_y,
+            (P.camera_center_x, (cavity_front_y + cavity_rear_y) / 2.0, P.camera_center_z),
         )
     )
+    aperture_cutter = cyl_y(
+        shell_camera_radius,
+        20.0,
+        (P.camera_center_x, -41.0, P.camera_center_z),
+    )
+    boss = boss.cut(aperture_cutter)
+    shell = shell.cut(
+        cyl_y(
+            P.camera_boss_inner_radius_mm,
+            20.0,
+            (P.camera_center_x, -41.0, P.camera_center_z),
+        )
+    )
+    shell = shell.union(boss)
 
 
     # Single clean microphone port in the cosmetic dome.  Cutting normal to
@@ -1309,23 +1357,24 @@ def quadratic_bezier_points(a, c, b, count=5):
 def tof_harness_points():
     """Dressed internal 4-wire harness centerline.
 
-    The first point is outside the carrier envelope at its inboard/+X edge.
-    The bundle drops below the camera pod while still in front of the tray,
-    passes around the tray's +X lower/front corner, then enters the existing
-    +X side slot below the solid tray roof.
+    The first point is just outside the carrier pocket's open +sensor-vertical
+    end.  The bundle bends inboard behind the pocket, drops through the narrow
+    corridor behind the camera pod while still in front of the tray, passes
+    around the tray's +X lower/front corner, then enters the existing +X side
+    slot below the solid tray roof.
     """
-    carrier_exit = tof_local_point(
-        P.tof_carrier_width_mm / 2.0 + P.tof_retention_wall_mm + 2.0,
-        -4.0,
-        0.0,
-    )
+    carrier_exit = tof_local_point(0.0, 8.8, 0.0)
     return [
         carrier_exit,
-        (8.0, -35.0, 10.7),
-        (13.0, -31.0, 10.7),
-        (18.0, -28.0, 11.2),
-        (22.8, -26.5, 13.5),
-        (25.2, -23.0, 18.0),
+        (-12.0, -32.0, 26.0),
+        (-6.0, -29.0, 25.0),
+        (0.0, -27.0, 23.0),
+        (0.0, -27.0, 11.0),
+        (4.0, -26.0, 10.5),
+        (12.0, -24.0, 10.5),
+        (18.0, -24.0, 11.2),
+        (22.8, -24.0, 13.5),
+        (25.2, -22.0, 18.0),
         (25.4, -18.0, 24.0),
         (25.2, -12.0, 28.5),
         (22.7, -12.0, 28.5),
@@ -1355,7 +1404,7 @@ def make_reference_meshes(core_info):
     camera_face_y = core_info["camera_face_y"]
     cam = trimesh.creation.box((8.0, P.camera_module_depth, 8.0))
     cam.apply_translation((P.camera_center_x, camera_face_y + P.camera_module_depth / 2.0, P.camera_center_z))
-    lens = trimesh.creation.cylinder(radius=3.0, height=2.0, sections=32)
+    lens = trimesh.creation.cylinder(radius=P.camera_lens_radius_mm, height=2.0, sections=32)
     lens.apply_transform(trimesh.transformations.rotation_matrix(math.radians(90), [1, 0, 0]))
     lens.apply_translation((P.camera_center_x, camera_face_y - 0.5, P.camera_center_z))
     refs.append(("reference_camera_module", trimesh.boolean.union([cam, lens])))
@@ -1418,12 +1467,30 @@ def make_reference_meshes(core_info):
     # final 31 mm inside the mast is the stripped quarter-wave monopole.
     refs.append(("reference_ufl_113mm_wire_antenna", mesh_path_tube(antenna_coax_points(), 0.65)))
 
-    # PTFE contact dots on the printed lands, shown as purchased sacrificial pads.
+    # PTFE contact dots on the printed lands, shown as purchased sacrificial
+    # pads.  The adhesive dots conform to the spherical-contour printed land:
+    # their top face exactly follows that land and their bottom face is one
+    # nominal pad thickness below it.  This is a contact model with zero solid
+    # volume overlap, unlike a flat cylinder intersecting the curved land.
     pad_meshes = []
     for x, y in core_info["pad_positions"]:
-        z_surface = sphere_surface_z(x, y) + P.pad_land_clearance - P.ptfe_pad_thickness / 2.0
-        pad = trimesh.creation.cylinder(radius=P.ptfe_pad_diameter / 2.0 - 0.2, height=P.ptfe_pad_thickness, sections=32)
-        pad.apply_translation((x, y, z_surface))
+        pad_radius = P.ptfe_pad_diameter / 2.0 - 0.2
+        pad = trimesh.creation.cylinder(
+            radius=pad_radius,
+            height=P.ptfe_pad_thickness,
+            sections=48,
+        )
+        vertices = pad.vertices.copy()
+        for index, vertex in enumerate(vertices):
+            world_x = x + float(vertex[0])
+            world_y = y + float(vertex[1])
+            land_z = sphere_surface_z(world_x, world_y) + P.pad_land_clearance
+            vertices[index] = (
+                world_x,
+                world_y,
+                land_z if vertex[2] > 0.0 else land_z - P.ptfe_pad_thickness,
+            )
+        pad = trimesh.Trimesh(vertices=vertices, faces=pad.faces.copy(), process=False)
         pad_meshes.append(pad)
     refs.append(("reference_ptfe_contact_pads", trimesh.util.concatenate(pad_meshes)))
     return refs
