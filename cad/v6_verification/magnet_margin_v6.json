@@ -1,66 +1,349 @@
 {
- "v5_59.67": {
-  "weight_N": 0.5854,
-  "pull_over_weight_N35_1.0408": 1.778,
-  "pull_over_weight_Br1.17_1.0061": 1.719,
-  "normal_center_N": 1.6262,
-  "x5_margin_vs_downslope": 5.045,
-  "y5_margin_vs_downslope": 10.519,
-  "x10_margin_vs_downslope": 3.963,
-  "y10_margin_vs_downslope": 7.5,
-  "x15_margin_vs_downslope": 3.024,
-  "y15_margin_vs_downslope": 4.354,
-  "x20_margin_vs_downslope": 2.378,
-  "y20_margin_vs_downslope": 2.126,
-  "breakaway_accel_mu0.05": 1.363,
-  "breakaway_accel_mu0.08": 2.18
- },
- "v6_nominal_67.354": {
-  "weight_N": 0.6607,
-  "pull_over_weight_N35_1.0408": 1.575,
-  "pull_over_weight_Br1.17_1.0061": 1.523,
-  "normal_center_N": 1.7016,
-  "x5_margin_vs_downslope": 4.469,
-  "y5_margin_vs_downslope": 9.319,
-  "x10_margin_vs_downslope": 3.511,
-  "y10_margin_vs_downslope": 6.644,
-  "x15_margin_vs_downslope": 2.679,
-  "y15_margin_vs_downslope": 3.857,
-  "x20_margin_vs_downslope": 2.106,
-  "y20_margin_vs_downslope": 1.883,
-  "breakaway_accel_mu0.05": 1.263,
-  "breakaway_accel_mu0.08": 2.021
- },
- "v6_conservative_68.354": {
-  "weight_N": 0.6706,
-  "pull_over_weight_N35_1.0408": 1.552,
-  "pull_over_weight_Br1.17_1.0061": 1.5,
-  "normal_center_N": 1.7114,
-  "x5_margin_vs_downslope": 4.404,
-  "y5_margin_vs_downslope": 9.183,
-  "x10_margin_vs_downslope": 3.459,
-  "y10_margin_vs_downslope": 6.547,
-  "x15_margin_vs_downslope": 2.64,
-  "y15_margin_vs_downslope": 3.801,
-  "x20_margin_vs_downslope": 2.076,
-  "y20_margin_vs_downslope": 1.856,
-  "breakaway_accel_mu0.05": 1.252,
-  "breakaway_accel_mu0.08": 2.003
- },
- "ref_46.16": {
-  "weight_N": 0.4528,
-  "pull_over_weight_N35_1.0408": 2.298,
-  "pull_over_weight_Br1.17_1.0061": 2.222,
-  "normal_center_N": 1.4936,
-  "x5_margin_vs_downslope": 6.521,
-  "y5_margin_vs_downslope": 13.598,
-  "x10_margin_vs_downslope": 5.123,
-  "y10_margin_vs_downslope": 9.695,
-  "x15_margin_vs_downslope": 3.91,
-  "y15_margin_vs_downslope": 5.629,
-  "x20_margin_vs_downslope": 3.074,
-  "y20_margin_vs_downslope": 2.748,
-  "breakaway_accel_mu0.05": 1.618,
-  "breakaway_accel_mu0.08": 2.589
- }
+  "schema": "magnet_margin_v6/v2",
+  "generated_by": "cad/v6_verification/magnet_margin_v6.py",
+  "inputs": {
+    "head_inertia_json": "/workspace/aida-v4-audit/cad/v6_verification/head_inertia_v6.json",
+    "v6_head_checks_json": "/workspace/aida-v4-audit/cad/v6_verification/v6_head_checks.json",
+    "magnet_sweep": {
+      "kind": "sweep_json",
+      "path": "/workspace/aida-magnet-sim/magnet_sweep.json",
+      "table": "baseline_reproduction.rows",
+      "br_t": 1.17
+    },
+    "magnet_gap_mm": 18.014239552214455,
+    "nominal": {
+      "mass_g": 67.1575200194118,
+      "com_mm": [
+        0.2396802075166085,
+        -4.047780324291479,
+        12.675915747755269
+      ]
+    },
+    "conservative": {
+      "mass_g": 68.1575200194118,
+      "com_mm": [
+        0.2284930201997135,
+        -4.215821306273681,
+        12.884778337177906
+      ]
+    }
+  },
+  "method": {
+    "weight_N": "mass_kg * 9.81",
+    "pull_over_weight_N35_1.0408": "1.0408 / weight_N using unrounded weight",
+    "pull_over_weight_Br1.17_1.0061": "center fz_attraction_n from the Br 1.17 T sweep / weight_N using unrounded weight",
+    "normal_center_N": "weight_N + 1.0408",
+    "lateral_margin_vs_downslope": "restoring_force_N / (weight_N * offset_m / effective_radius_m)",
+    "breakaway_accel": "mu * normal_center_N / mass_kg, in m/s^2",
+    "effective_radius_m": 0.077586,
+    "effective_radius_reverse_engineering": {
+      "approximate_value_m": 0.0776,
+      "rounding_feasible_interval_m": [
+        0.07758520856392213,
+        0.07758689949434751
+      ],
+      "note": "The chosen radius lies inside the interval that reproduces every legacy three-decimal lateral margin. It is a legacy-model calibration constant, not a measured geometry dimension."
+    },
+    "mass_only_caveat": "These equations use mass only. The center-of-mass vector is recorded in inputs but does not enter any force, margin, or breakaway calculation.",
+    "horizontal_com_accounted_for": false
+  },
+  "pass_criteria": {
+    "pull_over_weight_N35_1.0408": "> 1.0",
+    "pull_over_weight_Br1.17_1.0061": "> 1.0",
+    "all_lateral_margins_vs_downslope": "> 1.0 at 5, 10, 15, and 20 mm in x and y",
+    "breakaway_accel_mu0.05_and_mu0.08": "reported only; no numerical threshold is stated in docs/",
+    "justification": [
+      "docs/v6_head_sensors_audit_2026-12-31.md states that the old file is not current evidence and asks for hold/weight and lateral restore ratios, but gives no higher magnet-specific threshold.",
+      "docs/v6_head_sensors_audit_2026-12-31.md uses SF > 1.0 as a reference pass boundary for drop cases while stating that no explicit limit exists. docs/v3_high_precision_validation_20261229.md treats magnet normal-force dispersion separately with a 0.95 N manufacturing check.",
+      "A ratio named margin or pull/weight is physically insufficient at 1.0, so this script uses strict unit-margin pass gates and does not invent an undocumented safety factor."
+    ]
+  },
+  "reproduction_check": {
+    "pass": true,
+    "tolerance": 0.002,
+    "comparison": "stored rounded values compared with values rounded to the legacy output precision",
+    "cases": {
+      "v5_59.67": {
+        "pass": true,
+        "max_abs_delta_on_stored_rounding": 0.0,
+        "worst_key": "weight_N",
+        "computed": {
+          "weight_N": 0.5854,
+          "pull_over_weight_N35_1.0408": 1.778,
+          "pull_over_weight_Br1.17_1.0061": 1.719,
+          "normal_center_N": 1.6262,
+          "x5_margin_vs_downslope": 5.045,
+          "y5_margin_vs_downslope": 10.519,
+          "x10_margin_vs_downslope": 3.963,
+          "y10_margin_vs_downslope": 7.5,
+          "x15_margin_vs_downslope": 3.024,
+          "y15_margin_vs_downslope": 4.354,
+          "x20_margin_vs_downslope": 2.378,
+          "y20_margin_vs_downslope": 2.126,
+          "breakaway_accel_mu0.05": 1.363,
+          "breakaway_accel_mu0.08": 2.18
+        }
+      },
+      "v6_nominal_67.354": {
+        "pass": true,
+        "max_abs_delta_on_stored_rounding": 9.999999999998899e-05,
+        "worst_key": "normal_center_N",
+        "computed": {
+          "weight_N": 0.6607,
+          "pull_over_weight_N35_1.0408": 1.575,
+          "pull_over_weight_Br1.17_1.0061": 1.523,
+          "normal_center_N": 1.7015,
+          "x5_margin_vs_downslope": 4.469,
+          "y5_margin_vs_downslope": 9.319,
+          "x10_margin_vs_downslope": 3.511,
+          "y10_margin_vs_downslope": 6.644,
+          "x15_margin_vs_downslope": 2.679,
+          "y15_margin_vs_downslope": 3.857,
+          "x20_margin_vs_downslope": 2.106,
+          "y20_margin_vs_downslope": 1.883,
+          "breakaway_accel_mu0.05": 1.263,
+          "breakaway_accel_mu0.08": 2.021
+        }
+      },
+      "v6_conservative_68.354": {
+        "pass": true,
+        "max_abs_delta_on_stored_rounding": 0.0,
+        "worst_key": "weight_N",
+        "computed": {
+          "weight_N": 0.6706,
+          "pull_over_weight_N35_1.0408": 1.552,
+          "pull_over_weight_Br1.17_1.0061": 1.5,
+          "normal_center_N": 1.7114,
+          "x5_margin_vs_downslope": 4.404,
+          "y5_margin_vs_downslope": 9.183,
+          "x10_margin_vs_downslope": 3.459,
+          "y10_margin_vs_downslope": 6.547,
+          "x15_margin_vs_downslope": 2.64,
+          "y15_margin_vs_downslope": 3.801,
+          "x20_margin_vs_downslope": 2.076,
+          "y20_margin_vs_downslope": 1.856,
+          "breakaway_accel_mu0.05": 1.252,
+          "breakaway_accel_mu0.08": 2.003
+        }
+      },
+      "ref_46.16": {
+        "pass": true,
+        "max_abs_delta_on_stored_rounding": 0.0,
+        "worst_key": "weight_N",
+        "computed": {
+          "weight_N": 0.4528,
+          "pull_over_weight_N35_1.0408": 2.298,
+          "pull_over_weight_Br1.17_1.0061": 2.222,
+          "normal_center_N": 1.4936,
+          "x5_margin_vs_downslope": 6.521,
+          "y5_margin_vs_downslope": 13.598,
+          "x10_margin_vs_downslope": 5.123,
+          "y10_margin_vs_downslope": 9.695,
+          "x15_margin_vs_downslope": 3.91,
+          "y15_margin_vs_downslope": 5.629,
+          "x20_margin_vs_downslope": 3.074,
+          "y20_margin_vs_downslope": 2.748,
+          "breakaway_accel_mu0.05": 1.618,
+          "breakaway_accel_mu0.08": 2.589
+        }
+      }
+    }
+  },
+  "cases": {
+    "v5_59.67": {
+      "weight_N": 0.5854,
+      "pull_over_weight_N35_1.0408": 1.778,
+      "pull_over_weight_Br1.17_1.0061": 1.719,
+      "normal_center_N": 1.6262,
+      "x5_margin_vs_downslope": 5.045,
+      "y5_margin_vs_downslope": 10.519,
+      "x10_margin_vs_downslope": 3.963,
+      "y10_margin_vs_downslope": 7.5,
+      "x15_margin_vs_downslope": 3.024,
+      "y15_margin_vs_downslope": 4.354,
+      "x20_margin_vs_downslope": 2.378,
+      "y20_margin_vs_downslope": 2.126,
+      "breakaway_accel_mu0.05": 1.363,
+      "breakaway_accel_mu0.08": 2.18,
+      "pass_flags": {
+        "pull_over_weight_N35_gt_1": true,
+        "pull_over_weight_Br1.17_gt_1": true,
+        "all_lateral_margins_gt_1": true
+      },
+      "pass": true
+    },
+    "ref_46.16": {
+      "weight_N": 0.4528,
+      "pull_over_weight_N35_1.0408": 2.298,
+      "pull_over_weight_Br1.17_1.0061": 2.222,
+      "normal_center_N": 1.4936,
+      "x5_margin_vs_downslope": 6.521,
+      "y5_margin_vs_downslope": 13.598,
+      "x10_margin_vs_downslope": 5.123,
+      "y10_margin_vs_downslope": 9.695,
+      "x15_margin_vs_downslope": 3.91,
+      "y15_margin_vs_downslope": 5.629,
+      "x20_margin_vs_downslope": 3.074,
+      "y20_margin_vs_downslope": 2.748,
+      "breakaway_accel_mu0.05": 1.618,
+      "breakaway_accel_mu0.08": 2.589,
+      "pass_flags": {
+        "pull_over_weight_N35_gt_1": true,
+        "pull_over_weight_Br1.17_gt_1": true,
+        "all_lateral_margins_gt_1": true
+      },
+      "pass": true
+    },
+    "v6_1_nominal": {
+      "weight_N": 0.6588,
+      "pull_over_weight_N35_1.0408": 1.58,
+      "pull_over_weight_Br1.17_1.0061": 1.527,
+      "normal_center_N": 1.6996,
+      "x5_margin_vs_downslope": 4.482,
+      "y5_margin_vs_downslope": 9.346,
+      "x10_margin_vs_downslope": 3.521,
+      "y10_margin_vs_downslope": 6.664,
+      "x15_margin_vs_downslope": 2.687,
+      "y15_margin_vs_downslope": 3.869,
+      "x20_margin_vs_downslope": 2.113,
+      "y20_margin_vs_downslope": 1.889,
+      "breakaway_accel_mu0.05": 1.265,
+      "breakaway_accel_mu0.08": 2.025,
+      "pass_flags": {
+        "pull_over_weight_N35_gt_1": true,
+        "pull_over_weight_Br1.17_gt_1": true,
+        "all_lateral_margins_gt_1": true
+      },
+      "pass": true,
+      "input_mass_g": 67.1575200194118,
+      "input_com_mm": [
+        0.2396802075166085,
+        -4.047780324291479,
+        12.675915747755269
+      ]
+    },
+    "v6_1_conservative": {
+      "weight_N": 0.6686,
+      "pull_over_weight_N35_1.0408": 1.557,
+      "pull_over_weight_Br1.17_1.0061": 1.505,
+      "normal_center_N": 1.7094,
+      "x5_margin_vs_downslope": 4.416,
+      "y5_margin_vs_downslope": 9.209,
+      "x10_margin_vs_downslope": 3.469,
+      "y10_margin_vs_downslope": 6.566,
+      "x15_margin_vs_downslope": 2.648,
+      "y15_margin_vs_downslope": 3.812,
+      "x20_margin_vs_downslope": 2.082,
+      "y20_margin_vs_downslope": 1.861,
+      "breakaway_accel_mu0.05": 1.254,
+      "breakaway_accel_mu0.08": 2.006,
+      "pass_flags": {
+        "pull_over_weight_N35_gt_1": true,
+        "pull_over_weight_Br1.17_gt_1": true,
+        "all_lateral_margins_gt_1": true
+      },
+      "pass": true,
+      "input_mass_g": 68.1575200194118,
+      "input_com_mm": [
+        0.2284930201997135,
+        -4.215821306273681,
+        12.884778337177906
+      ]
+    }
+  },
+  "pass_summary": {
+    "per_case": {
+      "v5_59.67": {
+        "pass": true,
+        "pull_over_weight_N35_gt_1": true,
+        "pull_over_weight_Br1.17_gt_1": true,
+        "all_lateral_margins_gt_1": true
+      },
+      "ref_46.16": {
+        "pass": true,
+        "pull_over_weight_N35_gt_1": true,
+        "pull_over_weight_Br1.17_gt_1": true,
+        "all_lateral_margins_gt_1": true
+      },
+      "v6_1_nominal": {
+        "pass": true,
+        "pull_over_weight_N35_gt_1": true,
+        "pull_over_weight_Br1.17_gt_1": true,
+        "all_lateral_margins_gt_1": true
+      },
+      "v6_1_conservative": {
+        "pass": true,
+        "pull_over_weight_N35_gt_1": true,
+        "pull_over_weight_Br1.17_gt_1": true,
+        "all_lateral_margins_gt_1": true
+      }
+    },
+    "all_cases_pass": true
+  },
+  "previous_cases": {
+    "v5_59.67": {
+      "weight_N": 0.5854,
+      "pull_over_weight_N35_1.0408": 1.778,
+      "pull_over_weight_Br1.17_1.0061": 1.719,
+      "normal_center_N": 1.6262,
+      "x5_margin_vs_downslope": 5.045,
+      "y5_margin_vs_downslope": 10.519,
+      "x10_margin_vs_downslope": 3.963,
+      "y10_margin_vs_downslope": 7.5,
+      "x15_margin_vs_downslope": 3.024,
+      "y15_margin_vs_downslope": 4.354,
+      "x20_margin_vs_downslope": 2.378,
+      "y20_margin_vs_downslope": 2.126,
+      "breakaway_accel_mu0.05": 1.363,
+      "breakaway_accel_mu0.08": 2.18
+    },
+    "v6_nominal_67.354": {
+      "weight_N": 0.6607,
+      "pull_over_weight_N35_1.0408": 1.575,
+      "pull_over_weight_Br1.17_1.0061": 1.523,
+      "normal_center_N": 1.7016,
+      "x5_margin_vs_downslope": 4.469,
+      "y5_margin_vs_downslope": 9.319,
+      "x10_margin_vs_downslope": 3.511,
+      "y10_margin_vs_downslope": 6.644,
+      "x15_margin_vs_downslope": 2.679,
+      "y15_margin_vs_downslope": 3.857,
+      "x20_margin_vs_downslope": 2.106,
+      "y20_margin_vs_downslope": 1.883,
+      "breakaway_accel_mu0.05": 1.263,
+      "breakaway_accel_mu0.08": 2.021
+    },
+    "v6_conservative_68.354": {
+      "weight_N": 0.6706,
+      "pull_over_weight_N35_1.0408": 1.552,
+      "pull_over_weight_Br1.17_1.0061": 1.5,
+      "normal_center_N": 1.7114,
+      "x5_margin_vs_downslope": 4.404,
+      "y5_margin_vs_downslope": 9.183,
+      "x10_margin_vs_downslope": 3.459,
+      "y10_margin_vs_downslope": 6.547,
+      "x15_margin_vs_downslope": 2.64,
+      "y15_margin_vs_downslope": 3.801,
+      "x20_margin_vs_downslope": 2.076,
+      "y20_margin_vs_downslope": 1.856,
+      "breakaway_accel_mu0.05": 1.252,
+      "breakaway_accel_mu0.08": 2.003
+    },
+    "ref_46.16": {
+      "weight_N": 0.4528,
+      "pull_over_weight_N35_1.0408": 2.298,
+      "pull_over_weight_Br1.17_1.0061": 2.222,
+      "normal_center_N": 1.4936,
+      "x5_margin_vs_downslope": 6.521,
+      "y5_margin_vs_downslope": 13.598,
+      "x10_margin_vs_downslope": 5.123,
+      "y10_margin_vs_downslope": 9.695,
+      "x15_margin_vs_downslope": 3.91,
+      "y15_margin_vs_downslope": 5.629,
+      "x20_margin_vs_downslope": 3.074,
+      "y20_margin_vs_downslope": 2.748,
+      "breakaway_accel_mu0.05": 1.618,
+      "breakaway_accel_mu0.08": 2.589
+    }
+  }
 }

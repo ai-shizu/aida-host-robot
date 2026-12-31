@@ -1154,6 +1154,27 @@ def make_cosmetic_shell_whole():
         inner_c = cyl_y(inner_r, height + 1.0, (x, cy, z))
         return outer_c.cut(inner_c)
 
+    # BB-8's circumferential lines are paint/decals in the production finish
+    # rather than raised tori.  This keeps the 1 mm printed skin manufacturable
+    # and avoids thin boolean artifacts where those lines cross the camera aperture.
+    shell_opening_overlap = 0.25
+    shell_camera_opening_radius = 20.8
+    shell = shell.cut(
+        cyl_y(
+            shell_camera_opening_radius,
+            32.0,
+            (P.camera_center_x, -44.0, P.camera_center_z),
+        )
+    )
+    cam_cone = camera_aperture_cone(
+        P.camera_pod_front_y + 2.2,
+        -60.0,
+        P.camera_aperture_rear_radius + P.camera_shell_aperture_clearance,
+        P.camera_aperture_half_angle,
+        P.camera_center_x,
+        P.camera_center_z,
+    )
+
     cam_bezel = bezel(
         P.camera_bezel_outer_radius,
         P.camera_bezel_inner_radius,
@@ -1161,21 +1182,33 @@ def make_cosmetic_shell_whole():
         P.camera_center_x,
         P.camera_center_z,
     )
-    shell = shell.union(cam_bezel)
+    cam_bezel = cam_bezel.cut(cam_cone)
 
-    # BB-8's circumferential lines are paint/decals in the production finish
-    # rather than raised tori.  This keeps the 1 mm printed skin manufacturable
-    # and avoids thin boolean artifacts where those lines cross the camera aperture.
-    shell = shell.cut(
-        camera_aperture_cone(
-            P.camera_pod_front_y + 2.2,
-            -60.0,
-            P.camera_aperture_rear_radius + P.camera_shell_aperture_clearance,
-            P.camera_aperture_half_angle,
-            P.camera_center_x,
-            P.camera_center_z,
+    # A recessed annular mask covers the enlarged coaxial shell rim without
+    # entering the steep camera rays.  At this rearward plane those rays are
+    # well inside the mask inner radius, while in front projection the mask
+    # hides the core behind the otherwise wide lower shell opening.
+    bezel_dims = face_bezel_dimensions(
+        P.camera_center_x,
+        P.camera_center_z,
+        P.camera_bezel_depth,
+    )
+    mask_height = 0.5
+    mask_center_y = bezel_dims["rear_y"] - 2.65
+    mask_outer_r = shell_camera_opening_radius + shell_opening_overlap
+    mask_inner_r = P.camera_bezel_outer_radius - 0.2
+    aperture_mask = cyl_y(
+        mask_outer_r,
+        mask_height,
+        (P.camera_center_x, mask_center_y, P.camera_center_z),
+    ).cut(
+        cyl_y(
+            mask_inner_r,
+            mask_height + 1.0,
+            (P.camera_center_x, mask_center_y, P.camera_center_z),
         )
     )
+    shell = shell.union(cam_bezel).union(aperture_mask)
 
 
     # Single clean microphone port in the cosmetic dome.  Cutting normal to

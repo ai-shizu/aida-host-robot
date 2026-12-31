@@ -844,9 +844,9 @@
   "mass_com": {
     "method": "v5 delta remainder, STL volume x 1.24 g/cm3, ballast and small parts itemized",
     "printed_only": {
-      "mass_g": 59.66562246096193,
-      "com_z_mm": 13.311480866120101,
-      "com_above_sphere_top_mm": 13.311480866120101,
+      "mass_g": 59.106742432028895,
+      "com_z_mm": 13.215626002820658,
+      "com_above_sphere_top_mm": 13.215626002820658,
       "items": [
         {
           "name": "aida_head_core_m15x3",
@@ -862,9 +862,9 @@
         },
         {
           "name": "aida_head_cosmetic_front",
-          "mass_g": 9.9228,
-          "center_z_mm": 21.5161,
-          "moment_g_mm": 213.5001
+          "mass_g": 9.3639,
+          "center_z_mm": 21.4007,
+          "moment_g_mm": 200.395
         },
         {
           "name": "aida_head_cosmetic_rear",
@@ -887,9 +887,9 @@
       ]
     },
     "nominal": {
-      "mass_g": 67.15752001941188,
-      "com_z_mm": 12.675915743248025,
-      "com_above_sphere_top_mm": 12.675915743248025,
+      "mass_g": 66.59863999047884,
+      "com_z_mm": 12.585510393063428,
+      "com_above_sphere_top_mm": 12.585510393063428,
       "items": [
         {
           "name": "aida_head_core_m15x3",
@@ -905,9 +905,9 @@
         },
         {
           "name": "aida_head_cosmetic_front",
-          "mass_g": 9.9228,
-          "center_z_mm": 21.5161,
-          "moment_g_mm": 213.5001
+          "mass_g": 9.3639,
+          "center_z_mm": 21.4007,
+          "moment_g_mm": 200.395
         },
         {
           "name": "aida_head_cosmetic_rear",
@@ -960,9 +960,9 @@
       ]
     },
     "conservative": {
-      "mass_g": 68.15752001941188,
-      "com_z_mm": 12.884778330072123,
-      "com_above_sphere_top_mm": 12.884778330072123,
+      "mass_g": 67.59863999047884,
+      "com_z_mm": 12.79743716104237,
+      "com_above_sphere_top_mm": 12.79743716104237,
       "items": [
         {
           "name": "aida_head_core_m15x3",
@@ -978,9 +978,9 @@
         },
         {
           "name": "aida_head_cosmetic_front",
-          "mass_g": 9.9228,
-          "center_z_mm": 21.5161,
-          "moment_g_mm": 213.5001
+          "mass_g": 9.3639,
+          "center_z_mm": 21.4007,
+          "moment_g_mm": 200.395
         },
         {
           "name": "aida_head_cosmetic_rear",
@@ -1035,7 +1035,7 @@
   },
   "camera_fov": {
     "left": {
-      "clear_half_angle_deg": 62.5,
+      "clear_half_angle_deg": 63.0,
       "blocker": [
         "aida_head_cosmetic_front"
       ],
@@ -1056,7 +1056,7 @@
       "pass": true
     },
     "down": {
-      "clear_half_angle_deg": 61.0,
+      "clear_half_angle_deg": 63.0,
       "blocker": [
         "aida_head_cosmetic_front"
       ],
