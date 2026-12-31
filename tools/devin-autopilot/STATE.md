@@ -1,0 +1,4 @@
+# Devin autopilot state
+
+- 2027-01-01 stage10 local Mac: read handover/audit/autopilot docs. Baseline v6 head regenerated and verified locally with repo `.venv` (Python 3.13.5): interference non-intentional 0 pairs, conservative 68.158 g / CoG 12.885 mm, camera FOV L62.5 R63 U63 D61 diag63, ToF blocked 0, lowest-row min 158.0 mm. Testing forward camera + stepped cylindrical aperture candidate for concentric 0.5 mm lens-rim clearance; not yet passing.
+- 2027-01-01 handoff: owner is moving continuation to a different-account Devin Cloud session. The forward-camera/stepped-aperture experiment is NOT committed. Measured state before the final untested bezel-depth tweak: interference pass, conservative mass 69.2732350964626 g FAIL, CoG 12.968967239991356 mm PASS, legacy pod-front FOV L/R/U/diag 56.5 deg and down 51.0 deg FAIL. Patch and JSON copied to /Users/atsu/Devin/tickets/handoffs/. Cloud handoff written at docs/handover-2027-01-01-cloud-v6-head.md.
