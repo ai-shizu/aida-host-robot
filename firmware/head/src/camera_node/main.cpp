@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <Wire.h>
 #include <esp_camera.h>
 
 #include <algorithm>
@@ -27,6 +28,8 @@ constexpr std::uint8_t kCameraStateIdle = 1;
 constexpr std::uint8_t kCameraStateStreaming = 2;
 constexpr std::uint8_t kCameraStateError = 3;
 constexpr std::uint32_t kStreamingTimeoutMs = 10000;
+
+static_assert(boards::xiao::kVl53l5cxI2cBusIndex == 1, "VL53L5CX must use Wire1");
 
 struct CameraSettings {
     CameraFrameSize frame_size = CameraFrameSize::kQvga;
@@ -356,6 +359,7 @@ void update_status_led(std::uint32_t now_ms) {
 
 void setup() {
     Serial.begin(115200);
+    Wire1.begin(boards::xiao::kVl53l5cxI2cSdaPin, boards::xiao::kVl53l5cxI2cSclPin);
     pinMode(boards::xiao::kStatusLedPin, OUTPUT);
     digitalWrite(boards::xiao::kStatusLedPin, HIGH);
 

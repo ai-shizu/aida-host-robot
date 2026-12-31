@@ -82,11 +82,13 @@ Camera defaultはQVGA JPEG、quality 12、3 fps、chunk data最大200 byteです
 
 XIAOカメラノードはcamera capture、PDMマイク搭載ハードウェア、ESP-NOW heartbeatを担当します。マイク音声の無線転送は、opt-in の `xiao_camera_audio` environment で実装しています（既定の `xiao_camera` には入りません）。詳細は[頭部音声フレーム形式](../../docs/head-audio-protocol.md)を参照してください。カメラ連続配信は300mAh頭部バッテリーの連続放電上限を超える可能性があるため、要求時撮影または短時間配信に制限します。
 
+VL53L5CX multi-zone ToFはXIAO D4とD5（GPIO5とGPIO6）を使います。busはArduino `Wire1`で、default I2C addressは`0x29`です。camera SCCB（GPIO40とGPIO39）とは別busです。DTP502035 300mAh batteryには300mAの連続放電上限があります。`lib/aida_core/include/aida/power_schedule.h`の`PowerPeakArbiter`はcamera capture windowとToF ranging windowの同時開始を拒否し、切替え時にminimum 20msのguard gapを要求します。開始できないrequestはqueueせず`kDeferred`として返します。VL53L5CX driver自体はまだ導入していません。
+
 XIAOにはWaveshare丸LCD基板が持っていた電池分圧がありません。現在のheartbeatの`battery_mv=0`は計測故障ではなく、電圧計測回路がないことを示します。頭部IMUもないため、頭部姿勢は本体側のサーボ指令と外部観測から扱います。
 
 ## Hardware isolation
 
-XIAO pin profileは`lib/aida_embedded/include/aida_embedded/board_xiao.h`です。OV cameraとstatus LEDを定義しています。Waveshare pin profileと`lib/aida_display`は旧頭部案の参照実装です。
+XIAO pin profileは`lib/aida_embedded/include/aida_embedded/board_xiao.h`です。OV camera、status LED、PDM microphone、VL53L5CX I2Cを定義しています。Waveshare pin profileと`lib/aida_display`は旧頭部案の参照実装です。
 
 ## Unverified on hardware
 
@@ -96,5 +98,6 @@ XIAO pin profileは`lib/aida_embedded/include/aida_embedded/board_xiao.h`です�
 - ESP-NOWの実効throughput、packet loss、body側pairing実装との相互運用
 - VGAや高fps設定での無線帯域と遅延
 - 要求時撮影に制限した場合の頭部バッテリー電圧低下、brownout、発熱
+- VL53L5CXのWire1接続、ranging current peak、camera captureとのpower arbitration
 
 Wire formatの詳細は[docs/wire-protocol.md](docs/wire-protocol.md)を参照してください。

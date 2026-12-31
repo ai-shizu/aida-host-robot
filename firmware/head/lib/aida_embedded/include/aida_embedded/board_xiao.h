@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 namespace aida::boards::xiao {
 
 inline constexpr int kCameraXclkPin = 10;
@@ -22,5 +24,9 @@ inline constexpr int kStatusLedPin = 21;
 // Sense expansion board PDM microphone (Seeed wiki: CLK GPIO42, DATA GPIO41).
 inline constexpr int kMicPdmClockPin = 42;
 inline constexpr int kMicPdmDataPin = 41;
+inline constexpr int kVl53l5cxI2cSdaPin = 5;
+inline constexpr int kVl53l5cxI2cSclPin = 6;
+inline constexpr int kVl53l5cxI2cBusIndex = 1;
+inline constexpr std::uint8_t kVl53l5cxI2cAddress = 0x29;
 
 }  // namespace aida::boards::xiao
