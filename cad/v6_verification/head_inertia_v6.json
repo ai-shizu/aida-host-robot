@@ -1,0 +1,749 @@
+{
+  "metadata": {
+    "coordinate_frame": "CAD/STL millimetres; z=0 at the outer sphere top; inertia output is kg*m^2 about the total center of mass",
+    "printed_density_g_mm3": 0.00124,
+    "printed_parts": [
+      "aida_head_core_m15x3",
+      "aida_head_core_rear_cover",
+      "aida_head_cosmetic_front",
+      "aida_head_cosmetic_rear",
+      "aida_head_tof_bracket",
+      "aida_head_antenna_mast"
+    ],
+    "fixed_components_remainder_model": "6.69 g measured lumped remainder at (0, 0, 3.77) mm. It is modeled as a point mass because no component-level shape decomposition is available; self-inertia is therefore a lower bound and the parallel-axis contribution is exact.",
+    "small_component_model": "ToF sensor, ToF harness, antenna coax, and epoxy are point masses at their CAD/reference-envelope centers. Their envelope self-inertia is negligible relative to their parallel-axis contribution.",
+    "ballast_model": "solid cylinder inertia using generate_head_parts.ballast_spec() radius 6.32 mm and height 4.0 mm",
+    "source_checks": "cad/v6_verification/v6_head_checks.json"
+  },
+  "nominal": {
+    "mass_g": 67.35447238928347,
+    "com_mm": [
+      0.22012321965108603,
+      -4.149809884380526,
+      13.71473159421332
+    ],
+    "inertia_tensor_kg_m2_about_com": [
+      [
+        4.259247451654546e-05,
+        -1.2336656724409826e-07,
+        -5.16514141530933e-07
+      ],
+      [
+        -1.2336656724409826e-07,
+        3.819851424446563e-05,
+        1.4889178846407327e-06
+      ],
+      [
+        -5.16514141530933e-07,
+        1.4889178846407327e-06,
+        4.629653470358895e-05
+      ]
+    ],
+    "diaginertia_kg_m2": [
+      4.259247451654546e-05,
+      3.819851424446563e-05,
+      4.629653470358895e-05
+    ],
+    "components": [
+      {
+        "name": "aida_head_core_m15x3",
+        "mass_g": 30.973900635984695,
+        "center_mm": [
+          0.043041074556376346,
+          -4.072390876761276,
+          9.613265062698808
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            12592.546100448,
+            -45.2095148786351,
+            -58.87721315438736
+          ],
+          [
+            -45.2095148786351,
+            12013.436681036914,
+            1433.0928543373036
+          ],
+          [
+            -58.87721315438736,
+            1433.0928543373036,
+            15443.930069259024
+          ]
+        ],
+        "inertia_model": "exact trimesh watertight STL mass properties at density 1.24e-3 g/mm^3"
+      },
+      {
+        "name": "aida_head_core_rear_cover",
+        "mass_g": 1.4971330047196978,
+        "center_mm": [
+          -5.012555568072794e-07,
+          12.400000110494874,
+          17.626520295326827
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            78.75254553186099,
+            -2.529563091805672e-06,
+            1.3993707027513484e-05
+          ],
+          [
+            -2.529563091805672e-06,
+            281.4575016710843,
+            -1.3766750833019613e-06
+          ],
+          [
+            1.3993707027513484e-05,
+            -1.3766750833019613e-06,
+            203.06426741639632
+          ]
+        ],
+        "inertia_model": "exact trimesh watertight STL mass properties at density 1.24e-3 g/mm^3"
+      },
+      {
+        "name": "aida_head_cosmetic_front",
+        "mass_g": 10.497404309819533,
+        "center_mm": [
+          6.677967402495972e-06,
+          -22.116084450129577,
+          22.306763736134496
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            4786.484150683683,
+            -0.03284367114187847,
+            0.026407354024255737
+          ],
+          [
+            -0.03284367114187847,
+            10063.493842012856,
+            -582.6536576558839
+          ],
+          [
+            0.026407354024255737,
+            -582.6536576558839,
+            8791.61331510466
+          ]
+        ],
+        "inertia_model": "exact trimesh watertight STL mass properties at density 1.24e-3 g/mm^3"
+      },
+      {
+        "name": "aida_head_cosmetic_rear",
+        "mass_g": 9.171195100816647,
+        "center_mm": [
+          0.14879556580025866,
+          23.793208401521884,
+          20.950951300480046
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            3882.270495861868,
+            12.810522720145569,
+            -40.15333673372314
+          ],
+          [
+            12.810522720145569,
+            8627.718675259299,
+            555.2138269337937
+          ],
+          [
+            -40.15333673372314,
+            555.2138269337937,
+            7455.43843665822
+          ]
+        ],
+        "inertia_model": "exact trimesh watertight STL mass properties at density 1.24e-3 g/mm^3"
+      },
+      {
+        "name": "aida_head_tof_bracket",
+        "mass_g": 0.7000147278786242,
+        "center_mm": [
+          -3.118821752319232e-06,
+          -32.27879794790281,
+          50.266325016098406
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            58.06193144778492,
+            -1.4372903116818534e-06,
+            -6.267222243266655e-06
+          ],
+          [
+            -1.4372903116818534e-06,
+            22.752605427882653,
+            3.217341205076394
+          ],
+          [
+            -6.267222243266655e-06,
+            3.217341205076394,
+            63.768874112191334
+          ]
+        ],
+        "inertia_model": "exact trimesh watertight STL mass properties at density 1.24e-3 g/mm^3"
+      },
+      {
+        "name": "aida_head_antenna_mast",
+        "mass_g": 0.33292705161432234,
+        "center_mm": [
+          10.00006106250693,
+          14.000036292633446,
+          67.65884553722131
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            31.004595868064257,
+            -1.6290103779465427e-05,
+            -6.589840749511495e-05
+          ],
+          [
+            -1.6290103779465427e-05,
+            31.004630014512895,
+            1.969459641026333e-05
+          ],
+          [
+            -6.589840749511495e-05,
+            1.969459641026333e-05,
+            0.7510739673273336
+          ]
+        ],
+        "inertia_model": "exact trimesh watertight STL mass properties at density 1.24e-3 g/mm^3"
+      },
+      {
+        "name": "fixed_components_remainder",
+        "mass_g": 6.69,
+        "center_mm": [
+          0.0,
+          0.0,
+          3.77
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "inertia_model": "measured lumped remainder point mass; self-inertia omitted, parallel-axis term included"
+      },
+      {
+        "name": "reference_head_ballast",
+        "mass_g": 5.691897558449952,
+        "center_mm": [
+          0.0,
+          -19.0,
+          1.75
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            64.42620900425779,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            64.42620900425779,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            113.6740245193157
+          ]
+        ],
+        "inertia_model": "solid lead cylinder from generate_head_parts.ballast_spec(): radius 6.32 mm, height 4.0 mm"
+      },
+      {
+        "name": "tof_sensor",
+        "mass_g": 0.5,
+        "center_mm": [
+          0.0,
+          -39.5946,
+          47.6607
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "inertia_model": "small audit allowance point mass; self-inertia omitted, parallel-axis term included"
+      },
+      {
+        "name": "tof_harness",
+        "mass_g": 0.5,
+        "center_mm": [
+          10.24145855525018,
+          -18.309346634424113,
+          33.961067939709174
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "inertia_model": "small audit allowance point mass; self-inertia omitted, parallel-axis term included"
+      },
+      {
+        "name": "antenna_coax",
+        "mass_g": 0.5,
+        "center_mm": [
+          7.356827668849787,
+          13.461518064638277,
+          49.01007732163618
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "inertia_model": "small audit allowance point mass; self-inertia omitted, parallel-axis term included"
+      },
+      {
+        "name": "epoxy",
+        "mass_g": 0.3,
+        "center_mm": [
+          -3.118821752319232e-06,
+          -32.27879794790281,
+          50.266325016098406
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "inertia_model": "small audit allowance point mass; self-inertia omitted, parallel-axis term included"
+      }
+    ]
+  },
+  "conservative": {
+    "mass_g": 68.35447238928347,
+    "com_mm": [
+      0.2941397621696057,
+      -4.3099696762457675,
+      14.168580163365373
+    ],
+    "inertia_tensor_kg_m2_about_com": [
+      [
+        4.410558354444086e-05,
+        -1.2195148800741408e-07,
+        -6.474932703609261e-07
+      ],
+      [
+        -1.2195148800741408e-07,
+        3.924222875172191e-05,
+        1.8122421382856256e-06
+      ],
+      [
+        -6.474932703609261e-07,
+        1.8122421382856256e-06,
+        4.685603486289708e-05
+      ]
+    ],
+    "diaginertia_kg_m2": [
+      4.410558354444086e-05,
+      3.924222875172191e-05,
+      4.685603486289708e-05
+    ],
+    "components": [
+      {
+        "name": "aida_head_core_m15x3",
+        "mass_g": 30.973900635984695,
+        "center_mm": [
+          0.043041074556376346,
+          -4.072390876761276,
+          9.613265062698808
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            12592.546100448,
+            -45.2095148786351,
+            -58.87721315438736
+          ],
+          [
+            -45.2095148786351,
+            12013.436681036914,
+            1433.0928543373036
+          ],
+          [
+            -58.87721315438736,
+            1433.0928543373036,
+            15443.930069259024
+          ]
+        ],
+        "inertia_model": "exact trimesh watertight STL mass properties at density 1.24e-3 g/mm^3"
+      },
+      {
+        "name": "aida_head_core_rear_cover",
+        "mass_g": 1.4971330047196978,
+        "center_mm": [
+          -5.012555568072794e-07,
+          12.400000110494874,
+          17.626520295326827
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            78.75254553186099,
+            -2.529563091805672e-06,
+            1.3993707027513484e-05
+          ],
+          [
+            -2.529563091805672e-06,
+            281.4575016710843,
+            -1.3766750833019613e-06
+          ],
+          [
+            1.3993707027513484e-05,
+            -1.3766750833019613e-06,
+            203.06426741639632
+          ]
+        ],
+        "inertia_model": "exact trimesh watertight STL mass properties at density 1.24e-3 g/mm^3"
+      },
+      {
+        "name": "aida_head_cosmetic_front",
+        "mass_g": 10.497404309819533,
+        "center_mm": [
+          6.677967402495972e-06,
+          -22.116084450129577,
+          22.306763736134496
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            4786.484150683683,
+            -0.03284367114187847,
+            0.026407354024255737
+          ],
+          [
+            -0.03284367114187847,
+            10063.493842012856,
+            -582.6536576558839
+          ],
+          [
+            0.026407354024255737,
+            -582.6536576558839,
+            8791.61331510466
+          ]
+        ],
+        "inertia_model": "exact trimesh watertight STL mass properties at density 1.24e-3 g/mm^3"
+      },
+      {
+        "name": "aida_head_cosmetic_rear",
+        "mass_g": 9.171195100816647,
+        "center_mm": [
+          0.14879556580025866,
+          23.793208401521884,
+          20.950951300480046
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            3882.270495861868,
+            12.810522720145569,
+            -40.15333673372314
+          ],
+          [
+            12.810522720145569,
+            8627.718675259299,
+            555.2138269337937
+          ],
+          [
+            -40.15333673372314,
+            555.2138269337937,
+            7455.43843665822
+          ]
+        ],
+        "inertia_model": "exact trimesh watertight STL mass properties at density 1.24e-3 g/mm^3"
+      },
+      {
+        "name": "aida_head_tof_bracket",
+        "mass_g": 0.7000147278786242,
+        "center_mm": [
+          -3.118821752319232e-06,
+          -32.27879794790281,
+          50.266325016098406
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            58.06193144778492,
+            -1.4372903116818534e-06,
+            -6.267222243266655e-06
+          ],
+          [
+            -1.4372903116818534e-06,
+            22.752605427882653,
+            3.217341205076394
+          ],
+          [
+            -6.267222243266655e-06,
+            3.217341205076394,
+            63.768874112191334
+          ]
+        ],
+        "inertia_model": "exact trimesh watertight STL mass properties at density 1.24e-3 g/mm^3"
+      },
+      {
+        "name": "aida_head_antenna_mast",
+        "mass_g": 0.33292705161432234,
+        "center_mm": [
+          10.00006106250693,
+          14.000036292633446,
+          67.65884553722131
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            31.004595868064257,
+            -1.6290103779465427e-05,
+            -6.589840749511495e-05
+          ],
+          [
+            -1.6290103779465427e-05,
+            31.004630014512895,
+            1.969459641026333e-05
+          ],
+          [
+            -6.589840749511495e-05,
+            1.969459641026333e-05,
+            0.7510739673273336
+          ]
+        ],
+        "inertia_model": "exact trimesh watertight STL mass properties at density 1.24e-3 g/mm^3"
+      },
+      {
+        "name": "fixed_components_remainder",
+        "mass_g": 6.69,
+        "center_mm": [
+          0.0,
+          0.0,
+          3.77
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "inertia_model": "measured lumped remainder point mass; self-inertia omitted, parallel-axis term included"
+      },
+      {
+        "name": "reference_head_ballast",
+        "mass_g": 5.691897558449952,
+        "center_mm": [
+          0.0,
+          -19.0,
+          1.75
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            64.42620900425779,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            64.42620900425779,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            113.6740245193157
+          ]
+        ],
+        "inertia_model": "solid lead cylinder from generate_head_parts.ballast_spec(): radius 6.32 mm, height 4.0 mm"
+      },
+      {
+        "name": "tof_sensor",
+        "mass_g": 0.6,
+        "center_mm": [
+          0.0,
+          -39.5946,
+          47.6607
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "inertia_model": "small audit allowance point mass; self-inertia omitted, parallel-axis term included"
+      },
+      {
+        "name": "tof_harness",
+        "mass_g": 0.8,
+        "center_mm": [
+          10.24145855525018,
+          -18.309346634424113,
+          33.961067939709174
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "inertia_model": "small audit allowance point mass; self-inertia omitted, parallel-axis term included"
+      },
+      {
+        "name": "antenna_coax",
+        "mass_g": 0.8,
+        "center_mm": [
+          7.356827668849787,
+          13.461518064638277,
+          49.01007732163618
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "inertia_model": "small audit allowance point mass; self-inertia omitted, parallel-axis term included"
+      },
+      {
+        "name": "epoxy",
+        "mass_g": 0.6,
+        "center_mm": [
+          -3.118821752319232e-06,
+          -32.27879794790281,
+          50.266325016098406
+        ],
+        "self_inertia_g_mm2_about_own_com": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "inertia_model": "small audit allowance point mass; self-inertia omitted, parallel-axis term included"
+      }
+    ]
+  },
+  "checks_vs_v6_head_checks": {
+    "nominal": {
+      "expected_mass_g": 67.35447238928347,
+      "mass_delta_g": 0.0,
+      "mass_pass": true,
+      "expected_com_z_mm": 13.714731594213319,
+      "com_z_delta_mm": 1.7763568394002505e-15,
+      "com_z_pass": true
+    },
+    "conservative": {
+      "expected_mass_g": 68.35447238928347,
+      "mass_delta_g": 0.0,
+      "mass_pass": true,
+      "expected_com_z_mm": 14.168580163365373,
+      "com_z_delta_mm": 0.0,
+      "com_z_pass": true
+    }
+  },
+  "all_checks_pass": true
+}
