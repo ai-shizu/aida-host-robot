@@ -24,7 +24,6 @@ PRINTED = [
     "aida_head_core_rear_cover",
     "aida_head_cosmetic_front",
     "aida_head_cosmetic_rear",
-    "aida_head_tof_bracket",
     "aida_head_antenna_mast",
 ]
 
@@ -136,7 +135,7 @@ def mass_report(printed, refs):
     tof_z = z_of("reference_vl53l5cx_pololu3417", float(g.P.tof_center[2]))
     harness_z = z_of("reference_vl53l5cx_i2c_harness", 36.0)
     coax_z = z_of("reference_ufl_113mm_wire_antenna", 49.0)
-    epoxy_z = float(printed["aida_head_tof_bracket"].center_mass[2])
+    epoxy_z = float(g.P.tof_center[2])
 
     nominal_extra = [
         ballast_item,
@@ -232,9 +231,14 @@ def tof_report(printed):
                     }
                 )
         zone_rows.append(row)
+    eye = g.tof_eye_geometry()
     return {
         "center_mm": [float(x) for x in center],
         "tilt_down_deg": float(g.P.tof_tilt_down_deg),
+        "eye_center_mm": [float(x) for x in eye["center"]],
+        "eye_diameter_mm": float(eye["diameter_mm"]),
+        "eye_axis_distance_mm": float(eye["axis_distance_mm"]),
+        "eye_note": "printed-shell ray test includes the curved wall thickness, interior rim boss, and core-integrated retention cradle",
         "blocked_count": len(blocked),
         "blocked_zones": blocked,
         "lowest_row_table_hits": lowest_row_hits,
@@ -246,7 +250,7 @@ def tof_report(printed):
 
 
 def camera_fov_report(printed):
-    origin = np.array([0.0, -33.0, 22.0])
+    origin = np.array([g.P.camera_center_x, g.P.camera_pod_front_y, g.P.camera_center_z])
     result = {}
     for name, base in {
         "left": (-1.0, 0.0),
@@ -368,11 +372,13 @@ def main():
         print("  ", row["kind"], row["part_a"], "vs", row["part_b"], row["intersection_volume_mm3"])
     for key in ("printed_only", "nominal", "conservative"):
         print(f"{key}: {mass[key]['mass_g']:.3f} g, CoM z {mass[key]['com_z_mm']:.3f} mm")
+    lowest_min = tof["lowest_row_min_beyond_sphere_edge_mm"]
+    lowest_text = "n/a" if lowest_min is None else f"{lowest_min:.1f} mm"
     print(
         "ToF:",
         np.round(tof["center_mm"], 3).tolist(),
         f"tilt {tof['tilt_down_deg']:.1f} deg, blocked {tof['blocked_count']},",
-        f"lowest-row beyond edge {tof['lowest_row_min_beyond_sphere_edge_mm']:.1f} mm",
+        f"lowest-row beyond edge {lowest_text}",
     )
     print("camera FOV half angles:", {k: v["clear_half_angle_deg"] for k, v in fov.items() if isinstance(v, dict)})
     print(f"mast exposed tip {mast['exposed_tip_length_mm']:.2f} mm, bore {mast['bore_diameter_mm']:.2f} mm")

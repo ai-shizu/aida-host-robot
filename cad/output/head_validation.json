@@ -19,7 +19,7 @@
     "tray_top_z": 32.2,
     "wall": 1.4,
     "rear_cover_thickness": 1.2,
-    "camera_center_x": 0.0,
+    "camera_center_x": 8.0,
     "camera_center_z": 22.0,
     "camera_pod_radius": 9.0,
     "camera_pod_depth": 14.0,
@@ -48,6 +48,7 @@
     "microphone_duct_inner_radius": 1.8,
     "microphone_duct_outer_radius": 3.2,
     "microphone_duct_shell_gap": 0.8,
+    "microphone_shell_port_diameter": 3.0,
     "microphone_collar_base_radius": 4.5,
     "microphone_collar_top_z": 34.8,
     "roof_cross_rib_width": 1.6,
@@ -82,6 +83,7 @@
     "camera_bezel_inner_radius": 4.8,
     "camera_aperture_rear_radius": 3.7,
     "camera_aperture_half_angle": 50.0,
+    "camera_shell_aperture_clearance": 0.25,
     "camera_bezel_depth": 11.0,
     "screw_clearance_m2": 2.2,
     "screw_pilot_m2": 1.6,
@@ -93,19 +95,19 @@
     "effective_print_fill": 0.44,
     "lwpla_expanded_density_g_cm3": 0.6,
     "tof_center": [
-      0.0,
-      -39.5946,
-      47.6607
+      -17.93,
+      -31.76,
+      16.74
     ],
-    "tof_tilt_down_deg": 25.0,
-    "tof_carrier_width_mm": 12.7,
-    "tof_carrier_height_mm": 17.8,
+    "tof_tilt_down_deg": 12.0,
+    "tof_yaw_left_deg": 22.0,
+    "tof_carrier_width_mm": 17.8,
+    "tof_carrier_height_mm": 12.7,
     "tof_carrier_envelope_thickness_mm": 3.0,
     "tof_fov_half_angle_deg": 22.5,
-    "tof_wire_slot_xy": [
-      4.4,
-      2.4
-    ],
+    "tof_eye_radial_margin_mm": 0.4,
+    "tof_pocket_clearance_mm": 0.2,
+    "tof_retention_wall_mm": 1.3,
     "antenna_socket_xy": [
       10.0,
       14.0
@@ -172,41 +174,28 @@
     },
     "shell_holes": [
       [
-        3.7,
-        5.85,
-        0.9
-      ],
-      [
-        5.7,
-        5.85,
-        0.7
-      ],
-      [
-        4.7,
-        7.582050807568876,
-        0.7
-      ],
-      [
-        2.7000000000000006,
-        7.582050807568877,
-        0.7
-      ],
-      [
-        1.7000000000000002,
-        5.85,
-        0.7
-      ],
-      [
-        2.6999999999999993,
-        4.117949192431123,
-        0.7
-      ],
-      [
-        4.7,
-        4.117949192431123,
-        0.7
+        3.838362686339967,
+        6.068762625699677,
+        1.5
       ]
-    ]
+    ],
+    "shell_port": {
+      "center": [
+        3.838362686339967,
+        6.068762625699677,
+        50.92980182552583
+      ],
+      "normal": [
+        0.08435961947999926,
+        0.13337939836702586,
+        0.9874681719895785
+      ],
+      "radius_mm": 1.5,
+      "diameter_mm": 3.0,
+      "axis_tilt_from_vertical_deg": 9.080283975492152,
+      "outer_xy_offset_from_duct_mm": 0.25884613069201823,
+      "axis_error_at_chimney_top_mm": 5.577755798635154e-11
+    }
   },
   "dummy_ballast": {
     "m20": {
@@ -285,14 +274,14 @@
     "aida_head_core_m15x3": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 24979.0,
+      "volume_mm3": 25844.2,
       "bounds_mm": {
         "x": [
           -30.5,
           30.5
         ],
         "y": [
-          -33.0,
+          -39.32,
           30.5
         ],
         "z": [
@@ -323,26 +312,26 @@
     "aida_head_cosmetic_front": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 8465.6,
+      "volume_mm3": 8002.3,
       "bounds_mm": {
         "x": [
           -45.5,
           45.5
         ],
         "y": [
-          -44.66,
+          -45.4,
           2.0
         ],
         "z": [
           -6.08,
-          52.05
+          51.5
         ]
       }
     },
     "aida_head_cosmetic_rear": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 7396.1,
+      "volume_mm3": 7400.0,
       "bounds_mm": {
         "x": [
           -45.46,
@@ -355,25 +344,6 @@
         "z": [
           -6.08,
           53.12
-        ]
-      }
-    },
-    "aida_head_tof_bracket": {
-      "watertight": true,
-      "solid_count": 1,
-      "volume_mm3": 564.5,
-      "bounds_mm": {
-        "x": [
-          -7.5,
-          7.5
-        ],
-        "y": [
-          -42.78,
-          -12.19
-        ],
-        "z": [
-          41.89,
-          58.06
         ]
       }
     },
@@ -401,16 +371,15 @@
     "aida_dummy_head_m20x5": 27.95,
     "aida_dummy_head_m15x3": 29.41,
     "aida_dummy_ballast_lid": 1.75,
-    "aida_head_core_m15x3": 13.63,
+    "aida_head_core_m15x3": 14.1,
     "aida_head_core_rear_cover": 0.66,
-    "aida_head_cosmetic_front": 5.08,
+    "aida_head_cosmetic_front": 4.8,
     "aida_head_cosmetic_rear": 4.44,
-    "aida_head_tof_bracket": 0.31,
     "aida_head_antenna_mast": 0.15
   },
-  "production_printed_mass_estimate_g": 23.8,
+  "production_printed_mass_estimate_g": 24.0,
   "fixed_component_mass_estimate_g": 23.6,
-  "total_mass_estimate_g": 47.4,
+  "total_mass_estimate_g": 47.6,
   "component_interference": [
     {
       "printed_part": "core",
@@ -693,76 +662,6 @@
       "intentional_contact": true
     },
     {
-      "printed_part": "tof_bracket",
-      "reference_part": "reference_camera_module",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "printed_part": "tof_bracket",
-      "reference_part": "reference_dtp502035_lipo",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "printed_part": "tof_bracket",
-      "reference_part": "reference_xiao_sense_stack",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "printed_part": "tof_bracket",
-      "reference_part": "reference_head_battery_breakout",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "printed_part": "tof_bracket",
-      "reference_part": "reference_head_battery_plug_wire",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "printed_part": "tof_bracket",
-      "reference_part": "reference_vl53l5cx_pololu3417",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "printed_part": "tof_bracket",
-      "reference_part": "reference_vl53l5cx_i2c_harness",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "printed_part": "tof_bracket",
-      "reference_part": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "printed_part": "tof_bracket",
-      "reference_part": "reference_ufl_113mm_wire_antenna",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "printed_part": "tof_bracket",
-      "reference_part": "reference_ptfe_contact_pads",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": true
-    },
-    {
       "printed_part": "antenna_mast",
       "reference_part": "reference_camera_module",
       "intersection_volume_mm3": 0.0,
@@ -854,12 +753,6 @@
     },
     {
       "part_a": "core",
-      "part_b": "tof_bracket",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "part_a": "core",
       "part_b": "antenna_mast",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -878,12 +771,6 @@
     },
     {
       "part_a": "rear_cover",
-      "part_b": "tof_bracket",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "part_a": "rear_cover",
       "part_b": "antenna_mast",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -896,30 +783,12 @@
     },
     {
       "part_a": "cosmetic_front",
-      "part_b": "tof_bracket",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "part_a": "cosmetic_front",
       "part_b": "antenna_mast",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "part_a": "cosmetic_rear",
-      "part_b": "tof_bracket",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "part_a": "cosmetic_rear",
-      "part_b": "antenna_mast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "part_a": "tof_bracket",
       "part_b": "antenna_mast",
       "intersection_volume_mm3": 0.0,
       "pass": true

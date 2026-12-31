@@ -6,6 +6,7 @@
 #include <array>
 #include <vector>
 
+#include "aida/camera_geometry.h"
 #include "aida/camera_stream.h"
 #include "aida/protocol.h"
 #include "aida_embedded/board_xiao.h"

@@ -81,7 +81,7 @@ class HeadParams:
 
     # Face layout.  The production exterior is smooth where the round LCD
     # used to be; only the small camera aperture remains on the face.
-    camera_center_x: float = 0.0  # v6: centered (was 20.0) for symmetric FOV and shell clearance
+    camera_center_x: float = 8.0  # v6.1: +X offset on the v5 camera side; 8 mm is visible without large shell-geometry asymmetry
     camera_center_z: float = 22.0
     camera_pod_radius: float = 9.0  # v6: enlarged so the conical aperture keeps >=1.2 mm wall
     camera_pod_depth: float = 14.0
@@ -102,6 +102,7 @@ class HeadParams:
     microphone_duct_inner_radius: float = 1.8
     microphone_duct_outer_radius: float = 3.2
     microphone_duct_shell_gap: float = 0.8
+    microphone_shell_port_diameter: float = 3.0
     microphone_collar_base_radius: float = 4.5
     microphone_collar_top_z: float = 34.8
     roof_cross_rib_width: float = 1.6
@@ -126,6 +127,7 @@ class HeadParams:
     camera_bezel_inner_radius: float = 4.8
     camera_aperture_rear_radius: float = 3.7
     camera_aperture_half_angle: float = 50.0
+    camera_shell_aperture_clearance: float = 0.25  # radial print/alignment tolerance applied only to the cosmetic shell cutter
     camera_bezel_depth: float = 11.0
 
     # Fasteners and print assumptions.
@@ -139,15 +141,21 @@ class HeadParams:
     effective_print_fill: float = 0.44  # legacy fallback only; v6 uses slicer-calibrated per-part fill
     lwpla_expanded_density_g_cm3: float = 0.60  # legacy LW-PLA cosmetic estimate, superseded in v6
 
-    # ST VL53L5CX on Pololu #3417 (12.7 x 17.8 mm carrier).  The carrier
-    # center is outside the front/top dome and looks forward/down.
-    tof_center: tuple[float, float, float] = (0.0, -39.5946, 47.6607)
-    tof_tilt_down_deg: float = 25.0
-    tof_carrier_width_mm: float = 12.7
-    tof_carrier_height_mm: float = 17.8
+    # ST VL53L5CX on Pololu #3417 (12.7 x 17.8 mm carrier).  v6-R1 moves
+    # the carrier to the opposite side of the face from the x=+8 camera.
+    # Its optical axis looks forward/down through a small uncovered eye near
+    # x=-21 on the dome; the 20 deg left yaw keeps the bottom-row table return
+    # in the required >=150 mm ahead-of-ball band while clearing the bezel.
+    tof_center: tuple[float, float, float] = (-17.93, -31.76, 16.74)
+    tof_tilt_down_deg: float = 12.0
+    tof_yaw_left_deg: float = 22.0
+    tof_carrier_width_mm: float = 17.8
+    tof_carrier_height_mm: float = 12.7
     tof_carrier_envelope_thickness_mm: float = 3.0
     tof_fov_half_angle_deg: float = 22.5
-    tof_wire_slot_xy: tuple[float, float] = (4.4, 2.4)
+    tof_eye_radial_margin_mm: float = 0.4
+    tof_pocket_clearance_mm: float = 0.2
+    tof_retention_wall_mm: float = 1.3
 
     # 2.4 GHz quarter-wave wire antenna in the decorative BB-8 mast.  The
     # mast is a separate printable part retained in a stepped socket in the
@@ -230,6 +238,22 @@ def cylinder_along_vector(radius, height, direction, center=(0, 0, 0)):
     return obj.translate(center)
 
 
+def cone_along_vector(radius_start, radius_end, height, direction, start):
+    """Cone/frustum whose local +Z axis runs along direction from start."""
+    vec = np.array(direction, dtype=float)
+    vec = vec / np.linalg.norm(vec)
+    z = np.array([0.0, 0.0, 1.0])
+    axis = np.cross(z, vec)
+    n = np.linalg.norm(axis)
+    obj = cq.Workplane(obj=cq.Solid.makeCone(float(radius_start), float(radius_end), float(height)))
+    if n > 1e-9:
+        angle = math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(z, vec))))))
+        obj = obj.rotate((0, 0, 0), tuple(axis), angle)
+    elif vec[2] < 0:
+        obj = obj.rotate((0, 0, 0), (1, 0, 0), 180)
+    return obj.translate(tuple(float(v) for v in start))
+
+
 def unit(vec):
     arr = np.asarray(vec, dtype=float)
     return arr / np.linalg.norm(arr)
@@ -291,14 +315,140 @@ def mesh_path_tube(points, radius, sections=16):
 
 def tof_sensor_frame():
     tilt = math.radians(P.tof_tilt_down_deg)
-    optical = unit((0.0, -math.cos(tilt), -math.sin(tilt)))
-    horizontal = np.array([1.0, 0.0, 0.0])
+    yaw = math.radians(P.tof_yaw_left_deg)
+    optical = unit((
+        -math.sin(yaw) * math.cos(tilt),
+        -math.cos(yaw) * math.cos(tilt),
+        -math.sin(tilt),
+    ))
+    horizontal = unit((math.cos(yaw), -math.sin(yaw), 0.0))
     vertical = unit(np.cross(optical, horizontal))
     # cross(optical, x) points downward for this forward/down optical axis;
     # flip it so positive sensor-vertical zones point upward.
     if vertical[2] < 0.0:
         vertical = -vertical
     return horizontal, vertical, optical
+
+
+def tof_local_point(x, v, n):
+    x_axis, vertical, optical = tof_sensor_frame()
+    center = np.asarray(P.tof_center, dtype=float)
+    return tuple(center + x_axis * x + vertical * v + optical * n)
+
+
+def tof_eye_geometry():
+    """Outer-shell intersection and FoV opening sizes for the internal ToF."""
+    x_axis, vertical, optical = tof_sensor_frame()
+    center = np.asarray(P.tof_center, dtype=float)
+    sphere_center = np.array([0.0, 0.0, P.cosmetic_sphere_center_z])
+
+    def forward_sphere_distance(origin, direction, radius):
+        oc = origin - sphere_center
+        aa = float(np.dot(direction, direction))
+        bb = 2.0 * float(np.dot(oc, direction))
+        cc = float(np.dot(oc, oc) - radius**2)
+        root = math.sqrt(max(0.0, bb * bb - 4.0 * aa * cc))
+        return max((-bb + s * root) / (2.0 * aa) for s in (-1.0, 1.0))
+
+    t = forward_sphere_distance(center, optical, P.cosmetic_outer_radius)
+    inner_t = forward_sphere_distance(
+        center,
+        optical,
+        P.cosmetic_outer_radius - P.cosmetic_wall,
+    )
+    eye = center + optical * t
+    normal = unit(eye - sphere_center)
+    tan_half = math.tan(math.radians(P.tof_fov_half_angle_deg))
+    margin = P.tof_eye_radial_margin_mm
+    radius = t * tan_half + margin
+
+    # The visible bore follows the local shell normal, so its intersection with
+    # the spherical skin is a true circle.  Its radius must include the curved
+    # shell footprint of the margin-expanded square pyramid, not merely the
+    # smaller footprint on the flat plane at the axial outer-surface hit.  For
+    # each square corner edge, the maximum radial offset through the thin wall
+    # occurs at an inner or outer spherical endpoint.
+    outer_round_radius = 0.0
+    for sx, sv in ((-1.0, -1.0), (-1.0, 1.0), (1.0, -1.0), (1.0, 1.0)):
+        edge_base = center + x_axis * (sx * margin) + vertical * (sv * margin)
+        edge_direction = optical + x_axis * (sx * tan_half) + vertical * (sv * tan_half)
+        for shell_radius in (
+            P.cosmetic_outer_radius - P.cosmetic_wall,
+            P.cosmetic_outer_radius,
+        ):
+            n_edge = forward_sphere_distance(edge_base, edge_direction, shell_radius)
+            point = edge_base + edge_direction * n_edge
+            rel = point - eye
+            radial_sq = float(np.dot(rel, rel) - np.dot(rel, normal) ** 2)
+            outer_round_radius = max(outer_round_radius, math.sqrt(max(0.0, radial_sq)))
+
+    return {
+        "center": eye,
+        "normal": normal,
+        "axis_distance_mm": t,
+        "inner_axis_distance_mm": inner_t,
+        "radius_mm": radius,
+        "diameter_mm": 2.0 * radius,
+        "outer_round_radius_mm": outer_round_radius,
+        "outer_round_diameter_mm": 2.0 * outer_round_radius,
+    }
+
+
+def tof_eye_cutter():
+    """Inner square-pyramid frustum matching the VL53L5CX FoV in both axes.
+
+    This cutter stops at the shell inner surface.  The outer skin itself is
+    opened separately by the round normal bore so the visible eye is circular.
+    """
+    x_axis, vertical, optical = tof_sensor_frame()
+    center = np.asarray(P.tof_center, dtype=float)
+    eye = tof_eye_geometry()
+    tan_half = math.tan(math.radians(P.tof_fov_half_angle_deg))
+    margin = P.tof_eye_radial_margin_mm
+
+    # Start just behind the optical centre while keeping a finite positive end
+    # face, and stop a nominal 0.02 mm inside the shell inner surface.  The
+    # round bore overlaps this end through the thin cosmetic wall.
+    start_n = -0.45
+    end_n = eye["inner_axis_distance_mm"] - 0.02
+
+    def half_width(n):
+        return margin + n * tan_half
+
+    def square_wire(n):
+        half = half_width(n)
+        plane_center = center + optical * n
+        vertices = []
+        for sx, sv in ((1.0, 1.0), (-1.0, 1.0), (-1.0, -1.0), (1.0, -1.0)):
+            point = plane_center + x_axis * (sx * half) + vertical * (sv * half)
+            vertices.append(tuple(float(v) for v in point))
+        return cq.Wire.makePolygon(vertices, close=True)
+
+    solid = cq.Solid.makeLoft([square_wire(start_n), square_wire(end_n)], ruled=True)
+    if not solid.isValid():
+        raise ValueError("invalid ToF inner square-pyramid eye cutter")
+    return cq.Workplane(obj=solid)
+
+
+def tof_round_eye_cutter():
+    """Round outer-skin bore centred on the local shell normal."""
+    eye = tof_eye_geometry()
+    outside = 0.60
+    inside_overlap = 0.45
+    inward_depth = P.cosmetic_wall + inside_overlap
+    height = outside + inward_depth
+    center = tuple(
+        eye["center"] + eye["normal"] * (outside - height / 2.0)
+    )
+    solid = cylinder_along_vector(
+        eye["outer_round_radius_mm"],
+        height,
+        eye["normal"],
+        center,
+    )
+    if not solid.val().isValid():
+        raise ValueError("invalid ToF round outer eye cutter")
+    return solid
 
 
 def tof_shell_mount_frame():
@@ -357,6 +507,86 @@ def ballast_spec():
     }
 
 
+def make_tof_retention_cradle():
+    """Core-integrated U-pocket for the internal VL53L5CX carrier.
+
+    The carrier slides into the open +sensor-vertical end before the cosmetic
+    shell is fitted.  Nominal clearance is 0.2 mm per side.  Retention does
+    not use flexing printed tabs: a thin compressed foam/adhesive pad on the
+    back plate holds the carrier after insertion, which is appropriate for PLA.
+    """
+    x_axis, vertical, optical = tof_sensor_frame()
+    center = np.asarray(P.tof_center, dtype=float)
+    clear = P.tof_pocket_clearance_mm
+    wall = P.tof_retention_wall_mm
+    hw = P.tof_carrier_width_mm / 2.0
+    hh = P.tof_carrier_height_mm / 2.0
+    ht = P.tof_carrier_envelope_thickness_mm / 2.0
+
+    def at(x, v, n):
+        return center + x_axis * x + vertical * v + optical * n
+
+    def ob(size, x, v, n):
+        return oriented_box(size, at(x, v, n), x_axis, vertical, optical)
+
+    cavity_x = hw + clear
+    cavity_v = hh + clear
+    back_inner = -(ht + clear)
+    back_outer = back_inner - 1.4
+    front_inner = ht + clear
+    front_outer = front_inner + 0.75
+    rail_outer_x = cavity_x + wall
+    rail_center_x = cavity_x + wall / 2.0
+    end_outer_v = cavity_v + wall
+    end_center_v = cavity_v + wall / 2.0
+
+    pieces = [
+        # Back plate: 1.4 mm thick, outside the carrier by the nominal pocket clearance.
+        ob((2.0 * rail_outer_x, 2.0 * cavity_v, 1.4), 0.0, 0.0, (back_inner + back_outer) / 2.0),
+    ]
+    # Side rails run the full slide-in length and are 1.3 mm thick.
+    rail_v_len = end_outer_v + cavity_v
+    rail_v_center = (end_outer_v - cavity_v) / 2.0
+    rail_n_center = (back_outer + front_outer) / 2.0
+    rail_n_len = front_outer - back_outer
+    for sx in (-1.0, 1.0):
+        pieces.append(
+            ob((wall, rail_v_len, rail_n_len), sx * rail_center_x, rail_v_center, rail_n_center)
+        )
+    # Closed end opposite the insertion direction.
+    pieces.append(
+        ob((2.0 * rail_outer_x, wall, rail_n_len), 0.0, -end_center_v, rail_n_center)
+    )
+    # Front edge lips retain the board in the optical direction without entering
+    # the 0.2 mm clearance envelope.  The +v end remains open for insertion.
+    lip_n_center = front_inner + 0.75 / 2.0
+    lip_v_len = 2.0 * cavity_v - wall
+    lip_v_center = -wall / 2.0
+    for sx in (-1.0, 1.0):
+        pieces.append(
+            ob((0.8, lip_v_len, 0.75), sx * (cavity_x - 0.4), lip_v_center, lip_n_center)
+        )
+    pieces.append(
+        ob((2.0 * cavity_x, 0.8, 0.75), 0.0, -(cavity_v - 0.4), lip_n_center)
+    )
+    # The open end remains unobstructed for insertion.  PLA is too brittle for
+    # the former thin snap-gate tabs, so final retention is the compressed
+    # foam/adhesive pad described above rather than a printed flexure.
+
+    # Three short cylindrical roots tie the floating pocket into the tray front
+    # wall without entering the electronics cavity (their +Y ends stop inside
+    # the 1.4 mm wall).  Diameter 2.8 mm exceeds the 1.2 mm minimum wall.
+    roots = []
+    for lx, lv in ((-7.0, -3.0), (0.0, -3.0), (7.0, -3.0)):
+        a = at(lx, lv, back_outer)
+        b = np.array([a[0], -19.35, a[2]])
+        vec = b - a
+        length = float(np.linalg.norm(vec))
+        if length > 0.1:
+            roots.append(cylinder_along_vector(1.4, length + 0.25, vec, tuple((a + b) / 2.0)))
+    return union_all([*pieces, *roots])
+
+
 def microphone_port_center():
     return (
         P.xiao_center[0] + P.microphone_offset_xy[0],
@@ -368,6 +598,11 @@ def microphone_port_center():
 def cosmetic_inner_surface_z(x, y):
     inner_radius = P.cosmetic_outer_radius - P.cosmetic_wall
     return P.cosmetic_sphere_center_z + math.sqrt(max(0.0, inner_radius * inner_radius - x * x - y * y))
+
+
+def cosmetic_outer_surface_z(x, y):
+    outer_radius = P.cosmetic_outer_radius
+    return P.cosmetic_sphere_center_z + math.sqrt(max(0.0, outer_radius * outer_radius - x * x - y * y))
 
 
 def microphone_duct_dimensions():
@@ -384,23 +619,54 @@ def microphone_duct_dimensions():
     }
 
 
+def microphone_shell_port_geometry():
+    """Single exterior microphone port, normal to the spherical cosmetic dome."""
+    target_x, target_y, _ = microphone_port_center()
+    chimney_top_z = microphone_duct_dimensions()["top_z"]
+    x, y = target_x, target_y
+    residual = 0.0
+    for _iteration in range(12):
+        z = cosmetic_outer_surface_z(x, y)
+        normal = np.array([x, y, z - P.cosmetic_sphere_center_z], dtype=float) / P.cosmetic_outer_radius
+        along_axis = (chimney_top_z - z) / normal[2]
+        residual_x = x + normal[0] * along_axis - target_x
+        residual_y = y + normal[1] * along_axis - target_y
+        residual = math.hypot(residual_x, residual_y)
+        x -= residual_x
+        y -= residual_y
+        if residual < 1e-9:
+            break
+    if residual >= 1e-6:
+        raise ValueError("microphone shell-port alignment did not converge")
+    z = cosmetic_outer_surface_z(x, y)
+    surface = np.array([x, y, z], dtype=float)
+    sphere_center = np.array([0.0, 0.0, P.cosmetic_sphere_center_z])
+    normal = unit(surface - sphere_center)
+    radius = P.microphone_shell_port_diameter / 2.0
+    return {
+        "center": tuple(float(v) for v in surface),
+        "normal": tuple(float(v) for v in normal),
+        "radius_mm": float(radius),
+        "diameter_mm": float(P.microphone_shell_port_diameter),
+        "axis_tilt_from_vertical_deg": float(math.degrees(math.acos(max(-1.0, min(1.0, normal[2]))))),
+        "outer_xy_offset_from_duct_mm": float(math.hypot(x - target_x, y - target_y)),
+        "axis_error_at_chimney_top_mm": float(residual),
+    }
+
+
 def microphone_hole_pattern():
-    x, y, _ = microphone_port_center()
-    holes = [(x, y, 0.9)]
-    for angle in range(0, 360, 60):
-        a = math.radians(angle)
-        holes.append((x + 2.0 * math.cos(a), y + 2.0 * math.sin(a), 0.7))
-    return holes
+    center = microphone_shell_port_geometry()["center"]
+    return [(center[0], center[1], P.microphone_shell_port_diameter / 2.0)]
 
 
 def validate_microphone_hole_antenna_clearance():
-    antenna_bosses = [((10.0, 4.5), max(2.1, 0.75 + 1.25)), ((16.0, 7.0), max(2.1, 1.0 + 1.25))]
+    antenna = antenna_socket_geometry()
+    socket_radius = P.antenna_socket_diameter_mm / 2.0
     clearances = []
     for hx, hy, hole_radius in microphone_hole_pattern():
-        for (ax, ay), boss_radius in antenna_bosses:
-            clearances.append(math.hypot(hx - ax, hy - ay) - boss_radius - hole_radius)
+        clearances.append(math.hypot(hx - antenna["x"], hy - antenna["y"]) - socket_radius - hole_radius)
     if min(clearances) < 0.5:
-        raise ValueError("microphone holes overlap an antenna boss")
+        raise ValueError("microphone port is too close to the antenna socket")
 
 
 def radial_point(radius, angle_deg, z):
@@ -758,6 +1024,10 @@ def make_core_front(magnet_diameter=15.0, magnet_thickness=3.0):
         center = tuple(c0 + d * 1.0)
         core = core.cut(cylinder_along_vector(P.screw_pilot_m2 / 2.0, 4.5, radial_direction(angle), center))
 
+    # Internal ToF pocket cantilevers forward from the tray front wall.  It is
+    # part of the functional core, so the cosmetic shell carries no sensor load.
+    core = core.union(make_tof_retention_cradle())
+
     # Reserve the hollow dome volume for the swappable shell.  This trims only
     # the thin outermost slivers of the face pods while leaving the electronics
     # envelopes untouched, and prevents a shell revision from inheriting hidden
@@ -819,7 +1089,7 @@ def face_bezel_dimensions(x, z, depth):
         P.cosmetic_sphere_center_z,
     )
     front_y = surface_y - 0.65
-    rear_y = min(surface_y + depth - 0.65, surface_y + 5.2, P.camera_pod_front_y - 0.6)
+    rear_y = min(surface_y + depth - 0.65, surface_y + 4.5, P.camera_pod_front_y - 0.6)
     return {
         "surface_y": surface_y,
         "front_y": front_y,
@@ -900,7 +1170,7 @@ def make_cosmetic_shell_whole():
         camera_aperture_cone(
             P.camera_pod_front_y + 2.2,
             -60.0,
-            P.camera_aperture_rear_radius,
+            P.camera_aperture_rear_radius + P.camera_shell_aperture_clearance,
             P.camera_aperture_half_angle,
             P.camera_center_x,
             P.camera_center_z,
@@ -908,71 +1178,32 @@ def make_cosmetic_shell_whole():
     )
 
 
-    # Microphone pinhole grille in the cosmetic dome.  The holes sit directly
-    # above the acoustic chimney and read as a small BB-8 panel vent rather
-    # than a large speaker grille.
-    R = P.cosmetic_outer_radius
-    cz = P.cosmetic_sphere_center_z
-    for hx, hy, hole_radius in microphone_hole_pattern():
-        z_surface = cz + math.sqrt(max(0.0, R * R - hx * hx - hy * hy))
-        shell = shell.cut(cyl_z(hole_radius, 12.0, (hx, hy, z_surface)))
-
-    # v6 ToF shell interface.  A local reinforced pad keeps at least 1.2 mm of
-    # material around the 4 x 2 mm I2C wire pass even though the production
-    # cosmetic wall itself is 0.85 mm.  The shallow locating recess receives
-    # the separate glue-on ToF bracket; no sensor support geometry overhangs
-    # the cosmetic-front print orientation.
-    tof_surface, tof_x_axis, tof_tangent, tof_normal = tof_shell_mount_frame()
-    reinforcement = oriented_box(
-        (16.0, 10.0, 2.4),
-        tof_surface + tof_normal * 0.30,
-        tof_x_axis,
-        tof_tangent,
-        tof_normal,
-    )
-    shell = shell.union(reinforcement)
-    plateau_offset = 1.50
-    recess_depth = 0.70
-    recess_cutter = oriented_box(
-        (14.0, 8.0, 2.0),
-        tof_surface + tof_normal * (plateau_offset + 0.30),
-        tof_x_axis,
-        tof_tangent,
-        tof_normal,
-    )
-    shell = shell.cut(recess_cutter)
+    # Single clean microphone port in the cosmetic dome.  Cutting normal to
+    # the spherical skin keeps the visible opening circular rather than making
+    # a vertical bore intersect the curved shell as a ragged ellipse.  The
+    # Ø3.0 mm port is smaller than the Ø3.6 mm acoustic bore, so the chimney
+    # rim is not exposed as a light-coloured patch through the opening.
+    port = microphone_shell_port_geometry()
+    port_normal = np.array(port["normal"], dtype=float)
+    port_center = np.array(port["center"], dtype=float)
+    cutter_height = 5.0
+    cutter_center = port_center - port_normal * (cutter_height / 2.0 - 1.0)
     shell = shell.cut(
-        oriented_box(
-            (P.tof_wire_slot_xy[0], P.tof_wire_slot_xy[1], 5.0),
-            tof_surface + tof_normal * 0.40,
-            tof_x_axis,
-            tof_tangent,
-            tof_normal,
+        cylinder_along_vector(
+            port["radius_mm"],
+            cutter_height,
+            port_normal,
+            tuple(float(v) for v in cutter_center),
         )
     )
 
-    # Low harness grommet close to the carrier edge.  Most of the reinforcement
-    # is inside the shell so the exterior stays smooth and the protruding
-    # sensor/bracket envelopes do not have to clear a cosmetic bump.
-    wire_surface, wire_x, wire_tangent, wire_normal = tof_wire_shell_frame()
-    shell = shell.union(
-        oriented_box(
-            (10.0, 8.0, 2.4),
-            wire_surface - wire_normal * 0.75,
-            wire_x,
-            wire_tangent,
-            wire_normal,
-        )
-    )
-    shell = shell.cut(
-        oriented_box(
-            (P.tof_wire_slot_xy[0], P.tof_wire_slot_xy[1], 6.0),
-            wire_surface - wire_normal * 0.20,
-            wire_x,
-            wire_tangent,
-            wire_normal,
-        )
-    )
+    # Internal VL53L5CX eye.  The square internal frustum is the exact 45 deg
+    # FoV envelope plus a 0.4 mm radial assembly/print margin, while the outer
+    # skin opening is a separate round normal bore.  There is no cover,
+    # external plateau, reinforcement ring, or external wire pass.
+    eye = tof_eye_geometry()
+    shell = shell.cut(tof_eye_cutter())
+    shell = shell.cut(tof_round_eye_cutter())
 
     # v6 wire-antenna mast socket.  The former two decorative rod sockets are
     # removed.  This stepped vertical bore accepts the separate mast plug and
@@ -1023,77 +1254,6 @@ def make_cosmetic_shell_whole():
         )
     return shell
 
-
-
-def make_tof_bracket():
-    """Separate glue-on VL53L5CX cradle, printable without shell overhangs."""
-    x_axis, vertical, optical = tof_sensor_frame()
-    center = np.asarray(P.tof_center, dtype=float)
-    carrier_half_t = P.tof_carrier_envelope_thickness_mm / 2.0
-    rim_overlap = 0.35
-    plate_thickness = 2.0
-    pocket_depth = 0.85
-
-    plate_front_offset = carrier_half_t - rim_overlap
-    plate_center = center - optical * (plate_front_offset + plate_thickness / 2.0)
-    plate = oriented_box(
-        (15.0, 20.0, plate_thickness),
-        plate_center,
-        x_axis,
-        vertical,
-        optical,
-    )
-
-    # Shallow board-locating pocket.  It is 0.2 mm oversized in carrier width
-    # and length; the carrier is retained with a thin epoxy/CA film rather
-    # than relying on printed clamping force.
-    pocket_cutter = oriented_box(
-        (P.tof_carrier_width_mm + 0.4, P.tof_carrier_height_mm + 0.4, 1.6),
-        plate_center + optical * (plate_thickness / 2.0 + 0.8 - pocket_depth),
-        x_axis,
-        vertical,
-        optical,
-    )
-    plate = plate.cut(pocket_cutter)
-
-    # Harness escape notch through the rear/down rim of the pocket.  The wires
-    # are soldered directly to the four needed pins, so no bulky pin-header
-    # envelope is required.
-    plate = plate.cut(
-        oriented_box(
-            (15.4, 4.2, 3.2),
-            plate_center - vertical * 9.0,
-            x_axis,
-            vertical,
-            optical,
-        )
-    )
-
-    # Foot matched to the shallow shell recess with 0.3 mm side clearance and
-    # a glue film underneath.  Two 3.2 mm diameter ribs connect it to the
-    # cradle; because they are part of the separate bracket, cosmetic_front
-    # remains a clean rotated shell print.
-    surface, foot_x, foot_tangent, foot_normal = tof_shell_mount_frame()
-    recess_bottom_offset = 1.50 - 0.70
-    foot_bottom_offset = recess_bottom_offset + 0.25
-    foot_thickness = 0.55
-    foot_center = surface + foot_normal * (foot_bottom_offset + foot_thickness / 2.0)
-    foot = oriented_box(
-        (12.4, 6.4, foot_thickness),
-        foot_center,
-        foot_x,
-        foot_tangent,
-        foot_normal,
-    )
-
-    ribs = []
-    for sx in (-4.5, 4.5):
-        a = foot_center + foot_x * sx + foot_normal * 1.10
-        b = plate_center + x_axis * sx - optical * (plate_thickness / 2.0 + 0.05)
-        vec = b - a
-        length = float(np.linalg.norm(vec))
-        ribs.append(cylinder_along_vector(1.2, length + 0.4, vec, tuple((a + b) / 2.0)))
-    return union_all([plate, foot, *ribs])
 
 
 def make_antenna_mast():
@@ -1147,50 +1307,28 @@ def quadratic_bezier_points(a, c, b, count=5):
 
 
 def tof_harness_points():
-    """Dressed 4-wire harness centerline outside all mechanical envelopes.
+    """Dressed internal 4-wire harness centerline.
 
-    The first point is the first dressed bend outside the carrier envelope;
-    the short solder tails at the carrier edge are part of the electrical
-    assembly, not the free harness volume used for interference validation.
+    The first point is outside the carrier envelope at its inboard/+X edge.
+    The bundle drops below the camera pod while still in front of the tray,
+    passes around the tray's +X lower/front corner, then enters the existing
+    +X side slot below the solid tray roof.
     """
-    wire_surface, _, _, wire_normal = tof_wire_shell_frame()
-    approach = wire_surface + wire_normal * 4.0
-    through = wire_surface + wire_normal * 0.4
-    inside = wire_surface - wire_normal * 5.0
-
-    x_axis, vertical, optical = tof_sensor_frame()
-    center = np.asarray(P.tof_center, dtype=float)
-    carrier_lower_back = (
-        center
-        - vertical * (P.tof_carrier_height_mm / 2.0)
-        - optical * (P.tof_carrier_envelope_thickness_mm / 2.0)
-    )
-    start = carrier_lower_back - vertical * 1.0 - optical * 1.0
-
-    # Stay outside the dome until the reinforced grommet, then run sideways in
-    # the hollow shell volume above the solid tray roof.  The harness enters
-    # the electronics tray through the +X side slot, not through the roof.
-    exterior_curve = quadratic_bezier_points(
-        tuple(start),
-        tuple(start + np.array([0.0, 6.0, 5.0])),
-        tuple(approach),
-        count=6,
-    )
-    sideways_curve = quadratic_bezier_points(
-        tuple(inside),
-        (4.0, -20.0, 37.0),
-        (24.0, -14.0, 33.0),
-        count=6,
+    carrier_exit = tof_local_point(
+        P.tof_carrier_width_mm / 2.0 + P.tof_retention_wall_mm + 2.0,
+        -4.0,
+        0.0,
     )
     return [
-        tuple(start),
-        *exterior_curve[1:-1],
-        tuple(approach),
-        tuple(through),
-        tuple(inside),
-        *sideways_curve[1:-1],
-        (24.0, -14.0, 33.0),
-        (24.0, -12.0, 28.5),
+        carrier_exit,
+        (8.0, -35.0, 10.7),
+        (13.0, -31.0, 10.7),
+        (18.0, -28.0, 11.2),
+        (22.8, -26.5, 13.5),
+        (25.2, -23.0, 18.0),
+        (25.4, -18.0, 24.0),
+        (25.2, -12.0, 28.5),
+        (22.7, -12.0, 28.5),
         (20.5, -12.0, 28.5),
         (14.0, -12.2, 25.0),
         (8.0, -11.6, 22.6),
@@ -1367,6 +1505,7 @@ def render_views(items, output_prefix, lim=58):
         "dummy": "#72a7d8",
         "lid": "#4f8fdd",
         "camera": "#303030",
+        "tof": "#101010",
         "battery": "#7a4fc9",
         "xiao": "#1f77b4",
         "speaker": "#d62728",
@@ -1470,7 +1609,7 @@ def write_notes(validation, mass_rows, magnetic_rows):
 
 - スピーカーは電装設計どおり本体側へ置く。頭部コアと外装にはLF-K2828B112A用の大きな音抜き穴を残さない。
 - XIAO Sense拡張ボードのMSM261D3526H1CPMはtop-portマイク。Seeed Eagleボード上のMIC1位置(x=1.905,y=20.955、ボード中心から-6.35mm)を、このCADでは拡張ボード長手をhead Y、マイク側を後方+Yへ向ける向きでx=3.70, y=5.85へ配置する。
-- マイク上面へ厚さ0.4mmのfoam ringを置き、Ø3.6内径/Ø5.2外径の印刷音響チムニーで外装ドーム裏まで導く。ドーム側は中央Ø1.8、周囲6×Ø1.4の7穴で、BB-8風の小さいパネルベントとする。
+- マイク上面へ厚さ0.4mmのfoam ringを置き、Ø3.6内径/Ø5.2外径の印刷音響チムニーで外装ドーム裏まで導く。ドーム側はドーム法線方向へ開けた単一のØ3.0音孔とし、チムニー内径より小さくして内壁だけが見えるクリーンな開口にする。
 - JST-PH breakoutは中心(3,-3,26)、コネクタ嵌合方向+X。基板envelope13.5×10.5×8mmと+X側10mmのプラグ/線曲げenvelopeを干渉検証へ入れた。実装は薄いfoam tapeで固定し、分岐線は熱収縮チューブとKaptonでストレインリリーフする。
 - トレイ天面高さはスピーカー廃止後の電装高さへ合わせてz=32.2へ下げた。コネクタ上面z=30との間に0.8mmの公称隙間がある。
 
@@ -1508,7 +1647,6 @@ def main():
     rear_cover = make_rear_cover()
     cosmetic_whole = make_cosmetic_shell_whole()
     cosmetic_front, cosmetic_rear = split_cosmetic_shell(cosmetic_whole)
-    tof_bracket = make_tof_bracket()
     antenna_mast = make_antenna_mast()
 
     shapes = {
@@ -1519,7 +1657,6 @@ def main():
         "aida_head_core_rear_cover": export_shape(rear_cover, "aida_head_core_rear_cover"),
         "aida_head_cosmetic_front": export_shape(cosmetic_front, "aida_head_cosmetic_front"),
         "aida_head_cosmetic_rear": export_shape(cosmetic_rear, "aida_head_cosmetic_rear"),
-        "aida_head_tof_bracket": export_shape(tof_bracket, "aida_head_tof_bracket"),
         "aida_head_antenna_mast": export_shape(antenna_mast, "aida_head_antenna_mast"),
     }
 
@@ -1535,7 +1672,6 @@ def main():
     prod_assy.add(rear_cover.val(), name="rear_cover")
     prod_assy.add(cosmetic_front.val(), name="cosmetic_shell_front")
     prod_assy.add(cosmetic_rear.val(), name="cosmetic_shell_rear")
-    prod_assy.add(tof_bracket.val(), name="tof_bracket")
     prod_assy.add(antenna_mast.val(), name="antenna_mast")
     prod_assy.save(str(OUT / "aida_production_head_assembly.step"), "STEP")
 
@@ -1550,7 +1686,6 @@ def main():
     cover_mesh = exported_meshes["aida_head_core_rear_cover"]
     cosmetic_front_mesh = exported_meshes["aida_head_cosmetic_front"]
     cosmetic_rear_mesh = exported_meshes["aida_head_cosmetic_rear"]
-    tof_bracket_mesh = exported_meshes["aida_head_tof_bracket"]
     antenna_mast_mesh = exported_meshes["aida_head_antenna_mast"]
     dummy20_mesh = exported_meshes["aida_dummy_head_m20x5"]
     dummy15_mesh = exported_meshes["aida_dummy_head_m15x3"]
@@ -1562,7 +1697,6 @@ def main():
             ("rear_cover", cover_mesh),
             ("cosmetic_shell_front", cosmetic_front_mesh),
             ("cosmetic_shell_rear", cosmetic_rear_mesh),
-            ("tof_bracket", tof_bracket_mesh),
             ("antenna_mast", antenna_mast_mesh),
         ],
         OUT / "aida_production_head_assembly.3dm",
@@ -1584,7 +1718,6 @@ def main():
         ("rear_cover", cover_mesh),
         ("cosmetic_front", cosmetic_front_mesh),
         ("cosmetic_rear", cosmetic_rear_mesh),
-        ("tof_bracket", tof_bracket_mesh),
         ("antenna_mast", antenna_mast_mesh),
     ]
     interference = interference_checks(printed_for_interference, references)
@@ -1705,6 +1838,7 @@ def main():
             "port_center": list(microphone_port_center()),
             "duct": microphone_duct_dimensions(),
             "shell_holes": microphone_hole_pattern(),
+            "shell_port": microphone_shell_port_geometry(),
         },
         "dummy_ballast": {
             "m20": dummy20_info["ballast_cavity"],
@@ -1731,13 +1865,14 @@ def main():
         ("cover", cover_mesh),
         ("shell", cosmetic_front_mesh),
         ("shell", cosmetic_rear_mesh),
-        ("shell", tof_bracket_mesh),
         ("shell", antenna_mast_mesh),
         ("sphere", sphere_mesh),
     ]
     for name, mesh in references:
         if name == "reference_camera_module":
             production_items.append(("camera", mesh))
+        elif name == "reference_vl53l5cx_pololu3417":
+            production_items.append(("tof", mesh))
         elif name == "reference_dtp502035_lipo":
             production_items.append(("battery", mesh))
         elif name == "reference_xiao_sense_stack":
@@ -1762,7 +1897,6 @@ def main():
         ("リアカバー", printed_mass["aida_head_core_rear_cover"]),
         ("コスメティックシェル front", printed_mass["aida_head_cosmetic_front"]),
         ("コスメティックシェル rear", printed_mass["aida_head_cosmetic_rear"]),
-        ("ToFブラケット", printed_mass["aida_head_tof_bracket"]),
         ("アンテナマスト", printed_mass["aida_head_antenna_mast"]),
         ("鉛バラスト slug（reference_head_ballast）", ballast_spec()["mass_g"]),
     ]
