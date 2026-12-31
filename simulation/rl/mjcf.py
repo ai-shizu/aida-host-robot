@@ -23,16 +23,17 @@ class RLModelConfig:
     wheel_mass_kg: float = 0.008
     mast_mass_kg: float = 0.008
     # v6 CAD sync: nominal head is the final v6 PLA head from
-    # cad/v6_verification/head_inertia_v6.json: 67.354472 g, CoM 13.714732 mm
-    # above the sphere top.  The v4 CAD head was 59.67 g / 12.82 mm.  Runs
-    # #1-#14 used the LW-PLA design estimate 46.16 g / 10.4 mm, which is kept
-    # below as DESIGN_HEAD_* for comparison evaluations.
-    head_mass_kg: float = 0.06735447
-    head_com_above_shell_top_m: float = 0.01371473
+    # cad/v6_verification/head_inertia_v6.json: 67.157520 g, CoM 12.675916 mm
+    # above the sphere top after removal of the external ToF bracket.  The v4
+    # CAD head was 59.67 g / 12.82 mm.  Runs #1-#14 used the LW-PLA design
+    # estimate 46.16 g / 10.4 mm, which is kept below as DESIGN_HEAD_* for
+    # comparison evaluations.
+    head_mass_kg: float = 0.06715752
+    head_com_above_shell_top_m: float = 0.012675915747755269
     # The head magnet face stays on the shell top, so its distance below the
     # head CoM equals the CoM height (same convention as the PLA sweep).
-    head_magnet_face_below_com_m: float = 0.01371473
-    head_diaginertia_kg_m2: tuple[float, float, float] = (4.259247e-5, 3.819851e-5, 4.629653e-5)
+    head_magnet_face_below_com_m: float = 0.012675915747755269
+    head_diaginertia_kg_m2: tuple[float, float, float] = (3.960136e-5, 3.642904e-5, 4.668972e-5)
     mast_magnet_face_above_sphere_center_m: float = 0.0570
     wheel_radius_m: float = 0.016
     wheel_half_width_m: float = 0.004
@@ -108,7 +109,7 @@ DESIGN_HEAD_COM_ABOVE_SHELL_TOP_M = 0.0104
 # Run #15 head domain randomization.  Mass 49.4..68.5 g is 0.828x..1.148x
 # of the v4 PLA head (59.67 g) and 0.733x..1.017x of the final v6 head.
 # CoM height is sampled independently from 10.4 mm up to 14.2 mm, which
-# contains the v6 nominal 13.714732 mm and conservative 14.168580 mm.
+# contains the v6 nominal 12.675916 mm and conservative 12.884778 mm.
 HEAD_MASS_RANDOM_RANGE_KG = (0.0494, 0.0685)
 HEAD_COM_RANDOM_RANGE_M = (0.0104, 0.0142)
 

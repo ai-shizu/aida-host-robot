@@ -37,7 +37,6 @@ PRINTED_PARTS = (
     "aida_head_core_rear_cover",
     "aida_head_cosmetic_front",
     "aida_head_cosmetic_rear",
-    "aida_head_tof_bracket",
     "aida_head_antenna_mast",
 )
 
@@ -111,14 +110,13 @@ def load_printed_components() -> list[Component]:
 def cad_reference_centers(printed: list[Component]) -> dict[str, np.ndarray]:
     harness = head_cad.mesh_path_tube(head_cad.tof_harness_points(), 0.8)
     coax = head_cad.mesh_path_tube(head_cad.antenna_coax_points(), 0.65)
-    bracket = next(component for component in printed if component.name == "aida_head_tof_bracket")
     return {
         "fixed_components_remainder": FIXED_REMAINDER_CENTER_MM.copy(),
         "reference_head_ballast": np.asarray(head_cad.ballast_spec()["center"], dtype=float),
         "tof_sensor": np.asarray(head_cad.P.tof_center, dtype=float),
         "tof_harness": np.asarray(harness.center_mass, dtype=float),
         "antenna_coax": np.asarray(coax.center_mass, dtype=float),
-        "epoxy": np.asarray(bracket.center_mm, dtype=float),
+        "epoxy": np.asarray(head_cad.P.tof_center, dtype=float),
     }
 
 

@@ -528,10 +528,10 @@ def test_run15_head_mass_and_com_domain_randomization() -> None:
         masses.append(config.head_mass_kg)
         coms.append(config.head_com_above_shell_top_m)
     # The final v6 nominal and conservative heads are inside the Run #21 envelope.
-    assert HEAD_MASS_RANDOM_RANGE_KG[0] < 0.06735447238928347 < HEAD_MASS_RANDOM_RANGE_KG[1]
-    assert HEAD_MASS_RANDOM_RANGE_KG[0] < 0.06835447238928347 < HEAD_MASS_RANDOM_RANGE_KG[1]
-    assert HEAD_COM_RANDOM_RANGE_M[0] < 0.01371473159421332 < HEAD_COM_RANDOM_RANGE_M[1]
-    assert HEAD_COM_RANDOM_RANGE_M[0] < 0.014168580163365373 < HEAD_COM_RANDOM_RANGE_M[1]
+    assert HEAD_MASS_RANDOM_RANGE_KG[0] < 0.0671575200194118 < HEAD_MASS_RANDOM_RANGE_KG[1]
+    assert HEAD_MASS_RANDOM_RANGE_KG[0] < 0.0681575200194118 < HEAD_MASS_RANDOM_RANGE_KG[1]
+    assert HEAD_COM_RANDOM_RANGE_M[0] < 0.012675915747755269 < HEAD_COM_RANDOM_RANGE_M[1]
+    assert HEAD_COM_RANDOM_RANGE_M[0] < 0.012884778337177906 < HEAD_COM_RANDOM_RANGE_M[1]
     assert max(masses) > 0.064
     # Training model batch carries the randomized head mass into MJX.
     batch = sample_mjx_model_batch(8, 5, variant_count=8)

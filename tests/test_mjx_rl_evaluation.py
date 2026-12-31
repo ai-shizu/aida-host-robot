@@ -79,13 +79,13 @@ def test_head_mass_suite_cases_and_nominal_v6_pla_head(tmp_path) -> None:
     assert cases["pla_v4_60g"] == pytest.approx((0.05967, 0.01282))
     assert cases["pla_60g"][0] == pytest.approx(0.060)
     assert cases["pla_64g"][0] == pytest.approx(0.064)
-    assert cases["pla_v6_67g"] == pytest.approx((0.06735447, 0.01371473))
-    assert DEFAULT_MODEL_CONFIG.head_mass_kg == pytest.approx(0.06735447)
-    assert DEFAULT_MODEL_CONFIG.head_com_above_shell_top_m == pytest.approx(0.01371473)
+    assert cases["pla_v6_67g"] == pytest.approx((0.06715752, 0.01267592))
+    assert DEFAULT_MODEL_CONFIG.head_mass_kg == pytest.approx(0.06715752)
+    assert DEFAULT_MODEL_CONFIG.head_com_above_shell_top_m == pytest.approx(0.01267592)
 
     nominal = run_suite(None, tmp_path / "nominal", smoke=True, seed=0, max_steps=5)
-    assert nominal["aggregate"]["head_mass_g"] == pytest.approx(67.35447)
-    assert nominal["aggregate"]["head_com_mm"] == pytest.approx(13.71473)
+    assert nominal["aggregate"]["head_mass_g"] == pytest.approx(67.15752)
+    assert nominal["aggregate"]["head_com_mm"] == pytest.approx(12.67592)
 
     suite = run_head_mass_suite(None, tmp_path / "suite", smoke=True, seed=0, max_steps=5)
     assert [case["case"] for case in suite["cases"]] == [name for name, _, _ in HEAD_MASS_EVAL_CASES]
