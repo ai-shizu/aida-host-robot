@@ -259,6 +259,7 @@ void handle_packet(const ReceivedPacket& received) {
         case MessageType::kCameraChunk:
         case MessageType::kImuTelemetry:
         case MessageType::kErrorEvent:
+        case MessageType::kFusionTarget:  // head-to-body only; never a camera command
             break;
         case MessageType::kFaceCommand:
         case MessageType::kMotionCue:

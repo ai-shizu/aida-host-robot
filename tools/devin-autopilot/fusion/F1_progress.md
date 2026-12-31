@@ -1,21 +1,42 @@
 # F1 progress — camera x ToF fusion library
 
 ## Goal
-Implement pure C++17 camera-ToF fusion math and host tests in `/workspace/aida-fw-fusion` only, without vendoring sensor drivers or modifying CAD.
+Implement pure C++17 camera-ToF fusion math, wire summary, body goal conversion, and host tests in the `aida/20261231-head-fusion` worktree only. Sensor drivers and CAD are not modified.
 
-## Plan
-1. Inspect existing head firmware, audit documentation, CAD generation, and CAD verification code for frame and zone-order evidence.
-2. Record conventions and evidence here before implementing.
-3. Add `tof_pose.h` with all pose, field-of-view, zone-order, table-height, and nominal camera constants in one place.
-4. Add a small pure C++17 fusion library for pixel-to-bearing, bearing-to-zone mapping, range fusion, obstacle summary, and table-edge flags.
-5. Add host unit tests in the existing test style and a `test-fusion` Makefile target without changing existing targets.
-6. Run `make -C firmware/head test`, `make -C firmware/head test-fusion`, existing test targets, and `pio test -e native` if available. Save exact commands and outputs in `F1_results.txt`.
+## Frame/sign evidence
+- CAD head forward is `-Y`; camera and ToF are on negative-Y/front positions.
+- `cad/generate_head_parts.py` computes positive `tof_yaw_left_deg` with optical X component `-sin(yaw)`. Therefore negative CAD X is the model's robot-left direction and positive CAD X is robot-right. The camera at `x=+8 mm` is robot-right; the ToF at `x=-10 mm` is robot-left.
+- Fusion bearing azimuth is positive robot-left. Body goal axes are the existing body/RL convention `+X forward`, `+Y left`, positive yaw left/CCW.
+- `cad/v6_verification/verify_v6_head.py` builds zone rays from centre plus exact corner angles, with rolled horizontal/vertical axes. The fusion implementation uses the same equations.
+- Latest `cad/v6_verification/v6_head_checks.json` ToF pose is centre `(-10.0, -34.9762, 16.709) mm`, tilt down `14.4761 deg`, yaw left `0.0 deg`, roll `20.0 deg`. A direct comparison command printed `pose_constants_match_cad= True` for these six constants.
+- Row 0 is lowest/negative sensor-vertical angle; row 7 is highest. Column 0 is negative sensor-horizontal angle.
+- No measured camera intrinsics exist. `tof_pose.h` marks QVGA 320x240 and nominal full FoV 125x122 deg as calibration-required constants derived from audit half-angles.
 
-## Evidence collected
-Pending.
+## Implemented
+- `firmware/head/lib/aida_core/include/aida/tof_pose.h`: all ToF/camera/table/control constants.
+- `camera_tof_fusion.h/.cpp`: pixel bearing, camera/ToF parallax, rolled zone mapping, status-filtered median range, obstacle sectors excluding table returns, bottom-row table-edge flags, body-frame goal generation/suppression.
+- `fusion_wire.h`: conversion to the compact ESP-NOW `fusion target` payload.
+- Protocol type `0x0B`, 22-byte payload, validation, and wire documentation.
+- Body `HeadLinkReceiver` fusion decode/storage/counting.
+- Body `fusion_goal_bridge`: conversion to metres/radians and edge-in-goal-direction emergency-stop action.
+- ESP32 body loop passes valid fusion goals to `RlPolicyController::setGoal(x_m, y_m, yaw_rad, now_ms)`.
+- The missing body-side RL policy bridge was imported from `origin/aida/20261230-mjx-rl-run21` because the base fusion branch did not contain `RlPolicyController`.
+- `docs/head-camera-tof-fusion.md` documents conventions, pipeline, scope limits, and calibration requirements.
 
-## Implementation notes
-Pending.
+## Test results
+Exact command outputs are stored in the session result log. Summary of real runs on 2027-01-01:
+
+- `make -C firmware/head test`: PASS, head audio `17/17`, 158 checks.
+- `make -C firmware/head test-fusion`: PASS, fusion `11/11`, 95 checks.
+- `/tmp/pioenv/bin/pio test -e native` in `firmware/head`: PASS, `59 test cases: 59 succeeded`.
+- `make -C firmware/body test`: PASS; fusion goal bridge `5/5` / 11 checks, RL policy bridge pass, head link `17/17` / 173 checks, and existing body/TTS/camera/Wi-Fi suites pass.
+- `make -C firmware/body test-sanitized`: PASS, including fusion goal bridge under ASan/UBSan.
+- `/tmp/pioenv/bin/pio run -e xiao_camera` in `firmware/head` with compile-only dummy ESP-NOW keys: SUCCESS.
+- `/tmp/pioenv/bin/pio run -e esp32-s3-devkitc-1-diff-notof` in `firmware/body`: SUCCESS.
+- `/tmp/pioenv/bin/pio run -e esp32-s3-head-link` in `firmware/body` with compile-only dummy ESP-NOW keys: SUCCESS.
 
 ## Open issues
-Pending.
+- esp-dl face detection and a VL53L5CX driver are still not vendored. The implemented production path therefore stops at pure fusion math plus wire/body integration; live sensor acquisition is future work.
+- Camera intrinsics are nominal and need measurement on the installed lens/module.
+- Table-edge detection is intentionally conservative: one invalid or too-far bottom-row zone can suppress a goal in that direction. Runtime tuning/debounce needs hardware data.
+- Roll `20 deg` makes bottom-row expected flat-table ranges strongly column-dependent; fusion uses the rolled geometric expectation rather than a single 158 mm value.

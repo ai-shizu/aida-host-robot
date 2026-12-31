@@ -33,6 +33,7 @@ enum class MessageType : std::uint8_t {
     kCameraChunk = 0x08,
     kErrorEvent = 0x09,
     kPairingAnnounce = 0x0A,
+    kFusionTarget = 0x0B,
 };
 
 enum class DecodeError : std::uint8_t {
@@ -205,6 +206,34 @@ struct ErrorEventPayload {
     std::array<char, kMaxPayloadSize - 4> message{};
 };
 
+
+// Compact camera x ToF fusion summary sent by the head camera node.  Angles
+// are centidegrees.  Bearing and goal yaw are positive toward robot left.
+// goal_forward/mm and goal_left/mm use the body frame (+X forward, +Y left).
+struct FusionTargetPayload {
+    std::uint16_t frame_id = 0;
+    std::uint8_t flags = 0;
+    std::uint8_t range_status = 0;
+    std::int16_t bearing_cdeg = 0;
+    std::int16_t elevation_cdeg = 0;
+    std::uint16_t range_mm = 0;
+    std::uint16_t nearest_obstacle_mm = 0;
+    std::uint8_t obstacle_sector_mask = 0;
+    std::uint8_t table_edge_sector_mask = 0;
+    std::int16_t goal_forward_mm = 0;
+    std::int16_t goal_left_mm = 0;
+    std::int16_t goal_yaw_cdeg = 0;
+    std::uint8_t valid_zone_count = 0;
+    std::uint8_t reserved = 0;
+};
+
+constexpr std::uint8_t kFusionFlagRangeValid = 0x01;
+constexpr std::uint8_t kFusionFlagOutOfTofFov = 0x02;
+constexpr std::uint8_t kFusionFlagObstaclePresent = 0x04;
+constexpr std::uint8_t kFusionFlagTableEdgePresent = 0x08;
+constexpr std::uint8_t kFusionFlagEdgeInGoalDirection = 0x10;
+constexpr std::uint8_t kFusionFlagGoalValid = 0x20;
+
 struct PairingAnnouncePayload {
     Role role = Role::kUnknown;
     std::uint8_t protocol_min = kVersion;
@@ -222,6 +251,7 @@ constexpr std::size_t kHeartbeatPayloadSize = 10;
 constexpr std::size_t kImuTelemetryPayloadSize = 14;
 constexpr std::size_t kCameraMetadataPayloadSize = 23;
 constexpr std::size_t kPairingAnnouncePayloadSize = 15;
+constexpr std::size_t kFusionTargetPayloadSize = 22;
 
 bool encode_face_command_payload(const FaceCommandPayload& value, std::uint8_t* out, std::size_t capacity);
 bool decode_face_command_payload(const std::uint8_t* data, std::size_t length, FaceCommandPayload* out);
@@ -255,5 +285,8 @@ bool decode_error_event_payload(const std::uint8_t* data, std::size_t length, Er
 
 bool encode_pairing_announce_payload(const PairingAnnouncePayload& value, std::uint8_t* out, std::size_t capacity);
 bool decode_pairing_announce_payload(const std::uint8_t* data, std::size_t length, PairingAnnouncePayload* out);
+
+bool encode_fusion_target_payload(const FusionTargetPayload& value, std::uint8_t* out, std::size_t capacity);
+bool decode_fusion_target_payload(const std::uint8_t* data, std::size_t length, FusionTargetPayload* out);
 
 }  // namespace aida::protocol

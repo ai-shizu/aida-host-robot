@@ -46,6 +46,7 @@ Message types:
 | `0x08` | camera chunk | 21 to 234 |
 | `0x09` | error/event report | 5 to 234 |
 | `0x0A` | pairing announce | 15 |
+| `0x0B` | camera/ToF fusion target | 22 |
 
 ## Face command payload
 
@@ -170,6 +171,40 @@ The maximum `n` is 214. Chunks may arrive out of order. The receiver rejects mal
 | 5 | n | truncated UTF-8 message |
 
 The message is diagnostic text, not a stable machine schema. Use severity, origin, and error code for automated handling.
+
+## Camera/ToF fusion target payload
+
+The production XIAO head camera node uses this compact summary for camera × VL53L5CX fusion. It is a summary, not a raw 8×8 ranging frame. Angles are centidegrees. Bearing azimuth and goal yaw are positive toward robot left. Goal translation uses the body frame: `goal_forward_mm` is body +X forward and `goal_left_mm` is body +Y left. Distances are millimetres.
+
+| Offset | Size | Field |
+| --- | ---: | --- |
+| 0 | 2 | fusion frame id |
+| 2 | 1 | flags, table below |
+| 3 | 1 | range status: 0 ok, 1 out of ToF FoV, 2 no valid range |
+| 4 | 2 | face bearing azimuth in centidegrees, positive left |
+| 6 | 2 | face bearing elevation in centidegrees, positive up |
+| 8 | 2 | fused target range in mm, 0 when invalid |
+| 10 | 2 | nearest non-table obstacle range in mm, 0 when none |
+| 12 | 1 | obstacle sector bitmask for ToF columns 0..7 |
+| 13 | 1 | table-edge sector bitmask for ToF columns 0..7 |
+| 14 | 2 | signed goal forward in mm (body +X) |
+| 16 | 2 | signed goal left in mm (body +Y) |
+| 18 | 2 | goal yaw in centidegrees, positive left/CCW |
+| 20 | 1 | valid zone count used in the target median |
+| 21 | 1 | reserved, 0 |
+
+Flag bits:
+
+| Bit | Meaning |
+| ---: | --- |
+| 0 | range valid |
+| 1 | bearing outside ToF FoV; body should yaw toward the bearing before expecting a range |
+| 2 | obstacle present |
+| 3 | table edge present |
+| 4 | table edge lies in the commanded goal direction |
+| 5 | goal fields valid |
+
+The body treats bit 4 together with bit 3 as a safety stop. Otherwise, when bit 5 is set it passes the signed goal translation and yaw to `RlPolicyController::setGoal(x_m, y_m, yaw_rad, now_ms)` after unit conversion. Bits 6 and 7 are reserved and reject the payload when set.
 
 ## Pairing announce payload
 

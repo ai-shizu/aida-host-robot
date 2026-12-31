@@ -267,6 +267,21 @@ ReceiveResult HeadLinkReceiver::handle_paired_packet(const protocol::DecodedPack
             ++metrics_.accepted_packets;
             return ReceiveResult::kAccepted;
         }
+        case protocol::MessageType::kFusionTarget: {
+            protocol::FusionTargetPayload target;
+            if (!protocol::decode_fusion_target_payload(payload, length, &target)) {
+                ++metrics_.payload_errors;
+                return ReceiveResult::kRejectedPayload;
+            }
+            track_sequence(packet.sequence);
+            last_fusion_target_ = target;
+            has_fusion_target_ = true;
+            fusion_target_unread_ = true;
+            ++fusion_target_count_;
+            ++metrics_.fusion_targets;
+            ++metrics_.accepted_packets;
+            return ReceiveResult::kAccepted;
+        }
         case protocol::MessageType::kPairingAnnounce:
         case protocol::MessageType::kFaceCommand:
         case protocol::MessageType::kMotionCue:
@@ -404,6 +419,16 @@ void HeadLinkReceiver::note_send_result(bool ok) {
     } else {
         ++metrics_.send_failures;
     }
+}
+
+
+bool HeadLinkReceiver::take_fusion_target(protocol::FusionTargetPayload* out) {
+    if (out == nullptr || !fusion_target_unread_) {
+        return false;
+    }
+    *out = last_fusion_target_;
+    fusion_target_unread_ = false;
+    return true;
 }
 
 bool HeadLinkReceiver::take_frame(camera::ReceivedFrame* out) {

@@ -5,13 +5,14 @@ BB-8式ヘッド側のファームウェアです。2026-12-23の本番頭部は
 ## Architecture
 
 ```text
-lib/aida_core       ESP32に依存しないwire protocol、camera fragmentation、face model
+lib/aida_core       ESP32に依存しないwire protocol、camera fragmentation、face model、camera×ToF fusion math
 lib/aida_embedded   ESP-NOW transportとXIAO/Waveshareのpin profile
 lib/aida_display    旧頭部案のGC9A01A rendererとQMI8658 reader
 src/camera_node     本番XIAOカメラ/マイクノード
 src/display_node    旧Waveshare顔表示ノード。本番では不使用
 test/test_protocol  native unit tests
 test/test_head_audio  頭部音声フレーム encoder と streaming 状態機械の host unit tests
+test/test_fusion     camera×ToF fusion math と fusion wire payload の host unit tests
 tools/              host 用 UDP emitter（Python decoder との相互運用 test 用）
 docs/               wire protocol reference
 ```
@@ -82,7 +83,7 @@ Camera defaultはQVGA JPEG、quality 12、3 fps、chunk data最大200 byteです
 
 XIAOカメラノードはcamera capture、PDMマイク搭載ハードウェア、ESP-NOW heartbeatを担当します。マイク音声の無線転送は、opt-in の `xiao_camera_audio` environment で実装しています（既定の `xiao_camera` には入りません）。詳細は[頭部音声フレーム形式](../../docs/head-audio-protocol.md)を参照してください。カメラ連続配信は300mAh頭部バッテリーの連続放電上限を超える可能性があるため、要求時撮影または短時間配信に制限します。
 
-VL53L5CX multi-zone ToFはXIAO D4とD5（GPIO5とGPIO6）を使います。busはArduino `Wire1`で、default I2C addressは`0x29`です。camera SCCB（GPIO40とGPIO39）とは別busです。DTP502035 300mAh batteryには300mAの連続放電上限があります。`lib/aida_core/include/aida/power_schedule.h`の`PowerPeakArbiter`はcamera capture windowとToF ranging windowの同時開始を拒否し、切替え時にminimum 20msのguard gapを要求します。開始できないrequestはqueueせず`kDeferred`として返します。VL53L5CX driver自体はまだ導入していません。
+VL53L5CX multi-zone ToFはXIAO D4とD5（GPIO5とGPIO6）を使います。busはArduino `Wire1`で、default I2C addressは`0x29`です。camera SCCB（GPIO40とGPIO39）とは別busです。DTP502035 300mAh batteryには300mAの連続放電上限があります。`lib/aida_core/include/aida/power_schedule.h`の`PowerPeakArbiter`はcamera capture windowとToF ranging windowの同時開始を拒否し、切替え時にminimum 20msのguard gapを要求します。開始できないrequestはqueueせず`kDeferred`として返します。VL53L5CX driver自体はまだ導入していません。v6.1の取り付け位置・rollを反映したcamera×ToF fusion math、obstacle/table-edge summary、fusion target wire payloadは`lib/aida_core`にあり、host testできます。顔検出とVL53L5CX実測入力の接続は未実装です。仕様は[fusion仕様](../../docs/head-camera-tof-fusion.md)を参照してください。
 
 XIAOにはWaveshare丸LCD基板が持っていた電池分圧がありません。現在のheartbeatの`battery_mv=0`は計測故障ではなく、電圧計測回路がないことを示します。頭部IMUもないため、頭部姿勢は本体側のサーボ指令と外部観測から扱います。
 

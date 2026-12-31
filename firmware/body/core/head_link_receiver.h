@@ -80,6 +80,7 @@ struct LinkMetrics {
     std::uint32_t camera_chunk_errors = 0;
     std::uint32_t camera_frames_completed = 0;
     std::uint32_t camera_frames_expired = 0;
+    std::uint32_t fusion_targets = 0;
     std::uint32_t stale_transitions = 0;
     std::uint32_t timeout_transitions = 0;
     std::uint32_t sent_packets = 0;
@@ -140,6 +141,11 @@ public:
     bool has_imu_telemetry() const { return has_imu_telemetry_; }
     const protocol::ImuTelemetryPayload& last_imu_telemetry() const { return last_imu_telemetry_; }
 
+    bool has_fusion_target() const { return has_fusion_target_; }
+    const protocol::FusionTargetPayload& last_fusion_target() const { return last_fusion_target_; }
+    std::uint32_t fusion_target_count() const { return fusion_target_count_; }
+    bool take_fusion_target(protocol::FusionTargetPayload* out);
+
     const LinkMetrics& metrics() const { return metrics_; }
     protocol::DecodeError last_decode_error() const { return last_decode_error_; }
 
@@ -187,6 +193,10 @@ private:
 
     bool has_imu_telemetry_ = false;
     protocol::ImuTelemetryPayload last_imu_telemetry_{};
+    protocol::FusionTargetPayload last_fusion_target_{};
+    bool has_fusion_target_ = false;
+    bool fusion_target_unread_ = false;
+    std::uint32_t fusion_target_count_ = 0;
 
     bool heartbeat_tx_started_ = false;
     std::uint32_t last_heartbeat_tx_ms_ = 0;

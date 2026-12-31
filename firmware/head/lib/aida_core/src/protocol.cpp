@@ -24,6 +24,15 @@ std::uint16_t read_u16(const std::uint8_t* data) {
            static_cast<std::uint16_t>(static_cast<std::uint16_t>(data[1]) << 8);
 }
 
+
+void write_i16(std::uint8_t* out, std::int16_t value) {
+    write_u16(out, static_cast<std::uint16_t>(value));
+}
+
+std::int16_t read_i16(const std::uint8_t* data) {
+    return static_cast<std::int16_t>(read_u16(data));
+}
+
 std::uint32_t read_u32(const std::uint8_t* data) {
     return static_cast<std::uint32_t>(data[0]) |
            (static_cast<std::uint32_t>(data[1]) << 8) |
@@ -41,7 +50,7 @@ bool exact_length(std::size_t length, std::size_t required) {
 
 bool known_message_type(std::uint8_t value) {
     return value >= static_cast<std::uint8_t>(MessageType::kFaceCommand) &&
-           value <= static_cast<std::uint8_t>(MessageType::kPairingAnnounce);
+           value <= static_cast<std::uint8_t>(MessageType::kFusionTarget);
 }
 
 bool known_role(std::uint8_t value) {
@@ -472,6 +481,63 @@ bool decode_pairing_announce_payload(const std::uint8_t* data, std::size_t lengt
     std::memcpy(out->mac.data(), data + 5, out->mac.size());
     out->nonce = read_u32(data + 11);
     return out->protocol_min <= kVersion && out->protocol_max >= kVersion;
+}
+
+
+bool encode_fusion_target_payload(const FusionTargetPayload& value, std::uint8_t* out, std::size_t capacity) {
+    if (out == nullptr || !exact_capacity(capacity, kFusionTargetPayloadSize) ||
+        value.bearing_cdeg < -18000 || value.bearing_cdeg > 18000 ||
+        value.elevation_cdeg < -9000 || value.elevation_cdeg > 9000 ||
+        value.goal_yaw_cdeg < -18000 || value.goal_yaw_cdeg > 18000 ||
+        (value.flags & ~(kFusionFlagRangeValid | kFusionFlagOutOfTofFov | kFusionFlagObstaclePresent |
+                         kFusionFlagTableEdgePresent | kFusionFlagEdgeInGoalDirection | kFusionFlagGoalValid)) != 0 ||
+        value.range_status > 2 || value.reserved != 0) {
+        return false;
+    }
+    write_u16(out, value.frame_id);
+    out[2] = value.flags;
+    out[3] = value.range_status;
+    write_i16(out + 4, value.bearing_cdeg);
+    write_i16(out + 6, value.elevation_cdeg);
+    write_u16(out + 8, value.range_mm);
+    write_u16(out + 10, value.nearest_obstacle_mm);
+    out[12] = value.obstacle_sector_mask;
+    out[13] = value.table_edge_sector_mask;
+    write_i16(out + 14, value.goal_forward_mm);
+    write_i16(out + 16, value.goal_left_mm);
+    write_i16(out + 18, value.goal_yaw_cdeg);
+    out[20] = value.valid_zone_count;
+    out[21] = value.reserved;
+    return true;
+}
+
+bool decode_fusion_target_payload(const std::uint8_t* data, std::size_t length, FusionTargetPayload* out) {
+    if (data == nullptr || out == nullptr || !exact_length(length, kFusionTargetPayloadSize)) {
+        return false;
+    }
+    const std::uint8_t flags = data[2];
+    if ((flags & ~(kFusionFlagRangeValid | kFusionFlagOutOfTofFov | kFusionFlagObstaclePresent |
+                   kFusionFlagTableEdgePresent | kFusionFlagEdgeInGoalDirection | kFusionFlagGoalValid)) != 0 ||
+        data[3] > 2 || data[21] != 0) {
+        return false;
+    }
+    out->frame_id = read_u16(data);
+    out->flags = flags;
+    out->range_status = data[3];
+    out->bearing_cdeg = read_i16(data + 4);
+    out->elevation_cdeg = read_i16(data + 6);
+    out->range_mm = read_u16(data + 8);
+    out->nearest_obstacle_mm = read_u16(data + 10);
+    out->obstacle_sector_mask = data[12];
+    out->table_edge_sector_mask = data[13];
+    out->goal_forward_mm = read_i16(data + 14);
+    out->goal_left_mm = read_i16(data + 16);
+    out->goal_yaw_cdeg = read_i16(data + 18);
+    out->valid_zone_count = data[20];
+    out->reserved = data[21];
+    return out->bearing_cdeg >= -18000 && out->bearing_cdeg <= 18000 &&
+           out->elevation_cdeg >= -9000 && out->elevation_cdeg <= 9000 &&
+           out->goal_yaw_cdeg >= -18000 && out->goal_yaw_cdeg <= 18000;
 }
 
 }  // namespace aida::protocol

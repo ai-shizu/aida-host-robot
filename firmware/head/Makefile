@@ -12,8 +12,10 @@ CORE_HEADERS := $(wildcard lib/aida_core/include/aida/*.h)
 TEST_BINARY := $(BUILD_DIR)/head_audio_tests
 SANITIZED_TEST_BINARY := $(BUILD_DIR)/head_audio_tests_sanitized
 EMIT_BINARY := $(BUILD_DIR)/head_audio_emit
+FUSION_TEST_BINARY := $(BUILD_DIR)/fusion_tests
+FUSION_SOURCES := lib/aida_core/src/camera_tof_fusion.cpp lib/aida_core/src/protocol.cpp lib/aida_core/src/crc.cpp
 
-.PHONY: test test-sanitized emit clean
+.PHONY: test test-sanitized test-fusion emit clean
 
 test: $(TEST_BINARY)
 	./$(TEST_BINARY)
@@ -21,6 +23,14 @@ test: $(TEST_BINARY)
 $(TEST_BINARY): $(CORE_SOURCES) test/test_head_audio/test_head_audio.cpp $(CORE_HEADERS)
 	mkdir -p $(BUILD_DIR)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(CORE_SOURCES) test/test_head_audio/test_head_audio.cpp -o $@
+
+
+test-fusion: $(FUSION_TEST_BINARY)
+	./$(FUSION_TEST_BINARY)
+
+$(FUSION_TEST_BINARY): $(FUSION_SOURCES) test/test_fusion/test_fusion.cpp $(CORE_HEADERS)
+	mkdir -p $(BUILD_DIR)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(FUSION_SOURCES) test/test_fusion/test_fusion.cpp -o $@
 
 test-sanitized: $(SANITIZED_TEST_BINARY)
 	ASAN_OPTIONS=detect_leaks=1 ./$(SANITIZED_TEST_BINARY)

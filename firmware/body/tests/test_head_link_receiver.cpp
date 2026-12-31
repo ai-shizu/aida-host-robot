@@ -205,6 +205,30 @@ void test_body_decodes_every_head_encoded_message_type() {
                                           static_cast<std::uint8_t>(err_len)), 220) == ReceiveResult::kAccepted,
            "error event accepted");
     expect(rx.has_error_event() && rx.last_error_event().code == 0x0203, "error event decoded");
+
+    protocol::FusionTargetPayload fusion;
+    fusion.frame_id = 12;
+    fusion.flags = protocol::kFusionFlagRangeValid | protocol::kFusionFlagGoalValid;
+    fusion.bearing_cdeg = 1200;
+    fusion.range_mm = 800;
+    fusion.goal_forward_mm = 550;
+    fusion.goal_left_mm = 0;
+    fusion.goal_yaw_cdeg = 1200;
+    fusion.valid_zone_count = 1;
+    std::array<std::uint8_t, protocol::kFusionTargetPayloadSize> fusion_payload{};
+    expect(protocol::encode_fusion_target_payload(fusion, fusion_payload.data(), fusion_payload.size()),
+           "encode fusion target");
+    expect(feed(rx, kHeadMac, head_packet(MessageType::kFusionTarget, Role::kHeadCamera, 5,
+                                          fusion_payload.data(), fusion_payload.size()), 230) ==
+               ReceiveResult::kAccepted,
+           "fusion target accepted");
+    expect(rx.has_fusion_target() && rx.fusion_target_count() == 1 && rx.metrics().fusion_targets == 1,
+           "fusion target counted");
+    protocol::FusionTargetPayload taken;
+    expect(rx.take_fusion_target(&taken) && taken.frame_id == 12 && taken.range_mm == 800 &&
+               taken.goal_forward_mm == 550,
+           "fusion target delivered once with fields");
+    expect(!rx.take_fusion_target(&taken), "fusion target is not delivered twice");
 }
 
 void test_body_outgoing_packets_decode_as_body_role_on_head() {

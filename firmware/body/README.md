@@ -109,6 +109,14 @@ export PLATFORMIO_BUILD_FLAGS="-DAIDA_BODY_WIFI_SSID=\"$AIDA_BODY_WIFI_SSID\" -D
 pio run -e esp32-s3-wifi-control -t upload
 ```
 
+## MJX RL policy bridge（differential2, fail-closed）
+
+`core/rl_policy_bridge` は MJX RL policy の 26 slot onboard observation、local odometry、action decoder、command/sensor watchdog、safe-stop latch を本体ファームへ橋渡しします。observation は IMU gyro/accel、attitude estimator roll/pitch、wheel encoder、controller内部のodometry/model servo stateだけで構成され、shell pose/velocity、head/mast、磁気力などのoracle入力は使いません。IMUとencoderが健全でgoal/speedが設定済みなら実機で `RL on` が有効化できます。trained policy は `firmware/body/rl_policy/aida_policy.hpp` 1ファイル差し替えで入ります。観測表、odometry timing、action mapping、安全停止、`RL` コマンド、trained header のdrop-in手順は [rl_policy/README.md](rl_policy/README.md) を参照してください。
+
+## Head camera×ToF fusion goal input
+
+head camera nodeからの `fusion target` packet（type `0x0B`）は `HeadLinkReceiver` がdecodeし、`core/fusion_goal_bridge` がbody座標のm/radへ変換します。goal validならESP32 loopが `RlPolicyController::setGoal(x_m, y_m, yaw_rad, now_ms)` へ渡します。table edgeがgoal方向にあるpacketはgoalより優先して emergency stop します。変換と停止条件はhost test `tests/test_fusion_goal_bridge.cpp`、packet decodeは `tests/test_head_link_receiver.cpp` で確認しています。
+
 ## 2輪台車+首振りサーボ bring-up
 
 Hard Botの現在構成は2輪差速台車と首振りサーボです。上記の制御コアはクロス型4輪の実装を残していますが、初回配線確認は専用の`esp32-s3-bringup`環境を使います。モーター左右、エンコーダ、IMU、ToF、首振りサーボを1つずつ確認し、配線・方向・符号を`BRINGUP_RESULT`形式で出します。手順とキャリブレーションへの写し方は[ハードウェアbring-up手順](../../docs/hardware-bringup-2026-12-09.md)を参照してください。

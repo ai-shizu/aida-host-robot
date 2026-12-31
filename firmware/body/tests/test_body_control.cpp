@@ -732,6 +732,66 @@ void test_body_controller_edge_overrides_manual_motion() {
     expect(output.reference_velocity_m_s.x < 0.0f, "reverse command moves away after release");
 }
 
+
+void test_external_wheel_override_drives_differential_slots() {
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.drive.layout = DriveLayout::Differential2;
+    BodyController controller(config);
+    controller.setExternalWheelSpeedTargets(4.0f, -2.0f);
+
+    ControlOutput output = controller.update(makeFrame(5000), 0.005f);
+    expect_near(output.target_wheel_speed_rad_s[0], 4.0f, 1e-7f, "external override drives left differential target");
+    expect_near(output.target_wheel_speed_rad_s[1], -2.0f, 1e-7f, "external override drives right differential target");
+    expect_near(output.target_wheel_speed_rad_s[2], 0.0f, 1e-7f, "external override never populates third wheel");
+    expect_near(output.target_wheel_speed_rad_s[3], 0.0f, 1e-7f, "external override never populates fourth wheel");
+    expect(output.drive_state == DriveState::RlPolicy, "external override state is visible as RL policy");
+
+    controller.clearExternalWheelSpeedTargets();
+    output = controller.update(makeFrame(10000), 0.005f);
+    expect(wheelNorm(output.target_wheel_speed_rad_s) < 1e-6f, "clearing external override releases wheel targets");
+    expect(output.drive_state != DriveState::RlPolicy, "clearing external override leaves RL policy state");
+}
+
+void test_external_wheel_override_never_bypasses_safety_gates() {
+    BodyControllerConfig startup_config;
+    startup_config.drive.layout = DriveLayout::Differential2;
+    BodyController startup_controller(startup_config);
+    startup_controller.setExternalWheelSpeedTargets(4.0f, 4.0f);
+    ControlOutput output = startup_controller.update(makeFrame(5000), 0.005f);
+    expect(wheelNorm(output.target_wheel_speed_rad_s) < 1e-6f, "head retention startup suppresses external wheel override");
+    expect(output.drive_state != DriveState::RlPolicy, "head retention startup does not report RL policy drive");
+
+    BodyControllerConfig config = withoutHeadRetentionStartup();
+    config.drive.layout = DriveLayout::Differential2;
+
+    BodyController edge_controller(config);
+    edge_controller.setExternalWheelSpeedTargets(4.0f, 4.0f);
+    SensorFrame edge_frame = makeFrame(5000);
+    edge_frame.tof[0] = {500, true};
+    output = edge_controller.update(edge_frame, 0.005f);
+    expect(output.drive_state == DriveState::EdgeBraking, "edge safety wins over external wheel override");
+    expect(wheelNorm(output.target_wheel_speed_rad_s) < 1e-6f, "edge safety suppresses external wheel targets");
+
+    BodyController estop_controller(config);
+    estop_controller.setExternalWheelSpeedTargets(4.0f, 4.0f);
+    estop_controller.emergencyStop();
+    output = estop_controller.update(makeFrame(5000), 0.005f);
+    expect(output.drive_state == DriveState::EmergencyStop, "emergency stop wins over external wheel override");
+    expect(wheelNorm(output.target_wheel_speed_rad_s) < 1e-6f, "emergency stop zeroes external wheel targets");
+    expect(wheelNorm(output.motor_duty) < 1e-6f, "emergency stop zeroes motor duty during external override");
+
+    BodyController fault_controller(config);
+    fault_controller.setExternalWheelSpeedTargets(4.0f, 4.0f);
+    for (int step = 1; step <= 60; ++step) {
+        SensorFrame frame = makeFrame(step * 5000);
+        frame.imu.valid = false;
+        output = fault_controller.update(frame, 0.005f);
+    }
+    expect(output.drive_state == DriveState::FaultStopped, "sensor fault wins over external wheel override");
+    expect(wheelNorm(output.target_wheel_speed_rad_s) < 1e-6f, "sensor fault zeroes external wheel targets");
+    expect(wheelNorm(output.motor_duty) < 1e-6f, "sensor fault zeroes motor duty during external override");
+}
+
 void test_body_controller_fault_stops_when_imu_is_lost() {
     BodyController controller(withoutHeadRetentionStartup());
     controller.setVelocityCommand({1.0f, 0.0f});
@@ -1602,6 +1662,8 @@ int main() {
         run("operation limit zero disables post-startup caps", test_operation_limit_zero_disables_post_startup_caps);
         run("body controller uses configured wheel limits", test_body_controller_uses_configured_wheel_limits);
         run("body controller edge overrides manual motion", test_body_controller_edge_overrides_manual_motion);
+        run("external wheel override drives differential slots", test_external_wheel_override_drives_differential_slots);
+        run("external wheel override never bypasses safety gates", test_external_wheel_override_never_bypasses_safety_gates);
         run("body controller fault stops when imu is lost", test_body_controller_fault_stops_when_imu_is_lost);
         run("zero velocity cancels position memory", test_zero_velocity_cancels_position_memory);
         run("encoder stall fault stops drive", test_encoder_stall_fault_stops_drive);
