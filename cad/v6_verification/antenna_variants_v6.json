@@ -1,0 +1,166 @@
+{
+  "schema": "aida_v6_antenna_variants/v1",
+  "assumptions": {
+    "drop_height_m": 0.75,
+    "stop_distance_m": {
+      "wood": 0.002,
+      "concrete": 0.001
+    },
+    "pla_density_g_mm3": 0.00124,
+    "brass_density_g_mm3": 0.0085,
+    "brass_yield_range_mpa": [
+      100.0,
+      200.0
+    ],
+    "brass_rod_total_length_mm": 35.5,
+    "brass_rod_embedded_length_mm": 4.5,
+    "brass_rod_exposed_length_mm": 31.0,
+    "overall_tip_height_unchanged": true,
+    "mass_case": "conservative model; unchanged parts use exact STL density 1.24 g/cm3"
+  },
+  "variants": [
+    {
+      "key": "A",
+      "label": "current white PLA tube",
+      "color": "white",
+      "mast_component_mass_g": 0.33292705161432234,
+      "conservative_mass_g": 67.58660342191475,
+      "conservative_com_mm": [
+        0.3022180514727012,
+        -4.3173623398364525,
+        12.750257363909071
+      ],
+      "mass_pass": true,
+      "com_pass": true,
+      "bending_model": "printed tube self-inertia, worst-case lateral cantilever",
+      "bending": {
+        "wood": {
+          "impact_deceleration_m_s2": 7357.5,
+          "max_bending_stress_mpa": 7.226999336225599,
+          "bending_moment_n_mm": 35.94477156733262
+        },
+        "concrete": {
+          "impact_deceleration_m_s2": 14715.0,
+          "max_bending_stress_mpa": 14.453998672451197,
+          "bending_moment_n_mm": 71.88954313466525
+        }
+      },
+      "yield_reference_mpa": 50.0,
+      "yield_margin_wood": 6.918500704624832,
+      "yield_margin_concrete": 3.459250352312416,
+      "permanent_bend_assessment": "low in this simplified self-inertia model; brittle layer/root failure remains a separate print-quality risk"
+    },
+    {
+      "key": "B",
+      "label": "silver PLA tube",
+      "color": "silver",
+      "mast_component_mass_g": 0.33292705161432234,
+      "conservative_mass_g": 67.58660342191475,
+      "conservative_com_mm": [
+        0.3022180514727012,
+        -4.3173623398364525,
+        12.750257363909071
+      ],
+      "mass_pass": true,
+      "com_pass": true,
+      "bending_model": "printed tube self-inertia, worst-case lateral cantilever",
+      "bending": {
+        "wood": {
+          "impact_deceleration_m_s2": 7357.5,
+          "max_bending_stress_mpa": 7.226999336225599,
+          "bending_moment_n_mm": 35.94477156733262
+        },
+        "concrete": {
+          "impact_deceleration_m_s2": 14715.0,
+          "max_bending_stress_mpa": 14.453998672451197,
+          "bending_moment_n_mm": 71.88954313466525
+        }
+      },
+      "yield_reference_mpa": 50.0,
+      "yield_margin_wood": 6.918500704624832,
+      "yield_margin_concrete": 3.459250352312416,
+      "permanent_bend_assessment": "low in this simplified self-inertia model; brittle layer/root failure remains a separate print-quality risk"
+    },
+    {
+      "key": "C",
+      "label": "exposed brass rod \u00d81 mm",
+      "color": "brass",
+      "mast_component_mass_g": 0.26628009741130126,
+      "conservative_mass_g": 67.51995646771174,
+      "conservative_com_mm": [
+        0.2926453563382802,
+        -4.335443045980961,
+        12.684260159550014
+      ],
+      "mass_pass": true,
+      "com_pass": true,
+      "bending_model": "solid brass rod self-inertia, worst-case lateral cantilever",
+      "bending": {
+        "wood": {
+          "impact_deceleration_m_s2": 7357.5,
+          "max_bending_stress_mpa": 240.39895499999992,
+          "bending_moment_n_mm": 23.601112217458223
+        },
+        "concrete": {
+          "impact_deceleration_m_s2": 14715.0,
+          "max_bending_stress_mpa": 480.79790999999983,
+          "bending_moment_n_mm": 47.202224434916445
+        }
+      },
+      "yield_reference_mpa": [
+        100.0,
+        200.0
+      ],
+      "yield_margin_wood": [
+        0.41597518591542976,
+        0.8319503718308595
+      ],
+      "yield_margin_concrete": [
+        0.20798759295771488,
+        0.41597518591542976
+      ],
+      "permanent_bend_assessment": "likely on wood and concrete for \u00d81.0 mm"
+    },
+    {
+      "key": "C-ref-1.5",
+      "label": "exposed brass rod \u00d81.5 mm",
+      "color": "brass",
+      "mast_component_mass_g": 0.5625224671677763,
+      "conservative_mass_g": 67.8161988374682,
+      "conservative_com_mm": [
+        0.33505011792919437,
+        -4.255348095341007,
+        12.918784332880737
+      ],
+      "mass_pass": true,
+      "com_pass": true,
+      "bending_model": "solid brass rod self-inertia, worst-case lateral cantilever",
+      "bending": {
+        "wood": {
+          "impact_deceleration_m_s2": 7357.5,
+          "max_bending_stress_mpa": 160.26596999999998,
+          "bending_moment_n_mm": 53.10250248928101
+        },
+        "concrete": {
+          "impact_deceleration_m_s2": 14715.0,
+          "max_bending_stress_mpa": 320.53193999999996,
+          "bending_moment_n_mm": 106.20500497856202
+        }
+      },
+      "yield_reference_mpa": [
+        100.0,
+        200.0
+      ],
+      "yield_margin_wood": [
+        0.6239627788731446,
+        1.247925557746289
+      ],
+      "yield_margin_concrete": [
+        0.3119813894365723,
+        0.6239627788731446
+      ],
+      "permanent_bend_assessment": "borderline on wood and likely on concrete, depending strongly on brass alloy temper",
+      "render_refs": "`antenna_C_iso.png`, `antenna_C_closeup.png` (\u00d81.0 mm render; \u00d81.5 mm is a numerical reference)"
+    }
+  ]
+}

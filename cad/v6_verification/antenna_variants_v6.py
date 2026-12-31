@@ -277,6 +277,8 @@ def main():
         "",
         "The bending estimate is a worst-case lateral cantilever self-inertia calculation at the same 0.75 m drop energy/stopping distances used by the v6 drop screening. It is comparative only: it excludes shell contact, adhesive stress concentration, layer orientation, impact angle probability, and alloy-specific temper.",
         "",
+        "RF notes are limited to facts relevant to the comparison: PLA is not an RF shield, so the present plastic tube does not shield the enclosed wire; a continuous metal tube around the wire would shield/detune it; the exposed brass rod in C is itself the radiator. Detailed resonance/impedance depends on the radio, ground geometry, dielectric loading, and installation length, so no RF performance number is claimed here. In the C model the brass rod is continuous into a glued 4.5 mm internal plug; the visible plug segment is hidden inside the existing socket in the render.",
+        "",
         "Conclusion: A and B are mechanically identical; B is cosmetic-only. C/Ø1.0 mm is not recommended for drop robustness despite slightly lower mass. A Ø1.5 mm brass reference is mechanically better but still worse than the printed tube in this simple screen.",
     ]
     OUT_MD.write_text("\n".join(lines) + "\n")
