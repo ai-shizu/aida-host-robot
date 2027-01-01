@@ -15,21 +15,21 @@
   },
   "bundle": {
     "path": "/tmp/aida_v6_1_print/AIDA_v6_1_head_5parts_print_20270101.zip",
-    "sha256": "d611442ceb9bac8b97db0d40bfd2bd0234226293b0ca4acaa5578a968886d4ba",
-    "bytes": 13416645
+    "sha256": "b93e4bf646e7c71023f9c38936d475f5094ce7f666c769c0666e4c5c74a045b0",
+    "bytes": 13688243
   },
   "commands_ok": true,
   "parts": [
     {
       "part": "aida_head_core_m15x3",
-      "source_stl_sha256": "c838a1addbe00e9b7cfc92d358d8e575a8a30238997841fb6f0159886297a9b9",
-      "3mf_sha256": "f986f8e6cf184473e75fe2b487043fefadca115560209443ddc9117a2236fe9b",
-      "gcode_sha256": "8f20b167f713b6607b982629c9a6c7c74ae8030f80ba297e95dc45bd83b6be9b",
-      "source_faces": 137660,
-      "3mf_faces": 137660,
-      "max_vertex_error_mm": 2.19342433821117e-06,
-      "bounds_max_error_mm": 1.881469728459706e-06,
-      "volume_relative_error": 4.626016240143476e-08,
+      "source_stl_sha256": "7de5f39467fc46196212377597609f45788d2f300bd306437cb83b249b52806e",
+      "3mf_sha256": "25ce2e3e705512a600a05ae64459f028628df4029859f29ded544ed461c3d635",
+      "gcode_sha256": "11917a3362acbe02a831094838c699e721200c3de12c728aee7688c228a9d5c9",
+      "source_faces": 141626,
+      "3mf_faces": 141626,
+      "max_vertex_error_mm": 2.19359469491894e-06,
+      "bounds_max_error_mm": 2.0214841356391844e-08,
+      "volume_relative_error": 5.604646200174403e-08,
       "geometry_pass": true,
       "project_settings": {
         "printer_model": "Bambu Lab P1S",
@@ -54,16 +54,16 @@
       ],
       "slice_pass": true,
       "gcode": {
-        "total_estimated_time": "2h 9m 0s",
-        "filament_length_mm": 10487.57,
-        "filament_weight_g": 31.78
+        "total_estimated_time": "2h 11m 30s",
+        "filament_length_mm": 10622.04,
+        "filament_weight_g": 32.19
       },
       "pass": true
     },
     {
       "part": "aida_head_core_rear_cover",
       "source_stl_sha256": "0da9472d414bcfc42752c7eaafafb03e8f201e582d34060113272f6b8484d55d",
-      "3mf_sha256": "60dd038fa5462588606babd9cac10b8dd22a9b0a17fc887e7900dbc96ae7b379",
+      "3mf_sha256": "5bbd82a4eeb0a7096d485499a81a13fc5fa54f22a54a1edd80395165d14a76a2",
       "gcode_sha256": "aea437b128835e95cd0db3e41abe0b9bc304c34e9f16b0c79d18b2cceece6a40",
       "source_faces": 13648,
       "3mf_faces": 13648,
@@ -102,14 +102,14 @@
     },
     {
       "part": "aida_head_cosmetic_front",
-      "source_stl_sha256": "28e72e09123f584fef9a90b93904aa681896ddf950bbd0f8bd82ae3efcaf8163",
-      "3mf_sha256": "79770623dab8f5e79d56407e3646a390927d9a75e08929a4ce8c585440cacb0c",
-      "gcode_sha256": "1a2579171d6934808f6da7831eddc5313f31c10879e74b7740bd4a63cbfc7889",
-      "source_faces": 62646,
-      "3mf_faces": 62646,
-      "max_vertex_error_mm": 2.6131029003944056e-06,
+      "source_stl_sha256": "288e60140faa53cc8beca706a4efcfb58fdf1927ac5c8cf9996602389f1f175d",
+      "3mf_sha256": "2ca1d781c41dedb360aa7c585929174fe0c65c326ed21d8aab58135d9bcf6a53",
+      "gcode_sha256": "d363038818e7dc3f79468c3e3ac281f73785f997f3811df5ee53330253bf91f4",
+      "source_faces": 66346,
+      "3mf_faces": 66346,
+      "max_vertex_error_mm": 2.628576169422779e-06,
       "bounds_max_error_mm": 1.9185791018117015e-06,
-      "volume_relative_error": 1.6043027145857775e-08,
+      "volume_relative_error": 1.8199408541884233e-08,
       "geometry_pass": true,
       "project_settings": {
         "printer_model": "Bambu Lab P1S",
@@ -134,22 +134,22 @@
       ],
       "slice_pass": true,
       "gcode": {
-        "total_estimated_time": "1h 22m 34s",
-        "filament_length_mm": 4792.92,
-        "filament_weight_g": 14.53
+        "total_estimated_time": "1h 25m 18s",
+        "filament_length_mm": 4942.73,
+        "filament_weight_g": 14.98
       },
       "pass": true
     },
     {
       "part": "aida_head_cosmetic_rear",
-      "source_stl_sha256": "7ff1168c1331d2b0202278c9022f5aee07c1f51a62e1549d60d25a665327bee0",
-      "3mf_sha256": "ab45929069850c5c208bce28539a0b335758e3d40098769c5d6fa357744bc9f8",
-      "gcode_sha256": "9e209453a7eca3c8d80f07648ad4c883e58d48a8de604e52a8114ded86102819",
-      "source_faces": 73464,
-      "3mf_faces": 73464,
+      "source_stl_sha256": "c2b4b62d13649a3358ff36d24c79bebaf4d2840c51fbf5998192dab2f6d87aa0",
+      "3mf_sha256": "e73a14f094e0d5e7f6e819e39a90dc2179c54ef1ce7dce2c43c1a873f911515b",
+      "gcode_sha256": "234dd0e9465a07851d9a27a4129edbfe21e2c2ed03efdeba1ebab7e5223ccd99",
+      "source_faces": 73460,
+      "3mf_faces": 73460,
       "max_vertex_error_mm": 1.7728231381314556e-06,
       "bounds_max_error_mm": 1.415472411281371e-06,
-      "volume_relative_error": 5.950065435928503e-09,
+      "volume_relative_error": 6.187573581977288e-09,
       "geometry_pass": true,
       "project_settings": {
         "printer_model": "Bambu Lab P1S",
@@ -174,16 +174,16 @@
       ],
       "slice_pass": true,
       "gcode": {
-        "total_estimated_time": "1h 18m 38s",
-        "filament_length_mm": 4566.11,
-        "filament_weight_g": 13.84
+        "total_estimated_time": "1h 18m 26s",
+        "filament_length_mm": 4539.67,
+        "filament_weight_g": 13.76
       },
       "pass": true
     },
     {
       "part": "aida_head_antenna_mast",
       "source_stl_sha256": "9a39d87d5d96b25621bb51edaa27ed68f603a94a38ebe2406da23e293c2b26b6",
-      "3mf_sha256": "97103307dd38018918cd4d2b483a1244e590468cee9ed75719e6ef294c306b7d",
+      "3mf_sha256": "66923e23b00f72ec20c32349bce0d92f5761bba02fd97bd3a657ddfddc37b5aa",
       "gcode_sha256": "fcec6d1572e1867023ec0979c18beea19b6ee15e79b52e9c3a5e2581f7ac3d3c",
       "source_faces": 30470,
       "3mf_faces": 30470,

@@ -307,7 +307,7 @@ def tof_report(printed):
     # ST defines a larger rectangular collector-exclusion volume of
     # 55.5 x 61 deg around the separate optical centres.  It is sampled here
     # as margin information, but it is not the pass gate for this coverless
-    # distant printed baffle.
+    # printed aperture.
     exclusion_blocked = []
     exclusion_sample_count = 0
     exclusion_grid = np.linspace(-1.0, 1.0, 9)
@@ -329,9 +329,22 @@ def tof_report(printed):
                         }
                     )
 
-    eye = g.tof_eye_geometry()
+    eye, _eye_normal, eye_width_axis, eye_height_axis = g.tof_eye_tangent_frame()
     camera_eye_distance = float(math.hypot(eye["center"][0] - g.P.camera_center_x, eye["center"][2] - g.P.camera_center_z))
-    camera_eye_edge_clearance = camera_eye_distance - g.P.camera_boss_outer_radius_mm - eye["outer_round_radius_mm"]
+    toward_camera = np.array(
+        [g.P.camera_center_x - eye["center"][0], g.P.camera_center_z - eye["center"][2]],
+        dtype=float,
+    )
+    toward_camera /= np.linalg.norm(toward_camera)
+    width_xz = np.array([eye_width_axis[0], eye_width_axis[2]], dtype=float)
+    height_xz = np.array([eye_height_axis[0], eye_height_axis[2]], dtype=float)
+    # Conservative rectangular support radius in the camera direction in the
+    # front-view XZ projection.  Corner rounding only reduces this value.
+    eye_support_radius = (
+        float(g.P.tof_eye_width_mm) / 2.0 * abs(float(np.dot(toward_camera, width_xz)))
+        + float(g.P.tof_eye_height_mm) / 2.0 * abs(float(np.dot(toward_camera, height_xz)))
+    )
+    camera_eye_edge_clearance = camera_eye_distance - g.P.camera_boss_outer_radius_mm - eye_support_radius
     pass_receiver_zones = len(blocked) == 0
     pass_detection = len(detection_blocked) == 0
     pass_exclusion = len(exclusion_blocked) == 0
@@ -353,12 +366,14 @@ def tof_report(printed):
         "optical_axis_azimuth_deg": float(math.degrees(math.atan2(optical[0], -optical[1]))),
         "eye_center_mm": [float(x) for x in eye["center"]],
         "eye_axis_center_mm": [float(x) for x in eye["axis_center"]],
-        "eye_diameter_mm": float(eye["diameter_mm"]),
-        "eye_outer_round_diameter_mm": float(eye["outer_round_diameter_mm"]),
+        "eye_width_mm": float(g.P.tof_eye_width_mm),
+        "eye_height_mm": float(g.P.tof_eye_height_mm),
+        "eye_corner_radius_mm": float(g.P.tof_eye_corner_radius_mm),
+        "eye_support_radius_toward_camera_mm": eye_support_radius,
         "camera_eye_center_distance_xz_mm": camera_eye_distance,
         "camera_eye_edge_clearance_mm": camera_eye_edge_clearance,
         "eye_axis_distance_mm": float(eye["axis_distance_mm"]),
-        "eye_note": "separate Rx/Tx optical centres; hard gate is the 45 x 45 deg detection envelope, with the 55.5 x 61 deg collector-exclusion envelope reported as coverless-baffle margin",
+        "eye_note": "separate Rx/Tx optical centres; hard gate is the 45 x 45 deg detection envelope, with the 55.5 x 61 deg collector-exclusion envelope reported as coverless-aperture margin",
         "blocked_count": len(blocked),
         "blocked_zones": blocked,
         "optical_detection": {
@@ -535,6 +550,9 @@ def camera_aperture_report(printed, refs):
         and center_offset <= 0.05
     )
     visibility_pass = all(row["pass"] for row in samples)
+    lens_front_y = camera_lens_front_y()
+    axial_recess_mm = lens_front_y - float(g.P.camera_boss_front_y)
+    recess_pass = 0.15 <= axial_recess_mm <= 0.40
     return {
         "center_x_mm": cx,
         "center_z_mm": cz,
@@ -549,6 +567,10 @@ def camera_aperture_report(printed, refs):
         "mesh_center_offset_from_camera_mm": center_offset,
         "mesh_radial_clearance_min_mm": clearance_min,
         "mesh_radial_clearance_max_mm": clearance_max,
+        "lens_front_y_mm": lens_front_y,
+        "boss_front_y_mm": float(g.P.camera_boss_front_y),
+        "lens_axial_recess_mm": axial_recess_mm,
+        "lens_axial_recess_pass": recess_pass,
         "front_parallel_ray_visibility": {
             "sample_count": len(samples),
             "pass_count": sum(1 for row in samples if row["pass"]),
@@ -556,7 +578,7 @@ def camera_aperture_report(printed, refs):
             "pass": visibility_pass,
             "note": "parallel +Y rays through the front aperture; the purchased camera mesh is an occluder, so the camera body/lens can hide the core",
         },
-        "pass": bool(clearance_pass and visibility_pass),
+        "pass": bool(clearance_pass and visibility_pass and recess_pass),
     }
 
 
@@ -842,7 +864,7 @@ def main():
         "ToF:",
         np.round(tof["center_mm"], 3).tolist(),
         f"tilt {tof['tilt_down_deg']:.1f} deg, yaw-left {tof['yaw_left_deg']:.1f} deg,",
-        f"blocked {tof['blocked_count']}, round-eye dia {tof['eye_outer_round_diameter_mm']:.2f} mm,",
+        f"blocked {tof['blocked_count']}, rect-eye {tof['eye_width_mm']:.1f}x{tof['eye_height_mm']:.1f} mm,",
         f"detection blocked {tof['optical_detection']['blocked_count']}/{tof['optical_detection']['sample_count']},",
         f"exclusion-margin blocked {tof['optical_exclusion']['blocked_count']}/{tof['optical_exclusion']['sample_count']},",
         f"lowest-row beyond edge {lowest_text}",
@@ -854,7 +876,7 @@ def main():
         f"radius {aperture['mesh_opening_radius_min_mm']}..{aperture['mesh_opening_radius_max_mm']} mm,",
         f"clearance {aperture['mesh_radial_clearance_min_mm']}..{aperture['mesh_radial_clearance_max_mm']} mm,",
         f"center offset {aperture['mesh_center_offset_from_camera_mm']} mm,",
-        f"front visibility {aperture['front_parallel_ray_visibility']['pass_count']}/{aperture['front_parallel_ray_visibility']['sample_count']}",
+        f"front visibility {aperture['front_parallel_ray_visibility']['pass_count']}/{aperture['front_parallel_ray_visibility']['sample_count']}, recess {aperture['lens_axial_recess_mm']:.2f} mm",
     )
     print(f"mast exposed tip {mast['exposed_tip_length_mm']:.2f} mm, bore {mast['bore_diameter_mm']:.2f} mm, max center offset {mast['max_circle_center_offset_mm']:.4f} mm")
     print(

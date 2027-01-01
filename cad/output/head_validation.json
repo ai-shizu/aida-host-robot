@@ -25,7 +25,7 @@
     "camera_center_z": 22.0,
     "camera_pod_radius": 7.7,
     "camera_pod_depth": 10.0,
-    "camera_pod_front_y": -40.2,
+    "camera_pod_front_y": -40.35,
     "camera_neck_radius": 5.2,
     "camera_neck_rear_y": -17.8,
     "camera_module_size": 8.3,
@@ -88,7 +88,7 @@
     "camera_aperture_rear_radius": 3.7,
     "camera_aperture_half_angle": 50.0,
     "camera_lens_radius_mm": 3.0,
-    "camera_shell_lens_clearance_mm": 0.4,
+    "camera_shell_lens_clearance_mm": 0.32,
     "camera_boss_inner_radius_mm": 8.0,
     "camera_boss_outer_radius_mm": 9.0,
     "camera_boss_front_y": -41.6,
@@ -127,15 +127,25 @@
       -0.15,
       3.604
     ],
-    "tof_eye_radial_margin_mm": 0.4,
     "tof_eye_center_xz_mm": [
-      -8.94,
-      13.97
+      -8.7,
+      13.6
     ],
-    "tof_eye_radius_mm": 7.7,
+    "tof_eye_width_mm": 13.0,
+    "tof_eye_height_mm": 9.0,
+    "tof_eye_corner_radius_mm": 1.8,
     "tof_eye_inward_depth_mm": 2.5,
     "tof_pocket_clearance_mm": 0.2,
     "tof_retention_wall_mm": 1.3,
+    "tof_baffle_front_n_mm": 3.8,
+    "tof_baffle_thickness_mm": 1.2,
+    "tof_baffle_long_mm": 20.8,
+    "tof_baffle_short_mm": 18.0,
+    "tof_baffle_aperture_width_mm": 7.4,
+    "tof_baffle_aperture_height_mm": 3.8,
+    "tof_baffle_aperture_rear_width_mm": 5.6,
+    "tof_baffle_aperture_rear_height_mm": 2.7,
+    "tof_baffle_aperture_corner_radius_mm": 1.0,
     "antenna_socket_xy": [
       10.0,
       14.0
@@ -304,14 +314,14 @@
     "aida_head_core_m15x3": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 25162.6,
+      "volume_mm3": 25496.1,
       "bounds_mm": {
         "x": [
           -30.5,
           30.5
         ],
         "y": [
-          -40.2,
+          -40.65,
           30.5
         ],
         "z": [
@@ -342,7 +352,7 @@
     "aida_head_cosmetic_front": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 8161.7,
+      "volume_mm3": 8226.1,
       "bounds_mm": {
         "x": [
           -45.5,
@@ -401,15 +411,15 @@
     "aida_dummy_head_m20x5": 27.95,
     "aida_dummy_head_m15x3": 29.41,
     "aida_dummy_ballast_lid": 1.75,
-    "aida_head_core_m15x3": 13.73,
+    "aida_head_core_m15x3": 13.91,
     "aida_head_core_rear_cover": 0.66,
-    "aida_head_cosmetic_front": 4.9,
+    "aida_head_cosmetic_front": 4.94,
     "aida_head_cosmetic_rear": 4.44,
     "aida_head_antenna_mast": 0.15
   },
-  "production_printed_mass_estimate_g": 23.72,
+  "production_printed_mass_estimate_g": 23.95,
   "fixed_component_mass_estimate_g": 23.6,
-  "total_mass_estimate_g": 47.32,
+  "total_mass_estimate_g": 47.55,
   "component_interference": [
     {
       "printed_part": "core",

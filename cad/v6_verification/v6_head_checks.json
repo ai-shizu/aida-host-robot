@@ -844,15 +844,15 @@
   "mass_com": {
     "method": "v5 delta remainder, STL volume x 1.24 g/cm3, ballast and small parts itemized",
     "printed_only": {
-      "mass_g": 59.01807347043361,
-      "com_z_mm": 13.127962912222001,
-      "com_above_sphere_top_mm": 13.127962912222001,
+      "mass_g": 59.51155839942001,
+      "com_z_mm": 13.129471921672701,
+      "com_above_sphere_top_mm": 13.129471921672701,
       "items": [
         {
           "name": "aida_head_core_m15x3",
-          "mass_g": 31.2016,
-          "center_z_mm": 9.4141,
-          "moment_g_mm": 293.7348
+          "mass_g": 31.6152,
+          "center_z_mm": 9.4614,
+          "moment_g_mm": 299.1228
         },
         {
           "name": "aida_head_core_rear_cover",
@@ -862,9 +862,9 @@
         },
         {
           "name": "aida_head_cosmetic_front",
-          "mass_g": 10.1205,
-          "center_z_mm": 21.1971,
-          "moment_g_mm": 214.525
+          "mass_g": 10.2004,
+          "center_z_mm": 21.1468,
+          "moment_g_mm": 215.7053
         },
         {
           "name": "aida_head_cosmetic_rear",
@@ -887,15 +887,15 @@
       ]
     },
     "nominal": {
-      "mass_g": 66.50997102888356,
-      "com_z_mm": 12.492760024910186,
-      "com_above_sphere_top_mm": 12.492760024910186,
+      "mass_g": 67.00345595786996,
+      "com_z_mm": 12.498778618280074,
+      "com_above_sphere_top_mm": 12.498778618280074,
       "items": [
         {
           "name": "aida_head_core_m15x3",
-          "mass_g": 31.2016,
-          "center_z_mm": 9.4141,
-          "moment_g_mm": 293.7348
+          "mass_g": 31.6152,
+          "center_z_mm": 9.4614,
+          "moment_g_mm": 299.1228
         },
         {
           "name": "aida_head_core_rear_cover",
@@ -905,9 +905,9 @@
         },
         {
           "name": "aida_head_cosmetic_front",
-          "mass_g": 10.1205,
-          "center_z_mm": 21.1971,
-          "moment_g_mm": 214.525
+          "mass_g": 10.2004,
+          "center_z_mm": 21.1468,
+          "moment_g_mm": 215.7053
         },
         {
           "name": "aida_head_cosmetic_rear",
@@ -960,15 +960,15 @@
       ]
     },
     "conservative": {
-      "mass_g": 67.50997102888354,
-      "com_z_mm": 12.700053316843098,
-      "com_above_sphere_top_mm": 12.700053316843098,
+      "mass_g": 68.00345595786995,
+      "com_z_mm": 12.70447912779784,
+      "com_above_sphere_top_mm": 12.70447912779784,
       "items": [
         {
           "name": "aida_head_core_m15x3",
-          "mass_g": 31.2016,
-          "center_z_mm": 9.4141,
-          "moment_g_mm": 293.7348
+          "mass_g": 31.6152,
+          "center_z_mm": 9.4614,
+          "moment_g_mm": 299.1228
         },
         {
           "name": "aida_head_core_rear_cover",
@@ -978,9 +978,9 @@
         },
         {
           "name": "aida_head_cosmetic_front",
-          "mass_g": 10.1205,
-          "center_z_mm": 21.1971,
-          "moment_g_mm": 214.525
+          "mass_g": 10.2004,
+          "center_z_mm": 21.1468,
+          "moment_g_mm": 215.7053
         },
         {
           "name": "aida_head_cosmetic_rear",
@@ -1036,7 +1036,7 @@
   "camera_fov": {
     "origin_mm": [
       8.0,
-      -41.2,
+      -41.35,
       22.0
     ],
     "directional_thresholds_deg": {
@@ -1065,7 +1065,7 @@
       "pass": true
     },
     "down": {
-      "clear_half_angle_deg": 70.0,
+      "clear_half_angle_deg": 71.0,
       "blocker": [
         "aida_head_cosmetic_front"
       ],
@@ -1083,7 +1083,7 @@
   "camera_fov_legacy_pod_origin": {
     "origin_mm": [
       8.0,
-      -40.2,
+      -40.35,
       22.0
     ],
     "directional_thresholds_deg": {
@@ -1094,7 +1094,7 @@
       "diag": 62.5
     },
     "left": {
-      "clear_half_angle_deg": 67.5,
+      "clear_half_angle_deg": 69.0,
       "blocker": [
         "aida_head_cosmetic_front"
       ],
@@ -1102,7 +1102,7 @@
       "pass": true
     },
     "right": {
-      "clear_half_angle_deg": 67.5,
+      "clear_half_angle_deg": 69.0,
       "blocker": [
         "aida_head_cosmetic_front"
       ],
@@ -1110,7 +1110,7 @@
       "pass": true
     },
     "up": {
-      "clear_half_angle_deg": 67.5,
+      "clear_half_angle_deg": 69.0,
       "blocker": [
         "aida_head_cosmetic_front"
       ],
@@ -1118,7 +1118,7 @@
       "pass": true
     },
     "down": {
-      "clear_half_angle_deg": 64.0,
+      "clear_half_angle_deg": 65.0,
       "blocker": [
         "aida_head_cosmetic_front"
       ],
@@ -1126,7 +1126,7 @@
       "pass": true
     },
     "diag": {
-      "clear_half_angle_deg": 67.5,
+      "clear_half_angle_deg": 69.0,
       "blocker": [
         "aida_head_cosmetic_front"
       ],
@@ -1140,15 +1140,19 @@
     "center_z_mm": 22.0,
     "axis": "+Y in CAD coordinates; the camera looks toward -Y",
     "lens_rim_radius_mm": 3.0,
-    "design_opening_radius_mm": 3.4,
-    "design_radial_clearance_mm": 0.3999999999999999,
-    "mesh_opening_radius_min_mm": 3.392720587181452,
-    "mesh_opening_radius_max_mm": 3.3999996185302734,
-    "mesh_fitted_center_x_mm": 8.000667831114367,
-    "mesh_fitted_center_z_mm": 21.999805939515497,
-    "mesh_center_offset_from_camera_mm": 0.0006954551523727482,
-    "mesh_radial_clearance_min_mm": 0.3927205871814521,
-    "mesh_radial_clearance_max_mm": 0.39999961853027344,
+    "design_opening_radius_mm": 3.32,
+    "design_radial_clearance_mm": 0.31999999999999984,
+    "mesh_opening_radius_min_mm": 3.3128913611643482,
+    "mesh_opening_radius_max_mm": 3.3199997029772055,
+    "mesh_fitted_center_x_mm": 8.000693510212404,
+    "mesh_fitted_center_z_mm": 21.999886980784495,
+    "mesh_center_offset_from_camera_mm": 0.000702659062264066,
+    "mesh_radial_clearance_min_mm": 0.31289136116434824,
+    "mesh_radial_clearance_max_mm": 0.3199997029772055,
+    "lens_front_y_mm": -41.35,
+    "boss_front_y_mm": -41.6,
+    "lens_axial_recess_mm": 0.25,
+    "lens_axial_recess_pass": true,
     "front_parallel_ray_visibility": {
       "sample_count": 64,
       "pass_count": 64,
@@ -1195,21 +1199,23 @@
     "azimuth_center_offset_deg": 1.0577072768838072,
     "optical_axis_azimuth_deg": -0.0,
     "eye_center_mm": [
-      -8.94,
-      -43.895392696728436,
-      13.97
+      -8.7,
+      -44.009089970141396,
+      13.6
     ],
     "eye_axis_center_mm": [
       -10.0,
       -43.83884378915622,
       12.957425905459507
     ],
-    "eye_diameter_mm": 15.4,
-    "eye_outer_round_diameter_mm": 15.4,
-    "camera_eye_center_distance_xz_mm": 18.746853069248715,
-    "camera_eye_edge_clearance_mm": 2.046853069248715,
+    "eye_width_mm": 13.0,
+    "eye_height_mm": 9.0,
+    "eye_corner_radius_mm": 1.8,
+    "eye_support_radius_toward_camera_mm": 6.550430662720802,
+    "camera_eye_center_distance_xz_mm": 18.693581786270922,
+    "camera_eye_edge_clearance_mm": 3.14315112355012,
     "eye_axis_distance_mm": 9.071784193905486,
-    "eye_note": "separate Rx/Tx optical centres; hard gate is the 45 x 45 deg detection envelope, with the 55.5 x 61 deg collector-exclusion envelope reported as coverless-baffle margin",
+    "eye_note": "separate Rx/Tx optical centres; hard gate is the 45 x 45 deg detection envelope, with the 55.5 x 61 deg collector-exclusion envelope reported as coverless-aperture margin",
     "blocked_count": 0,
     "blocked_zones": [],
     "optical_detection": {
@@ -1225,7 +1231,7 @@
         30.5
       ],
       "sample_count": 162,
-      "blocked_count": 9,
+      "blocked_count": 21,
       "blocked_samples": [
         {
           "optical_center": "rx",
@@ -1243,7 +1249,7 @@
             -22.875
           ],
           "hit": "aida_head_cosmetic_front",
-          "range_mm": 10.561
+          "range_mm": 10.1924
         },
         {
           "optical_center": "rx",
@@ -1252,7 +1258,7 @@
             -30.5
           ],
           "hit": "aida_head_cosmetic_front",
-          "range_mm": 10.8971
+          "range_mm": 10.6533
         },
         {
           "optical_center": "rx",
@@ -1261,7 +1267,52 @@
             -30.5
           ],
           "hit": "aida_head_cosmetic_front",
-          "range_mm": 11.5841
+          "range_mm": 10.2938
+        },
+        {
+          "optical_center": "rx",
+          "angles_deg": [
+            -6.9375,
+            -30.5
+          ],
+          "hit": "aida_head_cosmetic_front",
+          "range_mm": 10.0944
+        },
+        {
+          "optical_center": "rx",
+          "angles_deg": [
+            0.0,
+            -30.5
+          ],
+          "hit": "aida_head_cosmetic_front",
+          "range_mm": 10.0462
+        },
+        {
+          "optical_center": "rx",
+          "angles_deg": [
+            6.9375,
+            -30.5
+          ],
+          "hit": "aida_head_cosmetic_front",
+          "range_mm": 10.1443
+        },
+        {
+          "optical_center": "rx",
+          "angles_deg": [
+            13.875,
+            -30.5
+          ],
+          "hit": "aida_head_cosmetic_front",
+          "range_mm": 10.4014
+        },
+        {
+          "optical_center": "rx",
+          "angles_deg": [
+            20.8125,
+            -30.5
+          ],
+          "hit": "aida_head_cosmetic_front",
+          "range_mm": 10.8224
         },
         {
           "optical_center": "rx",
@@ -1270,7 +1321,7 @@
             -30.5
           ],
           "hit": "aida_head_cosmetic_front",
-          "range_mm": 12.6817
+          "range_mm": 11.4396
         },
         {
           "optical_center": "tx",
@@ -1279,7 +1330,70 @@
             -30.5
           ],
           "hit": "aida_head_cosmetic_front",
-          "range_mm": 12.8692
+          "range_mm": 11.6907
+        },
+        {
+          "optical_center": "tx",
+          "angles_deg": [
+            -27.75,
+            -22.875
+          ],
+          "hit": "aida_head_cosmetic_front",
+          "range_mm": 11.355
+        },
+        {
+          "optical_center": "tx",
+          "angles_deg": [
+            -20.8125,
+            -30.5
+          ],
+          "hit": "aida_head_cosmetic_front",
+          "range_mm": 10.9476
+        },
+        {
+          "optical_center": "tx",
+          "angles_deg": [
+            -13.875,
+            -30.5
+          ],
+          "hit": "aida_head_cosmetic_front",
+          "range_mm": 10.4132
+        },
+        {
+          "optical_center": "tx",
+          "angles_deg": [
+            -6.9375,
+            -30.5
+          ],
+          "hit": "aida_head_cosmetic_front",
+          "range_mm": 10.0604
+        },
+        {
+          "optical_center": "tx",
+          "angles_deg": [
+            0.0,
+            -30.5
+          ],
+          "hit": "aida_head_cosmetic_front",
+          "range_mm": 9.8704
+        },
+        {
+          "optical_center": "tx",
+          "angles_deg": [
+            6.9375,
+            -30.5
+          ],
+          "hit": "aida_head_cosmetic_front",
+          "range_mm": 9.8289
+        },
+        {
+          "optical_center": "tx",
+          "angles_deg": [
+            13.875,
+            -30.5
+          ],
+          "hit": "aida_head_cosmetic_front",
+          "range_mm": 9.9327
         },
         {
           "optical_center": "tx",
@@ -1288,7 +1402,7 @@
             -30.5
           ],
           "hit": "aida_head_cosmetic_front",
-          "range_mm": 10.5168
+          "range_mm": 10.1862
         },
         {
           "optical_center": "tx",
@@ -1297,7 +1411,7 @@
             -30.5
           ],
           "hit": "aida_head_cosmetic_front",
-          "range_mm": 10.6011
+          "range_mm": 10.6063
         },
         {
           "optical_center": "tx",
@@ -1306,7 +1420,7 @@
             -22.875
           ],
           "hit": "aida_head_cosmetic_front",
-          "range_mm": 10.0913
+          "range_mm": 9.7638
         }
       ],
       "pass": false

@@ -87,7 +87,7 @@ class HeadParams:
     camera_center_z: float = 22.0
     camera_pod_radius: float = 7.7  # v6.1: minimum housing radius for the square camera pocket plus >=1.2 mm wall at its corners
     camera_pod_depth: float = 10.0
-    camera_pod_front_y: float = -40.2  # v6.1: lens front is 1.0 mm ahead of this face, nearly flush with the dome
+    camera_pod_front_y: float = -40.35  # v6.1: lens front is 1.0 mm ahead of this face, with a shallow 0.25 mm protective recess behind the boss face
     camera_neck_radius: float = 5.2
     camera_neck_rear_y: float = -17.8
 
@@ -132,7 +132,7 @@ class HeadParams:
     camera_aperture_rear_radius: float = 3.7
     camera_aperture_half_angle: float = 50.0
     camera_lens_radius_mm: float = 3.0  # purchased OV5640 lens rim; fixed dimensions, matched on the printed side
-    camera_shell_lens_clearance_mm: float = 0.4
+    camera_shell_lens_clearance_mm: float = 0.32
     camera_boss_inner_radius_mm: float = 8.0
     camera_boss_outer_radius_mm: float = 9.0
     camera_boss_front_y: float = -41.60
@@ -174,12 +174,27 @@ class HeadParams:
     # the carrier's short dimension; the carrier centre is not an optical centre.
     tof_rx_offset_xv_mm: tuple[float, float] = (-0.15, -0.396)
     tof_tx_offset_xv_mm: tuple[float, float] = (-0.15, 3.604)
-    tof_eye_radial_margin_mm: float = 0.4
-    tof_eye_center_xz_mm: tuple[float, float] = (-8.94, 13.97)
-    tof_eye_radius_mm: float = 7.7
+    tof_eye_center_xz_mm: tuple[float, float] = (-8.70, 13.60)
+    # Rounded-rectangle optical window.  Width follows the receiver-to-emitter
+    # direction; height follows the perpendicular zone-vertical direction.
+    tof_eye_width_mm: float = 13.0
+    tof_eye_height_mm: float = 9.0
+    tof_eye_corner_radius_mm: float = 1.8
     tof_eye_inward_depth_mm: float = 2.5
     tof_pocket_clearance_mm: float = 0.2
     tof_retention_wall_mm: float = 1.3
+    # Black core-integrated optical baffle just behind the shell window.  It
+    # minimizes visible green carrier solder mask while staying outside the nominal
+    # 45 x 45 deg detection envelope.
+    tof_baffle_front_n_mm: float = 3.8
+    tof_baffle_thickness_mm: float = 1.2
+    tof_baffle_long_mm: float = 20.8
+    tof_baffle_short_mm: float = 18.0
+    tof_baffle_aperture_width_mm: float = 7.4
+    tof_baffle_aperture_height_mm: float = 3.8
+    tof_baffle_aperture_rear_width_mm: float = 5.6
+    tof_baffle_aperture_rear_height_mm: float = 2.7
+    tof_baffle_aperture_corner_radius_mm: float = 1.0
 
     # 2.4 GHz quarter-wave wire antenna in the decorative BB-8 mast.  The
     # mast is a separate printable part retained in a stepped socket in the
@@ -313,6 +328,91 @@ def frame_transform(x_axis, y_axis, z_axis, center):
     return transform
 
 
+def rounded_rect_prism(width, height, corner_radius, length, center, x_axis, z_axis):
+    """Rounded-rectangle prism in a CadQuery plane.
+
+    The rectangle width lies along ``x_axis`` and the prism normal along
+    ``z_axis``.  ``length`` is the total extrusion length centred at ``center``.
+    """
+    plane = cq.Plane(
+        origin=tuple(float(v) for v in center),
+        xDir=tuple(float(v) for v in unit(x_axis)),
+        normal=tuple(float(v) for v in unit(z_axis)),
+    )
+    x = float(width) / 2.0
+    y = float(height) / 2.0
+    r = float(corner_radius)
+    solid = (
+        cq.Workplane(plane)
+        .moveTo(-x + r, -y)
+        .lineTo(x - r, -y)
+        .radiusArc((x, -y + r), -r)
+        .lineTo(x, y - r)
+        .radiusArc((x - r, y), -r)
+        .lineTo(-x + r, y)
+        .radiusArc((-x, y - r), -r)
+        .lineTo(-x, -y + r)
+        .radiusArc((-x + r, -y), -r)
+        .close()
+        .extrude(float(length) / 2.0, both=True)
+    )
+    if not solid.val().isValid():
+        raise ValueError("invalid rounded rectangle prism")
+    return solid
+
+
+def rounded_rect_wire(width, height, corner_radius, plane):
+    x = float(width) / 2.0
+    y = float(height) / 2.0
+    r = float(corner_radius)
+    return (
+        cq.Workplane(plane)
+        .moveTo(-x + r, -y)
+        .lineTo(x - r, -y)
+        .radiusArc((x, -y + r), -r)
+        .lineTo(x, y - r)
+        .radiusArc((x - r, y), -r)
+        .lineTo(-x + r, y)
+        .radiusArc((-x, y - r), -r)
+        .lineTo(-x, -y + r)
+        .radiusArc((-x + r, -y), -r)
+        .close()
+        .val()
+    )
+
+
+def rounded_rect_frustum(
+    rear_size,
+    front_size,
+    corner_radius,
+    length,
+    center,
+    x_axis,
+    z_axis,
+):
+    """Ruled rounded-rectangle frustum centred on ``center``.
+
+    ``rear_size`` is the sensor-side cross-section and ``front_size`` the
+    outward cross-section.  Both are (width, height), with width along x_axis.
+    """
+    z = unit(z_axis)
+    x = unit(x_axis)
+    center = np.asarray(center, dtype=float)
+    half = float(length) / 2.0
+    wires = []
+    for sign, size in ((-1.0, rear_size), (1.0, front_size)):
+        plane = cq.Plane(
+            origin=tuple(float(v) for v in center + z * (sign * half)),
+            xDir=tuple(float(v) for v in x),
+            normal=tuple(float(v) for v in z),
+        )
+        wires.append(rounded_rect_wire(size[0], size[1], corner_radius, plane))
+    solid = cq.Workplane(obj=cq.Solid.makeLoft(wires, True))
+    if not solid.val().isValid():
+        raise ValueError("invalid rounded rectangle frustum")
+    return solid
+
+
 def mesh_oriented_box(size, center, x_axis, y_axis, z_axis):
     mesh = trimesh.creation.box(tuple(float(v) for v in size))
     mesh.apply_transform(frame_transform(x_axis, y_axis, z_axis, center))
@@ -438,35 +538,49 @@ def tof_eye_geometry():
         "axis_center": axis_eye,
         "axis_distance_mm": axis_t,
         "inner_axis_distance_mm": inner_axis_t,
-        "radius_mm": P.tof_eye_radius_mm,
-        "diameter_mm": 2.0 * P.tof_eye_radius_mm,
-        "outer_round_radius_mm": P.tof_eye_radius_mm,
-        "outer_round_diameter_mm": 2.0 * P.tof_eye_radius_mm,
+        "width_mm": P.tof_eye_width_mm,
+        "height_mm": P.tof_eye_height_mm,
+        "corner_radius_mm": P.tof_eye_corner_radius_mm,
     }
 
 
-def tof_round_eye_cutter():
-    """Deep round skin bore centred on the local shell normal.
-
-    The cutter intentionally continues beyond the nominal thin wall.  Oblique
-    edge rays cross the curved shell well behind the outer surface, so a
-    wall-thickness-only bore can be circular yet still occlude the Tx cone.
-    """
+def tof_eye_tangent_frame():
+    """Eye centre, shell normal, and rounded-rectangle tangent axes."""
     eye = tof_eye_geometry()
+    normal = np.asarray(eye["normal"], dtype=float)
+    _, short_axis, _ = tof_sensor_frame()
+    width_axis = short_axis - normal * float(np.dot(short_axis, normal))
+    width_axis = unit(width_axis)
+    height_axis = unit(np.cross(normal, width_axis))
+    return eye, normal, width_axis, height_axis
+
+
+def tof_rect_eye_cutter():
+    """Deep rounded-rectangle skin bore centred on the local shell normal.
+
+    Width follows the receiver-to-emitter direction projected into the shell
+    tangent plane.  The cutter intentionally continues beyond the nominal thin
+    wall because oblique edge rays cross the curved shell well behind the outer
+    surface.
+    """
+    eye, normal, width_axis, _height_axis = tof_eye_tangent_frame()
     outside = 0.60
     inward_depth = P.tof_eye_inward_depth_mm
-    height = outside + inward_depth
+    length = outside + inward_depth
     center = tuple(
-        eye["center"] + eye["normal"] * (outside - height / 2.0)
+        eye["center"] + normal * (outside - length / 2.0)
     )
-    solid = cylinder_along_vector(
-        eye["outer_round_radius_mm"],
-        height,
-        eye["normal"],
+    solid = rounded_rect_prism(
+        P.tof_eye_width_mm,
+        P.tof_eye_height_mm,
+        P.tof_eye_corner_radius_mm,
+        length,
         center,
+        width_axis,
+        normal,
     )
     if not solid.val().isValid():
-        raise ValueError("invalid ToF round outer eye cutter")
+        raise ValueError("invalid ToF rectangular eye cutter")
     return solid
 
 
@@ -564,10 +678,11 @@ def make_tof_retention_cradle():
         ob((2.0 * rail_outer_x, 2.0 * cavity_v, 1.4), 0.0, 0.0, (back_inner + back_outer) / 2.0),
     ]
     # Side rails run the full slide-in length and are 1.3 mm thick.
+    rail_front_outer = max(front_outer, P.tof_baffle_front_n_mm)
     rail_v_len = end_outer_v + cavity_v
     rail_v_center = (end_outer_v - cavity_v) / 2.0
-    rail_n_center = (back_outer + front_outer) / 2.0
-    rail_n_len = front_outer - back_outer
+    rail_n_center = (back_outer + rail_front_outer) / 2.0
+    rail_n_len = rail_front_outer - back_outer
     for sx in (-1.0, 1.0):
         pieces.append(
             ob((wall, rail_v_len, rail_n_len), sx * rail_center_x, rail_v_center, rail_n_center)
@@ -591,6 +706,37 @@ def make_tof_retention_cradle():
     # The open end remains unobstructed for insertion.  PLA is too brittle for
     # the former thin snap-gate tabs, so final retention is the compressed
     # foam/adhesive pad described above rather than a printed flexure.
+
+    # Forward optical baffle.  It is part of the black functional core and is
+    # positioned close in front of the purchased module, so the green solder
+    # mask of the Pololu carrier is not the dominant visible face of the eye.
+    # The plate is above the carrier insertion envelope and is supported by
+    # the extended side rails; only its rounded-rectangle optical aperture is
+    # open.  The outer blank dimensions are in (long-board, short-board,
+    # normal) cradle coordinates; aperture width follows the receiver-to-
+    # emitter (short-board) direction.
+    baffle_front = P.tof_baffle_front_n_mm
+    baffle_thickness = P.tof_baffle_thickness_mm
+    baffle_center_n = baffle_front - baffle_thickness / 2.0
+    baffle = ob(
+        (P.tof_baffle_long_mm, P.tof_baffle_short_mm, baffle_thickness),
+        0.0,
+        0.0,
+        baffle_center_n,
+    )
+    aperture_x = (P.tof_rx_offset_xv_mm[0] + P.tof_tx_offset_xv_mm[0]) / 2.0
+    aperture_v = (P.tof_rx_offset_xv_mm[1] + P.tof_tx_offset_xv_mm[1]) / 2.0
+    aperture_center = at(aperture_x, aperture_v, baffle_center_n)
+    aperture = rounded_rect_frustum(
+        (P.tof_baffle_aperture_rear_width_mm, P.tof_baffle_aperture_rear_height_mm),
+        (P.tof_baffle_aperture_width_mm, P.tof_baffle_aperture_height_mm),
+        P.tof_baffle_aperture_corner_radius_mm,
+        baffle_thickness + 0.1,
+        aperture_center,
+        vertical,
+        optical,
+    )
+    pieces.append(baffle.cut(aperture))
 
     # Three short cylindrical roots tie the floating pocket into the tray front
     # wall without entering the electronics cavity (their +Y ends stop inside
@@ -1205,7 +1351,7 @@ def make_cosmetic_shell_whole():
     # Compact circular camera boss.  The old 33 mm trim bezel is gone; this
     # 18.0 mm boss provides clearance around the fixed camera support core
     # behind the curved dome.  Its visible aperture is coaxial
-    # with the purchased 3.0 mm lens rim and leaves a uniform 0.4 mm radial
+    # with the purchased 3.0 mm lens rim and leaves a uniform 0.32 mm radial
     # clearance.  The front plate is flat normal to the camera axis, so the
     # aperture depth is uniform instead of becoming a crescent on the sphere.
     shell_camera_radius = P.camera_lens_radius_mm + P.camera_shell_lens_clearance_mm
@@ -1260,11 +1406,12 @@ def make_cosmetic_shell_whole():
         )
     )
 
-    # Internal VL53L5CX eye.  A single deep round normal bore clears both
-    # offset Rx/Tx optical centres through the curved shell wall.  There is no
-    # cover, external plateau, reinforcement ring, or external wire pass.
+    # Internal VL53L5CX eye.  A single deep rounded-rectangle normal bore
+    # follows the receiver-to-emitter axis and clears both offset optical
+    # centres through the curved shell wall.  There is no cover, external
+    # plateau, reinforcement ring, or external wire pass.
     eye = tof_eye_geometry()
-    shell = shell.cut(tof_round_eye_cutter())
+    shell = shell.cut(tof_rect_eye_cutter())
 
     # v6 wire-antenna mast socket.  The former two decorative rod sockets are
     # removed.  This stepped vertical bore accepts the separate mast plug and
@@ -1705,13 +1852,18 @@ def write_notes(validation, mass_rows, magnetic_rows):
 - 鋼ワッシャーだけでも100g級まで調整できる容量。50〜60g/100gの試験前に、印刷後のダミー+磁石+フタを実測し、差分をワッシャー/鉛錘で調整する。
 - フタは中央M3×16セルフタッピングねじ1本で固定する。
 
+## カメラ開口
+
+- 購入カメラのレンズ縁Ø6.0mmは固定し、外装開口は公称片側0.32mmすき間にする。検証メッシュ実測は0.313〜0.320mm、中心ずれ0.0007mmで、正面平行光線64/64がコア非露出を通過する。レンズ前端は白いボス外面より0.25mm奥に退避している。
+
 ## VL53L5CX ToF配置・光学開口
 
 - 購入品はPololu #3417キャリア上のVL53L5CX。キャリアenvelopeは17.8×12.7×3.0mmで固定し、印刷部品側だけを合わせる。センサーモジュール自体は6.4×3.0×1.5mm。
 - ST AN5856の光学外形では受光開口はØ0.51mm、発光開口は0.72×0.80mmで、Tx/Rx光学中心は4mm離れている。Pololu公式STEPから推定したキャリア中心基準のオフセットをCADへ入れ、基板中心を光軸として扱わない。
 - VL53L5CXのゾーン水平方向（Tx-Rx方向）はPololuキャリアの12.7mm短辺方向、ゾーン垂直方向は17.8mm長辺方向である。CADの+shortをRx→Txとするため、実デバイスのdevice-upは-longである。現行配置は中心(-10,-35,15)、下向き13.0121°、左右0°、ロール-60°。このロールは固定寸法のキャリアを球面内へ収める包装条件で、ゾーン軸は検証と融合ファームへ正確に反映する。組立時はRx→TxがCADの+short、datasheetのdevice-view上方向がCADの-longへ来る向きに固定する。
-- 外装の目はカバーなしの単一の丸穴で、中心(x,z)=(-8.94,13.97)、Ø15.4mm。曲面内部で斜光線が当たるため、外面から2.5mmまで届く深い法線方向ボアとする。Rx/Tx両方の光学中心から45×45°検出視野の光線検証を行い、実STL上で98/98サンプルが遮蔽なし。64ゾーンも遮蔽0で、最下段は球前端から158.0〜378.1mmでテーブル面へ到達する。
-- ST datasheetの55.5×61° collector-exclusion zoneは近接カバーガラス開口を寸法決めするための条件である。この設計は意図的にカバーなしなので、その大角度領域は強制ゲートではなくマージン情報として計測する。現行Ø15.4mmでは162サンプル中9サンプルが印刷ボアへ当たるが、実質検出視野45×45°は全開している。exclusion全体を1つの丸穴で完全に空けるには、カメラ開口との分離と下面外観を崩すほど大きな開口が必要になるため採用していない。
+- 外装の目はカバーなしの角丸四角開口で、中心(x,z)=(-8.70,13.60)、13.0×9.0mm、角R1.8mm。幅方向はRx→Tx方向をシェル接平面へ投影した向きとする。曲面内部で斜光線が当たるため、外面から2.5mmまで届く深い法線方向ボアとする。
+- 黒コア一体の光学バッフルはキャリア前方へ置き、センサー側5.6×2.7mmから外側7.4×3.8mmへ広がる角丸テーパ開口を持つ。バッフル後面はセンサーenvelope前面から1.1mm離し、外周20.8×18.0mmの黒いプレートでPCBの視覚的露出を最小化する。Rx/Tx両方の光学中心から45×45°検出視野の光線検証を行い、実STL上で98/98サンプルが遮蔽なし。64ゾーンも遮蔽0で、最下段は球前端から158.0〜378.1mmでテーブル面へ到達する。
+- ST datasheetの55.5×61° collector-exclusion zoneは近接カバーガラス開口を寸法決めするための条件である。この設計は意図的にカバーなしなので、その大角度領域は強制ゲートではなくマージン情報として計測する。現行形状では162サンプル中21サンプルが外装ボアへ当たるが、センサー近接の黒バッフル自体は0/162で、実質検出視野45×45°は全開している。exclusion全体を外装開口で完全に空けるには、下面外観を崩すほど大きな開口が必要になるため採用していない。
 
 ## 印刷・組立注意
 

@@ -124,7 +124,41 @@ def add_reference_sensor_meshes(meshes):
         )
     )
     meshes["reference_camera_module"] = refs["reference_camera_module"]
-    meshes["reference_tof_carrier"] = refs["reference_vl53l5cx_pololu3417"]
+
+    # Visual-only VL53L5CX carrier approximation.  Verification correctly uses
+    # a solid 3.0 mm envelope, but painting that envelope as one PCB-colored block
+    # makes the render look like a solid rectangular slab.  The purchased part
+    # actually has a thin green PCB with a smaller black 6.4 x 3.0 x 1.5 mm sensor module on
+    # the optical face.  Keep that distinction in the render while leaving the
+    # conservative collision envelope unchanged.
+    long_axis, short_axis, optical = head_cad.tof_sensor_frame()
+    center = np.asarray(head_cad.P.tof_center, dtype=float)
+    pcb = head_cad.mesh_oriented_box(
+        (
+            head_cad.P.tof_carrier_width_mm,
+            head_cad.P.tof_carrier_height_mm,
+            0.8,
+        ),
+        center + optical * -0.4,
+        long_axis,
+        short_axis,
+        optical,
+    )
+    # Pololu STEP topography puts the black 6.4 x 3.0 mm package centre at
+    # approximately (long, short)=(-0.05, +1.294) mm, not exactly at the
+    # midpoint of the Rx/Tx optical centres.
+    sensor_x = -0.05
+    sensor_v = 1.294
+    sensor_center = center + long_axis * sensor_x + short_axis * sensor_v + optical * 0.75
+    sensor = head_cad.mesh_oriented_box(
+        (3.0, 6.4, 1.5),
+        sensor_center,
+        long_axis,
+        short_axis,
+        optical,
+    )
+    meshes["visual_tof_pcb"] = pcb
+    meshes["visual_tof_module"] = sensor
 
 
 def render_black_core_views(meshes):
@@ -136,9 +170,10 @@ def render_black_core_views(meshes):
         "shell_rear": "#e8e5dc",
         "mast": "#d8d8d2",
         "reference_camera_module": "#282828",
-        "reference_tof_carrier": "#24354d",
+        "visual_tof_pcb": "#1f7a46",
+        "visual_tof_module": "#090909",
     }
-    kinds = ["core", "cover", "shell_front", "shell_rear", "mast", "reference_camera_module", "reference_tof_carrier"]
+    kinds = ["core", "cover", "shell_front", "shell_rear", "mast", "reference_camera_module", "visual_tof_pcb", "visual_tof_module"]
     render(
         meshes, DOCS_V6 / "v6_black_front.png", 4, -90,
         (-39, 39), (-48, 5), (-5, 55), kinds, black_colors,
