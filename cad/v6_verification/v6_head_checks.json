@@ -4960,6 +4960,61 @@
     "pass_centerlines": true,
     "pass_exposed_tip": true
   },
+  "antenna_assembly": {
+    "coax_nominal_diameter_mm": 1.13,
+    "reference_envelope_radius_mm": 0.65,
+    "mast_bore_diametral_clearance_mm": 0.8700000000000001,
+    "shell_channel_diametral_clearance_mm": 1.0700000000000003,
+    "plug_diametral_clearance_mm": 0.10000000000000009,
+    "plug_depth_mm": 4.5,
+    "plug_cylindrical_bond_area_mm2": 40.2909257822891,
+    "active_tip_length_mm": 31.0,
+    "reference_wire_tip_recess_mm": 0.20000000000000284,
+    "rear_cover_notch": {
+      "width_mm": 4.4,
+      "depth_from_top_edge_mm": 2.4,
+      "cover_y_range_mm": [
+        11.8,
+        13.0
+      ],
+      "z_range_mm": [
+        28.100000000000005,
+        30.500000000000004
+      ],
+      "sample_count": 49,
+      "centerline_z_range_mm": [
+        29.408,
+        29.552
+      ],
+      "envelope_margins_mm": {
+        "x_side_mm": 1.5500000000000003,
+        "z_bottom_mm": 0.6579999999999963,
+        "z_top_mm": 0.29800000000000393
+      },
+      "min_envelope_margin_mm": 0.29800000000000393
+    },
+    "printed_reference_rows_checked": 5,
+    "requirements": {
+      "minimum_coax_diametral_clearance_mm": 0.5,
+      "minimum_notch_envelope_margin_mm": 0.2,
+      "plug_slip_fit_diametral_clearance_range_mm": [
+        0.05,
+        0.2
+      ],
+      "minimum_plug_cylindrical_bond_area_mm2": 30.0
+    },
+    "checks": {
+      "insertion_interference_pass": true,
+      "mast_bore_insertion_clearance_pass": true,
+      "shell_channel_insertion_clearance_pass": true,
+      "rear_cover_notch_margin_pass": true,
+      "plug_slip_fit_pass": true,
+      "plug_bond_area_pass": true,
+      "active_tip_length_pass": true
+    },
+    "pass": true,
+    "note": "Geometry/insertion verification only. Epoxy is required for the mast plug and rear-cover strain relief; adhesive strength is not part of this pass criterion."
+  },
   "magnet": {
     "estimated_total_magnet_gap_mm": 18.014239552214455,
     "pass": true
@@ -4986,6 +5041,7 @@
     "camera_aperture_pass": true,
     "tof_pass": true,
     "mast_pass": true,
+    "antenna_assembly_pass": true,
     "magnet_pass": true,
     "forbidden_features_pass": true
   }

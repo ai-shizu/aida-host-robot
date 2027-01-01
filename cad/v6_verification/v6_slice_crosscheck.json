@@ -15,16 +15,16 @@
   },
   "bundle": {
     "path": "/tmp/aida_v6_1_print/AIDA_v6_1_head_5parts_print_20270101.zip",
-    "sha256": "4050a8cfde13e77d0e1c37ac64a07091aeeb4be681d018fac5263cdb2c7ff96a",
-    "bytes": 13450209
+    "sha256": "536ca48f0515481a272fe83f96174cf089a633574a0ae61bea6c57ed17e85d56",
+    "bytes": 13449883
   },
   "commands_ok": true,
   "parts": [
     {
       "part": "aida_head_core_m15x3",
       "source_stl_sha256": "287636aa8c5143a5b6903fa5db5a1cdb4bed5b8c57a7aef95b5a3218d57e6f65",
-      "3mf_sha256": "f273c9830094dcbebbefd6e207b1f229df1c80fb5442273a8a0a99313469c7ac",
-      "gcode_sha256": "8c901e43886e7a12a51c7f3c581e6d23cefa26fd2fe3a3eee3bd49e4fca377f6",
+      "3mf_sha256": "9af7d37715d27530838a267547a4d88e8ce3d10c4a9b8d9e5e6db1e0eed4c4b3",
+      "gcode_sha256": "59e85ace81ab9f4551e8361d546e403040ef08e72dff448a1b4912d075824d88",
       "source_faces": 139072,
       "3mf_faces": 139072,
       "max_vertex_error_mm": 2.19342433821117e-06,
@@ -54,8 +54,8 @@
       ],
       "slice_pass": true,
       "gcode": {
-        "total_estimated_time": "2h 9m 6s",
-        "filament_length_mm": 10534.78,
+        "total_estimated_time": "2h 9m 9s",
+        "filament_length_mm": 10534.74,
         "filament_weight_g": 31.93
       },
       "pass": true
@@ -63,7 +63,7 @@
     {
       "part": "aida_head_core_rear_cover",
       "source_stl_sha256": "0da9472d414bcfc42752c7eaafafb03e8f201e582d34060113272f6b8484d55d",
-      "3mf_sha256": "c9664db8d235d4e0b30dfcd62b677adca3632bea4accfc5ec7aadbba51b04313",
+      "3mf_sha256": "ea8f98e209b969ec8dad7d918948c86494227621c156edae672e0547f2749514",
       "gcode_sha256": "aea437b128835e95cd0db3e41abe0b9bc304c34e9f16b0c79d18b2cceece6a40",
       "source_faces": 13648,
       "3mf_faces": 13648,
@@ -103,7 +103,7 @@
     {
       "part": "aida_head_cosmetic_front",
       "source_stl_sha256": "68c7591a48ecffe276df325515a8d1df116c551760e95610708dca57c4ed9892",
-      "3mf_sha256": "34848d912f8e02d31d03cd30cc0fb78307b98141b5abfc163eedd94926702283",
+      "3mf_sha256": "ab67862e7b73ec99ce9252f3533f17ddce6217d3f68dafca7e30c48828a66a22",
       "gcode_sha256": "263f2990ee7f5d917cc11313d5b19174842c4511e3687421cf255bb4921c887f",
       "source_faces": 63390,
       "3mf_faces": 63390,
@@ -143,7 +143,7 @@
     {
       "part": "aida_head_cosmetic_rear",
       "source_stl_sha256": "c2b4b62d13649a3358ff36d24c79bebaf4d2840c51fbf5998192dab2f6d87aa0",
-      "3mf_sha256": "821fb82b98959eea15931d039bec236f71e47558016a4a7b118419ae8f08dff3",
+      "3mf_sha256": "979e0a796e5570f8a55c9ad1839e1cd0f741a42bfb72a4417d99ba034aef22e6",
       "gcode_sha256": "234dd0e9465a07851d9a27a4129edbfe21e2c2ed03efdeba1ebab7e5223ccd99",
       "source_faces": 73460,
       "3mf_faces": 73460,
@@ -183,7 +183,7 @@
     {
       "part": "aida_head_antenna_mast",
       "source_stl_sha256": "9a39d87d5d96b25621bb51edaa27ed68f603a94a38ebe2406da23e293c2b26b6",
-      "3mf_sha256": "d23c8d77160df7d0aee0886f3d2469e1755de34e1acd4bf19997a8e86c37e1e7",
+      "3mf_sha256": "c1219075fb44c6d8df22f5a01d183a8fa42f5dac1b8f2f93b11ad1b2b12418f2",
       "gcode_sha256": "fcec6d1572e1867023ec0979c18beea19b6ee15e79b52e9c3a5e2581f7ac3d3c",
       "source_faces": 30470,
       "3mf_faces": 30470,

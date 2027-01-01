@@ -526,7 +526,12 @@ def mast_report(printed):
             shell_mesh, 52.5, nominal_xy, g.P.antenna_socket_diameter_mm / 2.0
         ),
         "socket_bore": fit_horizontal_circle(shell_mesh, 52.5, nominal_xy, 2.95 / 2.0),
-        "coax_channel": fit_horizontal_circle(shell_mesh, 48.0, nominal_xy, 2.2 / 2.0),
+        "coax_channel": fit_horizontal_circle(
+            shell_mesh,
+            48.0,
+            nominal_xy,
+            g.P.antenna_shell_coax_channel_diameter_mm / 2.0,
+        ),
     }
     max_center_offset = max(row["center_offset_mm"] for row in circle_checks.values())
     max_radius_error = max(row["radius_error_mm"] for row in circle_checks.values())
@@ -546,6 +551,103 @@ def mast_report(printed):
         "max_circle_radius_error_mm": float(max_radius_error),
         "pass_centerlines": max_center_offset <= 0.02 and max_radius_error <= 0.02,
         "pass_exposed_tip": abs((a["mast_top_z"] - a["socket_top_z"]) - g.P.antenna_active_tip_length_mm) < 1e-6,
+    }
+
+
+def antenna_assembly_report(interference):
+    antenna = g.antenna_socket_geometry()
+    coax_diameter = g.P.antenna_coax_diameter_mm
+    envelope_radius = g.P.antenna_reference_envelope_radius_mm
+
+    cover_thickness = g.P.rear_cover_thickness
+    cover_center_y = g.P.tray_rear_y - cover_thickness / 2.0
+    cover_y_min = cover_center_y - cover_thickness / 2.0
+    cover_y_max = cover_center_y + cover_thickness / 2.0
+    cover_top_z = g.P.tray_top_z - g.P.wall - 0.3
+    notch_depth = g.P.rear_cover_antenna_notch_depth_mm
+    notch_z_min = cover_top_z - notch_depth
+    notch_z_max = cover_top_z
+    notch_half_width = g.P.rear_cover_antenna_notch_width_mm / 2.0
+
+    points = [np.array(point, dtype=float) for point in g.antenna_coax_points()]
+    samples = []
+    for start, end in zip(points, points[1:]):
+        for fraction in np.linspace(0.0, 1.0, 101):
+            point = start + (end - start) * fraction
+            if cover_y_min - 1e-9 <= point[1] <= cover_y_max + 1e-9:
+                samples.append(point)
+    if len(samples) < 2:
+        raise RuntimeError("antenna coax path does not cross the rear-cover notch thickness")
+
+    notch_margins = {
+        "x_side_mm": min(notch_half_width - abs(point[0]) - envelope_radius for point in samples),
+        "z_bottom_mm": min(point[2] - notch_z_min - envelope_radius for point in samples),
+        "z_top_mm": min(notch_z_max - point[2] - envelope_radius for point in samples),
+    }
+    min_notch_margin = float(min(notch_margins.values()))
+
+    ufl_rows = [
+        row
+        for row in interference
+        if row["kind"] == "printed-reference"
+        and (
+            row["part_a"] == "reference_ufl_113mm_wire_antenna"
+            or row["part_b"] == "reference_ufl_113mm_wire_antenna"
+        )
+    ]
+    insertion_interference_pass = bool(ufl_rows) and all(
+        row["pass"] and row["intersection_volume_mm3"] == 0.0 for row in ufl_rows
+    )
+
+    mast_bore_clearance = g.P.antenna_mast_bore_diameter_mm - coax_diameter
+    shell_channel_clearance = g.P.antenna_shell_coax_channel_diameter_mm - coax_diameter
+    plug_diametral_clearance = 2.95 - 2.85
+    plug_bond_area = math.pi * 2.85 * g.P.antenna_plug_depth_mm
+    active_tip_length = antenna["mast_top_z"] - antenna["socket_top_z"]
+    wire_tip_recess = antenna["mast_top_z"] - points[-1][2]
+
+    checks = {
+        "insertion_interference_pass": insertion_interference_pass,
+        "mast_bore_insertion_clearance_pass": mast_bore_clearance >= 0.5,
+        "shell_channel_insertion_clearance_pass": shell_channel_clearance >= 0.5,
+        "rear_cover_notch_margin_pass": min_notch_margin >= 0.2,
+        "plug_slip_fit_pass": 0.05 <= plug_diametral_clearance <= 0.2,
+        "plug_bond_area_pass": plug_bond_area >= 30.0,
+        "active_tip_length_pass": abs(active_tip_length - g.P.antenna_active_tip_length_mm) < 1e-6,
+    }
+    return {
+        "coax_nominal_diameter_mm": float(coax_diameter),
+        "reference_envelope_radius_mm": float(envelope_radius),
+        "mast_bore_diametral_clearance_mm": float(mast_bore_clearance),
+        "shell_channel_diametral_clearance_mm": float(shell_channel_clearance),
+        "plug_diametral_clearance_mm": float(plug_diametral_clearance),
+        "plug_depth_mm": float(g.P.antenna_plug_depth_mm),
+        "plug_cylindrical_bond_area_mm2": float(plug_bond_area),
+        "active_tip_length_mm": float(active_tip_length),
+        "reference_wire_tip_recess_mm": float(wire_tip_recess),
+        "rear_cover_notch": {
+            "width_mm": float(g.P.rear_cover_antenna_notch_width_mm),
+            "depth_from_top_edge_mm": float(notch_depth),
+            "cover_y_range_mm": [float(cover_y_min), float(cover_y_max)],
+            "z_range_mm": [float(notch_z_min), float(notch_z_max)],
+            "sample_count": int(len(samples)),
+            "centerline_z_range_mm": [
+                float(min(point[2] for point in samples)),
+                float(max(point[2] for point in samples)),
+            ],
+            "envelope_margins_mm": {key: float(value) for key, value in notch_margins.items()},
+            "min_envelope_margin_mm": float(min_notch_margin),
+        },
+        "printed_reference_rows_checked": int(len(ufl_rows)),
+        "requirements": {
+            "minimum_coax_diametral_clearance_mm": 0.5,
+            "minimum_notch_envelope_margin_mm": 0.2,
+            "plug_slip_fit_diametral_clearance_range_mm": [0.05, 0.2],
+            "minimum_plug_cylindrical_bond_area_mm2": 30.0,
+        },
+        "checks": checks,
+        "pass": all(checks.values()),
+        "note": "Geometry/insertion verification only. Epoxy is required for the mast plug and rear-cover strain relief; adhesive strength is not part of this pass criterion.",
     }
 
 
@@ -592,6 +694,7 @@ def main():
     fov_legacy = camera_fov_report(printed, g.P.camera_pod_front_y, fov_thresholds)
     aperture = camera_aperture_report(printed, refs)
     mast = mast_report(printed)
+    antenna_assembly = antenna_assembly_report(interference)
     magnetic = magnetic_report()
     forbidden = forbidden_feature_report()
 
@@ -612,6 +715,7 @@ def main():
         "camera_aperture": aperture,
         "tof": tof,
         "mast": mast,
+        "antenna_assembly": antenna_assembly,
         "magnet": magnetic,
         "forbidden_features": forbidden,
         "summary": {
@@ -630,6 +734,7 @@ def main():
                 and tof["pass_forward_centering"]
             ),
             "mast_pass": mast["pass_exposed_tip"] and mast["pass_centerlines"],
+            "antenna_assembly_pass": antenna_assembly["pass"],
             "magnet_pass": magnetic["pass"],
             "forbidden_features_pass": forbidden["pass"] and not forbidden["lcd_hole"],
         },
@@ -663,6 +768,13 @@ def main():
         f"front visibility {aperture['front_parallel_ray_visibility']['pass_count']}/{aperture['front_parallel_ray_visibility']['sample_count']}",
     )
     print(f"mast exposed tip {mast['exposed_tip_length_mm']:.2f} mm, bore {mast['bore_diameter_mm']:.2f} mm, max center offset {mast['max_circle_center_offset_mm']:.4f} mm")
+    print(
+        "antenna assembly:",
+        f"mast-bore clearance {antenna_assembly['mast_bore_diametral_clearance_mm']:.2f} mm,",
+        f"notch min margin {antenna_assembly['rear_cover_notch']['min_envelope_margin_mm']:.3f} mm,",
+        f"plug bond area {antenna_assembly['plug_cylindrical_bond_area_mm2']:.2f} mm2,",
+        f"pass {antenna_assembly['pass']}",
+    )
     print(f"magnet gap {magnetic['estimated_total_magnet_gap_mm']:.3f} mm")
     print("summary:", json.dumps(result["summary"], sort_keys=True))
 

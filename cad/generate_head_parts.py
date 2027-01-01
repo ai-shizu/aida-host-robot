@@ -78,6 +78,8 @@ class HeadParams:
     tray_top_z: float = 32.2
     wall: float = 1.4
     rear_cover_thickness: float = 1.2
+    rear_cover_antenna_notch_width_mm: float = 4.4
+    rear_cover_antenna_notch_depth_mm: float = 2.4
 
     # Face layout.  The production exterior is smooth where the round LCD
     # used to be; only the small camera aperture remains on the face.
@@ -179,6 +181,8 @@ class HeadParams:
     antenna_socket_height_mm: float = 6.0
     antenna_plug_depth_mm: float = 4.5
     antenna_coax_diameter_mm: float = 1.13
+    antenna_shell_coax_channel_diameter_mm: float = 2.2
+    antenna_reference_envelope_radius_mm: float = 0.65
     antenna_active_tip_length_mm: float = 31.0
 
     # Low lead ballast slug in a front pocket of the core base.  The pocket
@@ -1108,10 +1112,10 @@ def make_rear_cover():
     # Centre top-edge notch for the Ø1.13 mm U.FL coax.  The 4.4 x 2.4 mm
     # notch is far from the four screw bosses and keeps the rear cover closed
     # apart from the small wire pass needed for the mast antenna feed.
-    notch_depth = 2.4
+    notch_depth = P.rear_cover_antenna_notch_depth_mm
     cover = cover.cut(
         box(
-            (4.4, thickness + 0.6, notch_depth),
+            (P.rear_cover_antenna_notch_width_mm, thickness + 0.6, notch_depth),
             (0.0, center_y, z1 - notch_depth / 2.0),
         )
     )
@@ -1282,7 +1286,7 @@ def make_cosmetic_shell_whole():
     )
     shell = shell.cut(
         cyl_z(
-            2.2 / 2.0,
+            P.antenna_shell_coax_channel_diameter_mm / 2.0,
             14.0,
             (ax, ay, roof_z + 2.0),
         )
@@ -1465,7 +1469,12 @@ def make_reference_meshes(core_info):
 
     # U.FL/IPEX-1 pigtail: Ø1.13 mm coax plus a small bending envelope.  The
     # final 31 mm inside the mast is the stripped quarter-wave monopole.
-    refs.append(("reference_ufl_113mm_wire_antenna", mesh_path_tube(antenna_coax_points(), 0.65)))
+    refs.append(
+        (
+            "reference_ufl_113mm_wire_antenna",
+            mesh_path_tube(antenna_coax_points(), P.antenna_reference_envelope_radius_mm),
+        )
+    )
 
     # PTFE contact dots on the printed lands, shown as purchased sacrificial
     # pads.  The adhesive dots conform to the spherical-contour printed land:
