@@ -180,34 +180,42 @@ def sphere_hit(origin, direction):
 
 
 def tof_report(printed):
-    x_axis, vertical, optical = g.tof_sensor_frame()
-    center = np.array(g.P.tof_center, dtype=float)
+    zone_x, zone_y, optical = g.tof_zone_frame()
+    optical_centers = g.tof_optical_centers()
+    rx_center = np.array(optical_centers["rx"], dtype=float)
+    tx_center = np.array(optical_centers["tx"], dtype=float)
     blocked = []
     zone_rows = []
     lowest_row_hits = []
     zone_step = 45.0 / 8.0
     azimuth_samples_deg = []
 
-    def cast_zone_ray(ah, av):
+    def direction_for(ah, av):
         direction = (
             optical * math.cos(ah) * math.cos(av)
-            + x_axis * math.sin(ah) * math.cos(av)
-            + vertical * math.sin(av)
+            + zone_x * math.sin(ah) * math.cos(av)
+            + zone_y * math.sin(av)
         )
-        direction = direction / np.linalg.norm(direction)
+        return direction / np.linalg.norm(direction)
+
+    def cast_ray(origin, direction):
         hit = None
         for name, mesh in printed.items():
-            t = ray_hits(mesh, center, direction)
+            t = ray_hits(mesh, origin, direction)
             if t is not None and (hit is None or t < hit[0]):
                 hit = (t, name)
-        ts = sphere_hit(center, direction)
+        ts = sphere_hit(origin, direction)
         if ts is not None and (hit is None or ts < hit[0]):
             hit = (ts, "sphere")
         if direction[2] < 0:
-            tt = (-150.0 - center[2]) / direction[2]
+            tt = (-150.0 - origin[2]) / direction[2]
             if hit is None or tt < hit[0]:
                 hit = (tt, "table")
-        return direction, hit
+        return hit
+
+    def cast_zone_ray(ah, av):
+        direction = direction_for(ah, av)
+        return direction, cast_ray(rx_center, direction)
 
     for i in range(8):
         row = []
@@ -219,14 +227,14 @@ def tof_report(printed):
             direction, hit = cast_zone_ray(ah, av)
             sample_rows = []
             obstructing_samples = []
-            # Check the centre and the four zone corners.  The corner samples
-            # use the exact zone boundary angles; the shell cutter already has
-            # a separate 0.4 mm radial margin beyond the nominal FoV pyramid.
+            # Receiver-zone centre and exact corner rays.  Emitter coverage is
+            # verified separately and more strictly by the collector-exclusion
+            # aperture rays below.
             for sx, sv in ((0.0, 0.0), (-0.5, -0.5), (-0.5, 0.5), (0.5, -0.5), (0.5, 0.5)):
                 sah = math.radians(ah_center + sx * zone_step)
                 sav = math.radians(av_center + sv * zone_step)
-                _sample_direction, sample_hit = cast_zone_ray(sah, sav)
-                azimuth_samples_deg.append(float(math.degrees(math.atan2(_sample_direction[0], -_sample_direction[1]))))
+                sample_direction, sample_hit = cast_zone_ray(sah, sav)
+                azimuth_samples_deg.append(float(math.degrees(math.atan2(sample_direction[0], -sample_direction[1]))))
                 sample_entry = {
                     "offset": [sx, sv],
                     "hit": None if sample_hit is None else sample_hit[1],
@@ -238,7 +246,7 @@ def tof_report(printed):
             if hit is None:
                 entry = {"zone": [i, j], "hit": "none", "samples": sample_rows}
             else:
-                point = center + direction * hit[0]
+                point = rx_center + direction * hit[0]
                 entry = {
                     "zone": [i, j],
                     "hit": hit[1],
@@ -246,7 +254,8 @@ def tof_report(printed):
                     "point_mm": [round(float(x), 4) for x in point],
                     "samples": sample_rows,
                 }
-                if i == 0 and hit[1] == "table":
+                lowest_row_index = 0 if zone_y[2] >= 0.0 else 7
+                if i == lowest_row_index and hit[1] == "table":
                     lowest_row_hits.append(
                         {
                             "zone": [i, j],
@@ -268,11 +277,71 @@ def tof_report(printed):
                     }
                 )
         zone_rows.append(row)
+
+    # The functional gate is the nominal 45 x 45 deg detection volume from
+    # both separate optical centres.  ST's larger collector-exclusion volume is
+    # also sampled below as engineering margin information; its datasheet
+    # dimensioning rule is written for a close cover-glass aperture, while this
+    # design is explicitly coverless.
+    detection_blocked = []
+    detection_sample_count = 0
+    detection_grid = np.linspace(-1.0, 1.0, 7)
+    for optical_name, origin in (("rx", rx_center), ("tx", tx_center)):
+        for ux in detection_grid:
+            for uv in detection_grid:
+                ah_deg = float(ux * 22.5)
+                av_deg = float(uv * 22.5)
+                direction = direction_for(math.radians(ah_deg), math.radians(av_deg))
+                hit = cast_ray(origin, direction)
+                detection_sample_count += 1
+                if hit is not None and hit[1] not in ("table",):
+                    detection_blocked.append(
+                        {
+                            "optical_center": optical_name,
+                            "angles_deg": [ah_deg, av_deg],
+                            "hit": hit[1],
+                            "range_mm": round(hit[0], 4),
+                        }
+                    )
+
+    # ST defines a larger rectangular collector-exclusion volume of
+    # 55.5 x 61 deg around the separate optical centres.  It is sampled here
+    # as margin information, but it is not the pass gate for this coverless
+    # distant printed baffle.
+    exclusion_blocked = []
+    exclusion_sample_count = 0
+    exclusion_grid = np.linspace(-1.0, 1.0, 9)
+    for optical_name, origin in (("rx", rx_center), ("tx", tx_center)):
+        for ux in exclusion_grid:
+            for uv in exclusion_grid:
+                ah_deg = float(ux * g.P.tof_exclusion_half_horizontal_deg)
+                av_deg = float(uv * g.P.tof_exclusion_half_vertical_deg)
+                direction = direction_for(math.radians(ah_deg), math.radians(av_deg))
+                hit = cast_ray(origin, direction)
+                exclusion_sample_count += 1
+                if hit is not None and hit[1] not in ("table",):
+                    exclusion_blocked.append(
+                        {
+                            "optical_center": optical_name,
+                            "angles_deg": [ah_deg, av_deg],
+                            "hit": hit[1],
+                            "range_mm": round(hit[0], 4),
+                        }
+                    )
+
     eye = g.tof_eye_geometry()
     camera_eye_distance = float(math.hypot(eye["center"][0] - g.P.camera_center_x, eye["center"][2] - g.P.camera_center_z))
     camera_eye_edge_clearance = camera_eye_distance - g.P.camera_boss_outer_radius_mm - eye["outer_round_radius_mm"]
+    pass_receiver_zones = len(blocked) == 0
+    pass_detection = len(detection_blocked) == 0
+    pass_exclusion = len(exclusion_blocked) == 0
     return {
-        "center_mm": [float(x) for x in center],
+        "center_mm": [float(x) for x in np.array(g.P.tof_center, dtype=float)],
+        "receiver_optical_center_mm": [float(x) for x in rx_center],
+        "emitter_optical_center_mm": [float(x) for x in tx_center],
+        "zone_horizontal_axis": [float(x) for x in zone_x],
+        "zone_vertical_axis": [float(x) for x in zone_y],
+        "lowest_row_index": int(0 if zone_y[2] >= 0.0 else 7),
         "tilt_down_deg": float(g.P.tof_tilt_down_deg),
         "yaw_left_deg": float(g.P.tof_yaw_left_deg),
         "roll_deg": float(g.P.tof_roll_deg),
@@ -283,18 +352,36 @@ def tof_report(printed):
         "azimuth_center_offset_deg": (min(azimuth_samples_deg) + max(azimuth_samples_deg)) / 2.0,
         "optical_axis_azimuth_deg": float(math.degrees(math.atan2(optical[0], -optical[1]))),
         "eye_center_mm": [float(x) for x in eye["center"]],
+        "eye_axis_center_mm": [float(x) for x in eye["axis_center"]],
         "eye_diameter_mm": float(eye["diameter_mm"]),
         "eye_outer_round_diameter_mm": float(eye["outer_round_diameter_mm"]),
         "camera_eye_center_distance_xz_mm": camera_eye_distance,
         "camera_eye_edge_clearance_mm": camera_eye_edge_clearance,
         "eye_axis_distance_mm": float(eye["axis_distance_mm"]),
-        "eye_note": "printed-shell ray test includes the curved wall thickness, interior rim boss, and core-integrated retention cradle",
+        "eye_note": "separate Rx/Tx optical centres; hard gate is the 45 x 45 deg detection envelope, with the 55.5 x 61 deg collector-exclusion envelope reported as coverless-baffle margin",
         "blocked_count": len(blocked),
         "blocked_zones": blocked,
+        "optical_detection": {
+            "half_angle_deg": 22.5,
+            "sample_count": int(detection_sample_count),
+            "blocked_count": len(detection_blocked),
+            "blocked_samples": detection_blocked,
+            "pass": pass_detection,
+        },
+        "optical_exclusion": {
+            "half_angles_deg": [
+                float(g.P.tof_exclusion_half_horizontal_deg),
+                float(g.P.tof_exclusion_half_vertical_deg),
+            ],
+            "sample_count": int(exclusion_sample_count),
+            "blocked_count": len(exclusion_blocked),
+            "blocked_samples": exclusion_blocked,
+            "pass": pass_exclusion,
+        },
         "lowest_row_table_hits": lowest_row_hits,
         "lowest_row_min_beyond_sphere_edge_mm": min((x["beyond_sphere_edge_mm"] for x in lowest_row_hits), default=None),
         "lowest_row_max_beyond_sphere_edge_mm": max((x["beyond_sphere_edge_mm"] for x in lowest_row_hits), default=None),
-        "pass_blocked": len(blocked) == 0,
+        "pass_blocked": pass_receiver_zones and pass_detection,
         "pass_lowest_row": bool(lowest_row_hits) and 150.0 <= min(x["beyond_sphere_edge_mm"] for x in lowest_row_hits) <= 170.0,
         "pass_eye_separation": camera_eye_edge_clearance >= 2.0,
         "pass_forward_centering": abs(float(g.P.tof_yaw_left_deg)) <= 5.0 and abs((min(azimuth_samples_deg) + max(azimuth_samples_deg)) / 2.0) <= 5.0,
@@ -756,6 +843,8 @@ def main():
         np.round(tof["center_mm"], 3).tolist(),
         f"tilt {tof['tilt_down_deg']:.1f} deg, yaw-left {tof['yaw_left_deg']:.1f} deg,",
         f"blocked {tof['blocked_count']}, round-eye dia {tof['eye_outer_round_diameter_mm']:.2f} mm,",
+        f"detection blocked {tof['optical_detection']['blocked_count']}/{tof['optical_detection']['sample_count']},",
+        f"exclusion-margin blocked {tof['optical_exclusion']['blocked_count']}/{tof['optical_exclusion']['sample_count']},",
         f"lowest-row beyond edge {lowest_text}",
     )
     print("camera FOV half angles (lens-front):", {k: v["clear_half_angle_deg"] for k, v in fov.items() if isinstance(v, dict) and "clear_half_angle_deg" in v})

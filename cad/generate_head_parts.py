@@ -158,15 +158,26 @@ class HeadParams:
     # The carrier is rolled about its optical axis as part of the packaging
     # solution that keeps the fixed-size Pololu board inside the curved shell;
     # that roll is represented explicitly in the zone-mapping frame.
-    tof_center: tuple[float, float, float] = (-10.0, -34.9762, 16.709)
-    tof_tilt_down_deg: float = 14.4761
+    tof_center: tuple[float, float, float] = (-10.0, -35.0, 15.0)
+    tof_tilt_down_deg: float = 13.0121
     tof_yaw_left_deg: float = 0.0
-    tof_roll_deg: float = 20.0
+    tof_roll_deg: float = -60.0
     tof_carrier_width_mm: float = 17.8
     tof_carrier_height_mm: float = 12.7
     tof_carrier_envelope_thickness_mm: float = 3.0
     tof_fov_half_angle_deg: float = 22.5
+    tof_exclusion_half_horizontal_deg: float = 27.75
+    tof_exclusion_half_vertical_deg: float = 30.5
+    # Optical-centre offsets in carrier-local (long-axis x, short-axis v),
+    # derived from the official Pololu #3417 STEP model and ST optical outline.
+    # The VL53L5CX receiver and emitter are separate apertures 4 mm apart on
+    # the carrier's short dimension; the carrier centre is not an optical centre.
+    tof_rx_offset_xv_mm: tuple[float, float] = (-0.15, -0.396)
+    tof_tx_offset_xv_mm: tuple[float, float] = (-0.15, 3.604)
     tof_eye_radial_margin_mm: float = 0.4
+    tof_eye_center_xz_mm: tuple[float, float] = (-8.94, 13.97)
+    tof_eye_radius_mm: float = 7.7
+    tof_eye_inward_depth_mm: float = 2.5
     tof_pocket_clearance_mm: float = 0.2
     tof_retention_wall_mm: float = 1.3
 
@@ -329,6 +340,7 @@ def mesh_path_tube(points, radius, sections=16):
 
 
 def tof_sensor_frame():
+    """Carrier-local frame: long board axis, short board axis, optical normal."""
     tilt = math.radians(P.tof_tilt_down_deg)
     yaw = math.radians(P.tof_yaw_left_deg)
     roll = math.radians(P.tof_roll_deg)
@@ -339,16 +351,40 @@ def tof_sensor_frame():
     ))
     horizontal0 = unit((math.cos(yaw), -math.sin(yaw), 0.0))
     vertical0 = unit(np.cross(optical, horizontal0))
-    # cross(optical, x) points downward for this forward/down optical axis;
-    # flip it so positive sensor-vertical zones point upward before roll.
     if vertical0[2] < 0.0:
         vertical0 = -vertical0
-    # Positive roll rotates the carrier's +width axis toward +vertical in the
-    # plane normal to the optical axis.  The zone grid uses these rolled axes;
-    # the optical ray direction itself is unchanged.
-    horizontal = unit(horizontal0 * math.cos(roll) + vertical0 * math.sin(roll))
-    vertical = unit(-horizontal0 * math.sin(roll) + vertical0 * math.cos(roll))
-    return horizontal, vertical, optical
+    long_axis = unit(horizontal0 * math.cos(roll) + vertical0 * math.sin(roll))
+    short_axis = unit(-horizontal0 * math.sin(roll) + vertical0 * math.cos(roll))
+    return long_axis, short_axis, optical
+
+
+def tof_zone_frame():
+    """VL53L5CX zone axes: horizontal Tx-Rx axis, vertical zone axis, optical.
+
+    On the Pololu carrier the sensor's horizontal (receiver-to-emitter) axis
+    runs across the 12.7 mm short board dimension.  The zone vertical axis is
+    therefore the 17.8 mm long board dimension.  This is easy to invert if the
+    carrier is treated as a generic rectangular PCB, so keep this separate
+    from the mechanical carrier frame.
+    """
+    long_axis, short_axis, optical = tof_sensor_frame()
+    return short_axis, long_axis, optical
+
+
+def tof_optical_centers():
+    """Receiver/emitter optical centres on the exposed sensor surface."""
+    long_axis, short_axis, optical = tof_sensor_frame()
+    center = np.asarray(P.tof_center, dtype=float)
+    surface_offset = P.tof_carrier_envelope_thickness_mm / 2.0
+
+    def at(offset_xv):
+        x_off, v_off = offset_xv
+        return center + long_axis * x_off + short_axis * v_off + optical * surface_offset
+
+    return {
+        "rx": at(P.tof_rx_offset_xv_mm),
+        "tx": at(P.tof_tx_offset_xv_mm),
+    }
 
 
 def tof_local_point(x, v, n):
@@ -358,8 +394,14 @@ def tof_local_point(x, v, n):
 
 
 def tof_eye_geometry():
-    """Outer-shell intersection and FoV opening sizes for the internal ToF."""
-    x_axis, vertical, optical = tof_sensor_frame()
+    """Round ToF eye in the spherical cosmetic skin.
+
+    The bore centre is deliberately below the optical-axis hit point.  That
+    position was selected against the separate Rx/Tx 45 x 45 deg detection-ray
+    envelopes so one modest round opening can clear both optical centres while
+    preserving separation from the camera boss.
+    """
+    _, _, optical = tof_sensor_frame()
     center = np.asarray(P.tof_center, dtype=float)
     sphere_center = np.array([0.0, 0.0, P.cosmetic_sphere_center_z])
 
@@ -371,92 +413,45 @@ def tof_eye_geometry():
         root = math.sqrt(max(0.0, bb * bb - 4.0 * aa * cc))
         return max((-bb + s * root) / (2.0 * aa) for s in (-1.0, 1.0))
 
-    t = forward_sphere_distance(center, optical, P.cosmetic_outer_radius)
-    inner_t = forward_sphere_distance(
+    axis_t = forward_sphere_distance(center, optical, P.cosmetic_outer_radius)
+    inner_axis_t = forward_sphere_distance(
         center,
         optical,
         P.cosmetic_outer_radius - P.cosmetic_wall,
     )
-    eye = center + optical * t
-    normal = unit(eye - sphere_center)
-    tan_half = math.tan(math.radians(P.tof_fov_half_angle_deg))
-    margin = P.tof_eye_radial_margin_mm
-    radius = t * tan_half + margin
+    axis_eye = center + optical * axis_t
 
-    # The visible bore follows the local shell normal, so its intersection with
-    # the spherical skin is a true circle.  Its radius must include the curved
-    # shell footprint of the margin-expanded square pyramid, not merely the
-    # smaller footprint on the flat plane at the axial outer-surface hit.  For
-    # each square corner edge, the maximum radial offset through the thin wall
-    # occurs at an inner or outer spherical endpoint.
-    outer_round_radius = 0.0
-    for sx, sv in ((-1.0, -1.0), (-1.0, 1.0), (1.0, -1.0), (1.0, 1.0)):
-        edge_base = center + x_axis * (sx * margin) + vertical * (sv * margin)
-        edge_direction = optical + x_axis * (sx * tan_half) + vertical * (sv * tan_half)
-        for shell_radius in (
-            P.cosmetic_outer_radius - P.cosmetic_wall,
-            P.cosmetic_outer_radius,
-        ):
-            n_edge = forward_sphere_distance(edge_base, edge_direction, shell_radius)
-            point = edge_base + edge_direction * n_edge
-            rel = point - eye
-            radial_sq = float(np.dot(rel, rel) - np.dot(rel, normal) ** 2)
-            outer_round_radius = max(outer_round_radius, math.sqrt(max(0.0, radial_sq)))
+    eye_x, eye_z = P.tof_eye_center_xz_mm
+    dz = eye_z - P.cosmetic_sphere_center_z
+    yy = P.cosmetic_outer_radius**2 - eye_x * eye_x - dz * dz
+    if yy <= 0.0:
+        raise ValueError("ToF eye centre is outside the cosmetic sphere")
+    eye = np.array([eye_x, -math.sqrt(yy), eye_z], dtype=float)
+    normal = unit(eye - sphere_center)
 
     return {
         "center": eye,
         "normal": normal,
-        "axis_distance_mm": t,
-        "inner_axis_distance_mm": inner_t,
-        "radius_mm": radius,
-        "diameter_mm": 2.0 * radius,
-        "outer_round_radius_mm": outer_round_radius,
-        "outer_round_diameter_mm": 2.0 * outer_round_radius,
+        "axis_center": axis_eye,
+        "axis_distance_mm": axis_t,
+        "inner_axis_distance_mm": inner_axis_t,
+        "radius_mm": P.tof_eye_radius_mm,
+        "diameter_mm": 2.0 * P.tof_eye_radius_mm,
+        "outer_round_radius_mm": P.tof_eye_radius_mm,
+        "outer_round_diameter_mm": 2.0 * P.tof_eye_radius_mm,
     }
 
 
-def tof_eye_cutter():
-    """Inner square-pyramid frustum matching the VL53L5CX FoV in both axes.
-
-    This cutter stops at the shell inner surface.  The outer skin itself is
-    opened separately by the round normal bore so the visible eye is circular.
-    """
-    x_axis, vertical, optical = tof_sensor_frame()
-    center = np.asarray(P.tof_center, dtype=float)
-    eye = tof_eye_geometry()
-    tan_half = math.tan(math.radians(P.tof_fov_half_angle_deg))
-    margin = P.tof_eye_radial_margin_mm
-
-    # Start just behind the optical centre while keeping a finite positive end
-    # face, and stop a nominal 0.02 mm inside the shell inner surface.  The
-    # round bore overlaps this end through the thin cosmetic wall.
-    start_n = -0.45
-    end_n = eye["inner_axis_distance_mm"] - 0.02
-
-    def half_width(n):
-        return margin + n * tan_half
-
-    def square_wire(n):
-        half = half_width(n)
-        plane_center = center + optical * n
-        vertices = []
-        for sx, sv in ((1.0, 1.0), (-1.0, 1.0), (-1.0, -1.0), (1.0, -1.0)):
-            point = plane_center + x_axis * (sx * half) + vertical * (sv * half)
-            vertices.append(tuple(float(v) for v in point))
-        return cq.Wire.makePolygon(vertices, close=True)
-
-    solid = cq.Solid.makeLoft([square_wire(start_n), square_wire(end_n)], ruled=True)
-    if not solid.isValid():
-        raise ValueError("invalid ToF inner square-pyramid eye cutter")
-    return cq.Workplane(obj=solid)
-
-
 def tof_round_eye_cutter():
-    """Round outer-skin bore centred on the local shell normal."""
+    """Deep round skin bore centred on the local shell normal.
+
+    The cutter intentionally continues beyond the nominal thin wall.  Oblique
+    edge rays cross the curved shell well behind the outer surface, so a
+    wall-thickness-only bore can be circular yet still occlude the Tx cone.
+    """
     eye = tof_eye_geometry()
     outside = 0.60
-    inside_overlap = 0.45
-    inward_depth = P.cosmetic_wall + inside_overlap
+    inward_depth = P.tof_eye_inward_depth_mm
     height = outside + inward_depth
     center = tuple(
         eye["center"] + eye["normal"] * (outside - height / 2.0)
@@ -625,6 +620,19 @@ def make_tof_retention_cradle():
             ),
         )
     )
+
+    # The correctly oriented carrier reaches close to the flared lower shell.
+    # Keep the printed alignment cradle inside the neck-clearance cylinder in
+    # that low band instead of letting the outer rail/lip corners touch the
+    # shell.  This removes only the extreme printed-corner material; the
+    # purchased carrier envelope itself is unchanged.
+    low_band = box((92.0, 92.0, 6.0), (0.0, 0.0, 1.7))
+    neck_clearance = cyl_z(
+        P.cosmetic_neck_inner_radius - 0.5,
+        6.0,
+        (0.0, 0.0, 1.7),
+    )
+    cradle = cradle.cut(low_band.cut(neck_clearance))
     return cradle
 
 
@@ -1249,12 +1257,10 @@ def make_cosmetic_shell_whole():
         )
     )
 
-    # Internal VL53L5CX eye.  The square internal frustum is the exact 45 deg
-    # FoV envelope plus a 0.4 mm radial assembly/print margin, while the outer
-    # skin opening is a separate round normal bore.  There is no cover,
-    # external plateau, reinforcement ring, or external wire pass.
+    # Internal VL53L5CX eye.  A single deep round normal bore clears both
+    # offset Rx/Tx optical centres through the curved shell wall.  There is no
+    # cover, external plateau, reinforcement ring, or external wire pass.
     eye = tof_eye_geometry()
-    shell = shell.cut(tof_eye_cutter())
     shell = shell.cut(tof_round_eye_cutter())
 
     # v6 wire-antenna mast socket.  The former two decorative rod sockets are
@@ -1370,8 +1376,9 @@ def tof_harness_points():
     carrier_exit = tof_local_point(0.0, 8.8, 0.0)
     return [
         carrier_exit,
-        (-12.0, -32.0, 26.0),
-        (-6.0, -29.0, 25.0),
+        (-2.5, -35.0, 20.0),
+        (-2.5, -32.8, 23.0),
+        (-2.0, -30.0, 24.0),
         (0.0, -27.0, 23.0),
         (0.0, -27.0, 11.0),
         (4.0, -26.0, 10.5),
@@ -1665,7 +1672,7 @@ def write_notes(validation, mass_rows, magnetic_rows):
 
 磁石ギャップは、マスト側メモの「マスト磁石上面から球外面まで」に、頭部側磁石中心位置での球外面〜磁石面距離を加えた概算。オフセット磁石は球面に対して平面なので、内側縁での擦過を避ける0.35mmクリアランスを優先している。実測で弱すぎる場合は `magnet_edge_clearance` を0.25まで下げるか、磁石ポケットを局部球面に傾ける改版が必要。
 
-## 重量 budget（コアはPETG・壁+sparse infillを実効{P.effective_print_fill:.2f}係数、外装は発泡LW-PLA{P.lwpla_expanded_density_g_cm3:.2f}g/cm³で概算）
+## 重量 budget（v6.1の検証値はPLA密度1.24 g/cm³のSTL体積ベース。スライサー出力はサポート/ブリムを含む）
 
 | 部品 | 概算重量(g) |
 |---|---:|
@@ -1677,7 +1684,7 @@ def write_notes(validation, mass_rows, magnetic_rows):
     total_mass = sum(m for _, m in mass_rows) + sum(FIXED_HEAD_COMPONENT_MASS_G.values())
     content += f"| **合計（φ15コア構成）** | **{total_mass:.1f}** |\n"
     content += """
-丸型LCD 13.0g、コア側ポケット、旧表示面の大型挿入部をすべて削除した。旧LCDがあった前面左上の外装は連続した平滑シェルで、大型の構造アイは印刷形状へ入れない。総重量は発泡LW-PLA外装を前提した概算で、実印刷後に実測へ置き換える。
+丸型LCD 13.0g、コア側ポケット、旧表示面の大型挿入部をすべて削除した。旧LCDがあった前面左上の外装は連続した平滑シェルで、大型の構造アイは印刷形状へ入れない。表の印刷部品重量は現行STL体積の概算で、検証ゲートはPLA密度1.24g/cm³の保守モデルを使う。実印刷後に実測へ置き換える。
 
 φ20×5磁石×2はφ15×3より約15.8g重いため、従来の50〜60g目標ではφ15×3を本線とする。LCD削除後の推定46.16gはこの従来目標を下回る。軽量化自体は有利だが、磁気保持と走行安定性への影響は未検証なので、保持試験で必要と判明した場合だけ磁石・パッド・外装またはバラスト条件を再評価する。
 
@@ -1695,14 +1702,28 @@ def write_notes(validation, mass_rows, magnetic_rows):
 - 鋼ワッシャーだけでも100g級まで調整できる容量。50〜60g/100gの試験前に、印刷後のダミー+磁石+フタを実測し、差分をワッシャー/鉛錘で調整する。
 - フタは中央M3×16セルフタッピングねじ1本で固定する。
 
+## VL53L5CX ToF配置・光学開口
+
+- 購入品はPololu #3417キャリア上のVL53L5CX。キャリアenvelopeは17.8×12.7×3.0mmで固定し、印刷部品側だけを合わせる。センサーモジュール自体は6.4×3.0×1.5mm。
+- ST AN5856の光学外形では受光開口はØ0.51mm、発光開口は0.72×0.80mmで、Tx/Rx光学中心は4mm離れている。Pololu公式STEPから推定したキャリア中心基準のオフセットをCADへ入れ、基板中心を光軸として扱わない。
+- VL53L5CXのゾーン水平方向（Tx-Rx方向）はPololuキャリアの12.7mm短辺方向、ゾーン垂直方向は17.8mm長辺方向である。現行配置は中心(-10,-35,15)、下向き13.0121°、左右0°、ロール-60°。このロールは固定寸法のキャリアを球面内へ収める包装条件で、ゾーン軸は検証と融合ファームへ正確に反映する。
+- 外装の目はカバーなしの単一の丸穴で、中心(x,z)=(-8.94,13.97)、Ø15.4mm。曲面内部で斜光線が当たるため、外面から2.5mmまで届く深い法線方向ボアとする。Rx/Tx両方の光学中心から45×45°検出視野の光線検証を行い、実STL上で98/98サンプルが遮蔽なし。64ゾーンも遮蔽0で、最下段は球前端から158.0〜378.1mmでテーブル面へ到達する。
+- ST datasheetの55.5×61° collector-exclusion zoneは近接カバーガラス開口を寸法決めするための条件である。この設計は意図的にカバーなしなので、その大角度領域は強制ゲートではなくマージン情報として計測する。現行Ø15.4mmでは162サンプル中9サンプルが印刷ボアへ当たるが、実質検出視野45×45°は全開している。exclusion全体を1つの丸穴で完全に空けるには、カメラ開口との分離と下面外観を崩すほど大きな開口が必要になるため採用していない。
+
 ## 印刷・組立注意
 
-- 推奨材料はコア/ダミーがPETG、コスメティックシェルがcolorFabb LW-PLA。コアは3 walls・10〜15% infill、シェルは0.4mmノズルで2〜3 walls・infill 0%を目安にする。LW-PLAの発泡倍率で密度は変わるため、重量 budget は実測で更新する。PETGだけではシェルが約10g重くなる。
+- v6.1の印刷前提はBambu Lab P1S・0.4mmノズル・PLA。機能インナーコアとリアカバーは黒PLA（カメラ開口/ToFアイ越しに見える内部を暗くするため）、コスメティックシェルとアンテナマストは白PLA。スライス条件は `cad/printing/profiles/`、3MF/STL照合結果は `cad/v6_verification/v6_slice_crosscheck.json`。スライサー重量はサポート/ブリムを含むため、組立後の頭部質量へは使わない。
 - 磁石はマストへ引かれる方向に抜けるため、ポケット内で必ずエポキシ接着する。ポケット深さには0.3mmの接着剤/位置決め代を入れてある。左右で同じ磁化向きにし、同じX位置のマスト側と頭部側も同じ磁化向きに入れる。接着前にマスト側と吸着向きを合わせて確認する。
 - コア底面の3箇所のランドに厚さ0.8mmのPTFEドットを貼る。ランドは球面半径75へ倣っている。0.13mm厚のフッ素樹脂テープ1枚では所定の接触面にならないので使わない。
 - コスメティックシェルはfront/rearの2分割。ネック部の4つの径方向M2クリアランス穴をコア底のφ1.6パイロット穴へ合わせ、M2セルフタッピングねじで固定する。フレア開始位置はねじ頭挿入のため1.0mm上空へ逃がしてある。シームはBB-8のパネルラインとして扱う。周方向ラインと橙/灰パネルは印刷形状へ起こさず、塗装またはデカールで再現する。シェル壁は水平オフセットではなく外形全体の法線方向シェルで作り、浅いフレアでも公称壁厚を確保する。
 - XIAO拡張ボードはマイクが後方+Yへ来る向きで固定する。向きを変えると音響チムニーとマイク位置がずれるため、実機組立時は基板シルクとカメラFPCの向きで確認する。
 - XIAO SenseカメラはFPCを展開し、カメラモジュールだけを前面ポケットへ入れる。メイン基板/拡張基板はトレイ内に foam tape または薄いベルクロで固定する。
+- アンテナは既存購入予定のU.FL/IPEX-1・Ø1.13mm同軸ピグテールと、既存BOMの5分硬化エポキシで組み立てる。追加購入品はない。
+  1. U.FLコネクタは頭内に残し、リアカバー装着時に反対側の自由端を上端切り欠きへ乗せる。コスメティックrearを閉じる前に自由端をØ2.2mmチャンネルへ通し、外装組立後にマストØ2.0mm内穴へ通す。
+  2. 自由端31mmは外皮と編組シールドを除いた放射部とし、シールド端をソケット上端(z=53.12)へ合わせることを目標にする。
+  3. マストØ2.85mmプラグは外装Ø2.95mmソケットへエポキシ接着する。
+  4. 頭内では同軸外皮をリアカバー切り欠き内側へエポキシでストレインリリーフ固定し、放射部へは接着剤を付けない。
+  5. 検証値はマスト内穴との直径差0.87mm（片側0.435mm）、外装チャンネルとの直径差1.07mm（片側0.535mm）、切り欠き最小余裕0.298mm、プラグ接着面積40.29mm²。接着強度と実線の挿入性は実ピグテール到着後に確認する。
 - コスメティックシェルは見た目用であり、磁石・電装の保持はすべてインナーコア側に持たせている。外形を変えるときは `cosmetic_*` パラメータと bezel/antenna/panel 部分だけ変更すればよい。
 
 ## 検証結果
