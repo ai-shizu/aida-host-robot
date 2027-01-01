@@ -39,8 +39,11 @@ const char* g_current = "";
         }                                                                                          \
     } while (0)
 
+// Write a scene-zone row/col into raw VL53L5CX ZoneID storage.  The receiver
+// lens flips both axes, so scene indices are reversed in the sensor frame.
 constexpr std::size_t zi(int row, int col) {
-    return static_cast<std::size_t>(row) * kTofZoneCols + col;
+    return static_cast<std::size_t>(kTofZoneRows - 1 - row) * kTofZoneCols +
+           static_cast<std::size_t>(kTofZoneCols - 1 - col);
 }
 
 TofFrame flat_table_frame() {
@@ -95,10 +98,10 @@ void test_camera_parallax_is_range_dependent() {
 void test_zone_mapping_pose_and_out_of_fov() {
     const ZoneMatch straight = zone_from_bearing({0.0F, 0.0F});
     CHECK(straight.inside_fov);
-    CHECK(straight.zone.row == 6);
-    CHECK(straight.zone.col == 4);
-    CHECK_NEAR(straight.horizontal_angle_deg, 5.049F, 0.02F);
-    CHECK_NEAR(straight.vertical_angle_deg, 13.589F, 0.02F);
+    CHECK(straight.zone.row == 5);
+    CHECK(straight.zone.col == 5);
+    CHECK_NEAR(straight.horizontal_angle_deg, 6.591F, 0.02F);
+    CHECK_NEAR(straight.vertical_angle_deg, 11.244F, 0.02F);
 
     const ZoneMatch left = zone_from_bearing({10.0F, 0.0F});
     CHECK(left.inside_fov);
@@ -112,20 +115,39 @@ void test_zone_mapping_pose_and_out_of_fov() {
 }
 
 
+
+void test_raw_zone_id_lens_flip() {
+    const ZoneMatch match = zone_from_bearing({0.0F, 0.0F});
+    const std::size_t raw_flipped = static_cast<std::size_t>(kTofZoneRows - 1 - match.zone.row) * kTofZoneCols +
+                                    static_cast<std::size_t>(kTofZoneCols - 1 - match.zone.col);
+    const std::size_t raw_unflipped = static_cast<std::size_t>(match.zone.row) * kTofZoneCols +
+                                      static_cast<std::size_t>(match.zone.col);
+    CHECK(raw_flipped != raw_unflipped);
+
+    TofFrame flipped{};
+    flipped[raw_flipped] = {800, kTofValidStatusA};
+    const TargetRange flipped_range = target_range(match, flipped, false);
+    CHECK(flipped_range.status == RangeStatus::kOk);
+    CHECK_NEAR(flipped_range.median_distance_mm, 800.0F, 0.01F);
+
+    TofFrame unflipped{};
+    unflipped[raw_unflipped] = {800, kTofValidStatusA};
+    CHECK(target_range(match, unflipped, false).status == RangeStatus::kNoValidRange);
+}
+
 void test_bottom_row_matches_cad_verification() {
     // Exact centre-ray ranges from cad/v6_verification/v6_head_checks.json for
-    // the verified 2027-01-01 rolled ToF pose.  These values are deliberately
-    // not symmetrical: roll=20 deg makes the bottom-row table distances
-    // column-dependent.
+    // the verified 2027-01-01 Pololu optical-centre pose.  With the corrected
+    // zone axes and roll=-60 deg, the physically lowest scene row is row 0.
     const float expected[] = {
-        263.2922737153968F,
-        273.0274087134963F,
-        284.9290613764403F,
-        299.3507707127636F,
-        316.75483986219814F,
-        337.74971146187676F,
-        363.14480026250845F,
-        394.03274494541273F,
+        257.8288121619212F,
+        273.7076965809251F,
+        293.25774673192103F,
+        317.4402607301207F,
+        347.617800347753F,
+        385.77654266871036F,
+        434.9161044615633F,
+        499.7744203186033F,
     };
     for (int col = 0; col < kTofZoneCols; ++col) {
         CHECK_NEAR(expected_table_distance_mm(0, col), expected[col], 0.002F);
@@ -135,9 +157,9 @@ void test_bottom_row_matches_cad_verification() {
 void test_target_range_median_and_status_filtering() {
     TofFrame frame{};
     const ZoneMatch match = zone_from_bearing({0.0F, 0.0F});
-    frame[zi(6, 4)] = {800, kTofValidStatusA};
-    frame[zi(6, 5)] = {900, kTofValidStatusB};
-    frame[zi(5, 4)] = {10, 4};  // invalid status must not enter the median
+    frame[zi(match.zone.row, match.zone.col)] = {800, kTofValidStatusA};
+    frame[zi(match.zone.row, match.zone.col + 1)] = {900, kTofValidStatusB};
+    frame[zi(match.zone.row - 1, match.zone.col)] = {10, 4};  // invalid status must not enter the median
 
     const TargetRange single = target_range(match, frame, false);
     CHECK(single.status == RangeStatus::kOk);
@@ -150,7 +172,7 @@ void test_target_range_median_and_status_filtering() {
     CHECK_NEAR(neighbourhood.median_distance_mm, 850.0F, 0.01F);
 
     TofFrame invalid{};
-    invalid[zi(6, 4)] = {800, 4};
+    invalid[zi(match.zone.row, match.zone.col)] = {800, 4};
     CHECK(target_range(match, invalid, false).status == RangeStatus::kNoValidRange);
     CHECK(target_range(zone_from_bearing({30.0F, 0.0F}), frame, false).status == RangeStatus::kOutOfTofFov);
 }
@@ -220,8 +242,11 @@ void test_goal_generation_and_edge_suppression() {
 
 void test_end_to_end_face_pixel_fusion() {
     TofFrame frame = flat_table_frame();
-    frame[zi(6, 4)] = {800, kTofValidStatusA};
-    frame[zi(6, 5)] = {800, kTofValidStatusA};
+    for (int row = 4; row <= 6; ++row) {
+        for (int col = 4; col <= 6; ++col) {
+            frame[zi(row, col)] = {800, kTofValidStatusA};
+        }
+    }
     const float cx = 0.5F * (kCameraNominalWidthPx - 1);
     const float cy = 0.5F * (kCameraNominalHeightPx - 1);
     const FaceFusionResult result = fuse_face_pixel(cx, cy, kCameraNominalWidthPx, kCameraNominalHeightPx, frame, false);
@@ -235,8 +260,11 @@ void test_end_to_end_face_pixel_fusion() {
 
 void test_fusion_wire_payload_builder() {
     TofFrame frame = flat_table_frame();
-    frame[zi(6, 4)] = {800, kTofValidStatusA};
-    frame[zi(6, 5)] = {800, kTofValidStatusA};
+    for (int row = 4; row <= 6; ++row) {
+        for (int col = 4; col <= 6; ++col) {
+            frame[zi(row, col)] = {800, kTofValidStatusA};
+        }
+    }
     const float cx = 0.5F * (kCameraNominalWidthPx - 1);
     const float cy = 0.5F * (kCameraNominalHeightPx - 1);
     const FaceFusionResult face = fuse_face_pixel(cx, cy, kCameraNominalWidthPx, kCameraNominalHeightPx, frame, false);
@@ -308,6 +336,7 @@ int main() {
         {"bearing_center_and_signs", test_bearing_center_and_signs},
         {"camera_parallax_is_range_dependent", test_camera_parallax_is_range_dependent},
         {"zone_mapping_pose_and_out_of_fov", test_zone_mapping_pose_and_out_of_fov},
+        {"raw_zone_id_lens_flip", test_raw_zone_id_lens_flip},
         {"bottom_row_matches_cad_verification", test_bottom_row_matches_cad_verification},
         {"target_range_median_and_status_filtering", test_target_range_median_and_status_filtering},
         {"obstacle_summary_excludes_table", test_obstacle_summary_excludes_table},

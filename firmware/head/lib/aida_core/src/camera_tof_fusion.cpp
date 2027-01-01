@@ -44,9 +44,39 @@ SensorAxes sensor_axes() {
     if (vertical0.z < 0.0F) {
         vertical0 = scale(vertical0, -1.0F);
     }
-    axes.horizontal = normalized(add(scale(horizontal0, std::cos(roll)), scale(vertical0, std::sin(roll))));
-    axes.vertical = normalized(add(scale(horizontal0, -std::sin(roll)), scale(vertical0, std::cos(roll))));
+    // The Pololu carrier's long board axis is the VL53L5CX zone-vertical
+    // axis.  Its short board axis is the receiver-to-emitter horizontal axis.
+    // In the device top view, horizontal x vertical points along the outward
+    // optical axis.  The CAD carrier basis has long x short = optical, so
+    // with +short as receiver-to-emitter the device-up vertical axis is -long.
+    const Vec3 long_axis = normalized(add(scale(horizontal0, std::cos(roll)), scale(vertical0, std::sin(roll))));
+    const Vec3 short_axis = normalized(add(scale(horizontal0, -std::sin(roll)), scale(vertical0, std::cos(roll))));
+    axes.horizontal = short_axis;
+    axes.vertical = scale(long_axis, -1.0F);
     return axes;
+}
+
+std::size_t raw_zone_index(int scene_row, int scene_col) {
+    // ST DS13754 zone IDs increment along a row first in the physical device
+    // view.  The receiver lens flips the captured image horizontally and
+    // vertically, so the scene angular indices used by the fusion math map to
+    // the opposite raw row and column.
+    const int raw_row = static_cast<int>(kTofZoneRows - 1) - scene_row;
+    const int raw_col = static_cast<int>(kTofZoneCols - 1) - scene_col;
+    return static_cast<std::size_t>(raw_row) * kTofZoneCols + static_cast<std::size_t>(raw_col);
+}
+
+const TofZoneSample& scene_zone_sample(const TofFrame& frame, int scene_row, int scene_col) {
+    return frame[raw_zone_index(scene_row, scene_col)];
+}
+
+int scene_bottom_row() {
+    // Row 0 is negative sensor-vertical angle and row 7 positive.  With the
+    // verified -60 deg carrier roll the corrected positive vertical axis
+    // points upward in the head frame, so the physically lowest scene row is
+    // row 0.  Keep the sign test instead of hard-coding so the formula stays
+    // meaningful if the mounting roll is revisited.
+    return sensor_axes().vertical.z >= 0.0F ? 0 : static_cast<int>(kTofZoneRows - 1);
 }
 
 Vec3 camera_center() {
@@ -148,9 +178,9 @@ ZoneMatch zone_from_bearing(Bearing bearing, float range_mm) {
     if (finite_positive(range_mm)) {
         const Vec3 object_point = scale(direction, range_mm);
         direction = normalized(Vec3{
-            object_point.x - kTofCenterXmm,
-            object_point.y - kTofCenterYmm,
-            object_point.z - kTofCenterZmm,
+            object_point.x - kTofReceiverCenterXmm,
+            object_point.y - kTofReceiverCenterYmm,
+            object_point.z - kTofReceiverCenterZmm,
         });
     }
 
@@ -188,7 +218,7 @@ TargetRange target_range(ZoneMatch match, const TofFrame& frame, bool include_ne
             if (row < 0 || row >= kTofZoneRows || col < 0 || col >= kTofZoneCols) {
                 continue;
             }
-            const TofZoneSample& sample = frame[static_cast<std::size_t>(row) * kTofZoneCols + col];
+            const TofZoneSample& sample = scene_zone_sample(frame, row, col);
             if (sample.distance_mm > 0 && valid_target_status(sample.target_status)) {
                 distances[count++] = static_cast<float>(sample.distance_mm);
             }
@@ -242,7 +272,7 @@ float expected_table_distance_mm(int row, int col) {
     if (direction.z >= -1e-5F) {
         return -1.0F;
     }
-    return (kTablePlaneZmm - kTofCenterZmm) / direction.z;
+    return (kTablePlaneZmm - kTofReceiverCenterZmm) / direction.z;
 }
 
 ObstacleSummary obstacle_summary(const TofFrame& frame) {
@@ -251,7 +281,7 @@ ObstacleSummary obstacle_summary(const TofFrame& frame) {
     for (int col = 0; col < kTofZoneCols; ++col) {
         ObstacleColumn best;
         for (int row = 0; row < kTofZoneRows; ++row) {
-            const TofZoneSample& sample = frame[static_cast<std::size_t>(row) * kTofZoneCols + col];
+            const TofZoneSample& sample = scene_zone_sample(frame, row, col);
             if (sample.distance_mm == 0 || !valid_target_status(sample.target_status)) {
                 continue;
             }
@@ -286,9 +316,9 @@ ObstacleSummary obstacle_summary(const TofFrame& frame) {
 
 EdgeSummary table_edge_summary(const TofFrame& frame) {
     EdgeSummary summary;
-    constexpr int kBottomRow = 0;
+    const int kBottomRow = scene_bottom_row();
     for (int col = 0; col < kTofZoneCols; ++col) {
-        const TofZoneSample& sample = frame[static_cast<std::size_t>(kBottomRow) * kTofZoneCols + col];
+        const TofZoneSample& sample = scene_zone_sample(frame, kBottomRow, col);
         const float expected_table_mm = expected_table_distance_mm(kBottomRow, col);
         if (expected_table_mm <= 0.0F) {
             continue;
@@ -339,7 +369,7 @@ FusionGoal goal_from_face(Bearing bearing,
             if ((edges.sector_mask & (1U << col)) == 0) {
                 continue;
             }
-            const float sector_azimuth = zone_center_head_azimuth_deg(0, col);
+            const float sector_azimuth = zone_center_head_azimuth_deg(scene_bottom_row(), col);
             if (angular_difference_abs(sector_azimuth, bearing.azimuth_deg) <= kGoalDirectionMatchDeg) {
                 goal.edge_in_goal_direction = true;
                 goal.valid = false;

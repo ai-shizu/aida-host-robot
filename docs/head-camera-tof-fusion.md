@@ -15,16 +15,19 @@ Because camera image-right corresponds to robot-right, image-right bearings have
 
 ## Sensor pose constants
 
-All pose values are in `firmware/head/lib/aida_core/include/aida/tof_pose.h` and synchronized to the verified 2027-01-01 CAD output:
+All pose values are in `firmware/head/lib/aida_core/include/aida/tof_pose.h` and synchronized to verified CAD output on `aida/20261231-v6-head-sensors` commit `f63af0c`:
 
-- ToF centre `(-10.0, -34.9762, 16.709) mm`
-- tilt down `14.4761 deg`
+- Pololu carrier centre `(-10.0, -35.0, 15.0) mm`
+- VL53L5CX receiver optical centre `(-10.417946, -36.446151, 14.595917) mm`; range rays use this centre because Rx/Tx are separate apertures 4 mm apart
+- tilt down `13.0121 deg`
 - yaw left `0.0 deg`
-- roll about the optical axis `20.0 deg`
+- roll about the optical axis `-60.0 deg`
 - nominal FoV `45 x 45 deg`, 8×8 zones
-- table plane `z=-150 mm`, so the sensor is `166.709 mm` above the table
+- table plane `z=-150 mm`, so the receiver optical centre is `164.595917 mm` above the table
 
-The roll is not optional.  The zone mapping uses the same rolled horizontal/vertical axes as `cad/v6_verification/verify_v6_head.py`.  Zone row 0 is the lowest row (negative sensor-vertical angle), row 7 the highest.  Column 0 is negative sensor-horizontal angle.  This matches the verification script's center/corner ray construction.
+The roll is not optional.  The zone mapping uses the same corrected axes as `cad/v6_verification/verify_v6_head.py`: positive zone horizontal is the receiver-to-emitter direction across the Pololu carrier's 12.7 mm short dimension, and positive zone vertical is the VL53L5CX device-view upward direction along the carrier's 17.8 mm long dimension when Rx is left and Tx is right; in the CAD carrier basis that is the negative long-axis direction.  Scene column 0 is the most negative horizontal angle and scene row 0 the most negative vertical angle.  With the verified `-60 deg` roll the positive vertical axis points upward in the head frame, so the physically lowest scene row is row 0.
+
+`TofFrame` storage is the raw VL53L5CX ZoneID order returned by the sensor.  ST DS13754 states that the receiver lens flips the image horizontally and vertically; consequently fusion scene row/col `(r,c)` reads raw ZoneID row `7-r`, column `7-c`.  The host tests include an explicit flipped/unflipped regression case.
 
 The camera pinhole constants are nominal and explicitly need calibration.  The repository does not contain measured intrinsics for the interchangeable OV2640/OV3660/OV5640 modules.  The current constants are QVGA `320x240`, horizontal full FoV `125 deg`, vertical full FoV `122 deg`, derived from the audit baseline half-angles rather than lens calibration.
 
@@ -32,10 +35,10 @@ The camera pinhole constants are nominal and explicitly need calibration.  The r
 
 1. Face bbox centre `(u,v)` -> pinhole bearing.
 2. If a range is available, camera parallax is corrected using the camera lens-front position `(8.0, -41.2, 22.0) mm`.  Without range, the camera is treated as head-centred.
-3. Bearing -> rolled ToF zone indices.  Bearing outside the 45×45 degree zone grid returns `out_of_tof_fov`.
+3. Bearing -> rolled ToF scene-zone indices.  Bearing outside the 45×45 degree zone grid returns `out_of_tof_fov`.
 4. Target distance is the median of valid samples in the selected zone (optionally its 8 neighbours).  Only VL53L5CX target statuses 5 and 9 are accepted.
 5. Obstacle summary: each zone return is compared with the geometrically expected table distance.  Returns consistent with the table within 35 mm are floor, not obstacles.  Closer valid returns are nearest obstacles per zone column.
-6. Table-edge summary: a bottom-row zone is flagged when it is invalid or much farther than the expected flat-table return.
+6. Table-edge summary: a physically bottom-row zone (scene row 0 in the verified pose) is flagged when it is invalid or much farther than the expected flat-table return.
 7. Goal generation: valid range produces a body-relative goal 250 mm short of the face.  Out-of-FoV produces a yaw-only alignment goal.  If a flagged edge sector is within 30 deg of the goal direction, the goal is suppressed and the packet requests a safety stop.
 
 ## ESP-NOW message

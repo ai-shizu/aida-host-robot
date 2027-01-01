@@ -36,6 +36,10 @@ struct TofZoneSample {
     std::uint8_t target_status = 0;
 };
 
+// Raw sensor frame in VL53L5CX ZoneID order: zone ID increments along a row
+// first, exactly as returned by the sensor driver.  The fusion functions apply
+// the datasheet's horizontal/vertical receiver-lens flip when converting the
+// internal scene-zone row/column to this storage order.
 using TofFrame = std::array<TofZoneSample, kTofZoneRows * kTofZoneCols>;
 
 enum class RangeStatus : std::uint8_t {
