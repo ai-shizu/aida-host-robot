@@ -363,12 +363,15 @@ def tof_zone_frame():
 
     On the Pololu carrier the sensor's horizontal (receiver-to-emitter) axis
     runs across the 12.7 mm short board dimension.  The zone vertical axis is
-    therefore the 17.8 mm long board dimension.  This is easy to invert if the
-    carrier is treated as a generic rectangular PCB, so keep this separate
-    from the mechanical carrier frame.
+    therefore the 17.8 mm long board dimension.  Its sign is not arbitrary:
+    in the device top view, (receiver-to-emitter) x (device-up) points along
+    the outward optical axis.  The mechanical frame satisfies
+    long x short = optical, so with +short defined as receiver-to-emitter,
+    device-up is -long.  This sign determines which raw ZoneID rows are the
+    physical table-side rows after the receiver-lens image flip.
     """
     long_axis, short_axis, optical = tof_sensor_frame()
-    return short_axis, long_axis, optical
+    return short_axis, -long_axis, optical
 
 
 def tof_optical_centers():
@@ -1706,7 +1709,7 @@ def write_notes(validation, mass_rows, magnetic_rows):
 
 - 購入品はPololu #3417キャリア上のVL53L5CX。キャリアenvelopeは17.8×12.7×3.0mmで固定し、印刷部品側だけを合わせる。センサーモジュール自体は6.4×3.0×1.5mm。
 - ST AN5856の光学外形では受光開口はØ0.51mm、発光開口は0.72×0.80mmで、Tx/Rx光学中心は4mm離れている。Pololu公式STEPから推定したキャリア中心基準のオフセットをCADへ入れ、基板中心を光軸として扱わない。
-- VL53L5CXのゾーン水平方向（Tx-Rx方向）はPololuキャリアの12.7mm短辺方向、ゾーン垂直方向は17.8mm長辺方向である。現行配置は中心(-10,-35,15)、下向き13.0121°、左右0°、ロール-60°。このロールは固定寸法のキャリアを球面内へ収める包装条件で、ゾーン軸は検証と融合ファームへ正確に反映する。
+- VL53L5CXのゾーン水平方向（Tx-Rx方向）はPololuキャリアの12.7mm短辺方向、ゾーン垂直方向は17.8mm長辺方向である。CADの+shortをRx→Txとするため、実デバイスのdevice-upは-longである。現行配置は中心(-10,-35,15)、下向き13.0121°、左右0°、ロール-60°。このロールは固定寸法のキャリアを球面内へ収める包装条件で、ゾーン軸は検証と融合ファームへ正確に反映する。組立時はRx→TxがCADの+short、datasheetのdevice-view上方向がCADの-longへ来る向きに固定する。
 - 外装の目はカバーなしの単一の丸穴で、中心(x,z)=(-8.94,13.97)、Ø15.4mm。曲面内部で斜光線が当たるため、外面から2.5mmまで届く深い法線方向ボアとする。Rx/Tx両方の光学中心から45×45°検出視野の光線検証を行い、実STL上で98/98サンプルが遮蔽なし。64ゾーンも遮蔽0で、最下段は球前端から158.0〜378.1mmでテーブル面へ到達する。
 - ST datasheetの55.5×61° collector-exclusion zoneは近接カバーガラス開口を寸法決めするための条件である。この設計は意図的にカバーなしなので、その大角度領域は強制ゲートではなくマージン情報として計測する。現行Ø15.4mmでは162サンプル中9サンプルが印刷ボアへ当たるが、実質検出視野45×45°は全開している。exclusion全体を1つの丸穴で完全に空けるには、カメラ開口との分離と下面外観を崩すほど大きな開口が必要になるため採用していない。
 
