@@ -4877,6 +4877,87 @@
     "plug_diameter_mm": 2.85,
     "socket_bore_diameter_mm": 2.95,
     "plug_diametral_clearance_mm": 0.1,
+    "center_xy_mm": [
+      10.0,
+      14.0
+    ],
+    "circle_checks": {
+      "mast_outer": {
+        "z_mm": 70.0,
+        "center_mm": [
+          10.00001769048542,
+          14.000004734100715
+        ],
+        "center_offset_mm": 1.8312973105508425e-05,
+        "radius_mean_mm": 1.8994892329777422,
+        "radius_error_mm": 0.0005107670222577188,
+        "radius_span_mm": 0.001264123331437883,
+        "sample_count": 222
+      },
+      "mast_bore": {
+        "z_mm": 70.0,
+        "center_mm": [
+          10.000008468172892,
+          13.999908336215183
+        ],
+        "center_offset_mm": 9.205411125557265e-05,
+        "radius_mean_mm": 0.9983502901043798,
+        "radius_error_mm": 0.0016497098956201883,
+        "radius_span_mm": 0.004197306076340279,
+        "sample_count": 148
+      },
+      "mast_plug_outer": {
+        "z_mm": 52.5,
+        "center_mm": [
+          9.999958700680995,
+          13.999989549796325
+        ],
+        "center_offset_mm": 4.2600944908461214e-05,
+        "radius_mean_mm": 1.4241348024273865,
+        "radius_error_mm": 0.0008651975726134964,
+        "radius_span_mm": 0.0033640563747789898,
+        "sample_count": 184
+      },
+      "socket_outer": {
+        "z_mm": 52.5,
+        "center_mm": [
+          10.000025552800365,
+          13.999860428660394
+        ],
+        "center_offset_mm": 0.00014189117113411233,
+        "radius_mean_mm": 2.9990235080272005,
+        "radius_error_mm": 0.0009764919727994759,
+        "radius_span_mm": 0.005447869673843364,
+        "sample_count": 212
+      },
+      "socket_bore": {
+        "z_mm": 52.5,
+        "center_mm": [
+          10.000134720392245,
+          14.000118776578343
+        ],
+        "center_offset_mm": 0.00017960361814151296,
+        "radius_mean_mm": 1.4738961248473805,
+        "radius_error_mm": 0.00110387515261956,
+        "radius_span_mm": 0.003233122435110314,
+        "sample_count": 220
+      },
+      "coax_channel": {
+        "z_mm": 48.0,
+        "center_mm": [
+          10.00001028273541,
+          14.00016112363344
+        ],
+        "center_offset_mm": 0.0001614514165324875,
+        "radius_mean_mm": 1.098957419095778,
+        "radius_error_mm": 0.0010425809042220457,
+        "radius_span_mm": 0.004089974107901462,
+        "sample_count": 156
+      }
+    },
+    "max_circle_center_offset_mm": 0.00017960361814151296,
+    "max_circle_radius_error_mm": 0.0016497098956201883,
+    "pass_centerlines": true,
     "pass_exposed_tip": true
   },
   "magnet": {

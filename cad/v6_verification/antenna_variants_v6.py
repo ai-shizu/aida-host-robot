@@ -279,6 +279,8 @@ def main():
         "",
         "RF notes are limited to facts relevant to the comparison: PLA is not an RF shield, so the present plastic tube does not shield the enclosed wire; a continuous metal tube around the wire would shield/detune it; the exposed brass rod in C is itself the radiator. Detailed resonance/impedance depends on the radio, ground geometry, dielectric loading, and installation length, so no RF performance number is claimed here. In the C model the brass rod is continuous into a glued 4.5 mm internal plug; the visible plug segment is hidden inside the existing socket in the render.",
         "",
+        "The separate small hole visible in the dome closeup is the microphone acoustic port, not a misaligned antenna hole. The mast tube, mast bore, plug, socket bore, and coax channel share the antenna centreline in the exported STLs.",
+        "",
         "Conclusion: A and B are mechanically identical; B is cosmetic-only. C/Ø1.0 mm is not recommended for drop robustness despite slightly lower mass. A Ø1.5 mm brass reference is mechanically better but still worse than the printed tube in this simple screen.",
     ]
     OUT_MD.write_text("\n".join(lines) + "\n")

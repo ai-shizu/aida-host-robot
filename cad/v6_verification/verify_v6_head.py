@@ -473,8 +473,63 @@ def camera_aperture_report(printed, refs):
     }
 
 
-def mast_report():
+def fit_horizontal_circle(mesh, z_mm, nominal_xy, nominal_radius_mm, tolerance_mm=0.08):
+    lines = trimesh.intersections.mesh_plane(
+        mesh,
+        plane_normal=[0.0, 0.0, 1.0],
+        plane_origin=[0.0, 0.0, z_mm],
+    )
+    if len(lines) == 0:
+        raise RuntimeError(f"no horizontal STL intersection at z={z_mm}")
+    points = lines.reshape(-1, 3)
+    cx, cy = nominal_xy
+    radial = np.hypot(points[:, 0] - cx, points[:, 1] - cy)
+    selected = points[np.abs(radial - nominal_radius_mm) <= tolerance_mm]
+    if len(selected) < 12:
+        raise RuntimeError(
+            f"too few circle samples at z={z_mm}, r={nominal_radius_mm}: {len(selected)}"
+        )
+    x = selected[:, 0]
+    y = selected[:, 1]
+    # x^2+y^2+a*x+b*y+c=0, solved as a linear least-squares circle fit.
+    a_matrix = np.column_stack([x, y, np.ones_like(x)])
+    b_vector = -(x * x + y * y)
+    a_coef, b_coef, _c_coef = np.linalg.lstsq(a_matrix, b_vector, rcond=None)[0]
+    center_x = -a_coef / 2.0
+    center_y = -b_coef / 2.0
+    fitted_radii = np.hypot(x - center_x, y - center_y)
+    return {
+        "z_mm": float(z_mm),
+        "center_mm": [float(center_x), float(center_y)],
+        "center_offset_mm": float(math.hypot(center_x - cx, center_y - cy)),
+        "radius_mean_mm": float(fitted_radii.mean()),
+        "radius_error_mm": float(abs(fitted_radii.mean() - nominal_radius_mm)),
+        "radius_span_mm": float(fitted_radii.max() - fitted_radii.min()),
+        "sample_count": int(len(selected)),
+    }
+
+
+def mast_report(printed):
     a = g.antenna_socket_geometry()
+    mast_mesh = printed["aida_head_antenna_mast"]
+    shell_mesh = printed["aida_head_cosmetic_rear"]
+    nominal_xy = (float(a["x"]), float(a["y"]))
+    circle_checks = {
+        "mast_outer": fit_horizontal_circle(
+            mast_mesh, 70.0, nominal_xy, g.P.antenna_mast_outer_diameter_mm / 2.0
+        ),
+        "mast_bore": fit_horizontal_circle(
+            mast_mesh, 70.0, nominal_xy, g.P.antenna_mast_bore_diameter_mm / 2.0
+        ),
+        "mast_plug_outer": fit_horizontal_circle(mast_mesh, 52.5, nominal_xy, 2.85 / 2.0),
+        "socket_outer": fit_horizontal_circle(
+            shell_mesh, 52.5, nominal_xy, g.P.antenna_socket_diameter_mm / 2.0
+        ),
+        "socket_bore": fit_horizontal_circle(shell_mesh, 52.5, nominal_xy, 2.95 / 2.0),
+        "coax_channel": fit_horizontal_circle(shell_mesh, 48.0, nominal_xy, 2.2 / 2.0),
+    }
+    max_center_offset = max(row["center_offset_mm"] for row in circle_checks.values())
+    max_radius_error = max(row["radius_error_mm"] for row in circle_checks.values())
     return {
         "bore_diameter_mm": float(g.P.antenna_mast_bore_diameter_mm),
         "outer_diameter_mm": float(g.P.antenna_mast_outer_diameter_mm),
@@ -485,6 +540,11 @@ def mast_report():
         "plug_diameter_mm": 2.85,
         "socket_bore_diameter_mm": 2.95,
         "plug_diametral_clearance_mm": 0.10,
+        "center_xy_mm": list(nominal_xy),
+        "circle_checks": circle_checks,
+        "max_circle_center_offset_mm": float(max_center_offset),
+        "max_circle_radius_error_mm": float(max_radius_error),
+        "pass_centerlines": max_center_offset <= 0.02 and max_radius_error <= 0.02,
         "pass_exposed_tip": abs((a["mast_top_z"] - a["socket_top_z"]) - g.P.antenna_active_tip_length_mm) < 1e-6,
     }
 
@@ -531,7 +591,7 @@ def main():
     fov = camera_fov_report(printed, camera_lens_front_y(), fov_thresholds)
     fov_legacy = camera_fov_report(printed, g.P.camera_pod_front_y, fov_thresholds)
     aperture = camera_aperture_report(printed, refs)
-    mast = mast_report()
+    mast = mast_report(printed)
     magnetic = magnetic_report()
     forbidden = forbidden_feature_report()
 
@@ -569,7 +629,7 @@ def main():
                 and tof["pass_eye_separation"]
                 and tof["pass_forward_centering"]
             ),
-            "mast_pass": mast["pass_exposed_tip"],
+            "mast_pass": mast["pass_exposed_tip"] and mast["pass_centerlines"],
             "magnet_pass": magnetic["pass"],
             "forbidden_features_pass": forbidden["pass"] and not forbidden["lcd_hole"],
         },
@@ -602,7 +662,7 @@ def main():
         f"center offset {aperture['mesh_center_offset_from_camera_mm']} mm,",
         f"front visibility {aperture['front_parallel_ray_visibility']['pass_count']}/{aperture['front_parallel_ray_visibility']['sample_count']}",
     )
-    print(f"mast exposed tip {mast['exposed_tip_length_mm']:.2f} mm, bore {mast['bore_diameter_mm']:.2f} mm")
+    print(f"mast exposed tip {mast['exposed_tip_length_mm']:.2f} mm, bore {mast['bore_diameter_mm']:.2f} mm, max center offset {mast['max_circle_center_offset_mm']:.4f} mm")
     print(f"magnet gap {magnetic['estimated_total_magnet_gap_mm']:.3f} mm")
     print("summary:", json.dumps(result["summary"], sort_keys=True))
 

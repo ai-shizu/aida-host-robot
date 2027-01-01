@@ -4,12 +4,12 @@
 from pathlib import Path
 import sys
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+import math
+
 import numpy as np
+from PIL import Image
+import pyrender
 import trimesh
-from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "cad" / "output"
@@ -30,38 +30,88 @@ def load_meshes():
     return {kind: trimesh.load(OUT / filename, force="mesh") for kind, (filename, _color) in PARTS.items()}
 
 
-def add_mesh(ax, mesh, color):
-    coll = Poly3DCollection(
-        mesh.vertices[mesh.faces],
-        facecolors=[color],
-        edgecolors=["none"],
-        linewidths=0,
-        alpha=1.0,
-        shade=True,
-        zsort="average",
-    )
-    ax.add_collection3d(coll)
+def rgba(hex_color):
+    value = hex_color.lstrip("#")
+    return np.array([int(value[i:i + 2], 16) / 255.0 for i in (0, 2, 4)] + [1.0])
 
 
-def setup(ax, xlim, ylim, zlim):
-    ax.set_proj_type("ortho")
-    ax.set_xlim(*xlim)
-    ax.set_ylim(*ylim)
-    ax.set_zlim(*zlim)
-    ax.set_box_aspect((xlim[1] - xlim[0], ylim[1] - ylim[0], zlim[1] - zlim[0]))
-    ax.set_axis_off()
+def camera_pose(eye, target):
+    eye = np.asarray(eye, dtype=float)
+    target = np.asarray(target, dtype=float)
+    forward = target - eye
+    forward /= np.linalg.norm(forward)
+    up = np.array([0.0, 0.0, 1.0])
+    if abs(float(np.dot(forward, up))) > 0.95:
+        up = np.array([0.0, -1.0, 0.0])
+    x_axis = np.cross(forward, up)
+    x_axis /= np.linalg.norm(x_axis)
+    z_axis = (eye - target) / np.linalg.norm(eye - target)
+    y_axis = np.cross(z_axis, x_axis)
+    y_axis /= np.linalg.norm(y_axis)
+    pose = np.eye(4)
+    pose[:3, 0] = x_axis
+    pose[:3, 1] = y_axis
+    pose[:3, 2] = z_axis
+    pose[:3, 3] = eye
+    return pose
 
 
 def render(meshes, path, elev, azim, xlim, ylim, zlim, kinds, colors=None):
-    fig = plt.figure(figsize=(8, 8), dpi=170)
-    ax = fig.add_subplot(111, projection="3d")
-    setup(ax, xlim, ylim, zlim)
+    """Render a true depth-buffered orthographic view.
+
+    The previous matplotlib renderer composited each mesh collection separately,
+    which could paint internal parts over the shell.  pyrender uses the depth
+    buffer, so holes show only geometry that is visible along real rays.
+    """
     colors = colors or {}
+    scene = pyrender.Scene(bg_color=np.ones(4), ambient_light=[0.45, 0.45, 0.45])
     for kind in kinds:
-        add_mesh(ax, meshes[kind], colors.get(kind, PARTS.get(kind, (None, "#666666"))[1]))
-    ax.view_init(elev=elev, azim=azim)
-    fig.savefig(path, bbox_inches="tight", pad_inches=0.03, transparent=False)
-    plt.close(fig)
+        color = colors.get(kind, PARTS.get(kind, (None, "#666666"))[1])
+        material = pyrender.MetallicRoughnessMaterial(
+            baseColorFactor=rgba(color),
+            metallicFactor=0.0,
+            roughnessFactor=0.85,
+            doubleSided=True,
+        )
+        scene.add(pyrender.Mesh.from_trimesh(meshes[kind], material=material, smooth=False))
+
+    center = np.array(
+        [
+            (xlim[0] + xlim[1]) / 2.0,
+            (ylim[0] + ylim[1]) / 2.0,
+            (zlim[0] + zlim[1]) / 2.0,
+        ]
+    )
+    elev_rad = math.radians(elev)
+    azim_rad = math.radians(azim)
+    direction = np.array(
+        [
+            math.cos(elev_rad) * math.cos(azim_rad),
+            math.cos(elev_rad) * math.sin(azim_rad),
+            math.sin(elev_rad),
+        ]
+    )
+    eye = center + direction * 250.0
+    pose = camera_pose(eye, center)
+
+    corners = np.array([[x, y, z] for x in xlim for y in ylim for z in zlim])
+    camera_rotation_inv = pose[:3, :3].T
+    projected = (corners - eye) @ camera_rotation_inv.T
+    margin = 1.04
+    xmag = float(np.max(np.abs(projected[:, 0])) * margin)
+    ymag = float(np.max(np.abs(projected[:, 1])) * margin)
+    camera = pyrender.OrthographicCamera(xmag=xmag, ymag=ymag, znear=1.0, zfar=500.0)
+    scene.add(camera, pose=pose)
+    scene.add(pyrender.DirectionalLight(color=np.ones(3), intensity=1.2), pose=pose)
+
+    renderer = pyrender.OffscreenRenderer(1057, 1057)
+    try:
+        color, depth = renderer.render(scene)
+    finally:
+        renderer.delete()
+    color = color.copy()
+    color[depth == 0.0] = 255
+    Image.fromarray(color).save(path)
 
 
 def add_reference_sensor_meshes(meshes):
@@ -95,7 +145,7 @@ def render_black_core_views(meshes):
     )
     render(
         meshes, DOCS_V6 / "v6_black_front_closeup.png", 5, -90,
-        (-31, 14), (-45, 0), (4, 49), kinds, black_colors,
+        (-24, 20), (-45, 0), (4, 49), kinds, black_colors,
     )
     render(
         meshes, DOCS_V6 / "v6_black_iso.png", 24, -58,
@@ -113,7 +163,7 @@ def main():
     )
     render(
         meshes, DOCS_V6 / "v6_front_closeup.png", 5, -90,
-        (-31, 14), (-45, 0), (4, 49), exterior,
+        (-24, 20), (-45, 0), (4, 49), exterior,
     )
     mic = np.array([3.838362686339967, 6.068762625699677, 50.92980182552583])
     r = 15.0
