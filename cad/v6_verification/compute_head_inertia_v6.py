@@ -8,8 +8,8 @@ masses at their CAD/reference-envelope centers.  Their self-inertia is small
 compared with their parallel-axis contribution and is intentionally omitted.
 The fixed-components remainder is likewise a measured 6.69 g lumped mass at
 (0, 0, 3.77) mm; this is the lower-bound self-inertia model, while its
-parallel-axis contribution is exact.  The lead ballast is the solid cylinder
-specified by generate_head_parts.ballast_spec().
+parallel-axis contribution is exact.  An optional lead ballast is the solid
+cylinder specified by generate_head_parts.ballast_spec() when its mass is nonzero.
 """
 
 from __future__ import annotations
@@ -147,7 +147,8 @@ def case_components(printed: list[Component], small_masses_g: dict[str, float]) 
             "measured lumped remainder point mass; self-inertia omitted, parallel-axis term included",
         )
     )
-    components.append(ballast_component())
+    if ballast_component().mass_g > 0.0:
+        components.append(ballast_component())
     for name, mass_g in small_masses_g.items():
         components.append(
             point_component(
@@ -218,7 +219,7 @@ def compute() -> dict:
                 "ToF sensor, ToF harness, antenna coax, and epoxy are point masses at their CAD/reference-envelope "
                 "centers. Their envelope self-inertia is negligible relative to their parallel-axis contribution."
             ),
-            "ballast_model": "solid cylinder inertia using generate_head_parts.ballast_spec() radius 6.32 mm and height 4.0 mm",
+            "ballast_model": "optional solid cylinder inertia using generate_head_parts.ballast_spec(); zero-height production v6.1 omits the separate ballast part",
             "source_checks": str(CHECKS_PATH.relative_to(ROOT)),
         },
         "nominal": nominal,

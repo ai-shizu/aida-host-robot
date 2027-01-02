@@ -64,8 +64,10 @@ class HeadParams:
     ptfe_pad_thickness: float = 0.80
     ptfe_pad_diameter: float = 6.50
 
-    # Functional core layout.
-    base_radius: float = 30.5
+    # Functional core layout.  The base radius is printed-side packaging: it
+    # preserves >=0.5 mm assembly clearance inside the reinforced cosmetic neck
+    # while keeping the measured M2 screw pilot engagement above 3.5 mm.
+    base_radius: float = 30.15
     base_bottom_z: float = -4.0
     base_top_z: float = 4.0
     base_taper_start_z: float = 1.0
@@ -127,6 +129,25 @@ class HeadParams:
     cosmetic_dome_base_z: float = 6.0
     core_cosmetic_clearance: float = 0.5
     cosmetic_split_y: float = 2.0
+    # Drop-load reinforcement bonded into the inside of the lower neck/flare.
+    # It follows the same contour as the base shell instead of becoming a
+    # floating washer: a second, thicker contour shell is unioned only below
+    # the reinforcement top.  The 0.75 mm thickness is the measured mass/
+    # stiffness trade-off after mesh-refined drop FEA; the printed core base
+    # radius is reduced in parallel so the M2 screw-stack clearance is retained.
+    cosmetic_lower_reinforcement_thickness_mm: float = 0.75
+    cosmetic_lower_reinforcement_top_z: float = 10.0
+    cosmetic_transition_fillet_radius_mm: float = 2.0
+    tof_eye_reinforcement_thickness_mm: float = 1.0
+    # The hidden eye reinforcement is deliberately asymmetric but not absent at
+    # the upper rim: mesh-refined drop FEA found a severe upper-rim hotspot,
+    # while the lower/camera-side rim still carries the larger share.  The
+    # reduced 1.0 mm layer plus the recentered black baffle preserves assembly
+    # clearance instead of using the original unfit 1.4 mm uniform flange.
+    tof_eye_reinforcement_margin_width_camera_mm: float = 3.0
+    tof_eye_reinforcement_margin_width_outer_mm: float = 1.0
+    tof_eye_reinforcement_margin_upper_mm: float = 1.0
+    tof_eye_reinforcement_margin_lower_mm: float = 4.0
     camera_bezel_outer_radius: float = 16.5
     camera_bezel_inner_radius: float = 4.8
     camera_aperture_rear_radius: float = 3.7
@@ -137,7 +158,10 @@ class HeadParams:
     camera_boss_outer_radius_mm: float = 9.0
     camera_boss_front_y: float = -41.60
     camera_boss_rear_y: float = -33.75
-    camera_boss_front_plate_mm: float = 1.2
+    # One millimetre is the minimum production wall that preserves the fixed
+    # 0.25 mm lens recess while leaving a nonzero axial assembly gap to the
+    # camera pod behind the boss.
+    camera_boss_front_plate_mm: float = 1.0
     camera_shell_aperture_clearance: float = 0.25  # legacy cone clearance inside the core aperture
     camera_bezel_depth: float = 11.0  # legacy parameter; no raised camera bezel is used in v6.1
 
@@ -145,8 +169,11 @@ class HeadParams:
     screw_clearance_m2: float = 2.2
     screw_pilot_m2: float = 1.6
     screw_head_diameter_m2: float = 3.5
-    shell_screw_z: float = -1.0
+    shell_screw_z: float = -1.75
     screw_head_insertion_clearance: float = 0.75
+    shell_screw_shaft_diameter_mm: float = 2.0
+    shell_screw_length_mm: float = 6.0
+    shell_screw_min_engagement_mm: float = 3.5
     screw_pilot_m3: float = 2.5
     petg_density_g_cm3: float = 1.24
     effective_print_fill: float = 0.44  # legacy fallback only; v6 uses slicer-calibrated per-part fill
@@ -174,19 +201,29 @@ class HeadParams:
     # the carrier's short dimension; the carrier centre is not an optical centre.
     tof_rx_offset_xv_mm: tuple[float, float] = (-0.15, -0.396)
     tof_tx_offset_xv_mm: tuple[float, float] = (-0.15, 3.604)
-    tof_eye_center_xz_mm: tuple[float, float] = (-8.70, 13.60)
+    tof_eye_center_xz_mm: tuple[float, float] = (-8.70, 13.00)
     # Rounded-rectangle optical window.  Width follows the receiver-to-emitter
     # direction; height follows the perpendicular zone-vertical direction.
-    tof_eye_width_mm: float = 13.0
-    tof_eye_height_mm: float = 9.0
+    tof_eye_width_mm: float = 15.5
+    tof_eye_height_mm: float = 12.0
     tof_eye_corner_radius_mm: float = 1.8
-    tof_eye_inward_depth_mm: float = 2.5
+    # A 3.0 mm inward optical bore is the measured minimum robust depth after
+    # adding the hidden reinforcement: 2.5 mm blocks detection rays, 2.75 mm
+    # already restores the unblocked exclusion margin, and the extra 0.25 mm is
+    # retained as print/assemble tolerance because its mass and stiffness cost
+    # are negligible.
+    tof_eye_inward_depth_mm: float = 3.0
     tof_pocket_clearance_mm: float = 0.2
     tof_retention_wall_mm: float = 1.3
+    tof_root_radius_mm: float = 1.7
     # Black core-integrated optical baffle just behind the shell window.  It
     # minimizes visible green carrier solder mask while staying outside the nominal
     # 45 x 45 deg detection envelope.
-    tof_baffle_front_n_mm: float = 3.8
+    # The plate is centred in the available optical cavity instead of being
+    # pressed against either side: its rear face keeps 0.45 mm nominal clearance
+    # to the fixed purchased-carrier envelope (minimum requirement 0.2 mm),
+    # while the front face keeps a verified assembly clearance to the shell.
+    tof_baffle_front_n_mm: float = 3.04
     tof_baffle_thickness_mm: float = 1.2
     tof_baffle_long_mm: float = 20.8
     tof_baffle_short_mm: float = 18.0
@@ -211,12 +248,13 @@ class HeadParams:
     antenna_reference_envelope_radius_mm: float = 0.65
     antenna_active_tip_length_mm: float = 31.0
 
-    # Low lead ballast slug in a front pocket of the core base.  The pocket
-    # opens into the tray floor and keeps about 1 mm of material over the
-    # spherical underside at the pocket rim.
+    # The former low lead slug is superseded by contour-following lower shell
+    # reinforcement.  Keeping the parameters at zero height preserves the
+    # audited interface while making clear that no separate purchased ballast
+    # part is present in production v6.1.
     ballast_center: tuple[float, float, float] = (0.0, -19.0, 1.75)
     ballast_radius_mm: float = 6.32
-    ballast_height_mm: float = 4.0
+    ballast_height_mm: float = 0.0
     ballast_density_g_cm3: float = 11.34
 
 
@@ -497,12 +535,13 @@ def tof_local_point(x, v, n):
 
 
 def tof_eye_geometry():
-    """Round ToF eye in the spherical cosmetic skin.
+    """Rounded-rectangular ToF eye in the spherical cosmetic skin.
 
-    The bore centre is deliberately below the optical-axis hit point.  That
-    position was selected against the separate Rx/Tx 45 x 45 deg detection-ray
-    envelopes so one modest round opening can clear both optical centres while
-    preserving separation from the camera boss.
+    The bore centre is approximately at the optical-axis hit point in Z and
+    shifted in X toward the midpoint of the separate Rx/Tx optical centres.
+    Its size was selected against both the 45 x 45 deg detection envelope and
+    ST's 55.5 x 61 deg collector-exclusion envelope while preserving at least
+    2 mm of projected edge separation from the camera boss.
     """
     _, _, optical = tof_sensor_frame()
     center = np.asarray(P.tof_center, dtype=float)
@@ -740,7 +779,9 @@ def make_tof_retention_cradle():
 
     # Three short cylindrical roots tie the floating pocket into the tray front
     # wall without entering the electronics cavity (their +Y ends stop inside
-    # the 1.4 mm wall).  Diameter 2.8 mm exceeds the 1.2 mm minimum wall.
+    # the 1.4 mm wall).  Diameter 3.4 mm is a drop-load root-cause fix: the
+    # previous Ø2.8 mm cantilevers produced the largest mesh-resolved bending
+    # stress in the hollow-core drop FEA.
     roots = []
     for lx, lv in ((-7.0, -3.0), (0.0, -3.0), (7.0, -3.0)):
         a = at(lx, lv, back_outer)
@@ -748,7 +789,7 @@ def make_tof_retention_cradle():
         vec = b - a
         length = float(np.linalg.norm(vec))
         if length > 0.1:
-            roots.append(cylinder_along_vector(1.4, length + 0.25, vec, tuple((a + b) / 2.0)))
+            roots.append(cylinder_along_vector(P.tof_root_radius_mm, length + 0.25, vec, tuple((a + b) / 2.0)))
     cradle = union_all([*pieces, *roots])
 
     # The shell's circular camera boss is fixed purchased-camera packaging on
@@ -1101,20 +1142,22 @@ def make_core_front(magnet_diameter=15.0, magnet_thickness=3.0):
     cavity_h = cavity_top - cavity_bottom
     core = core.cut(box((inner_w, cavity_depth, cavity_h), (0, cavity_y, cavity_bottom + cavity_h / 2.0)))
 
-    # Low ballast pocket in the front base.  It opens through the tray floor
-    # but does not approach the magnet pockets, contact pads, or shell screws.
+    # v6.1 has no production lead-ballast pocket.  The optional interface is
+    # retained for experiments, but zero-height production ballast leaves the
+    # low core base solid instead of carrying an empty stress-concentrating pocket.
     ballast = ballast_spec()
-    bx, by, bz = ballast["center"]
-    pocket_bottom = bz - P.ballast_height_mm / 2.0
-    pocket_top = cavity_bottom + 0.05
-    pocket_h = pocket_top - pocket_bottom
-    core = core.cut(
-        cyl_z(
-            P.ballast_radius_mm + 0.15,
-            pocket_h,
-            (bx, by, (pocket_bottom + pocket_top) / 2.0),
+    if ballast["mass_g"] > 0.0:
+        bx, by, bz = ballast["center"]
+        pocket_bottom = bz - P.ballast_height_mm / 2.0
+        pocket_top = cavity_bottom + 0.05
+        pocket_h = pocket_top - pocket_bottom
+        core = core.cut(
+            cyl_z(
+                P.ballast_radius_mm + 0.15,
+                pocket_h,
+                (bx, by, (pocket_bottom + pocket_top) / 2.0),
+            )
         )
-    )
 
     # Side entry slot for the VL53L5CX harness.  The tray roof remains solid;
     # the harness enters through the +X wall below the roof and above the
@@ -1336,13 +1379,51 @@ def make_cosmetic_shell_whole():
             P.cosmetic_neck_top_z - P.cosmetic_neck_bottom_z,
             (0, 0, (P.cosmetic_neck_top_z + P.cosmetic_neck_bottom_z) / 2.0),
         )
-        return union_all([dome, transition, flare, neck])
+        contour = union_all([dome, transition, flare, neck])
+        fillet_radius = P.cosmetic_transition_fillet_radius_mm
+        if fillet_radius > 0.0:
+            circular_edges = []
+            for edge in contour.val().Edges():
+                if edge.geomType() != "CIRCLE":
+                    continue
+                bb = edge.BoundingBox()
+                edge_radius = max(abs(bb.xmin), abs(bb.xmax), abs(bb.ymin), abs(bb.ymax))
+                for z_target, radius_target in (
+                    (P.cosmetic_neck_top_z, P.cosmetic_neck_outer_radius),
+                    (P.cosmetic_flare_top_z, transition_radius),
+                ):
+                    if (
+                        abs(bb.zmin - z_target) < 1e-4
+                        and abs(bb.zmax - z_target) < 1e-4
+                        and abs(edge_radius - radius_target) < 0.25
+                    ):
+                        circular_edges.append(edge)
+                        break
+            if len(circular_edges) != 2:
+                raise RuntimeError(f"cosmetic contour fillet edge selection found {len(circular_edges)} edges")
+            contour = cq.Workplane(obj=contour.val().fillet(fillet_radius, circular_edges))
+        return contour
 
     # Offset the complete outer contour as one CAD shell.  Unlike subtracting
     # a horizontally inset copy, this preserves the nominal wall normal to the
     # shallow flared collar, so the dome cannot separate from the neck in print.
     # The lowest neck face is removed so the core can enter.
-    shell = outer_contour().faces("<Z").shell(-wall)
+    base_outer_contour = outer_contour()
+    shell = base_outer_contour.faces("<Z").shell(-wall)
+    reinforcement_thickness = P.cosmetic_lower_reinforcement_thickness_mm
+    if reinforcement_thickness > 0.0:
+        reinforced = base_outer_contour.faces("<Z").shell(-(wall + reinforcement_thickness))
+        reinforcement_bottom_z = P.cosmetic_neck_bottom_z - 1.0
+        reinforcement_top_z = P.cosmetic_lower_reinforcement_top_z
+        reinforcement_region = box(
+            (
+                2.5 * P.cosmetic_outer_radius,
+                2.5 * P.cosmetic_outer_radius,
+                reinforcement_top_z - reinforcement_bottom_z,
+            ),
+            (0.0, 0.0, (reinforcement_top_z + reinforcement_bottom_z) / 2.0),
+        )
+        shell = shell.union(reinforced.intersect(reinforcement_region, clean=False), clean=False)
 
     # Keep the decorative lower rim clear of the rolling sphere.  The rim thus
     # follows the Ø150 mm curvature instead of becoming a second friction ring.
@@ -1406,12 +1487,38 @@ def make_cosmetic_shell_whole():
         )
     )
 
-    # Internal VL53L5CX eye.  A single deep rounded-rectangle normal bore
-    # follows the receiver-to-emitter axis and clears both offset optical
-    # centres through the curved shell wall.  There is no cover, external
-    # plateau, reinforcement ring, or external wire pass.
+    # Internal VL53L5CX eye.  A localized contour-following reinforcement is
+    # hidden inside the shell around the deep rounded-rectangle bore.  It is
+    # cut from the same offset shell as the lower reinforcement, so no external
+    # plateau or visible reinforcement ring is added.  The aperture cutter runs
+    # after the reinforcement, keeping the purchased-sensor optical opening exact.
     eye = tof_eye_geometry()
-    shell = shell.cut(tof_rect_eye_cutter())
+    if P.tof_eye_reinforcement_thickness_mm > 0.0:
+        eye_frame, eye_normal, eye_width_axis, eye_height_axis = tof_eye_tangent_frame()
+        eye_reinforced = base_outer_contour.faces("<Z").shell(-(wall + P.tof_eye_reinforcement_thickness_mm))
+        camera_width_margin = P.tof_eye_reinforcement_margin_width_camera_mm
+        outer_width_margin = P.tof_eye_reinforcement_margin_width_outer_mm
+        upper_margin = P.tof_eye_reinforcement_margin_upper_mm
+        lower_margin = P.tof_eye_reinforcement_margin_lower_mm
+        eye_patch_width = P.tof_eye_width_mm + camera_width_margin + outer_width_margin
+        eye_patch_height = P.tof_eye_height_mm + upper_margin + lower_margin
+        eye_patch_center = (
+            np.asarray(eye_frame["center"], dtype=float)
+            + np.asarray(eye_width_axis, dtype=float) * ((camera_width_margin - outer_width_margin) / 2.0)
+            + np.asarray(eye_height_axis, dtype=float) * ((upper_margin - lower_margin) / 2.0)
+            - np.asarray(eye_normal, dtype=float) * 2.0
+        )
+        eye_footprint = rounded_rect_prism(
+            eye_patch_width,
+            eye_patch_height,
+            min(P.tof_eye_corner_radius_mm + min(camera_width_margin, outer_width_margin, upper_margin, lower_margin), eye_patch_height / 2.0),
+            8.0,
+            eye_patch_center,
+            eye_width_axis,
+            eye_normal,
+        )
+        shell = shell.union(eye_reinforced.intersect(eye_footprint, clean=False), clean=False)
+    shell = shell.cut(tof_rect_eye_cutter(), clean=False)
 
     # v6 wire-antenna mast socket.  The former two decorative rod sockets are
     # removed.  This stepped vertical bore accepts the separate mast plug and
@@ -1426,7 +1533,8 @@ def make_cosmetic_shell_whole():
             P.antenna_socket_diameter_mm / 2.0,
             P.antenna_socket_height_mm,
             (ax, ay, socket_center_z),
-        )
+        ),
+        clean=False,
     )
     plug_cutter_height = P.antenna_plug_depth_mm + 0.4
     shell = shell.cut(
@@ -1438,14 +1546,16 @@ def make_cosmetic_shell_whole():
                 ay,
                 antenna["socket_top_z"] + 0.2 - plug_cutter_height / 2.0,
             ),
-        )
+        ),
+        clean=False,
     )
     shell = shell.cut(
         cyl_z(
             P.antenna_shell_coax_channel_diameter_mm / 2.0,
             14.0,
             (ax, ay, roof_z + 2.0),
-        )
+        ),
+        clean=False,
     )
 
     # Four radial clearance holes in the cylindrical neck.  They line up with
@@ -1458,7 +1568,8 @@ def make_cosmetic_shell_whole():
                 14.0,
                 radial_direction(angle),
                 center,
-            )
+            ),
+            clean=False,
         )
     return shell
 
@@ -1499,8 +1610,8 @@ def split_cosmetic_shell(shell):
     ysplit = P.cosmetic_split_y
     front_cutter = box((120.0, 90.0, 100.0), (0, ysplit - 45.0, 20.0))
     rear_cutter = box((120.0, 90.0, 100.0), (0, ysplit + 45.0, 20.0))
-    front = shell.intersect(front_cutter)
-    rear = shell.intersect(rear_cutter)
+    front = shell.intersect(front_cutter, clean=False)
+    rear = shell.intersect(rear_cutter, clean=False)
     return front, rear
 
 
@@ -1616,13 +1727,14 @@ def make_reference_meshes(core_info):
     refs.append(("reference_vl53l5cx_i2c_harness", mesh_path_tube(tof_harness_points(), 0.8)))
 
     ballast = ballast_spec()
-    ballast_mesh = trimesh.creation.cylinder(
-        radius=ballast["radius_mm"],
-        height=ballast["height_mm"],
-        sections=48,
-    )
-    ballast_mesh.apply_translation(ballast["center"])
-    refs.append(("reference_head_ballast", ballast_mesh))
+    if ballast["mass_g"] > 0.0:
+        ballast_mesh = trimesh.creation.cylinder(
+            radius=ballast["radius_mm"],
+            height=ballast["height_mm"],
+            sections=48,
+        )
+        ballast_mesh.apply_translation(ballast["center"])
+        refs.append(("reference_head_ballast", ballast_mesh))
 
     # U.FL/IPEX-1 pigtail: Ø1.13 mm coax plus a small bending envelope.  The
     # final 31 mm inside the mast is the stripped quarter-wave monopole.
@@ -1693,12 +1805,12 @@ def interference_checks(printed_meshes, reference_meshes):
         for ref_name, ref_mesh in reference_meshes:
             volume = intersection_volume_mm3(pm, ref_mesh)
             intentional_contact = ref_name == "reference_ptfe_contact_pads"
-            threshold = 50.0 if intentional_contact else 1e-3
+            threshold = 50.0 if intentional_contact else 1e-9
             rows.append(
                 {
                     "printed_part": printed_name,
                     "reference_part": ref_name,
-                    "intersection_volume_mm3": None if volume is None else round(volume, 3),
+                    "intersection_volume_mm3": None if volume is None else round(volume, 6),
                     "pass": None if volume is None else volume < threshold,
                     "intentional_contact": intentional_contact,
                 }
@@ -1870,7 +1982,7 @@ def write_notes(validation, mass_rows, magnetic_rows):
 - v6.1の印刷前提はBambu Lab P1S・0.4mmノズル・PLA。機能インナーコアとリアカバーは黒PLA（カメラ開口/ToFアイ越しに見える内部を暗くするため）、コスメティックシェルとアンテナマストは白PLA。スライス条件は `cad/printing/profiles/`、3MF/STL照合結果は `cad/v6_verification/v6_slice_crosscheck.json`。スライサー重量はサポート/ブリムを含むため、組立後の頭部質量へは使わない。
 - 磁石はマストへ引かれる方向に抜けるため、ポケット内で必ずエポキシ接着する。ポケット深さには0.3mmの接着剤/位置決め代を入れてある。左右で同じ磁化向きにし、同じX位置のマスト側と頭部側も同じ磁化向きに入れる。接着前にマスト側と吸着向きを合わせて確認する。
 - コア底面の3箇所のランドに厚さ0.8mmのPTFEドットを貼る。ランドは球面半径75へ倣っている。0.13mm厚のフッ素樹脂テープ1枚では所定の接触面にならないので使わない。
-- コスメティックシェルはfront/rearの2分割。ネック部の4つの径方向M2クリアランス穴をコア底のφ1.6パイロット穴へ合わせ、M2セルフタッピングねじで固定する。フレア開始位置はねじ頭挿入のため1.0mm上空へ逃がしてある。シームはBB-8のパネルラインとして扱う。周方向ラインと橙/灰パネルは印刷形状へ起こさず、塗装またはデカールで再現する。シェル壁は水平オフセットではなく外形全体の法線方向シェルで作り、浅いフレアでも公称壁厚を確保する。
+- コスメティックシェルはfront/rearの2分割。ネック部の4つの径方向M2クリアランス穴をコア底のφ1.6パイロット穴へ合わせ、M2セルフタッピングねじで固定する。フレア開始位置はねじ頭上端から0.75mm上空へ逃がしてある。シームはBB-8のパネルラインとして扱う。周方向ラインと橙/灰パネルは印刷形状へ起こさず、塗装またはデカールで再現する。シェル壁は水平オフセットではなく外形全体の法線方向シェルで作り、浅いフレアでも公称壁厚を確保する。
 - XIAO拡張ボードはマイクが後方+Yへ来る向きで固定する。向きを変えると音響チムニーとマイク位置がずれるため、実機組立時は基板シルクとカメラFPCの向きで確認する。
 - XIAO SenseカメラはFPCを展開し、カメラモジュールだけを前面ポケットへ入れる。メイン基板/拡張基板はトレイ内に foam tape または薄いベルクロで固定する。
 - アンテナは既存購入予定のU.FL/IPEX-1・Ø1.13mm同軸ピグテールと、既存BOMの5分硬化エポキシで組み立てる。追加購入品はない。
@@ -1984,8 +2096,8 @@ def main():
             {
                 "part_a": name_a,
                 "part_b": name_b,
-                "intersection_volume_mm3": None if volume is None else round(volume, 3),
-                "pass": None if volume is None else volume < 1e-3,
+                "intersection_volume_mm3": None if volume is None else round(volume, 6),
+                "pass": None if volume is None else volume <= 1e-9,
             }
         )
 
@@ -2001,8 +2113,8 @@ def main():
             {
                 "part_a": name_a,
                 "part_b": name_b,
-                "intersection_volume_mm3": None if volume is None else round(volume, 3),
-                "pass": None if volume is None else volume < 1e-3,
+                "intersection_volume_mm3": None if volume is None else round(volume, 6),
+                "pass": None if volume is None else volume <= 1e-9,
             }
         )
 
@@ -2033,8 +2145,8 @@ def main():
                 screw_intersection += volume
     screw_clearance_check = {
         "part": "m2_screw_clearance",
-        "intersection_volume_mm3": None if screw_probe_failed else round(screw_intersection, 3),
-        "pass": None if screw_probe_failed else screw_intersection < 0.5,
+        "intersection_volume_mm3": None if screw_probe_failed else round(screw_intersection, 6),
+        "pass": None if screw_probe_failed else screw_intersection <= 1e-9,
     }
     screw_head_clearance = P.cosmetic_neck_top_z - (P.shell_screw_z + P.screw_head_diameter_m2 / 2.0)
     screw_head_insertion_check = {
@@ -2042,6 +2154,35 @@ def main():
         "clearance_below_flare_mm": round(screw_head_clearance, 3),
         "required_clearance_mm": P.screw_head_insertion_clearance,
         "pass": screw_head_clearance >= P.screw_head_insertion_clearance,
+    }
+    pilot_mouth_radius = P.base_radius - 3.2 + 1.0 + 2.25
+    pilot_inner_radius = P.base_radius - 3.2 + 1.0 - 2.25
+    screw_tip_radius = P.cosmetic_neck_outer_radius - P.shell_screw_length_mm
+    shell_neck_radial_thickness = (
+        P.cosmetic_neck_outer_radius
+        - P.cosmetic_neck_inner_radius
+        + P.cosmetic_lower_reinforcement_thickness_mm
+    )
+    core_shell_radial_gap = (
+        P.cosmetic_neck_inner_radius
+        - P.cosmetic_lower_reinforcement_thickness_mm
+        - pilot_mouth_radius
+    )
+    shell_screw_stack_check = {
+        "part": "m2x6_shell_screw_radial_stack",
+        "shell_clearance_diametral_mm": round(P.screw_clearance_m2 - P.shell_screw_shaft_diameter_mm, 3),
+        "shell_neck_radial_thickness_mm": round(shell_neck_radial_thickness, 3),
+        "lower_reinforcement_thickness_mm": round(P.cosmetic_lower_reinforcement_thickness_mm, 3),
+        "core_shell_radial_gap_mm": round(core_shell_radial_gap, 3),
+        "pilot_depth_mm": round(pilot_mouth_radius - pilot_inner_radius, 3),
+        "screw_engagement_in_pilot_mm": round(pilot_mouth_radius - screw_tip_radius, 3),
+        "required_engagement_mm": P.shell_screw_min_engagement_mm,
+        "pass": bool(
+            P.screw_clearance_m2 - P.shell_screw_shaft_diameter_mm >= 0.15
+            and core_shell_radial_gap >= 0.5 - 1e-9
+            and pilot_mouth_radius - screw_tip_radius >= P.shell_screw_min_engagement_mm
+            and screw_tip_radius >= pilot_inner_radius + 0.25
+        ),
     }
 
     mic = microphone_duct_dimensions()
@@ -2106,6 +2247,7 @@ def main():
         "reference_part_interference": reference_pair_interference,
         "m2_screw_clearance": screw_clearance_check,
         "m2_screw_head_insertion": screw_head_insertion_check,
+        "m2x6_shell_screw_radial_stack": shell_screw_stack_check,
         "microphone_bore": microphone_bore_check,
     }
     (OUT / "head_validation.json").write_text(json.dumps(validation, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -2150,8 +2292,9 @@ def main():
         ("コスメティックシェル front", printed_mass["aida_head_cosmetic_front"]),
         ("コスメティックシェル rear", printed_mass["aida_head_cosmetic_rear"]),
         ("アンテナマスト", printed_mass["aida_head_antenna_mast"]),
-        ("鉛バラスト slug（reference_head_ballast）", ballast_spec()["mass_g"]),
     ]
+    if ballast_spec()["mass_g"] > 0.0:
+        mass_rows.append(("鉛バラスト slug（reference_head_ballast）", ballast_spec()["mass_g"]))
     write_notes(validation, mass_rows, validation["magnetic"])
 
     print(json.dumps({

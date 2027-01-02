@@ -139,14 +139,6 @@
     {
       "kind": "printed-reference",
       "part_a": "aida_head_core_m15x3",
-      "part_b": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "kind": "printed-reference",
-      "part_a": "aida_head_core_m15x3",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true,
@@ -219,14 +211,6 @@
     {
       "kind": "printed-reference",
       "part_a": "aida_head_core_rear_cover",
-      "part_b": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "kind": "printed-reference",
-      "part_a": "aida_head_core_rear_cover",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true,
@@ -299,14 +283,6 @@
     {
       "kind": "printed-reference",
       "part_a": "aida_head_cosmetic_front",
-      "part_b": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "kind": "printed-reference",
-      "part_a": "aida_head_cosmetic_front",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true,
@@ -372,14 +348,6 @@
       "kind": "printed-reference",
       "part_a": "aida_head_cosmetic_rear",
       "part_b": "reference_vl53l5cx_i2c_harness",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "kind": "printed-reference",
-      "part_a": "aida_head_cosmetic_rear",
-      "part_b": "reference_head_ballast",
       "intersection_volume_mm3": 0.0,
       "pass": true,
       "intentional_contact": false
@@ -459,14 +427,6 @@
     {
       "kind": "printed-reference",
       "part_a": "aida_head_antenna_mast",
-      "part_b": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "kind": "printed-reference",
-      "part_a": "aida_head_antenna_mast",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true,
@@ -531,14 +491,6 @@
     {
       "kind": "reference-reference",
       "part_a": "reference_camera_module",
-      "part_b": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "kind": "reference-reference",
-      "part_a": "reference_camera_module",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true,
@@ -595,14 +547,6 @@
     {
       "kind": "reference-reference",
       "part_a": "reference_dtp502035_lipo",
-      "part_b": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "kind": "reference-reference",
-      "part_a": "reference_dtp502035_lipo",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true,
@@ -651,14 +595,6 @@
     {
       "kind": "reference-reference",
       "part_a": "reference_xiao_sense_stack",
-      "part_b": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "kind": "reference-reference",
-      "part_a": "reference_xiao_sense_stack",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true,
@@ -699,14 +635,6 @@
     {
       "kind": "reference-reference",
       "part_a": "reference_head_battery_breakout",
-      "part_b": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "kind": "reference-reference",
-      "part_a": "reference_head_battery_breakout",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true,
@@ -739,14 +667,6 @@
     {
       "kind": "reference-reference",
       "part_a": "reference_head_battery_plug_wire",
-      "part_b": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "kind": "reference-reference",
-      "part_a": "reference_head_battery_plug_wire",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true,
@@ -771,14 +691,6 @@
     {
       "kind": "reference-reference",
       "part_a": "reference_vl53l5cx_pololu3417",
-      "part_b": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "kind": "reference-reference",
-      "part_a": "reference_vl53l5cx_pololu3417",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true,
@@ -795,14 +707,6 @@
     {
       "kind": "reference-reference",
       "part_a": "reference_vl53l5cx_i2c_harness",
-      "part_b": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "kind": "reference-reference",
-      "part_a": "reference_vl53l5cx_i2c_harness",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true,
@@ -811,22 +715,6 @@
     {
       "kind": "reference-reference",
       "part_a": "reference_vl53l5cx_i2c_harness",
-      "part_b": "reference_ptfe_contact_pads",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": true
-    },
-    {
-      "kind": "reference-reference",
-      "part_a": "reference_head_ballast",
-      "part_b": "reference_ufl_113mm_wire_antenna",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "kind": "reference-reference",
-      "part_a": "reference_head_ballast",
       "part_b": "reference_ptfe_contact_pads",
       "intersection_volume_mm3": 0.0,
       "pass": true,
@@ -842,17 +730,17 @@
     }
   ],
   "mass_com": {
-    "method": "v5 delta remainder, STL volume x 1.24 g/cm3, ballast and small parts itemized",
+    "method": "v5 delta remainder, STL volume x 1.24 g/cm3, optional ballast and small parts itemized",
     "printed_only": {
-      "mass_g": 59.51155839942001,
-      "com_z_mm": 13.129471921672701,
-      "com_above_sphere_top_mm": 13.129471921672701,
+      "mass_g": 65.00490684280493,
+      "com_z_mm": 12.320496536397485,
+      "com_above_sphere_top_mm": 12.320496536397485,
       "items": [
         {
           "name": "aida_head_core_m15x3",
-          "mass_g": 31.6152,
-          "center_z_mm": 9.4614,
-          "moment_g_mm": 299.1228
+          "mass_g": 31.9461,
+          "center_z_mm": 9.4889,
+          "moment_g_mm": 303.1317
         },
         {
           "name": "aida_head_core_rear_cover",
@@ -862,15 +750,15 @@
         },
         {
           "name": "aida_head_cosmetic_front",
-          "mass_g": 10.2004,
-          "center_z_mm": 21.1468,
-          "moment_g_mm": 215.7053
+          "mass_g": 12.8471,
+          "center_z_mm": 17.39,
+          "moment_g_mm": 223.4118
         },
         {
           "name": "aida_head_cosmetic_rear",
-          "mass_g": 9.1759,
-          "center_z_mm": 20.9669,
-          "moment_g_mm": 192.3913
+          "mass_g": 11.6916,
+          "center_z_mm": 17.1245,
+          "moment_g_mm": 200.2132
         },
         {
           "name": "aida_head_antenna_mast",
@@ -887,15 +775,15 @@
       ]
     },
     "nominal": {
-      "mass_g": 67.00345595786996,
-      "com_z_mm": 12.498778618280074,
-      "com_above_sphere_top_mm": 12.498778618280074,
+      "mass_g": 66.80490684280493,
+      "com_z_mm": 12.67927726519217,
+      "com_above_sphere_top_mm": 12.67927726519217,
       "items": [
         {
           "name": "aida_head_core_m15x3",
-          "mass_g": 31.6152,
-          "center_z_mm": 9.4614,
-          "moment_g_mm": 299.1228
+          "mass_g": 31.9461,
+          "center_z_mm": 9.4889,
+          "moment_g_mm": 303.1317
         },
         {
           "name": "aida_head_core_rear_cover",
@@ -905,15 +793,15 @@
         },
         {
           "name": "aida_head_cosmetic_front",
-          "mass_g": 10.2004,
-          "center_z_mm": 21.1468,
-          "moment_g_mm": 215.7053
+          "mass_g": 12.8471,
+          "center_z_mm": 17.39,
+          "moment_g_mm": 223.4118
         },
         {
           "name": "aida_head_cosmetic_rear",
-          "mass_g": 9.1759,
-          "center_z_mm": 20.9669,
-          "moment_g_mm": 192.3913
+          "mass_g": 11.6916,
+          "center_z_mm": 17.1245,
+          "moment_g_mm": 200.2132
         },
         {
           "name": "aida_head_antenna_mast",
@@ -926,12 +814,6 @@
           "mass_g": 6.69,
           "center_z_mm": 3.77,
           "moment_g_mm": 25.2213
-        },
-        {
-          "name": "reference_head_ballast",
-          "mass_g": 5.6919,
-          "center_z_mm": 1.75,
-          "moment_g_mm": 9.9608
         },
         {
           "name": "tof_sensor",
@@ -960,15 +842,15 @@
       ]
     },
     "conservative": {
-      "mass_g": 68.00345595786995,
-      "com_z_mm": 12.70447912779784,
-      "com_above_sphere_top_mm": 12.70447912779784,
+      "mass_g": 67.80490684280491,
+      "com_z_mm": 12.882918086122757,
+      "com_above_sphere_top_mm": 12.882918086122757,
       "items": [
         {
           "name": "aida_head_core_m15x3",
-          "mass_g": 31.6152,
-          "center_z_mm": 9.4614,
-          "moment_g_mm": 299.1228
+          "mass_g": 31.9461,
+          "center_z_mm": 9.4889,
+          "moment_g_mm": 303.1317
         },
         {
           "name": "aida_head_core_rear_cover",
@@ -978,15 +860,15 @@
         },
         {
           "name": "aida_head_cosmetic_front",
-          "mass_g": 10.2004,
-          "center_z_mm": 21.1468,
-          "moment_g_mm": 215.7053
+          "mass_g": 12.8471,
+          "center_z_mm": 17.39,
+          "moment_g_mm": 223.4118
         },
         {
           "name": "aida_head_cosmetic_rear",
-          "mass_g": 9.1759,
-          "center_z_mm": 20.9669,
-          "moment_g_mm": 192.3913
+          "mass_g": 11.6916,
+          "center_z_mm": 17.1245,
+          "moment_g_mm": 200.2132
         },
         {
           "name": "aida_head_antenna_mast",
@@ -999,12 +881,6 @@
           "mass_g": 6.69,
           "center_z_mm": 3.77,
           "moment_g_mm": 25.2213
-        },
-        {
-          "name": "reference_head_ballast",
-          "mass_g": 5.6919,
-          "center_z_mm": 1.75,
-          "moment_g_mm": 9.9608
         },
         {
           "name": "tof_sensor",
@@ -1046,26 +922,31 @@
       "down": 60.5,
       "diag": 62.5
     },
+    "angular_step_deg": 0.1,
     "left": {
       "clear_half_angle_deg": 80.0,
+      "first_blocked_angle_deg": null,
       "blocker": null,
       "required_deg": 62.5,
       "pass": true
     },
     "right": {
       "clear_half_angle_deg": 80.0,
+      "first_blocked_angle_deg": null,
       "blocker": null,
       "required_deg": 63.0,
       "pass": true
     },
     "up": {
       "clear_half_angle_deg": 80.0,
+      "first_blocked_angle_deg": null,
       "blocker": null,
       "required_deg": 63.0,
       "pass": true
     },
     "down": {
-      "clear_half_angle_deg": 71.0,
+      "clear_half_angle_deg": 71.2,
+      "first_blocked_angle_deg": 71.3,
       "blocker": [
         "aida_head_cosmetic_front"
       ],
@@ -1074,6 +955,7 @@
     },
     "diag": {
       "clear_half_angle_deg": 80.0,
+      "first_blocked_angle_deg": null,
       "blocker": null,
       "required_deg": 62.5,
       "pass": true
@@ -1093,8 +975,10 @@
       "down": 60.5,
       "diag": 62.5
     },
+    "angular_step_deg": 0.1,
     "left": {
-      "clear_half_angle_deg": 69.0,
+      "clear_half_angle_deg": 69.3,
+      "first_blocked_angle_deg": 69.39999999999999,
       "blocker": [
         "aida_head_cosmetic_front"
       ],
@@ -1102,7 +986,8 @@
       "pass": true
     },
     "right": {
-      "clear_half_angle_deg": 69.0,
+      "clear_half_angle_deg": 69.3,
+      "first_blocked_angle_deg": 69.39999999999999,
       "blocker": [
         "aida_head_cosmetic_front"
       ],
@@ -1110,7 +995,8 @@
       "pass": true
     },
     "up": {
-      "clear_half_angle_deg": 69.0,
+      "clear_half_angle_deg": 69.3,
+      "first_blocked_angle_deg": 69.39999999999999,
       "blocker": [
         "aida_head_cosmetic_front"
       ],
@@ -1119,6 +1005,7 @@
     },
     "down": {
       "clear_half_angle_deg": 65.0,
+      "first_blocked_angle_deg": 65.1,
       "blocker": [
         "aida_head_cosmetic_front"
       ],
@@ -1126,7 +1013,8 @@
       "pass": true
     },
     "diag": {
-      "clear_half_angle_deg": 69.0,
+      "clear_half_angle_deg": 69.3,
+      "first_blocked_angle_deg": 69.39999999999999,
       "blocker": [
         "aida_head_cosmetic_front"
       ],
@@ -1142,20 +1030,20 @@
     "lens_rim_radius_mm": 3.0,
     "design_opening_radius_mm": 3.32,
     "design_radial_clearance_mm": 0.31999999999999984,
-    "mesh_opening_radius_min_mm": 3.3128913611643482,
-    "mesh_opening_radius_max_mm": 3.3199997029772055,
-    "mesh_fitted_center_x_mm": 8.000693510212404,
-    "mesh_fitted_center_z_mm": 21.999886980784495,
-    "mesh_center_offset_from_camera_mm": 0.000702659062264066,
-    "mesh_radial_clearance_min_mm": 0.31289136116434824,
-    "mesh_radial_clearance_max_mm": 0.3199997029772055,
+    "mesh_opening_radius_min_mm": 3.312426116012309,
+    "mesh_opening_radius_max_mm": 3.3200002258820414,
+    "mesh_fitted_center_x_mm": 8.000775876277801,
+    "mesh_fitted_center_z_mm": 21.999397651907984,
+    "mesh_center_offset_from_camera_mm": 0.0009822460091090477,
+    "mesh_radial_clearance_min_mm": 0.31242611601230896,
+    "mesh_radial_clearance_max_mm": 0.32000022588204136,
     "lens_front_y_mm": -41.35,
     "boss_front_y_mm": -41.6,
     "lens_axial_recess_mm": 0.25,
     "lens_axial_recess_pass": true,
     "front_parallel_ray_visibility": {
-      "sample_count": 64,
-      "pass_count": 64,
+      "sample_count": 648,
+      "pass_count": 648,
       "failures": [],
       "pass": true,
       "note": "parallel +Y rays through the front aperture; the purchased camera mesh is an occluder, so the camera body/lens can hide the core"
@@ -1200,27 +1088,28 @@
     "optical_axis_azimuth_deg": -0.0,
     "eye_center_mm": [
       -8.7,
-      -44.009089970141396,
-      13.6
+      -44.10850258170186,
+      13.0
     ],
     "eye_axis_center_mm": [
       -10.0,
       -43.83884378915622,
       12.957425905459507
     ],
-    "eye_width_mm": 13.0,
-    "eye_height_mm": 9.0,
+    "eye_width_mm": 15.5,
+    "eye_height_mm": 12.0,
     "eye_corner_radius_mm": 1.8,
-    "eye_support_radius_toward_camera_mm": 6.550430662720802,
-    "camera_eye_center_distance_xz_mm": 18.693581786270922,
-    "camera_eye_edge_clearance_mm": 3.14315112355012,
+    "eye_support_radius_toward_camera_mm": 7.762548430536885,
+    "camera_eye_center_distance_xz_mm": 18.97076698502198,
+    "camera_eye_edge_clearance_mm": 2.2082185544850965,
     "eye_axis_distance_mm": 9.071784193905486,
     "eye_note": "separate Rx/Tx optical centres; hard gate is the 45 x 45 deg detection envelope, with the 55.5 x 61 deg collector-exclusion envelope reported as coverless-aperture margin",
     "blocked_count": 0,
     "blocked_zones": [],
     "optical_detection": {
       "half_angle_deg": 22.5,
-      "sample_count": 98,
+      "angular_step_deg": 0.5,
+      "sample_count": 16562,
       "blocked_count": 0,
       "blocked_samples": [],
       "pass": true
@@ -1230,89 +1119,30 @@
         27.75,
         30.5
       ],
-      "sample_count": 162,
-      "blocked_count": 21,
+      "angular_step_deg": [
+        0.75,
+        1.0
+      ],
+      "sample_count": 9300,
+      "blocked_count": 11,
       "blocked_samples": [
         {
           "optical_center": "rx",
           "angles_deg": [
-            -27.75,
+            26.25,
             -30.5
           ],
           "hit": "aida_head_cosmetic_front",
-          "range_mm": 11.1953
+          "range_mm": 12.645
         },
         {
           "optical_center": "rx",
           "angles_deg": [
-            -27.75,
-            -22.875
-          ],
-          "hit": "aida_head_cosmetic_front",
-          "range_mm": 10.1924
-        },
-        {
-          "optical_center": "rx",
-          "angles_deg": [
-            -20.8125,
+            27.0,
             -30.5
           ],
           "hit": "aida_head_cosmetic_front",
-          "range_mm": 10.6533
-        },
-        {
-          "optical_center": "rx",
-          "angles_deg": [
-            -13.875,
-            -30.5
-          ],
-          "hit": "aida_head_cosmetic_front",
-          "range_mm": 10.2938
-        },
-        {
-          "optical_center": "rx",
-          "angles_deg": [
-            -6.9375,
-            -30.5
-          ],
-          "hit": "aida_head_cosmetic_front",
-          "range_mm": 10.0944
-        },
-        {
-          "optical_center": "rx",
-          "angles_deg": [
-            0.0,
-            -30.5
-          ],
-          "hit": "aida_head_cosmetic_front",
-          "range_mm": 10.0462
-        },
-        {
-          "optical_center": "rx",
-          "angles_deg": [
-            6.9375,
-            -30.5
-          ],
-          "hit": "aida_head_cosmetic_front",
-          "range_mm": 10.1443
-        },
-        {
-          "optical_center": "rx",
-          "angles_deg": [
-            13.875,
-            -30.5
-          ],
-          "hit": "aida_head_cosmetic_front",
-          "range_mm": 10.4014
-        },
-        {
-          "optical_center": "rx",
-          "angles_deg": [
-            20.8125,
-            -30.5
-          ],
-          "hit": "aida_head_cosmetic_front",
-          "range_mm": 10.8224
+          "range_mm": 12.679
         },
         {
           "optical_center": "rx",
@@ -1321,7 +1151,7 @@
             -30.5
           ],
           "hit": "aida_head_cosmetic_front",
-          "range_mm": 11.4396
+          "range_mm": 12.714
         },
         {
           "optical_center": "tx",
@@ -1330,97 +1160,70 @@
             -30.5
           ],
           "hit": "aida_head_cosmetic_front",
-          "range_mm": 11.6907
+          "range_mm": 12.714
         },
         {
           "optical_center": "tx",
           "angles_deg": [
-            -27.75,
-            -22.875
-          ],
-          "hit": "aida_head_cosmetic_front",
-          "range_mm": 11.355
-        },
-        {
-          "optical_center": "tx",
-          "angles_deg": [
-            -20.8125,
+            -27.0,
             -30.5
           ],
           "hit": "aida_head_cosmetic_front",
-          "range_mm": 10.9476
+          "range_mm": 12.679
         },
         {
           "optical_center": "tx",
           "angles_deg": [
-            -13.875,
+            -26.25,
             -30.5
           ],
           "hit": "aida_head_cosmetic_front",
-          "range_mm": 10.4132
+          "range_mm": 12.645
         },
         {
           "optical_center": "tx",
           "angles_deg": [
-            -6.9375,
+            -25.5,
             -30.5
           ],
           "hit": "aida_head_cosmetic_front",
-          "range_mm": 10.0604
+          "range_mm": 12.6122
         },
         {
           "optical_center": "tx",
           "angles_deg": [
-            0.0,
+            -24.75,
             -30.5
           ],
           "hit": "aida_head_cosmetic_front",
-          "range_mm": 9.8704
+          "range_mm": 12.5803
         },
         {
           "optical_center": "tx",
           "angles_deg": [
-            6.9375,
+            -24.0,
             -30.5
           ],
           "hit": "aida_head_cosmetic_front",
-          "range_mm": 9.8289
+          "range_mm": 12.5495
         },
         {
           "optical_center": "tx",
           "angles_deg": [
-            13.875,
+            -23.25,
             -30.5
           ],
           "hit": "aida_head_cosmetic_front",
-          "range_mm": 9.9327
+          "range_mm": 12.5197
         },
         {
           "optical_center": "tx",
           "angles_deg": [
-            20.8125,
+            -22.5,
             -30.5
           ],
           "hit": "aida_head_cosmetic_front",
-          "range_mm": 10.1862
-        },
-        {
-          "optical_center": "tx",
-          "angles_deg": [
-            27.75,
-            -30.5
-          ],
-          "hit": "aida_head_cosmetic_front",
-          "range_mm": 10.6063
-        },
-        {
-          "optical_center": "tx",
-          "angles_deg": [
-            27.75,
-            -22.875
-          ],
-          "hit": "aida_head_cosmetic_front",
-          "range_mm": 9.7638
+          "range_mm": 12.491
         }
       ],
       "pass": false
@@ -5248,25 +5051,442 @@
     "pass": true,
     "note": "Geometry/insertion verification only. Epoxy is required for the mast plug and rear-cover strain relief; adhesive strength is not part of this pass criterion."
   },
+  "cable_clearance": {
+    "method": "vertex KD-tree screen, then exact closest-point-on-printed-surface measurement at dense reference-envelope vertices for close pairs; minimum 0.10 mm residual envelope clearance",
+    "screen_rows": [
+      {
+        "reference": "reference_vl53l5cx_i2c_harness",
+        "printed_part": "aida_head_core_m15x3",
+        "vertex_screen_distance_mm": 0.8249595242957318,
+        "exact_measurement_required": true
+      },
+      {
+        "reference": "reference_vl53l5cx_i2c_harness",
+        "printed_part": "aida_head_core_rear_cover",
+        "vertex_screen_distance_mm": 22.202716090500427,
+        "exact_measurement_required": false
+      },
+      {
+        "reference": "reference_vl53l5cx_i2c_harness",
+        "printed_part": "aida_head_cosmetic_front",
+        "vertex_screen_distance_mm": 0.9132129732431654,
+        "exact_measurement_required": true
+      },
+      {
+        "reference": "reference_vl53l5cx_i2c_harness",
+        "printed_part": "aida_head_cosmetic_rear",
+        "vertex_screen_distance_mm": 16.90701122096707,
+        "exact_measurement_required": false
+      },
+      {
+        "reference": "reference_vl53l5cx_i2c_harness",
+        "printed_part": "aida_head_antenna_mast",
+        "vertex_screen_distance_mm": 32.57015790886221,
+        "exact_measurement_required": false
+      },
+      {
+        "reference": "reference_ufl_113mm_wire_antenna",
+        "printed_part": "aida_head_core_m15x3",
+        "vertex_screen_distance_mm": 0.7251444382259126,
+        "exact_measurement_required": true
+      },
+      {
+        "reference": "reference_ufl_113mm_wire_antenna",
+        "printed_part": "aida_head_core_rear_cover",
+        "vertex_screen_distance_mm": 0.4743946443186606,
+        "exact_measurement_required": true
+      },
+      {
+        "reference": "reference_ufl_113mm_wire_antenna",
+        "printed_part": "aida_head_cosmetic_front",
+        "vertex_screen_distance_mm": 12.315450171380158,
+        "exact_measurement_required": false
+      },
+      {
+        "reference": "reference_ufl_113mm_wire_antenna",
+        "printed_part": "aida_head_cosmetic_rear",
+        "vertex_screen_distance_mm": 2.1485117120282053,
+        "exact_measurement_required": false
+      },
+      {
+        "reference": "reference_ufl_113mm_wire_antenna",
+        "printed_part": "aida_head_antenna_mast",
+        "vertex_screen_distance_mm": 0.35000083681915,
+        "exact_measurement_required": true
+      }
+    ],
+    "exact_rows": [
+      {
+        "reference": "reference_ufl_113mm_wire_antenna",
+        "printed_part": "aida_head_antenna_mast",
+        "min_surface_clearance_mm": 0.34513742804491115,
+        "pass": true
+      },
+      {
+        "reference": "reference_ufl_113mm_wire_antenna",
+        "printed_part": "aida_head_core_m15x3",
+        "min_surface_clearance_mm": 0.6002426147460938,
+        "pass": true
+      },
+      {
+        "reference": "reference_ufl_113mm_wire_antenna",
+        "printed_part": "aida_head_core_rear_cover",
+        "min_surface_clearance_mm": 0.35000038146972656,
+        "pass": true
+      },
+      {
+        "reference": "reference_vl53l5cx_i2c_harness",
+        "printed_part": "aida_head_core_m15x3",
+        "min_surface_clearance_mm": 0.7000007629394531,
+        "pass": true
+      },
+      {
+        "reference": "reference_vl53l5cx_i2c_harness",
+        "printed_part": "aida_head_cosmetic_front",
+        "min_surface_clearance_mm": 0.8923722647739043,
+        "pass": true
+      }
+    ],
+    "exact_pairs_checked": 5,
+    "min_exact_surface_clearance_mm": 0.34513742804491115,
+    "tof_harness_centerline_angles": {
+      "max_direction_change_deg": 88.47247455778708,
+      "corners": [
+        {
+          "point_index": 1,
+          "direction_change_deg": 18.845592920548103,
+          "incoming_length_mm": 1.226562302135883,
+          "outgoing_length_mm": 3.7202150475476565
+        },
+        {
+          "point_index": 2,
+          "direction_change_deg": 35.24738426973766,
+          "incoming_length_mm": 3.7202150475476565,
+          "outgoing_length_mm": 3.0149626863362644
+        },
+        {
+          "point_index": 3,
+          "direction_change_deg": 41.87373148500883,
+          "incoming_length_mm": 3.0149626863362644,
+          "outgoing_length_mm": 3.7416573867739413
+        },
+        {
+          "point_index": 4,
+          "direction_change_deg": 74.498640433063,
+          "incoming_length_mm": 3.7416573867739413,
+          "outgoing_length_mm": 12.0
+        },
+        {
+          "point_index": 5,
+          "direction_change_deg": 83.08562822784788,
+          "incoming_length_mm": 12.0,
+          "outgoing_length_mm": 4.153311931459037
+        },
+        {
+          "point_index": 6,
+          "direction_change_deg": 6.914371772152123,
+          "incoming_length_mm": 4.153311931459037,
+          "outgoing_length_mm": 8.246211251235321
+        },
+        {
+          "point_index": 7,
+          "direction_change_deg": 15.505073630478627,
+          "incoming_length_mm": 8.246211251235321,
+          "outgoing_length_mm": 6.040695324215583
+        },
+        {
+          "point_index": 8,
+          "direction_change_deg": 18.9477625054352,
+          "incoming_length_mm": 6.040695324215583,
+          "outgoing_length_mm": 5.322593352868506
+        },
+        {
+          "point_index": 9,
+          "direction_change_deg": 41.404949244393435,
+          "incoming_length_mm": 5.322593352868506,
+          "outgoing_length_mm": 5.478138369920934
+        },
+        {
+          "point_index": 10,
+          "direction_change_deg": 26.128985861423622,
+          "incoming_length_mm": 5.478138369920934,
+          "outgoing_length_mm": 7.213875518748574
+        },
+        {
+          "point_index": 11,
+          "direction_change_deg": 19.685840404357013,
+          "incoming_length_mm": 7.213875518748574,
+          "outgoing_length_mm": 7.502666192761077
+        },
+        {
+          "point_index": 12,
+          "direction_change_deg": 88.47247455778708,
+          "incoming_length_mm": 7.502666192761077,
+          "outgoing_length_mm": 2.5
+        },
+        {
+          "point_index": 13,
+          "direction_change_deg": 0.0,
+          "incoming_length_mm": 2.5,
+          "outgoing_length_mm": 2.1999999999999993
+        },
+        {
+          "point_index": 14,
+          "direction_change_deg": 28.339757872445485,
+          "incoming_length_mm": 2.1999999999999993,
+          "outgoing_length_mm": 7.385120175054703
+        },
+        {
+          "point_index": 15,
+          "direction_change_deg": 9.442248887125274,
+          "incoming_length_mm": 7.385120175054703,
+          "outgoing_length_mm": 6.48999229583518
+        },
+        {
+          "point_index": 16,
+          "direction_change_deg": 7.733972828088386,
+          "incoming_length_mm": 6.48999229583518,
+          "outgoing_length_mm": 4.142463035441596
+        }
+      ]
+    },
+    "antenna_coax_centerline_angles": {
+      "max_direction_change_deg": 84.36149338811848,
+      "corners": [
+        {
+          "point_index": 1,
+          "direction_change_deg": 34.02668905523256,
+          "incoming_length_mm": 6.745368781616021,
+          "outgoing_length_mm": 6.224949798994367
+        },
+        {
+          "point_index": 2,
+          "direction_change_deg": 84.36149338811848,
+          "incoming_length_mm": 6.224949798994367,
+          "outgoing_length_mm": 2.5179356624028344
+        },
+        {
+          "point_index": 3,
+          "direction_change_deg": 65.48059878471372,
+          "incoming_length_mm": 2.5179356624028344,
+          "outgoing_length_mm": 5.091168824543141
+        },
+        {
+          "point_index": 4,
+          "direction_change_deg": 42.45015554289133,
+          "incoming_length_mm": 5.091168824543141,
+          "outgoing_length_mm": 4.47213595499958
+        },
+        {
+          "point_index": 5,
+          "direction_change_deg": 37.17258914819572,
+          "incoming_length_mm": 4.47213595499958,
+          "outgoing_length_mm": 5.612486080160912
+        },
+        {
+          "point_index": 6,
+          "direction_change_deg": 4.099905449263921,
+          "incoming_length_mm": 5.612486080160912,
+          "outgoing_length_mm": 3.840572873934304
+        },
+        {
+          "point_index": 7,
+          "direction_change_deg": 24.31126134885224,
+          "incoming_length_mm": 3.840572873934304,
+          "outgoing_length_mm": 39.421847063014695
+        }
+      ]
+    },
+    "centerline_note": "Reference centerlines are conservative routing envelopes, not a claimed minimum bend-radius model.  The exact U.FL pigtail bend rating is not fixed by the current generic BOM entry and must be checked against the purchased cable before production assembly.",
+    "pass": true
+  },
+  "tof_baffle_clearance": {
+    "method": "exact triangulated-surface distance from the isolated ToF baffle plate to the cosmetic-front shell",
+    "baffle_faces_in_plate": 3931,
+    "candidate_triangle_pairs": 2835,
+    "closest_triangle_centroids_mm": {
+      "baffle": [
+        -4.592723210652669,
+        -39.747772216796875,
+        22.043365478515625
+      ],
+      "shell": [
+        -4.502350489298503,
+        -40.27477900187174,
+        22.21546173095703
+      ]
+    },
+    "min_shell_clearance_mm": 0.384982863176507,
+    "required_shell_clearance_mm": 0.25,
+    "carrier_front_envelope_n_mm": 1.5,
+    "baffle_rear_n_mm": 1.84,
+    "purchased_carrier_clearance_mm": 0.3400000000000001,
+    "required_purchased_carrier_clearance_mm": 0.2,
+    "pass": true
+  },
+  "shell_core_clearance": {
+    "method": "exact triangulated-surface distance over all vertex-triangle and edge-edge primitive pairs selected by a conservative AABB broadphase",
+    "algorithm_validation": {
+      "pass": true,
+      "segment_max_abs_error_mm": 0.0,
+      "box_max_abs_error_mm": 0.0
+    },
+    "rows": [
+      {
+        "printed_a": "aida_head_core_m15x3",
+        "printed_b": "aida_head_cosmetic_front",
+        "distance_mm": 0.25,
+        "candidate_pairs": 14310,
+        "initial_vertex_upper_mm": 0.2502228195205214,
+        "triangle_pair": [
+          117369,
+          139891
+        ],
+        "centroid_a_mm": [
+          5.09889014561971,
+          -39.813201904296875,
+          14.884073893229166
+        ],
+        "centroid_b_mm": [
+          5.030368169148763,
+          -40.599998474121094,
+          14.887127240498861
+        ]
+      },
+      {
+        "printed_a": "aida_head_core_m15x3",
+        "printed_b": "aida_head_cosmetic_rear",
+        "distance_mm": 0.4990873385028818,
+        "candidate_pairs": 23432,
+        "initial_vertex_upper_mm": 0.5004064825244275,
+        "triangle_pair": [
+          103666,
+          143705
+        ],
+        "centroid_a_mm": [
+          6.854547341664632,
+          5.330978711446126,
+          49.18783187866211
+        ],
+        "centroid_b_mm": [
+          6.902333577473958,
+          5.589219729105632,
+          49.75675964355469
+        ]
+      }
+    ],
+    "min_clearance_mm": 0.25,
+    "required_clearance_mm": 0.25,
+    "pass": true
+  },
   "magnet": {
     "estimated_total_magnet_gap_mm": 18.014239552214455,
     "pass": true
   },
+  "fasteners": {
+    "m2_screw_clearance": {
+      "part": "m2_screw_clearance",
+      "intersection_volume_mm3": 0.0,
+      "pass": true
+    },
+    "m2_screw_head_insertion": {
+      "part": "m2_screw_head_insertion",
+      "clearance_below_flare_mm": 0.75,
+      "required_clearance_mm": 0.75,
+      "pass": true
+    },
+    "m2x6_shell_screw_radial_stack": {
+      "part": "m2x6_shell_screw_radial_stack",
+      "shell_clearance_diametral_mm": 0.2,
+      "shell_neck_radial_thickness_mm": 1.75,
+      "lower_reinforcement_thickness_mm": 0.75,
+      "core_shell_radial_gap_mm": 0.55,
+      "pilot_depth_mm": 4.5,
+      "screw_engagement_in_pilot_mm": 3.7,
+      "required_engagement_mm": 3.5,
+      "pass": true
+    }
+  },
   "forbidden_features": {
     "core_roof_window": false,
     "core_roof_window_evidence": {
+      "method": "0.25 mm vertical ray grid over tray roof; first hit below z=31.9 mm is open",
+      "grid_ray_count": 29282,
+      "unexpected_open_grid_points": 0,
+      "unexpected_open_area_approx_mm2": 0.0,
+      "microphone_exclusion_radius_mm": 4.7,
+      "microphone_duct_sidewall": [
+        {
+          "z_mm": 21.0,
+          "ray_count": 64,
+          "inner_radius_min_mm": 1.79542,
+          "inner_radius_max_mm": 1.8,
+          "wall_thickness_min_mm": 1.39689,
+          "pass": true
+        },
+        {
+          "z_mm": 25.0,
+          "ray_count": 64,
+          "inner_radius_min_mm": 1.79638,
+          "inner_radius_max_mm": 1.8,
+          "wall_thickness_min_mm": 1.39586,
+          "pass": true
+        },
+        {
+          "z_mm": 28.0,
+          "ray_count": 64,
+          "inner_radius_min_mm": 1.79618,
+          "inner_radius_max_mm": 1.8,
+          "wall_thickness_min_mm": 1.39539,
+          "pass": true
+        },
+        {
+          "z_mm": 31.0,
+          "ray_count": 64,
+          "inner_radius_min_mm": 1.79641,
+          "inner_radius_max_mm": 1.8,
+          "wall_thickness_min_mm": 5.35296,
+          "pass": true
+        },
+        {
+          "z_mm": 32.5,
+          "ray_count": 64,
+          "inner_radius_min_mm": 1.79637,
+          "inner_radius_max_mm": 1.8,
+          "wall_thickness_min_mm": 2.54327,
+          "pass": true
+        },
+        {
+          "z_mm": 34.0,
+          "ray_count": 64,
+          "inner_radius_min_mm": 1.79589,
+          "inner_radius_max_mm": 1.8,
+          "wall_thickness_min_mm": 1.79342,
+          "pass": true
+        }
+      ],
       "harness_entry": "+X side slot",
       "side_slot_top_mm": 30.3,
       "tray_roof_inner_z_mm": 30.800000000000004,
       "margin_below_roof_mm": 0.5000000000000036
     },
     "lcd_hole": false,
+    "lcd_hole_evidence": {
+      "method": "0.35 mm parallel-front ray scan of cosmetic front shell; openings behind the nominal sphere are clustered after masking designed features",
+      "scan_ray_count": 29282,
+      "unexplained_open_grid_points": 0,
+      "unexplained_open_area_approx_mm2": 0.0,
+      "camera_designed_open_points": 815,
+      "tof_designed_open_points": 1442,
+      "edge_transition_open_points": 2915
+    },
     "pass": true
   },
   "summary": {
     "nonzero_interference_pairs": 0,
     "nonzero_non_intentional_interference_pairs": 0,
-    "reference_reference_pairs_checked": 45,
+    "reference_reference_pairs_checked": 36,
+    "unknown_interference_pairs": 0,
     "interference_pass": true,
     "conservative_mass_pass": true,
     "conservative_com_pass": true,
@@ -5275,7 +5495,12 @@
     "tof_pass": true,
     "mast_pass": true,
     "antenna_assembly_pass": true,
+    "cable_clearance_pass": true,
+    "tof_baffle_clearance_pass": true,
+    "shell_core_clearance_pass": true,
     "magnet_pass": true,
-    "forbidden_features_pass": true
+    "fastener_pass": true,
+    "forbidden_features_pass": true,
+    "all_pass": true
   }
 }

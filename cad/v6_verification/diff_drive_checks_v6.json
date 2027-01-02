@@ -1,0 +1,86 @@
+{
+  "schema": "diff_drive_checks_v6/v1",
+  "generated_by": "cad/v6_verification/verify_diff_drive_v6.py",
+  "input": "/home/ubuntu/repos/aida-host-robot/cad/output/diff_drive_validation.json",
+  "production_parts": [
+    "aida_diff_lower_chassis",
+    "aida_diff_mast_cap_m15x3",
+    "aida_diff_mast_horn_coupler",
+    "aida_diff_mast_servo_shaft",
+    "aida_diff_upper_frame"
+  ],
+  "checks": {
+    "printed_printed_interference_zero": true,
+    "printed_reference_no_unintentional_interference": true,
+    "reference_reference_interference_zero": true,
+    "motor_overinsertion_interference_zero": true,
+    "production_stl_watertight_single_solid": true,
+    "mast_assembly_clearances_meet_design_minima": true,
+    "motor_tolerance_clearances_meet_design_minima": true,
+    "power_carrier_mounting_pass": true,
+    "power_carrier_boss_mesh_pass": true
+  },
+  "nonzero_printed_printed": [],
+  "nonzero_unintentional_reference": [],
+  "intentional_interference_rows": [
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_mast_bearing_lower",
+      "intersection_volume_mm3": 13.914857,
+      "pass": true,
+      "intentional": "6800ZZ outer-race press fit, 0.05 mm radial interference"
+    },
+    {
+      "printed_part": "frame",
+      "reference_part": "reference_mast_bearing_upper",
+      "intersection_volume_mm3": 13.914858,
+      "pass": true,
+      "intentional": "6800ZZ outer-race press fit, 0.05 mm radial interference"
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_frame_m3x10_screw_-13_-12",
+      "intersection_volume_mm3": 0.05097,
+      "pass": true,
+      "intentional": "fully seated flat-head cone contact; triangle-mesh ring artifact, shaft clearance verified separately"
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_frame_m3x10_screw_-13_+12",
+      "intersection_volume_mm3": 0.05097,
+      "pass": true,
+      "intentional": "fully seated flat-head cone contact; triangle-mesh ring artifact, shaft clearance verified separately"
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_frame_m3x10_screw_+13_-12",
+      "intersection_volume_mm3": 0.05097,
+      "pass": true,
+      "intentional": "fully seated flat-head cone contact; triangle-mesh ring artifact, shaft clearance verified separately"
+    },
+    {
+      "printed_part": "lower_chassis",
+      "reference_part": "reference_frame_m3x10_screw_+13_+12",
+      "intersection_volume_mm3": 0.05097,
+      "pass": true,
+      "intentional": "fully seated flat-head cone contact; triangle-mesh ring artifact, shaft clearance verified separately"
+    }
+  ],
+  "clearance_requirements_mm": {
+    "coupler_insertion_clearance_mm": 0.8,
+    "coupler_rotation_post_clearance_mm": 0.6,
+    "servo_m2_nut_access_clearance_mm": 0.6,
+    "coupler_upper_tie_vertical_clearance_mm": 1.5,
+    "coupler_frame_link_vertical_clearance_mm": 2.0
+  },
+  "clearance_failures": {},
+  "motor_requirements_mm": {
+    "wheel_axial_gap_mm": 0.7,
+    "rear_stop_gap_mm": 0.45,
+    "wheel_arch_overinsertion_margin_mm": 0.45
+  },
+  "motor_tolerance_failures": [],
+  "power_failures": [],
+  "boss_failures": [],
+  "pass": true
+}

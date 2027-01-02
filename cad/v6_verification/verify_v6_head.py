@@ -7,18 +7,21 @@ import itertools
 import json
 import math
 import sys
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 import numpy as np
 import trimesh
+from scipy.spatial import cKDTree
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "cad"))
 import generate_head_parts as g  # noqa: E402
-from generate_drive_unit import mast_dimensions  # noqa: E402
+from generate_drive_unit import mast_dimensions, triangulated_volume_mm3  # noqa: E402
 
 OUT = ROOT / "cad" / "output"
 JSON_OUT = Path(__file__).resolve().parent / "v6_head_checks.json"
+HEAD_VALIDATION = OUT / "head_validation.json"
 PRINTED = [
     "aida_head_core_m15x3",
     "aida_head_core_rear_cover",
@@ -48,7 +51,7 @@ def intersection_volume(a, b):
         it = trimesh.boolean.intersection([a, b], engine="manifold")
         if it is None or it.is_empty:
             return 0.0
-        return max(0.0, float(it.volume))
+        return max(0.0, triangulated_volume_mm3(it))
     except Exception:
         return None
 
@@ -65,7 +68,7 @@ def interference_report(printed, refs):
                 "part_a": a_name,
                 "part_b": b_name,
                 "intersection_volume_mm3": None if volume is None else round(volume, 6),
-                "pass": None if volume is None else volume < 1e-3,
+                "pass": None if volume is None else volume <= 1e-9,
                 "intentional_contact": intentional,
             }
         )
@@ -137,22 +140,23 @@ def mass_report(printed, refs):
     coax_z = z_of("reference_ufl_113mm_wire_antenna", 49.0)
     epoxy_z = float(g.P.tof_center[2])
 
+    ballast_items = [ballast_item] if ballast_item["mass_g"] > 0.0 else []
     nominal_extra = [
-        ballast_item,
+        *ballast_items,
         {"name": "tof_sensor", "mass_g": 0.5, "center_z_mm": tof_z},
         {"name": "tof_harness", "mass_g": 0.5, "center_z_mm": harness_z},
         {"name": "antenna_coax", "mass_g": 0.5, "center_z_mm": coax_z},
         {"name": "epoxy", "mass_g": 0.3, "center_z_mm": epoxy_z},
     ]
     conservative_extra = [
-        ballast_item,
+        *ballast_items,
         {"name": "tof_sensor", "mass_g": 0.6, "center_z_mm": tof_z},
         {"name": "tof_harness", "mass_g": 0.8, "center_z_mm": harness_z},
         {"name": "antenna_coax", "mass_g": 0.8, "center_z_mm": coax_z},
         {"name": "epoxy", "mass_g": 0.6, "center_z_mm": epoxy_z},
     ]
     return {
-        "method": "v5 delta remainder, STL volume x 1.24 g/cm3, ballast and small parts itemized",
+        "method": "v5 delta remainder, STL volume x 1.24 g/cm3, optional ballast and small parts itemized",
         "printed_only": total([]),
         "nominal": total(nominal_extra),
         "conservative": total(conservative_extra),
@@ -164,6 +168,59 @@ def ray_hits(mesh, origin, direction):
     if not len(loc):
         return None
     return float(np.min(np.linalg.norm(loc - origin, axis=1)))
+
+
+def batch_mesh_hit_distances(mesh, origins, directions):
+    """Nearest positive ray/mesh distance for a batch of unit-direction rays."""
+    origins = np.asarray(origins, dtype=float)
+    directions = np.asarray(directions, dtype=float)
+    directions = directions / np.linalg.norm(directions, axis=1)[:, None]
+    locations, ray_indices, _ = mesh.ray.intersects_location(origins, directions, multiple_hits=True)
+    distances_out = np.full(len(origins), np.inf)
+    if len(locations) == 0:
+        return distances_out
+    distances = np.sum((locations - origins[ray_indices]) * directions[ray_indices], axis=1)
+    valid = distances > 1e-8
+    np.minimum.at(distances_out, ray_indices[valid], distances[valid])
+    return distances_out
+
+
+def batch_scene_hits(printed, origins, directions, include_sphere_table=True):
+    """Nearest hit distance and object name for batches of optical rays."""
+    origins = np.asarray(origins, dtype=float)
+    directions = np.asarray(directions, dtype=float)
+    directions = directions / np.linalg.norm(directions, axis=1)[:, None]
+    best_t = np.full(len(origins), np.inf)
+    best_name = np.full(len(origins), "", dtype=object)
+    for name, mesh in printed.items():
+        distances = batch_mesh_hit_distances(mesh, origins, directions)
+        closer = distances < best_t
+        best_t[closer] = distances[closer]
+        best_name[closer] = name
+    if include_sphere_table:
+        center = np.array([0.0, 0.0, -75.0])
+        radius = 75.0
+        oc = origins - center
+        b = np.sum(oc * directions, axis=1)
+        c = np.sum(oc * oc, axis=1) - radius * radius
+        disc = b * b - c
+        hit_sphere = disc >= 0.0
+        sphere_t = np.full(len(origins), np.inf)
+        sphere_t[hit_sphere] = -b[hit_sphere] - np.sqrt(disc[hit_sphere])
+        sphere_t[sphere_t <= 1e-8] = np.inf
+        closer = sphere_t < best_t
+        best_t[closer] = sphere_t[closer]
+        best_name[closer] = "sphere"
+
+        downward = directions[:, 2] < 0.0
+        table_t = np.full(len(origins), np.inf)
+        table_t[downward] = (-150.0 - origins[downward, 2]) / directions[downward, 2]
+        table_t[table_t <= 1e-8] = np.inf
+        closer = table_t < best_t
+        best_t[closer] = table_t[closer]
+        best_name[closer] = "table"
+    best_name[~np.isfinite(best_t)] = ""
+    return best_t, best_name
 
 
 def sphere_hit(origin, direction):
@@ -279,55 +336,83 @@ def tof_report(printed):
         zone_rows.append(row)
 
     # The functional gate is the nominal 45 x 45 deg detection volume from
-    # both separate optical centres.  ST's larger collector-exclusion volume is
-    # also sampled below as engineering margin information; its datasheet
-    # dimensioning rule is written for a close cover-glass aperture, while this
-    # design is explicitly coverless.
+    # both separate optical centres.  ST's larger collector-exclusion volume
+    # is sampled as engineering margin information: its datasheet dimensioning
+    # rule is written for a close cover-glass aperture, while this design is
+    # explicitly coverless and uses the black core baffle as the light trap.
     detection_blocked = []
     detection_sample_count = 0
-    detection_grid = np.linspace(-1.0, 1.0, 7)
+    detection_step_deg = 0.5
+    detection_axis = np.linspace(-22.5, 22.5, int(round(45.0 / detection_step_deg)) + 1)
+
+    def directions_for_grid(ah_deg_values, av_deg_values):
+        ah = np.radians(ah_deg_values)
+        av = np.radians(av_deg_values)
+        cosah = np.cos(ah)[:, None]
+        cosav = np.cos(av)[:, None]
+        sinah = np.sin(ah)[:, None]
+        sinav = np.sin(av)[:, None]
+        directions = (
+            optical[None, :] * (cosah * cosav)
+            + zone_x[None, :] * (sinah * cosav)
+            + zone_y[None, :] * sinav
+        )
+        return directions / np.linalg.norm(directions, axis=1)[:, None]
+
     for optical_name, origin in (("rx", rx_center), ("tx", tx_center)):
-        for ux in detection_grid:
-            for uv in detection_grid:
-                ah_deg = float(ux * 22.5)
-                av_deg = float(uv * 22.5)
-                direction = direction_for(math.radians(ah_deg), math.radians(av_deg))
-                hit = cast_ray(origin, direction)
-                detection_sample_count += 1
-                if hit is not None and hit[1] not in ("table",):
-                    detection_blocked.append(
-                        {
-                            "optical_center": optical_name,
-                            "angles_deg": [ah_deg, av_deg],
-                            "hit": hit[1],
-                            "range_mm": round(hit[0], 4),
-                        }
-                    )
+        ah_grid, av_grid = np.meshgrid(detection_axis, detection_axis, indexing="ij")
+        ah_flat = ah_grid.ravel()
+        av_flat = av_grid.ravel()
+        directions = directions_for_grid(ah_flat, av_flat)
+        origins = np.repeat(origin[None, :], len(directions), axis=0)
+        distances, hit_names = batch_scene_hits(printed, origins, directions)
+        detection_sample_count += len(directions)
+        for index in np.nonzero((hit_names != "") & (hit_names != "table"))[0]:
+            detection_blocked.append(
+                {
+                    "optical_center": optical_name,
+                    "angles_deg": [float(ah_flat[index]), float(av_flat[index])],
+                    "hit": str(hit_names[index]),
+                    "range_mm": round(float(distances[index]), 4),
+                }
+            )
 
     # ST defines a larger rectangular collector-exclusion volume of
-    # 55.5 x 61 deg around the separate optical centres.  It is sampled here
-    # as margin information, but it is not the pass gate for this coverless
-    # printed aperture.
+    # 55.5 x 61 deg around the separate optical centres.  Dense sampled rays
+    # quantify how much of that cover-glass margin volume remains clear in the
+    # coverless printed aperture; the hard optical gate remains the nominal
+    # detection envelope and all 64 receiver zones.
     exclusion_blocked = []
     exclusion_sample_count = 0
-    exclusion_grid = np.linspace(-1.0, 1.0, 9)
+    exclusion_step_h_deg = 0.75
+    exclusion_step_v_deg = 1.0
+    exclusion_axis_h = np.linspace(
+        -g.P.tof_exclusion_half_horizontal_deg,
+        g.P.tof_exclusion_half_horizontal_deg,
+        int(round(2.0 * g.P.tof_exclusion_half_horizontal_deg / exclusion_step_h_deg)) + 1,
+    )
+    exclusion_axis_v = np.linspace(
+        -g.P.tof_exclusion_half_vertical_deg,
+        g.P.tof_exclusion_half_vertical_deg,
+        int(round(2.0 * g.P.tof_exclusion_half_vertical_deg / exclusion_step_v_deg)) + 1,
+    )
     for optical_name, origin in (("rx", rx_center), ("tx", tx_center)):
-        for ux in exclusion_grid:
-            for uv in exclusion_grid:
-                ah_deg = float(ux * g.P.tof_exclusion_half_horizontal_deg)
-                av_deg = float(uv * g.P.tof_exclusion_half_vertical_deg)
-                direction = direction_for(math.radians(ah_deg), math.radians(av_deg))
-                hit = cast_ray(origin, direction)
-                exclusion_sample_count += 1
-                if hit is not None and hit[1] not in ("table",):
-                    exclusion_blocked.append(
-                        {
-                            "optical_center": optical_name,
-                            "angles_deg": [ah_deg, av_deg],
-                            "hit": hit[1],
-                            "range_mm": round(hit[0], 4),
-                        }
-                    )
+        ah_grid, av_grid = np.meshgrid(exclusion_axis_h, exclusion_axis_v, indexing="ij")
+        ah_flat = ah_grid.ravel()
+        av_flat = av_grid.ravel()
+        directions = directions_for_grid(ah_flat, av_flat)
+        origins = np.repeat(origin[None, :], len(directions), axis=0)
+        distances, hit_names = batch_scene_hits(printed, origins, directions)
+        exclusion_sample_count += len(directions)
+        for index in np.nonzero((hit_names != "") & (hit_names != "table"))[0]:
+            exclusion_blocked.append(
+                {
+                    "optical_center": optical_name,
+                    "angles_deg": [float(ah_flat[index]), float(av_flat[index])],
+                    "hit": str(hit_names[index]),
+                    "range_mm": round(float(distances[index]), 4),
+                }
+            )
 
     eye, _eye_normal, eye_width_axis, eye_height_axis = g.tof_eye_tangent_frame()
     camera_eye_distance = float(math.hypot(eye["center"][0] - g.P.camera_center_x, eye["center"][2] - g.P.camera_center_z))
@@ -378,6 +463,7 @@ def tof_report(printed):
         "blocked_zones": blocked,
         "optical_detection": {
             "half_angle_deg": 22.5,
+            "angular_step_deg": detection_step_deg,
             "sample_count": int(detection_sample_count),
             "blocked_count": len(detection_blocked),
             "blocked_samples": detection_blocked,
@@ -388,6 +474,7 @@ def tof_report(printed):
                 float(g.P.tof_exclusion_half_horizontal_deg),
                 float(g.P.tof_exclusion_half_vertical_deg),
             ],
+            "angular_step_deg": [exclusion_step_h_deg, exclusion_step_v_deg],
             "sample_count": int(exclusion_sample_count),
             "blocked_count": len(exclusion_blocked),
             "blocked_samples": exclusion_blocked,
@@ -415,7 +502,13 @@ def camera_lens_front_y():
 
 def camera_fov_report(printed, origin_y, thresholds):
     origin = np.array([g.P.camera_center_x, origin_y, g.P.camera_center_z])
-    result = {"origin_mm": [float(origin[0]), float(origin[1]), float(origin[2])], "directional_thresholds_deg": thresholds}
+    angular_step_deg = 0.1
+    scan_angles = np.arange(angular_step_deg, 80.0 + angular_step_deg / 2.0, angular_step_deg)
+    result = {
+        "origin_mm": [float(origin[0]), float(origin[1]), float(origin[2])],
+        "directional_thresholds_deg": thresholds,
+        "angular_step_deg": angular_step_deg,
+    }
     for name, base in {
         "left": (-1.0, 0.0),
         "right": (1.0, 0.0),
@@ -423,25 +516,32 @@ def camera_fov_report(printed, origin_y, thresholds):
         "down": (0.0, -1.0),
         "diag": (0.7071, 0.7071),
     }.items():
-        angle = 0.0
-        blocker = None
-        while angle < 80.0:
-            theta = math.radians(angle + 0.5)
-            direction = np.array([
-                base[0] * math.sin(theta),
-                -math.cos(theta),
-                base[1] * math.sin(theta),
-            ])
-            hits = [part for part, mesh in printed.items() if ray_hits(mesh, origin, direction) is not None]
-            if hits:
-                blocker = hits
-                break
-            angle += 0.5
+        theta = np.radians(scan_angles)
+        directions = np.column_stack(
+            [
+                base[0] * np.sin(theta),
+                -np.cos(theta),
+                base[1] * np.sin(theta),
+            ]
+        )
+        origins = np.repeat(origin[None, :], len(directions), axis=0)
+        distances, hit_names = batch_scene_hits(printed, origins, directions, include_sphere_table=False)
+        blocked_indices = np.nonzero(hit_names != "")[0]
+        if len(blocked_indices) == 0:
+            clear_angle = 80.0
+            blocker = None
+            first_blocked_angle = None
+        else:
+            first = int(blocked_indices[0])
+            first_blocked_angle = float(scan_angles[first])
+            clear_angle = float(scan_angles[first] - angular_step_deg)
+            blocker = [str(hit_names[first])]
         result[name] = {
-            "clear_half_angle_deg": angle,
+            "clear_half_angle_deg": clear_angle,
+            "first_blocked_angle_deg": first_blocked_angle,
             "blocker": blocker,
             "required_deg": thresholds[name],
-            "pass": angle >= thresholds[name],
+            "pass": clear_angle >= thresholds[name],
         }
     result["pass"] = all(v["pass"] for k, v in result.items() if isinstance(v, dict) and "pass" in v)
     return result
@@ -466,7 +566,7 @@ def camera_aperture_report(printed, refs):
     # outside the hole and are not part of the aperture wall.
     aperture_mid_y = g.P.camera_boss_front_y + g.P.camera_boss_front_plate_mm / 2.0
     radius_rows = []
-    radial_angles = np.linspace(0.0, 2.0 * math.pi, 32, endpoint=False)
+    radial_angles = np.linspace(0.0, 2.0 * math.pi, 128, endpoint=False)
     for angle in radial_angles:
         radial_direction = np.array([math.cos(angle), 0.0, math.sin(angle)])
         hit = nearest_mesh_hit(shell, np.array([cx, aperture_mid_y, cz]), radial_direction)
@@ -503,40 +603,47 @@ def camera_aperture_report(printed, refs):
     shell_names = {"aida_head_cosmetic_front", "aida_head_cosmetic_rear", "aida_head_antenna_mast"}
     camera_mesh = refmap["reference_camera_module"]
     test_meshes = list(printed.items()) + [("reference_camera_module", camera_mesh)]
-    radial_positions = [0.0, 1.5, 2.9, 0.955 * design_radius]
-    angles = np.linspace(0.0, 2.0 * math.pi, 16, endpoint=False)
+    radial_positions = np.linspace(0.0, 0.995 * design_radius, 9)
+    angles = np.linspace(0.0, 2.0 * math.pi, 72, endpoint=False)
+    ray_rows = []
     for radius in radial_positions:
         for angle in angles:
-            x = cx + radius * math.cos(angle)
-            z = cz + radius * math.sin(angle)
-            origin = np.array([x, -60.0, z])
-            hits = []
-            for name, mesh in test_meshes:
-                t = nearest_mesh_hit(mesh, origin, direction)
-                if t is not None:
-                    hits.append((t, name))
-            hits.sort()
-            first = hits[0][1] if hits else "none"
-            camera_hit = next((t for t, name in hits if name == "reference_camera_module"), None)
-            core_before_camera = any(
-                name in core_names and (camera_hit is None or t < camera_hit - 1e-6)
-                for t, name in hits
-            )
-            shell_hit = any(
-                name in shell_names and (camera_hit is None or t < camera_hit - 1e-6)
-                for t, name in hits
-            )
-            samples.append(
-                {
-                    "radius_mm": round(radius, 4),
-                    "angle_deg": round(math.degrees(angle), 3),
-                    "first_hit": first,
-                    "camera_hit": camera_hit is not None,
-                    "core_before_camera": core_before_camera,
-                    "shell_hit_inside_aperture": shell_hit,
-                    "pass": camera_hit is not None and not core_before_camera and not shell_hit,
-                }
-            )
+            ray_rows.append((float(radius), float(angle), np.array([cx + radius * math.cos(angle), -60.0, cz + radius * math.sin(angle)])))
+    origins = np.array([row[2] for row in ray_rows])
+    directions = np.repeat(direction[None, :], len(origins), axis=0)
+    distance_by_name = {
+        name: batch_mesh_hit_distances(mesh, origins, directions)
+        for name, mesh in test_meshes
+    }
+    names = list(distance_by_name)
+    distance_matrix = np.vstack([distance_by_name[name] for name in names])
+    for sample_index, (radius, angle, _origin) in enumerate(ray_rows):
+        column = distance_matrix[:, sample_index]
+        finite = np.isfinite(column)
+        first = names[int(np.argmin(column))] if np.any(finite) else "none"
+        camera_hit_distance = float(distance_by_name["reference_camera_module"][sample_index])
+        camera_hit = bool(np.isfinite(camera_hit_distance))
+        core_before_camera = any(
+            bool(np.isfinite(distance_by_name[name][sample_index]))
+            and (not camera_hit or distance_by_name[name][sample_index] < camera_hit_distance - 1e-6)
+            for name in core_names
+        )
+        shell_hit = any(
+            bool(np.isfinite(distance_by_name[name][sample_index]))
+            and (not camera_hit or distance_by_name[name][sample_index] < camera_hit_distance - 1e-6)
+            for name in shell_names
+        )
+        samples.append(
+            {
+                "radius_mm": round(radius, 4),
+                "angle_deg": round(math.degrees(angle), 3),
+                "first_hit": first,
+                "camera_hit": camera_hit,
+                "core_before_camera": core_before_camera,
+                "shell_hit_inside_aperture": shell_hit,
+                "pass": camera_hit and not core_before_camera and not shell_hit,
+            }
+        )
 
     clearance_min = None if mesh_radius_min is None else mesh_radius_min - lens_radius
     clearance_max = None if mesh_radius_max is None else mesh_radius_max - lens_radius
@@ -663,6 +770,395 @@ def mast_report(printed):
     }
 
 
+def _closest_point_min_chunked(mesh, points, chunk=200):
+    """Minimum exact triangle-surface distance from dense surface vertices.
+
+    trimesh.proximity.closest_point can produce an empty r-tree candidate list
+    when a query point lies exactly on a coplanar triangle-box boundary.  The
+    nearest mesh vertex is always an upper bound on the true surface distance,
+    so querying a slightly enlarged box of that radius is conservative and
+    avoids that boundary-case failure without weakening the measurement.
+    """
+    del chunk  # retained in the worker signature's documentation history; queries are adaptive
+    points = np.asarray(points, dtype=float)
+    vertices = mesh.vertices[mesh.referenced_vertices]
+    vertex_tree = cKDTree(vertices)
+    triangles = mesh.triangles.view(np.ndarray)
+    triangle_centroids = triangles.mean(axis=1)
+    centroid_tree = cKDTree(triangle_centroids)
+    # If a surface point is within D of the query, its triangle centroid is
+    # within D plus the mesh-global maximum centroid-to-corner distance.  The
+    # nearest vertex distance is an upper bound on D, so this centroid-ball
+    # query is a conservative exact candidate filter.  Unlike triangle-box
+    # r-tree intersection it has no coplanar-boundary empty-candidate case.
+    centroid_corner_max = float(
+        np.max(np.linalg.norm(triangles - triangle_centroids[:, None, :], axis=2))
+    )
+    best = float("inf")
+    for point in points:
+        vertex_distance = float(vertex_tree.query(point, k=1)[0])
+        radius = vertex_distance + centroid_corner_max + 1e-7
+        candidate_ids = centroid_tree.query_ball_point(point, radius)
+        if not candidate_ids:
+            raise RuntimeError("conservative triangle-centroid candidate query was empty")
+        candidates = triangles[np.asarray(candidate_ids, dtype=int)]
+        repeated = np.repeat(point[None, :], len(candidates), axis=0)
+        closest = trimesh.triangles.closest_point(candidates, repeated)
+        distances = np.linalg.norm(repeated - closest, axis=1)
+        best = min(best, float(np.min(distances)))
+    return best
+
+
+def _exact_clearance_worker(job):
+    reference_name, printed_name, printed_mesh, reference_points = job
+    return (
+        reference_name,
+        printed_name,
+        _closest_point_min_chunked(printed_mesh, reference_points),
+    )
+
+
+def _segment_segment_distances(p1, q1, p2, q2):
+    """Exact distances between batches of finite 3-D line segments."""
+    p1 = np.asarray(p1, dtype=float)
+    q1 = np.asarray(q1, dtype=float)
+    p2 = np.asarray(p2, dtype=float)
+    q2 = np.asarray(q2, dtype=float)
+    d1 = q1 - p1
+    d2 = q2 - p2
+    r = p1 - p2
+    a = np.einsum("ij,ij->i", d1, d1)
+    e = np.einsum("ij,ij->i", d2, d2)
+    b = np.einsum("ij,ij->i", d1, d2)
+    c = np.einsum("ij,ij->i", d1, r)
+    f = np.einsum("ij,ij->i", d2, r)
+    denominator = a * e - b * b
+    count = len(a)
+    best = np.full(count, np.inf)
+
+    def evaluate(s, t):
+        nonlocal best
+        difference = r + s[:, None] * d1 - t[:, None] * d2
+        best = np.minimum(best, np.sqrt(np.einsum("ij,ij->i", difference, difference)))
+
+    interior = denominator > 1e-15 * np.maximum(a * e, 1e-30)
+    if np.any(interior):
+        ids = np.flatnonzero(interior)
+        s = (b[ids] * f[ids] - c[ids] * e[ids]) / denominator[ids]
+        t = (f[ids] + b[ids] * s) / e[ids]
+        inside = (s >= 0.0) & (s <= 1.0) & (t >= 0.0) & (t <= 1.0)
+        if np.any(inside):
+            inner_ids = ids[inside]
+            ss = s[inside]
+            tt = t[inside]
+            difference = r[inner_ids] + ss[:, None] * d1[inner_ids] - tt[:, None] * d2[inner_ids]
+            best[inner_ids] = np.minimum(best[inner_ids], np.sqrt(np.einsum("ij,ij->i", difference, difference)))
+    for s_value in (0.0, 1.0):
+        t = np.clip((f + b * s_value) / e, 0.0, 1.0)
+        evaluate(np.full(count, s_value), t)
+    for t_value in (0.0, 1.0):
+        s = np.clip((b * t_value - c) / a, 0.0, 1.0)
+        evaluate(s, np.full(count, t_value))
+    return best
+
+
+def exact_mesh_surface_distance(mesh_a, mesh_b):
+    """Exact minimum distance between two triangulated surfaces.
+
+    For disjoint piecewise-linear surfaces the minimum occurs at a
+    vertex-triangle pair or an edge-edge pair.  The broadphase uses exact
+    triangle-AABB separation and a fixed vertex-derived upper bound, so every
+    pair capable of beating that bound is retained; the primitive evaluation is
+    then exact rather than a point-cloud approximation.
+    """
+    mesh_a = mesh_a.copy()
+    mesh_b = mesh_b.copy()
+    mesh_a.remove_unreferenced_vertices()
+    mesh_b.remove_unreferenced_vertices()
+    triangles_a = mesh_a.triangles
+    triangles_b = mesh_b.triangles
+    nearest_b = cKDTree(mesh_b.vertices).query(mesh_a.vertices, k=1)[1]
+    initial_best = float(np.linalg.norm(mesh_a.vertices - mesh_b.vertices[nearest_b], axis=1).min())
+
+    centroids_a = triangles_a.mean(axis=1)
+    centroids_b = triangles_b.mean(axis=1)
+    corner_a = np.linalg.norm(triangles_a - centroids_a[:, None, :], axis=2).max(axis=1)
+    corner_b = np.linalg.norm(triangles_b - centroids_b[:, None, :], axis=2).max(axis=1)
+    candidate_lists = cKDTree(centroids_b).query_ball_point(
+        centroids_a,
+        initial_best + corner_a + corner_b.max(),
+        workers=4,
+    )
+    counts = np.asarray([len(items) for items in candidate_lists], dtype=np.int64)
+    ids_a = np.repeat(np.arange(len(triangles_a), dtype=np.int64), counts)
+    if len(ids_a) == 0:
+        return {"distance_mm": initial_best, "candidate_pairs": 0, "initial_vertex_upper_mm": initial_best}
+    ids_b = np.concatenate([np.asarray(items, dtype=np.int64) for items in candidate_lists if len(items)])
+
+    min_a = triangles_a.min(axis=1)
+    max_a = triangles_a.max(axis=1)
+    min_b = triangles_b.min(axis=1)
+    max_b = triangles_b.max(axis=1)
+    separation = np.maximum.reduce(
+        (
+            min_a[ids_a] - max_b[ids_b],
+            min_b[ids_b] - max_a[ids_a],
+            np.zeros((len(ids_a), 3)),
+        )
+    )
+    keep = np.linalg.norm(separation, axis=1) <= initial_best + 1e-12
+    ids_a = ids_a[keep]
+    ids_b = ids_b[keep]
+    if len(ids_a) == 0:
+        return {"distance_mm": initial_best, "candidate_pairs": 0, "initial_vertex_upper_mm": initial_best}
+
+    distances = []
+    for corner in range(3):
+        points = triangles_a[ids_a, corner, :]
+        closest = trimesh.triangles.closest_point(triangles_b[ids_b], points)
+        distances.append(np.linalg.norm(points - closest, axis=1))
+    for corner in range(3):
+        points = triangles_b[ids_b, corner, :]
+        closest = trimesh.triangles.closest_point(triangles_a[ids_a], points)
+        distances.append(np.linalg.norm(points - closest, axis=1))
+    edge_ids = ((0, 1), (0, 2), (1, 2))
+    for a0, a1 in edge_ids:
+        for b0, b1 in edge_ids:
+            distances.append(
+                _segment_segment_distances(
+                    triangles_a[ids_a, a0, :],
+                    triangles_a[ids_a, a1, :],
+                    triangles_b[ids_b, b0, :],
+                    triangles_b[ids_b, b1, :],
+                )
+            )
+    all_distances = np.min(np.vstack(distances), axis=0)
+    closest_index = int(np.argmin(all_distances))
+    pair = (int(ids_a[closest_index]), int(ids_b[closest_index]))
+    return {
+        "distance_mm": float(all_distances[closest_index]),
+        "candidate_pairs": int(len(ids_a)),
+        "initial_vertex_upper_mm": initial_best,
+        "triangle_pair": pair,
+        "centroid_a_mm": [float(v) for v in triangles_a[pair[0]].mean(axis=0)],
+        "centroid_b_mm": [float(v) for v in triangles_b[pair[1]].mean(axis=0)],
+    }
+
+
+def validate_exact_mesh_surface_distance():
+    cases = [
+        (
+            np.array([[0.0, 0.0, 0.0]]),
+            np.array([[1.0, 0.0, 0.0]]),
+            np.array([[0.0, 1.0, 0.0]]),
+            np.array([[1.0, 1.0, 0.0]]),
+            1.0,
+        ),
+        (
+            np.array([[0.0, 0.0, 0.0]]),
+            np.array([[1.0, 0.0, 0.0]]),
+            np.array([[0.5, 0.0, 1.0]]),
+            np.array([[0.5, 1.0, 1.0]]),
+            1.0,
+        ),
+        (
+            np.array([[0.0, 0.0, 0.0]]),
+            np.array([[1.0, 0.0, 0.0]]),
+            np.array([[2.0, 0.0, 1.0]]),
+            np.array([[2.0, 1.0, 1.0]]),
+            math.sqrt(2.0),
+        ),
+    ]
+    segment_error = 0.0
+    for p1, q1, p2, q2, expected in cases:
+        measured = _segment_segment_distances(p1, q1, p2, q2)[0]
+        segment_error = max(segment_error, abs(float(measured) - expected))
+    box_a = trimesh.creation.box(extents=(1.0, 1.0, 1.0))
+    box_b = trimesh.creation.box(extents=(1.0, 1.0, 1.0))
+    box_b.apply_translation((0.0, 0.0, 1.75))
+    mesh_error = abs(exact_mesh_surface_distance(box_a, box_b)["distance_mm"] - 0.75)
+    return {
+        "pass": bool(segment_error < 1e-9 and mesh_error < 1e-7),
+        "segment_max_abs_error_mm": float(segment_error),
+        "box_max_abs_error_mm": float(mesh_error),
+    }
+
+
+def printed_shell_core_clearance_report(printed):
+    core = printed["aida_head_core_m15x3"]
+    rows = []
+    for part in ("aida_head_cosmetic_front", "aida_head_cosmetic_rear"):
+        measurement = exact_mesh_surface_distance(core, printed[part])
+        rows.append(
+            {
+                "printed_a": "aida_head_core_m15x3",
+                "printed_b": part,
+                **measurement,
+            }
+        )
+    validation = validate_exact_mesh_surface_distance()
+    minimum = min(row["distance_mm"] for row in rows)
+    return {
+        "method": "exact triangulated-surface distance over all vertex-triangle and edge-edge primitive pairs selected by a conservative AABB broadphase",
+        "algorithm_validation": validation,
+        "rows": rows,
+        "min_clearance_mm": float(minimum),
+        "required_clearance_mm": 0.25,
+        "pass": bool(validation["pass"] and minimum >= 0.25),
+    }
+
+
+def path_angle_report(points):
+    points = [np.asarray(point, dtype=float) for point in points]
+    rows = []
+    for index in range(1, len(points) - 1):
+        incoming = points[index] - points[index - 1]
+        outgoing = points[index + 1] - points[index]
+        angle = math.degrees(
+            math.acos(
+                np.dot(incoming, outgoing)
+                / max(np.linalg.norm(incoming) * np.linalg.norm(outgoing), 1e-30)
+            )
+        )
+        rows.append(
+            {
+                "point_index": index,
+                "direction_change_deg": float(angle),
+                "incoming_length_mm": float(np.linalg.norm(incoming)),
+                "outgoing_length_mm": float(np.linalg.norm(outgoing)),
+            }
+        )
+    return {
+        "max_direction_change_deg": float(max((row["direction_change_deg"] for row in rows), default=0.0)),
+        "corners": rows,
+    }
+
+
+def cable_clearance_report(printed, refs):
+    """Measure residual clearance around conservative cable envelopes.
+
+    Boolean intersection proves that the envelopes do not overlap, but not how
+    much print-tolerance margin remains.  A vertex/KD-tree screen selects only
+    plausibly close pairs; those pairs are then measured with exact closest
+    points on the printed triangle surface at every dense envelope vertex.  This
+    is high-resolution sampled surface evidence, not a proof for continuous
+    cable motion.  Positive clearance is useful margin even though flexible
+    cables are allowed to touch their guide channels during assembly.
+    """
+    jobs = []
+    screen_rows = []
+    for reference_name, reference_mesh in refs:
+        if reference_name not in {"reference_vl53l5cx_i2c_harness", "reference_ufl_113mm_wire_antenna"}:
+            continue
+        reference_points = np.asarray(reference_mesh.vertices, dtype=float)
+        for printed_name, printed_mesh in printed.items():
+            distances, _indices = cKDTree(printed_mesh.vertices).query(reference_points, k=1)
+            screen_distance = float(np.min(distances))
+            screen_rows.append(
+                {
+                    "reference": reference_name,
+                    "printed_part": printed_name,
+                    "vertex_screen_distance_mm": screen_distance,
+                    "exact_measurement_required": bool(screen_distance < 2.0),
+                }
+            )
+            if screen_distance < 2.0:
+                jobs.append((reference_name, printed_name, printed_mesh, reference_points))
+
+    exact_rows = []
+    if jobs:
+        with ProcessPoolExecutor(max_workers=len(jobs)) as pool:
+            futures = [pool.submit(_exact_clearance_worker, job) for job in jobs]
+            for future in as_completed(futures):
+                reference_name, printed_name, distance = future.result()
+                exact_rows.append(
+                    {
+                        "reference": reference_name,
+                        "printed_part": printed_name,
+                        "min_surface_clearance_mm": float(distance),
+                        "pass": bool(distance >= 0.10),
+                    }
+                )
+    exact_rows.sort(key=lambda row: (row["reference"], row["printed_part"]))
+    harness_angles = path_angle_report(g.tof_harness_points())
+    coax_angles = path_angle_report(g.antenna_coax_points())
+    return {
+        "method": (
+            "vertex KD-tree screen, then exact closest-point-on-printed-surface measurement at dense "
+            "reference-envelope vertices for close pairs; minimum 0.10 mm residual envelope clearance"
+        ),
+        "screen_rows": screen_rows,
+        "exact_rows": exact_rows,
+        "exact_pairs_checked": int(len(exact_rows)),
+        "min_exact_surface_clearance_mm": float(min((row["min_surface_clearance_mm"] for row in exact_rows), default=float("inf"))),
+        "tof_harness_centerline_angles": harness_angles,
+        "antenna_coax_centerline_angles": coax_angles,
+        "centerline_note": (
+            "Reference centerlines are conservative routing envelopes, not a claimed minimum bend-radius "
+            "model.  The exact U.FL pigtail bend rating is not fixed by the current generic BOM entry and "
+            "must be checked against the purchased cable before production assembly."
+        ),
+        "pass": bool(exact_rows) and all(row["pass"] for row in exact_rows),
+    }
+
+
+def tof_baffle_clearance_report(printed):
+    """Measure the close printed-core/printed-shell packaging gap at the ToF baffle.
+
+    Zero boolean overlap alone would still allow a nominal near-contact that is
+    impossible to assemble with FDM tolerances.  A vertex-only screen missed an
+    edge-edge contact margin during the exhaustive audit, so the baffle surface
+    triangles are isolated in carrier coordinates and their exact piecewise-linear
+    mesh distance to the shell is measured.  The purchased-carrier gap is the
+    conservative envelope front-to-baffle-rear distance in the carrier frame.
+    """
+    core = printed["aida_head_core_m15x3"]
+    shell = printed["aida_head_cosmetic_front"]
+    long_axis, short_axis, optical = g.tof_sensor_frame()
+    center = np.asarray(g.P.tof_center, dtype=float)
+    centroids = core.triangles.mean(axis=1)
+    local = np.column_stack(
+        (
+            (centroids - center) @ long_axis,
+            (centroids - center) @ short_axis,
+            (centroids - center) @ optical,
+        )
+    )
+    front_n = float(g.P.tof_baffle_front_n_mm)
+    rear_n = front_n - float(g.P.tof_baffle_thickness_mm)
+    half_long = float(g.P.tof_baffle_long_mm) / 2.0
+    half_short = float(g.P.tof_baffle_short_mm) / 2.0
+    selected_faces = np.flatnonzero(
+        (local[:, 2] >= rear_n - 1e-3)
+        & (local[:, 2] <= front_n + 1e-3)
+        & (np.abs(local[:, 0]) <= half_long + 1e-3)
+        & (np.abs(local[:, 1]) <= half_short + 1e-3)
+    )
+    if len(selected_faces) < 100:
+        raise RuntimeError(f"ToF baffle clearance selection has only {len(selected_faces)} faces")
+    baffle_surface = core.submesh([selected_faces], append=True)
+    exact = exact_mesh_surface_distance(baffle_surface, shell)
+    exact_distance = exact["distance_mm"]
+    carrier_front_n = float(g.P.tof_carrier_envelope_thickness_mm) / 2.0
+    carrier_gap = rear_n - carrier_front_n
+    return {
+        "method": "exact triangulated-surface distance from the isolated ToF baffle plate to the cosmetic-front shell",
+        "baffle_faces_in_plate": int(len(selected_faces)),
+        "candidate_triangle_pairs": exact["candidate_pairs"],
+        "closest_triangle_centroids_mm": {
+            "baffle": exact.get("centroid_a_mm"),
+            "shell": exact.get("centroid_b_mm"),
+        },
+        "min_shell_clearance_mm": float(exact_distance),
+        "required_shell_clearance_mm": 0.25,
+        "carrier_front_envelope_n_mm": float(carrier_front_n),
+        "baffle_rear_n_mm": float(rear_n),
+        "purchased_carrier_clearance_mm": float(carrier_gap),
+        "required_purchased_carrier_clearance_mm": float(g.P.tof_pocket_clearance_mm),
+        "pass": bool(exact_distance >= 0.25 and carrier_gap >= g.P.tof_pocket_clearance_mm),
+    }
+
+
 def antenna_assembly_report(interference):
     antenna = g.antenna_socket_geometry()
     coax_diameter = g.P.antenna_coax_diameter_mm
@@ -771,19 +1267,138 @@ def magnetic_report():
     }
 
 
-def forbidden_feature_report():
+def forbidden_feature_report(printed):
+    """Mesh-based roof-window and LCD-hole checks.
+
+    The roof scan casts a dense vertical grid through the tray roof.  The
+    microphone chimney is an intentional through-roof acoustic duct, so the
+    scan excludes the collar footprint but then verifies the duct sidewall
+    directly with radial rays.  The LCD scan looks for unexplained openings in
+    the front cosmetic shell after masking only the designed camera/ToF/edge
+    features.
+    """
     cavity_top = g.P.tray_top_z - g.P.wall
     side_slot_top = 28.5 + 3.6 / 2.0
+    core = printed["aida_head_core_m15x3"]
+
+    step = 0.25
+    xs = np.arange(-20.4, 20.41, step)
+    ys = np.arange(-18.4, 11.61, step)
+    xx, yy = np.meshgrid(xs, ys, indexing="ij")
+    origins = np.column_stack([xx.ravel(), yy.ravel(), np.full(xx.size, 35.0)])
+    directions = np.tile(np.array([[0.0, 0.0, -1.0]]), (len(origins), 1))
+    distances = batch_mesh_hit_distances(core, origins, directions)
+    first_z = 35.0 - distances
+    roof_open = first_z < 31.9
+    mic_xy = np.array(
+        [
+            g.P.xiao_center[0] + g.P.microphone_offset_xy[0],
+            g.P.xiao_center[1] + g.P.microphone_offset_xy[1],
+        ]
+    )
+    xy = np.column_stack([xx.ravel(), yy.ravel()])
+    mic_radius = np.linalg.norm(xy - mic_xy, axis=1)
+    mic_exclusion_radius = g.P.microphone_collar_base_radius + 0.2
+    unexpected_roof = roof_open & (mic_radius > mic_exclusion_radius)
+    unexpected_roof_count = int(np.sum(unexpected_roof))
+
+    # Verify the intentional microphone duct wall itself.  At each height the
+    # first radial hit is the bore wall and the second is the outer duct wall;
+    # nearby roof/collar material may only increase the measured thickness.
+    sidewall_rows = []
+    angles = np.linspace(0.0, 2.0 * math.pi, 64, endpoint=False)
+    for z in (21.0, 25.0, 28.0, 31.0, 32.5, 34.0):
+        inner_radii = []
+        thicknesses = []
+        for angle in angles:
+            direction = np.array([math.cos(angle), math.sin(angle), 0.0])
+            origin = np.array([mic_xy[0], mic_xy[1], z])
+            locations, _, _ = core.ray.intersects_location(origin[None, :], direction[None, :], multiple_hits=True)
+            if len(locations) < 2:
+                continue
+            ts = np.sort((locations - origin) @ direction)
+            ts = ts[ts > 1e-8]
+            if len(ts) >= 2:
+                inner_radii.append(float(ts[0]))
+                thicknesses.append(float(ts[1] - ts[0]))
+        sidewall_rows.append(
+            {
+                "z_mm": z,
+                "ray_count": int(len(inner_radii)),
+                "inner_radius_min_mm": None if not inner_radii else round(min(inner_radii), 5),
+                "inner_radius_max_mm": None if not inner_radii else round(max(inner_radii), 5),
+                "wall_thickness_min_mm": None if not thicknesses else round(min(thicknesses), 5),
+                "pass": len(inner_radii) == len(angles)
+                and min(inner_radii) >= 1.65
+                and max(inner_radii) <= 1.95
+                and min(thicknesses) >= 1.2,
+            }
+        )
+    mic_sidewall_pass = all(row["pass"] for row in sidewall_rows)
+
+    # Directional front scan for unintended shell apertures.  The masks are
+    # intentionally conservative: the camera boss, rounded ToF eye, and lower
+    # neck/flare transition are designed features, while any remaining open
+    # pixel cluster is treated as an unintended aperture/LCD-hole candidate.
+    shell = printed["aida_head_cosmetic_front"]
+    scan_step = 0.35
+    scan_xs = np.arange(-42.0, 42.01, scan_step)
+    scan_zs = np.arange(0.0, 51.51, scan_step)
+    sx, sz = np.meshgrid(scan_xs, scan_zs, indexing="ij")
+    radius = g.P.cosmetic_outer_radius
+    center_z = g.P.cosmetic_sphere_center_z
+    inside = sx * sx + (sz - center_z) ** 2 < (radius - 1.0) ** 2
+    xv = sx[inside]
+    zv = sz[inside]
+    origins = np.column_stack([xv, np.full(len(xv), -60.0), zv])
+    directions = np.tile(np.array([[0.0, 1.0, 0.0]]), (len(origins), 1))
+    shell_distances = batch_mesh_hit_distances(shell, origins, directions)
+    expected_y = -np.sqrt(np.maximum(0.0, radius * radius - xv * xv - (zv - center_z) ** 2))
+    hit_y = -60.0 + shell_distances
+    behind_surface = hit_y - expected_y
+    open_pixels = (~np.isfinite(shell_distances)) | (behind_surface > 0.6)
+
+    camera_mask = np.hypot(xv - g.P.camera_center_x, zv - g.P.camera_center_z) <= 10.5
+    eye, _eye_normal, eye_width_axis, eye_height_axis = g.tof_eye_tangent_frame()
+    dx = xv - eye["center"][0]
+    dz = zv - eye["center"][2]
+    eye_u = dx * eye_width_axis[0] + dz * eye_width_axis[2]
+    eye_v = dx * eye_height_axis[0] + dz * eye_height_axis[2]
+    tof_mask = (np.abs(eye_u) <= g.P.tof_eye_width_mm / 2.0 + 0.8) & (
+        np.abs(eye_v) <= g.P.tof_eye_height_mm / 2.0 + 0.8
+    )
+    edge_mask = zv <= 4.5
+    unexplained = open_pixels & ~camera_mask & ~tof_mask & ~edge_mask
+    unexplained_count = int(np.sum(unexplained))
+    unexplained_area = float(unexplained_count * scan_step * scan_step)
+
+    roof_pass = unexpected_roof_count == 0 and mic_sidewall_pass and side_slot_top < cavity_top
+    lcd_pass = unexplained_count == 0
     return {
-        "core_roof_window": False,
+        "core_roof_window": unexpected_roof_count > 0,
         "core_roof_window_evidence": {
+            "method": "0.25 mm vertical ray grid over tray roof; first hit below z=31.9 mm is open",
+            "grid_ray_count": int(len(origins)),
+            "unexpected_open_grid_points": unexpected_roof_count,
+            "unexpected_open_area_approx_mm2": float(unexpected_roof_count * step * step),
+            "microphone_exclusion_radius_mm": float(mic_exclusion_radius),
+            "microphone_duct_sidewall": sidewall_rows,
             "harness_entry": "+X side slot",
             "side_slot_top_mm": side_slot_top,
             "tray_roof_inner_z_mm": cavity_top,
             "margin_below_roof_mm": cavity_top - side_slot_top,
         },
-        "lcd_hole": False,
-        "pass": side_slot_top < cavity_top,
+        "lcd_hole": unexplained_count > 0,
+        "lcd_hole_evidence": {
+            "method": "0.35 mm parallel-front ray scan of cosmetic front shell; openings behind the nominal sphere are clustered after masking designed features",
+            "scan_ray_count": int(len(xv)),
+            "unexplained_open_grid_points": unexplained_count,
+            "unexplained_open_area_approx_mm2": unexplained_area,
+            "camera_designed_open_points": int(np.sum(open_pixels & camera_mask)),
+            "tof_designed_open_points": int(np.sum(open_pixels & tof_mask)),
+            "edge_transition_open_points": int(np.sum(open_pixels & edge_mask)),
+        },
+        "pass": bool(roof_pass and lcd_pass),
     }
 
 
@@ -804,18 +1419,32 @@ def main():
     aperture = camera_aperture_report(printed, refs)
     mast = mast_report(printed)
     antenna_assembly = antenna_assembly_report(interference)
+    cable_clearance = cable_clearance_report(printed, refs)
+    tof_baffle_clearance = tof_baffle_clearance_report(printed)
+    shell_core_clearance = printed_shell_core_clearance_report(printed)
     magnetic = magnetic_report()
-    forbidden = forbidden_feature_report()
+    forbidden = forbidden_feature_report(printed)
 
     reference_reference_rows = [row for row in interference if row["kind"] == "reference-reference"]
+    unknown_interference = [row for row in interference if row["intersection_volume_mm3"] is None]
     nonzero_interference = [
         row for row in interference
-        if row["intersection_volume_mm3"] is not None and row["intersection_volume_mm3"] > 1e-3
+        if row["intersection_volume_mm3"] is not None and row["intersection_volume_mm3"] > 1e-9
     ]
     non_intentional_failures = [
         row for row in nonzero_interference
         if not row["intentional_contact"]
     ]
+    head_validation = json.loads(HEAD_VALIDATION.read_text())
+    screw_head_insertion = head_validation["m2_screw_head_insertion"]
+    screw_clearance = head_validation["m2_screw_clearance"]
+    screw_stack = head_validation["m2x6_shell_screw_radial_stack"]
+    fastener_pass = bool(
+        screw_head_insertion["pass"]
+        and screw_stack["pass"]
+        and screw_clearance["pass"]
+        and screw_clearance["intersection_volume_mm3"] <= 1e-9
+    )
     result = {
         "interference": interference,
         "mass_com": mass,
@@ -825,13 +1454,22 @@ def main():
         "tof": tof,
         "mast": mast,
         "antenna_assembly": antenna_assembly,
+        "cable_clearance": cable_clearance,
+        "tof_baffle_clearance": tof_baffle_clearance,
+        "shell_core_clearance": shell_core_clearance,
         "magnet": magnetic,
+        "fasteners": {
+            "m2_screw_clearance": screw_clearance,
+            "m2_screw_head_insertion": screw_head_insertion,
+            "m2x6_shell_screw_radial_stack": screw_stack,
+        },
         "forbidden_features": forbidden,
         "summary": {
             "nonzero_interference_pairs": len(nonzero_interference),
             "nonzero_non_intentional_interference_pairs": len(non_intentional_failures),
             "reference_reference_pairs_checked": len(reference_reference_rows),
-            "interference_pass": len(nonzero_interference) == 0,
+            "unknown_interference_pairs": len(unknown_interference),
+            "interference_pass": len(nonzero_interference) == 0 and len(unknown_interference) == 0,
             "conservative_mass_pass": 49.4 <= mass["conservative"]["mass_g"] <= 68.5,
             "conservative_com_pass": mass["conservative"]["com_z_mm"] <= 14.2,
             "camera_fov_pass": fov["pass"],
@@ -844,10 +1482,16 @@ def main():
             ),
             "mast_pass": mast["pass_exposed_tip"] and mast["pass_centerlines"],
             "antenna_assembly_pass": antenna_assembly["pass"],
+            "cable_clearance_pass": cable_clearance["pass"],
+            "tof_baffle_clearance_pass": tof_baffle_clearance["pass"],
+            "shell_core_clearance_pass": shell_core_clearance["pass"],
             "magnet_pass": magnetic["pass"],
+            "fastener_pass": fastener_pass,
             "forbidden_features_pass": forbidden["pass"] and not forbidden["lcd_hole"],
         },
     }
+    pass_keys = [key for key in result["summary"] if key.endswith("_pass")]
+    result["summary"]["all_pass"] = all(bool(result["summary"][key]) for key in pass_keys)
     JSON_OUT.write_text(json.dumps(result, indent=2), encoding="utf-8")
 
     print(f"wrote {JSON_OUT}")
@@ -886,9 +1530,21 @@ def main():
         f"plug bond area {antenna_assembly['plug_cylindrical_bond_area_mm2']:.2f} mm2,",
         f"pass {antenna_assembly['pass']}",
     )
+    print(
+        "ToF baffle clearance:",
+        f"shell {tof_baffle_clearance['min_shell_clearance_mm']:.3f} mm,",
+        f"carrier {tof_baffle_clearance['purchased_carrier_clearance_mm']:.3f} mm",
+    )
+    print(
+        "core/shell exact clearance:",
+        f"min {shell_core_clearance['min_clearance_mm']:.3f} mm,",
+        "rows",
+        {row["printed_b"]: round(row["distance_mm"], 3) for row in shell_core_clearance["rows"]},
+    )
     print(f"magnet gap {magnetic['estimated_total_magnet_gap_mm']:.3f} mm")
     print("summary:", json.dumps(result["summary"], sort_keys=True))
+    return 0 if result["summary"]["all_pass"] else 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

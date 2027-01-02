@@ -196,7 +196,7 @@
   "support_ironing_speed": "30",
   "support_line_width": "0.42",
   "support_object_xy_distance": "0.35",
-  "support_on_build_plate_only": "0",
+  "support_on_build_plate_only": "1",
   "support_speed": [
     "150",
     "150"

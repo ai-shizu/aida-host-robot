@@ -1,5 +1,5 @@
 {
-  "schema": "v6_slice_crosscheck/v1",
+  "schema": "v6_slice_crosscheck/v2",
   "generated_by": "cad/v6_verification/slice_v6_head.py",
   "slicer": {
     "executable": "/home/ubuntu/tools/bambu/squashfs-root/bin/bambu-studio",
@@ -14,22 +14,22 @@
     "geometry_tolerance": "face count exact; bidirectional vertex error <=0.005 mm; bounds <=0.005 mm; volume relative error <=0.1%"
   },
   "bundle": {
-    "path": "/tmp/aida_v6_1_print/AIDA_v6_1_head_5parts_print_20270101.zip",
-    "sha256": "b93e4bf646e7c71023f9c38936d475f5094ce7f666c769c0666e4c5c74a045b0",
-    "bytes": 13688243
+    "path": "/tmp/aida_v6_1_print_gate/AIDA_v6_1_production_10parts_print_20270102.zip",
+    "sha256": "56e03a797336489e51b46584c33f7dca36722f0fb5df70924c5e39c502b910f0",
+    "bytes": 21410818
   },
   "commands_ok": true,
   "parts": [
     {
       "part": "aida_head_core_m15x3",
-      "source_stl_sha256": "7de5f39467fc46196212377597609f45788d2f300bd306437cb83b249b52806e",
-      "3mf_sha256": "25ce2e3e705512a600a05ae64459f028628df4029859f29ded544ed461c3d635",
-      "gcode_sha256": "11917a3362acbe02a831094838c699e721200c3de12c728aee7688c228a9d5c9",
-      "source_faces": 141626,
-      "3mf_faces": 141626,
-      "max_vertex_error_mm": 2.19359469491894e-06,
-      "bounds_max_error_mm": 2.0214841356391844e-08,
-      "volume_relative_error": 5.604646200174403e-08,
+      "source_stl_sha256": "a8526f4139256b2b8c3aae1a1ade3c04b498686c7d3a946f3b9e2c6fec1b58b3",
+      "3mf_sha256": "4e0820ac57a21c05a949503419c9cdde04fa4f347e484c7c22fa437bcc6f0ba2",
+      "gcode_sha256": "73606ba8e1346d4c2094383ef5b79927e292b155f358dd0fa35dbdbebe9731f2",
+      "source_faces": 138998,
+      "3mf_faces": 138998,
+      "max_vertex_error_mm": 2.0352221222317122e-06,
+      "bounds_max_error_mm": 9.226227035696866e-07,
+      "volume_relative_error": 5.4780424739639295e-08,
       "geometry_pass": true,
       "project_settings": {
         "printer_model": "Bambu Lab P1S",
@@ -47,29 +47,731 @@
           "#151515"
         ]
       },
+      "critical_process_settings": {
+        "layer_height": {
+          "expected": "0.16",
+          "actual": "0.16"
+        },
+        "wall_loops": {
+          "expected": "3",
+          "actual": "3"
+        },
+        "sparse_infill_density": {
+          "expected": "15%",
+          "actual": "15%"
+        },
+        "enable_support": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "support_type": {
+          "expected": "tree(auto)",
+          "actual": "tree(auto)"
+        },
+        "xy_hole_compensation": {
+          "expected": "0",
+          "actual": "0"
+        },
+        "xy_contour_compensation": {
+          "expected": "0",
+          "actual": "0"
+        },
+        "elefant_foot_compensation": {
+          "expected": "0.15",
+          "actual": "0.15"
+        },
+        "precise_outer_wall": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "bridge_speed": {
+          "expected": [
+            "50",
+            "50"
+          ],
+          "actual": [
+            "50",
+            "50"
+          ]
+        },
+        "bridge_flow": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "seam_position": {
+          "expected": "aligned",
+          "actual": "aligned"
+        },
+        "support_threshold_angle": {
+          "expected": "30",
+          "actual": "30"
+        },
+        "top_shell_layers": {
+          "expected": "5",
+          "actual": "5"
+        },
+        "bottom_shell_layers": {
+          "expected": "4",
+          "actual": "4"
+        },
+        "sparse_infill_pattern": {
+          "expected": "gyroid",
+          "actual": "gyroid"
+        }
+      },
+      "critical_process_mismatches": {},
       "settings_pass": true,
+      "support_blocker_names_expected": [
+        "blk_m2_1",
+        "blk_m2_2",
+        "blk_m2_3",
+        "blk_m2_4",
+        "blk_m2_5",
+        "blk_m2_6",
+        "blk_mag_L",
+        "blk_mag_R",
+        "blk_mic_duct"
+      ],
+      "support_blocker_names_in_3mf": [
+        "blk_m2_1",
+        "blk_m2_2",
+        "blk_m2_3",
+        "blk_m2_4",
+        "blk_m2_5",
+        "blk_m2_6",
+        "blk_mag_L",
+        "blk_mag_R",
+        "blk_mic_duct"
+      ],
+      "support_blocker_manifest_pass": true,
       "slice_return_code": 0,
       "warnings": [
         ""
       ],
       "slice_pass": true,
       "gcode": {
-        "total_estimated_time": "2h 11m 30s",
-        "filament_length_mm": 10622.04,
-        "filament_weight_g": 32.19
+        "total_estimated_time": "2h 2m 50s",
+        "filament_length_mm": 10394.12,
+        "filament_weight_g": 31.5
       },
-      "pass": true
+      "pass": true,
+      "support_blocker_count": 9,
+      "support_enforcer_count": 0,
+      "support_blocker_check": {
+        "blocker_count": 9,
+        "extrusion_midpoints": 513590,
+        "support_midpoints": 304878,
+        "support_test_midpoints": 288322,
+        "object_z_min_mm": 0.2,
+        "functional_test_midpoints": 288322,
+        "raft_z_shift_mm": 0.56,
+        "gcode_process": {
+          "ideal_layer_time_min_s": 0.02379,
+          "ideal_layer_time_max_s": 129.75693,
+          "ideal_layers_under_4s": 450,
+          "layer_count": 682,
+          "max_commanded_volumetric_flow_mm3_s": 36.07923,
+          "p95_commanded_volumetric_flow_mm3_s": 20.58042,
+          "hot_end_volumetric_limit_mm3_s": 21.0,
+          "sustained_window_min_distance_mm": 10.0,
+          "max_sustained_volumetric_flow_mm3_s": 20.58411,
+          "sustained_flow_debug": {
+            "flow_mm3_s": 20.584114599415887,
+            "run_id": 4181,
+            "window_distance_mm": 10.582039760424887,
+            "window_seconds": 0.03756771364674337,
+            "end_line_number": 109723,
+            "end_line": "G1 X119.326 Y134.318 E.00106",
+            "feature": "Inner wall"
+          },
+          "volumetric_flow_pass": true,
+          "instantaneous_flow_note": "instantaneous maxima include pressure-advance micro-segments and are diagnostics; the hard gate is the sustained >=10 mm continuous-extrusion window",
+          "max_flow_debug": {
+            "flow_mm3_s": 36.07922813089801,
+            "line_number": 33010,
+            "line": "G1 X145.586 Y106.423 E.00005",
+            "extrusion_mm": 5e-05,
+            "linear_distance_mm": 0.0010000000000047748,
+            "feed_mm_min": 18000.0,
+            "feature": "Inner wall"
+          }
+        },
+        "arrangement": {
+          "bbox_xy_mm": [
+            97.8499984741211,
+            87.6500015258789
+          ],
+          "translation_xy_mm": [
+            128.0,
+            128.0
+          ],
+          "width_error_mm": 4e-06,
+          "depth_error_mm": 2e-06,
+          "extent_match_pass": true
+        },
+        "violations": [
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.8085,
+              9.3312,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.1179,
+              9.3956,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.4004,
+              9.3528,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.5288,
+              6.2871,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.3552,
+              6.1854,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.1594,
+              6.1391,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.084,
+              5.922,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.252,
+              5.7351,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.5257,
+              5.8147,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.7699,
+              5.9616,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.9686,
+              6.166,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              2.1085,
+              6.4143,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              2.1803,
+              6.6902,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              2.1794,
+              6.9752,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              0.88,
+              5.739,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              2.0955,
+              -7.0286,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.9983,
+              -6.7644,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.8377,
+              -6.5332,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.6242,
+              -6.3497,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.3714,
+              -6.2258,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.0956,
+              -6.1695,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              11.1246,
+              -9.0468,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.8398,
+              -9.0024,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.5524,
+              -9.0238,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.2504,
+              -9.0632,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              9.9386,
+              -9.1253,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              9.6505,
+              -9.2596,
+              0.2
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              11.0835,
+              -9.054,
+              0.36
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.7886,
+              -9.0321,
+              0.36
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.4972,
+              -9.0823,
+              0.36
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.2002,
+              -9.1338,
+              0.36
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              9.8992,
+              -9.1898,
+              0.36
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              9.6204,
+              -9.3159,
+              0.36
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              2.1225,
+              -7.1004,
+              0.36
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              2.0226,
+              -6.8328,
+              0.36
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.8686,
+              -6.5889,
+              0.36
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.6612,
+              -6.3884,
+              0.36
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.4123,
+              -6.2426,
+              0.36
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.136,
+              -6.1598,
+              0.36
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.5901,
+              6.3773,
+              0.36
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.4295,
+              6.263,
+              0.36
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.2504,
+              6.1808,
+              0.36
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.201,
+              5.943,
+              0.36
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.281,
+              5.746,
+              0.36
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.4499,
+              5.7987,
+              0.36
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.6999,
+              5.9205,
+              0.36
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              1.9106,
+              6.102,
+              0.36
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              2.068,
+              6.3313,
+              0.36
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              2.1618,
+              6.5931,
+              0.36
+            ]
+          },
+          {
+            "blocker": "blk_mag_R",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              2.1858,
+              6.8701,
+              0.36
+            ]
+          }
+        ],
+        "violation_count": 1751,
+        "functional_void_count": 3,
+        "functional_violations": [],
+        "functional_violation_count": 0,
+        "support_acceptance": {
+          "checks": [
+            {
+              "label": "magnet_pocket_L_wall_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            },
+            {
+              "label": "magnet_pocket_L_wall_interface",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            },
+            {
+              "label": "magnet_pocket_R_wall_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            },
+            {
+              "label": "magnet_pocket_R_wall_interface",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            },
+            {
+              "label": "microphone_duct_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            },
+            {
+              "label": "core_radial_M2_pilot_45_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": "adjacent object extrusion rows within radius+0.45 mm: 152 (positive control, minimum 10)",
+              "adjacent_object_rows": 152,
+              "positive_control_enabled": true,
+              "positive_control_pass": true
+            },
+            {
+              "label": "core_radial_M2_pilot_135_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": "adjacent object extrusion rows within radius+0.45 mm: 151 (positive control, minimum 10)",
+              "adjacent_object_rows": 151,
+              "positive_control_enabled": true,
+              "positive_control_pass": true
+            },
+            {
+              "label": "core_radial_M2_pilot_225_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": "adjacent object extrusion rows within radius+0.45 mm: 186 (positive control, minimum 10)",
+              "adjacent_object_rows": 186,
+              "positive_control_enabled": true,
+              "positive_control_pass": true
+            },
+            {
+              "label": "core_radial_M2_pilot_315_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": "adjacent object extrusion rows within radius+0.45 mm: 173 (positive control, minimum 10)",
+              "adjacent_object_rows": 173,
+              "positive_control_enabled": true,
+              "positive_control_pass": true
+            }
+          ],
+          "pass": true,
+          "acceptance_model": "functional feature support intrusion; drill-through pilot support is reported separately"
+        },
+        "gcode_dimensions": {
+          "checks": [],
+          "pass": true
+        },
+        "pass": true
+      }
     },
     {
       "part": "aida_head_core_rear_cover",
       "source_stl_sha256": "0da9472d414bcfc42752c7eaafafb03e8f201e582d34060113272f6b8484d55d",
-      "3mf_sha256": "5bbd82a4eeb0a7096d485499a81a13fc5fa54f22a54a1edd80395165d14a76a2",
-      "gcode_sha256": "aea437b128835e95cd0db3e41abe0b9bc304c34e9f16b0c79d18b2cceece6a40",
+      "3mf_sha256": "93648302307b1430a9f8363e2d0ea51cdae6a7ad38ee29fb30d8f99a15a6f123",
+      "gcode_sha256": "cdcbc29546c51ff64ec6bc79f3285ed4a3714095b20a483c11743bf053237c3c",
       "source_faces": 13648,
       "3mf_faces": 13648,
-      "max_vertex_error_mm": 5.272059466466301e-07,
-      "bounds_max_error_mm": 3.7060548407907845e-08,
-      "volume_relative_error": 8.370783614362583e-10,
+      "max_vertex_error_mm": 8.319964064231531e-07,
+      "bounds_max_error_mm": 2.3706054719241365e-07,
+      "volume_relative_error": 1.4730086246364242e-07,
       "geometry_pass": true,
       "project_settings": {
         "printer_model": "Bambu Lab P1S",
@@ -87,29 +789,175 @@
           "#151515"
         ]
       },
+      "critical_process_settings": {
+        "layer_height": {
+          "expected": "0.12",
+          "actual": "0.12"
+        },
+        "wall_loops": {
+          "expected": "3",
+          "actual": "3"
+        },
+        "sparse_infill_density": {
+          "expected": "20%",
+          "actual": "20%"
+        },
+        "enable_support": {
+          "expected": "0",
+          "actual": "0"
+        },
+        "support_type": {
+          "expected": "tree(auto)",
+          "actual": "tree(auto)"
+        },
+        "xy_hole_compensation": {
+          "expected": "0.04",
+          "actual": "0.04"
+        },
+        "xy_contour_compensation": {
+          "expected": "0",
+          "actual": "0"
+        },
+        "elefant_foot_compensation": {
+          "expected": "0.15",
+          "actual": "0.15"
+        },
+        "precise_outer_wall": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "bridge_speed": {
+          "expected": [
+            "50",
+            "50"
+          ],
+          "actual": [
+            "50",
+            "50"
+          ]
+        },
+        "bridge_flow": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "seam_position": {
+          "expected": "aligned",
+          "actual": "aligned"
+        },
+        "support_threshold_angle": {
+          "expected": "30",
+          "actual": "30"
+        },
+        "top_shell_layers": {
+          "expected": "4",
+          "actual": "4"
+        },
+        "bottom_shell_layers": {
+          "expected": "4",
+          "actual": "4"
+        },
+        "sparse_infill_pattern": {
+          "expected": "gyroid",
+          "actual": "gyroid"
+        }
+      },
+      "critical_process_mismatches": {},
       "settings_pass": true,
+      "support_blocker_names_expected": [],
+      "support_blocker_names_in_3mf": [],
+      "support_blocker_manifest_pass": true,
       "slice_return_code": 0,
       "warnings": [
         ""
       ],
       "slice_pass": true,
       "gcode": {
-        "total_estimated_time": "3m 42s",
-        "filament_length_mm": 472.73,
+        "total_estimated_time": "3m 43s",
+        "filament_length_mm": 472.79,
         "filament_weight_g": 1.43
       },
-      "pass": true
+      "pass": true,
+      "support_blocker_count": 0,
+      "support_enforcer_count": 0,
+      "support_blocker_check": {
+        "blocker_count": 0,
+        "extrusion_midpoints": 6723,
+        "support_midpoints": 0,
+        "support_test_midpoints": 0,
+        "object_z_min_mm": 0.2,
+        "functional_test_midpoints": 0,
+        "raft_z_shift_mm": 0.0,
+        "gcode_process": {
+          "ideal_layer_time_min_s": 0.06,
+          "ideal_layer_time_max_s": 26.90347,
+          "ideal_layers_under_4s": 11,
+          "layer_count": 20,
+          "max_commanded_volumetric_flow_mm3_s": 15.21,
+          "p95_commanded_volumetric_flow_mm3_s": 14.96817,
+          "hot_end_volumetric_limit_mm3_s": 21.0,
+          "sustained_window_min_distance_mm": 10.0,
+          "max_sustained_volumetric_flow_mm3_s": 14.97206,
+          "sustained_flow_debug": {
+            "flow_mm3_s": 14.972059881783823,
+            "run_id": 283,
+            "window_distance_mm": 10.79577181118896,
+            "window_seconds": 0.035985906037296525,
+            "end_line_number": 6590,
+            "end_line": "G3 X143.656 Y97.815 I-.161 J1.776 E.19023",
+            "feature": "Inner wall"
+          },
+          "volumetric_flow_pass": true,
+          "instantaneous_flow_note": "instantaneous maxima include pressure-advance micro-segments and are diagnostics; the hard gate is the sustained >=10 mm continuous-extrusion window",
+          "max_flow_debug": {
+            "flow_mm3_s": 15.209997742209744,
+            "line_number": 2296,
+            "line": "G1 X109.911 Y100.244 E.00076",
+            "extrusion_mm": 0.00076,
+            "linear_distance_mm": 0.036055512754638634,
+            "feed_mm_min": 18000.0,
+            "feature": "Inner wall"
+          }
+        },
+        "arrangement": {
+          "bbox_xy_mm": [
+            107.69999694824219,
+            97.5
+          ],
+          "translation_xy_mm": [
+            128.0,
+            128.0
+          ],
+          "width_error_mm": 4e-06,
+          "depth_error_mm": 0.0,
+          "extent_match_pass": true
+        },
+        "violations": [],
+        "violation_count": 0,
+        "functional_void_count": 0,
+        "functional_violations": [],
+        "functional_violation_count": 0,
+        "support_acceptance": {
+          "checks": [],
+          "pass": true,
+          "acceptance_model": "functional feature support intrusion; drill-through pilot support is reported separately"
+        },
+        "gcode_dimensions": {
+          "checks": [],
+          "pass": true
+        },
+        "pass": true
+      }
     },
     {
       "part": "aida_head_cosmetic_front",
-      "source_stl_sha256": "288e60140faa53cc8beca706a4efcfb58fdf1927ac5c8cf9996602389f1f175d",
-      "3mf_sha256": "2ca1d781c41dedb360aa7c585929174fe0c65c326ed21d8aab58135d9bcf6a53",
-      "gcode_sha256": "d363038818e7dc3f79468c3e3ac281f73785f997f3811df5ee53330253bf91f4",
-      "source_faces": 66346,
-      "3mf_faces": 66346,
-      "max_vertex_error_mm": 2.628576169422779e-06,
-      "bounds_max_error_mm": 1.9185791018117015e-06,
-      "volume_relative_error": 1.8199408541884233e-08,
+      "source_stl_sha256": "ebbdf6faee064971ac99327bffcb42af5932148a10e5344615aaf094262e1cca",
+      "3mf_sha256": "8e15b2b20caf1b1c56e8aeb11f91bda9c7fb78319cf76e6955e97bd4851a0b19",
+      "gcode_sha256": "5623bfad1de5fd29c1ca8177006d760c8062442653d2cba2c2739dc373d6b707",
+      "source_faces": 141210,
+      "3mf_faces": 141210,
+      "max_vertex_error_mm": 2.4855157769337414e-06,
+      "bounds_max_error_mm": 1.853027313813982e-07,
+      "volume_relative_error": 3.188485292604143e-09,
       "geometry_pass": true,
       "project_settings": {
         "printer_model": "Bambu Lab P1S",
@@ -127,29 +975,687 @@
           "#E8E5DC"
         ]
       },
+      "critical_process_settings": {
+        "layer_height": {
+          "expected": "0.16",
+          "actual": "0.16"
+        },
+        "wall_loops": {
+          "expected": "2",
+          "actual": "2"
+        },
+        "sparse_infill_density": {
+          "expected": "15%",
+          "actual": "15%"
+        },
+        "enable_support": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "support_type": {
+          "expected": "tree(auto)",
+          "actual": "tree(auto)"
+        },
+        "xy_hole_compensation": {
+          "expected": "0.05",
+          "actual": "0.05"
+        },
+        "xy_contour_compensation": {
+          "expected": "0",
+          "actual": "0"
+        },
+        "elefant_foot_compensation": {
+          "expected": "0.15",
+          "actual": "0.15"
+        },
+        "precise_outer_wall": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "bridge_speed": {
+          "expected": [
+            "50",
+            "50"
+          ],
+          "actual": [
+            "50",
+            "50"
+          ]
+        },
+        "bridge_flow": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "seam_position": {
+          "expected": "back",
+          "actual": "back"
+        },
+        "support_threshold_angle": {
+          "expected": "30",
+          "actual": "30"
+        },
+        "top_shell_layers": {
+          "expected": "5",
+          "actual": "5"
+        },
+        "bottom_shell_layers": {
+          "expected": "4",
+          "actual": "4"
+        },
+        "sparse_infill_pattern": {
+          "expected": "gyroid",
+          "actual": "gyroid"
+        }
+      },
+      "critical_process_mismatches": {},
       "settings_pass": true,
+      "support_blocker_names_expected": [
+        "blk_camera_boss_cavity",
+        "blk_tof_eye_bore"
+      ],
+      "support_blocker_names_in_3mf": [
+        "blk_camera_boss_cavity",
+        "blk_tof_eye_bore"
+      ],
+      "support_blocker_manifest_pass": true,
       "slice_return_code": 0,
       "warnings": [
         ""
       ],
       "slice_pass": true,
       "gcode": {
-        "total_estimated_time": "1h 25m 18s",
-        "filament_length_mm": 4942.73,
-        "filament_weight_g": 14.98
+        "total_estimated_time": "1h 21m 50s",
+        "filament_length_mm": 5221.48,
+        "filament_weight_g": 15.82
       },
-      "pass": true
+      "pass": true,
+      "support_blocker_count": 2,
+      "support_enforcer_count": 0,
+      "support_blocker_check": {
+        "blocker_count": 2,
+        "extrusion_midpoints": 294594,
+        "support_midpoints": 110378,
+        "support_test_midpoints": 110378,
+        "object_z_min_mm": 0.2,
+        "functional_test_midpoints": 110378,
+        "raft_z_shift_mm": 0.0,
+        "gcode_process": {
+          "ideal_layer_time_min_s": 0.01897,
+          "ideal_layer_time_max_s": 149.44074,
+          "ideal_layers_under_4s": 307,
+          "layer_count": 595,
+          "max_commanded_volumetric_flow_mm3_s": 25.25546,
+          "p95_commanded_volumetric_flow_mm3_s": 20.5675,
+          "hot_end_volumetric_limit_mm3_s": 21.0,
+          "sustained_window_min_distance_mm": 10.0,
+          "max_sustained_volumetric_flow_mm3_s": 20.58484,
+          "sustained_flow_debug": {
+            "flow_mm3_s": 20.584838286972666,
+            "run_id": 1430,
+            "window_distance_mm": 10.175718901968219,
+            "window_seconds": 0.04140482527322282,
+            "end_line_number": 148174,
+            "end_line": "G1 X165.068 Y130.872 E.01358",
+            "feature": "Inner wall"
+          },
+          "volumetric_flow_pass": true,
+          "instantaneous_flow_note": "instantaneous maxima include pressure-advance micro-segments and are diagnostics; the hard gate is the sustained >=10 mm continuous-extrusion window",
+          "max_flow_debug": {
+            "flow_mm3_s": 25.2554596916286,
+            "line_number": 151888,
+            "line": "G1 X161.34 Y129.864 E.00007",
+            "extrusion_mm": 7e-05,
+            "linear_distance_mm": 0.0020000000000095497,
+            "feed_mm_min": 18000.0,
+            "feature": "Inner wall"
+          }
+        },
+        "arrangement": {
+          "bbox_xy_mm": [
+            82.50000762939453,
+            121.92162322998047
+          ],
+          "translation_xy_mm": [
+            128.0,
+            128.0
+          ],
+          "width_error_mm": 0.0,
+          "depth_error_mm": 1e-06,
+          "extent_match_pass": true
+        },
+        "violations": [
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.9495,
+              14.153,
+              39.56
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.6971,
+              14.4429,
+              39.56
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.9676,
+              14.2307,
+              39.72
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.6842,
+              14.5118,
+              39.72
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.8595,
+              14.318,
+              39.88
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.6213,
+              14.5274,
+              39.88
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.5105,
+              14.6816,
+              39.88
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.3482,
+              14.7801,
+              39.88
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.996,
+              14.381,
+              40.04
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.4168,
+              14.7497,
+              40.04
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.1893,
+              14.8892,
+              40.04
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -19.0397,
+              14.3504,
+              40.2
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.8262,
+              14.5531,
+              40.2
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.5731,
+              14.7033,
+              40.2
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.3171,
+              14.8265,
+              40.2
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.0954,
+              14.9804,
+              40.2
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -17.1491,
+              10.816,
+              40.36
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -17.3451,
+              10.9956,
+              40.36
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -19.1228,
+              14.2741,
+              40.36
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.913,
+              14.5695,
+              40.36
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.5649,
+              14.7905,
+              40.36
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.3189,
+              14.875,
+              40.36
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.0997,
+              15.0152,
+              40.36
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -16.8291,
+              9.9042,
+              40.52
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -16.8668,
+              10.2293,
+              40.52
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -16.9702,
+              10.5397,
+              40.52
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -17.1352,
+              10.8224,
+              40.52
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -17.3545,
+              11.0652,
+              40.52
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -19.1274,
+              14.0548,
+              40.52
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -19.1013,
+              14.2575,
+              40.52
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.9996,
+              14.4665,
+              40.52
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.7835,
+              14.6699,
+              40.52
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.558,
+              14.7909,
+              40.52
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.3375,
+              14.8603,
+              40.52
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.1369,
+              14.9752,
+              40.52
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -17.9654,
+              15.1303,
+              40.52
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -16.8985,
+              10.2855,
+              40.68
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -16.9825,
+              10.5999,
+              40.68
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -17.1323,
+              10.8888,
+              40.68
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -17.3409,
+              11.1386,
+              40.68
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -17.5984,
+              11.3375,
+              40.68
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -19.131,
+              14.095,
+              40.68
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -19.1036,
+              14.2883,
+              40.68
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.8875,
+              14.57,
+              40.68
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.5727,
+              14.7643,
+              40.68
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.3846,
+              14.8126,
+              40.68
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.2164,
+              14.9097,
+              40.68
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -18.0806,
+              15.0484,
+              40.68
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -17.9218,
+              15.1547,
+              40.68
+            ]
+          },
+          {
+            "blocker": "blk_tof_eye_bore",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              -17.738,
+              15.2439,
+              40.68
+            ]
+          }
+        ],
+        "violation_count": 829,
+        "functional_void_count": 0,
+        "functional_violations": [],
+        "functional_violation_count": 0,
+        "support_acceptance": {
+          "checks": [
+            {
+              "label": "tof_rectangular_eye_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": "adjacent object extrusion rows in expanded bore: 1508 (positive control, minimum 10)",
+              "adjacent_object_rows": 1508,
+              "positive_control_pass": true
+            },
+            {
+              "label": "shell_radial_M2_clearance_225_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": "adjacent object extrusion rows within radius+0.45 mm: 459 (positive control, minimum 10)",
+              "adjacent_object_rows": 459,
+              "positive_control_enabled": true,
+              "positive_control_pass": true
+            },
+            {
+              "label": "shell_radial_M2_clearance_315_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": "adjacent object extrusion rows within radius+0.45 mm: 468 (positive control, minimum 10)",
+              "adjacent_object_rows": 468,
+              "positive_control_enabled": true,
+              "positive_control_pass": true
+            },
+            {
+              "label": "camera_visible_aperture_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": "adjacent object extrusion rows within radius+0.45 mm: 229 (positive control, minimum 10)",
+              "adjacent_object_rows": 229,
+              "positive_control_enabled": true,
+              "positive_control_pass": true
+            },
+            {
+              "label": "camera_boss_cavity_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": "adjacent object extrusion rows within radius+0.45 mm: 2805 (positive control, minimum 10)",
+              "adjacent_object_rows": 2805,
+              "positive_control_enabled": false,
+              "positive_control_pass": null
+            }
+          ],
+          "pass": true,
+          "acceptance_model": "functional feature support intrusion; drill-through pilot support is reported separately"
+        },
+        "gcode_dimensions": {
+          "checks": [],
+          "pass": true
+        },
+        "pass": true
+      }
     },
     {
       "part": "aida_head_cosmetic_rear",
-      "source_stl_sha256": "c2b4b62d13649a3358ff36d24c79bebaf4d2840c51fbf5998192dab2f6d87aa0",
-      "3mf_sha256": "e73a14f094e0d5e7f6e819e39a90dc2179c54ef1ce7dce2c43c1a873f911515b",
-      "gcode_sha256": "234dd0e9465a07851d9a27a4129edbfe21e2c2ed03efdeba1ebab7e5223ccd99",
-      "source_faces": 73460,
-      "3mf_faces": 73460,
-      "max_vertex_error_mm": 1.7728231381314556e-06,
-      "bounds_max_error_mm": 1.415472411281371e-06,
-      "volume_relative_error": 6.187573581977288e-09,
+      "source_stl_sha256": "49008fa5b8c2343fee10452483b5037bff18ce8bbc8b3c20312d60e7322b8d71",
+      "3mf_sha256": "9beba7b6eda532c195d76f7f71b5b9010acffcd071bcc22e5f537a051407f334",
+      "gcode_sha256": "b7c653f65106ab98fc4405e159d5b938dcb1627cb91a806347c226345d58b49d",
+      "source_faces": 152470,
+      "3mf_faces": 152470,
+      "max_vertex_error_mm": 8.546162786707327e-07,
+      "bounds_max_error_mm": 4.845276322384962e-07,
+      "volume_relative_error": 1.6934691811065485e-10,
       "geometry_pass": true,
       "project_settings": {
         "printer_model": "Bambu Lab P1S",
@@ -167,29 +1673,231 @@
           "#E8E5DC"
         ]
       },
+      "critical_process_settings": {
+        "layer_height": {
+          "expected": "0.16",
+          "actual": "0.16"
+        },
+        "wall_loops": {
+          "expected": "2",
+          "actual": "2"
+        },
+        "sparse_infill_density": {
+          "expected": "15%",
+          "actual": "15%"
+        },
+        "enable_support": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "support_type": {
+          "expected": "tree(auto)",
+          "actual": "tree(auto)"
+        },
+        "xy_hole_compensation": {
+          "expected": "0.05",
+          "actual": "0.05"
+        },
+        "xy_contour_compensation": {
+          "expected": "0",
+          "actual": "0"
+        },
+        "elefant_foot_compensation": {
+          "expected": "0.15",
+          "actual": "0.15"
+        },
+        "precise_outer_wall": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "bridge_speed": {
+          "expected": [
+            "50",
+            "50"
+          ],
+          "actual": [
+            "50",
+            "50"
+          ]
+        },
+        "bridge_flow": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "seam_position": {
+          "expected": "back",
+          "actual": "back"
+        },
+        "support_threshold_angle": {
+          "expected": "30",
+          "actual": "30"
+        },
+        "top_shell_layers": {
+          "expected": "5",
+          "actual": "5"
+        },
+        "bottom_shell_layers": {
+          "expected": "4",
+          "actual": "4"
+        },
+        "sparse_infill_pattern": {
+          "expected": "gyroid",
+          "actual": "gyroid"
+        }
+      },
+      "critical_process_mismatches": {},
       "settings_pass": true,
+      "support_blocker_names_expected": [],
+      "support_blocker_names_in_3mf": [],
+      "support_blocker_manifest_pass": true,
       "slice_return_code": 0,
       "warnings": [
         ""
       ],
       "slice_pass": true,
       "gcode": {
-        "total_estimated_time": "1h 18m 26s",
-        "filament_length_mm": 4539.67,
-        "filament_weight_g": 13.76
+        "total_estimated_time": "1h 23m 6s",
+        "filament_length_mm": 5278.09,
+        "filament_weight_g": 16.0
       },
-      "pass": true
+      "pass": true,
+      "support_blocker_count": 0,
+      "support_enforcer_count": 0,
+      "support_blocker_check": {
+        "blocker_count": 0,
+        "extrusion_midpoints": 329918,
+        "support_midpoints": 162034,
+        "support_test_midpoints": 162034,
+        "object_z_min_mm": 0.2,
+        "functional_test_midpoints": 162034,
+        "raft_z_shift_mm": 0.0,
+        "gcode_process": {
+          "ideal_layer_time_min_s": 0.01931,
+          "ideal_layer_time_max_s": 152.29261,
+          "ideal_layers_under_4s": 279,
+          "layer_count": 545,
+          "max_commanded_volumetric_flow_mm3_s": 36.07923,
+          "p95_commanded_volumetric_flow_mm3_s": 20.56715,
+          "hot_end_volumetric_limit_mm3_s": 21.0,
+          "sustained_window_min_distance_mm": 10.0,
+          "max_sustained_volumetric_flow_mm3_s": 20.58592,
+          "sustained_flow_debug": {
+            "flow_mm3_s": 20.585920868864033,
+            "run_id": 1647,
+            "window_distance_mm": 10.035731072783374,
+            "window_seconds": 0.04097384097801887,
+            "end_line_number": 145158,
+            "end_line": "G1 X90.945 Y120.906 E.00857",
+            "feature": "Inner wall"
+          },
+          "volumetric_flow_pass": true,
+          "instantaneous_flow_note": "instantaneous maxima include pressure-advance micro-segments and are diagnostics; the hard gate is the sustained >=10 mm continuous-extrusion window",
+          "max_flow_debug": {
+            "flow_mm3_s": 36.07922813089801,
+            "line_number": 234179,
+            "line": "G1 X153.967 Y121.696 E.00005",
+            "extrusion_mm": 5e-05,
+            "linear_distance_mm": 0.0010000000000047748,
+            "feed_mm_min": 18000.0,
+            "feature": "Inner wall"
+          }
+        },
+        "arrangement": {
+          "bbox_xy_mm": [
+            82.54397583007812,
+            74.87815856933594
+          ],
+          "translation_xy_mm": [
+            128.0,
+            128.0
+          ],
+          "width_error_mm": 0.0,
+          "depth_error_mm": 5e-06,
+          "extent_match_pass": true
+        },
+        "violations": [],
+        "violation_count": 0,
+        "functional_void_count": 0,
+        "functional_violations": [],
+        "functional_violation_count": 0,
+        "support_acceptance": {
+          "checks": [
+            {
+              "label": "shell_radial_M2_clearance_45_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": "adjacent object extrusion rows within radius+0.45 mm: 454 (positive control, minimum 10)",
+              "adjacent_object_rows": 454,
+              "positive_control_enabled": true,
+              "positive_control_pass": true
+            },
+            {
+              "label": "shell_radial_M2_clearance_135_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": "adjacent object extrusion rows within radius+0.45 mm: 468 (positive control, minimum 10)",
+              "adjacent_object_rows": 468,
+              "positive_control_enabled": true,
+              "positive_control_pass": true
+            },
+            {
+              "label": "microphone_shell_port_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": "adjacent object extrusion rows within radius+0.45 mm: 328 (positive control, minimum 10)",
+              "adjacent_object_rows": 328,
+              "positive_control_enabled": true,
+              "positive_control_pass": true
+            },
+            {
+              "label": "antenna_plug_socket_bore_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": "adjacent object extrusion rows within radius+0.45 mm: 278 (positive control, minimum 10)",
+              "adjacent_object_rows": 278,
+              "positive_control_enabled": true,
+              "positive_control_pass": true
+            },
+            {
+              "label": "antenna_coax_channel_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": "adjacent object extrusion rows within radius+0.45 mm: 362 (positive control, minimum 10)",
+              "adjacent_object_rows": 362,
+              "positive_control_enabled": false,
+              "positive_control_pass": null
+            }
+          ],
+          "pass": true,
+          "acceptance_model": "functional feature support intrusion; drill-through pilot support is reported separately"
+        },
+        "gcode_dimensions": {
+          "checks": [],
+          "pass": true
+        },
+        "pass": true
+      }
     },
     {
       "part": "aida_head_antenna_mast",
       "source_stl_sha256": "9a39d87d5d96b25621bb51edaa27ed68f603a94a38ebe2406da23e293c2b26b6",
-      "3mf_sha256": "66923e23b00f72ec20c32349bce0d92f5761bba02fd97bd3a657ddfddc37b5aa",
-      "gcode_sha256": "fcec6d1572e1867023ec0979c18beea19b6ee15e79b52e9c3a5e2581f7ac3d3c",
+      "3mf_sha256": "76481bcd9a85cc09784af15175033c9297fa9827ec7ea7f29401c42413afe436",
+      "gcode_sha256": "095caf6cd19e649b01f2868d28c138c2fa080f884f5ba648c744c03af9f0efb5",
       "source_faces": 30470,
       "3mf_faces": 30470,
-      "max_vertex_error_mm": 5.0176151521808854e-08,
-      "bounds_max_error_mm": 7.348631925196969e-09,
-      "volume_relative_error": 3.9709435196536584e-10,
+      "max_vertex_error_mm": 8.533033503588237e-07,
+      "bounds_max_error_mm": 3.8146972691777137e-07,
+      "volume_relative_error": 2.348856547553773e-09,
       "geometry_pass": true,
       "project_settings": {
         "printer_model": "Bambu Lab P1S",
@@ -207,18 +1915,2875 @@
           "#E8E5DC"
         ]
       },
+      "critical_process_settings": {
+        "layer_height": {
+          "expected": "0.12",
+          "actual": "0.12"
+        },
+        "wall_loops": {
+          "expected": "3",
+          "actual": "3"
+        },
+        "sparse_infill_density": {
+          "expected": "20%",
+          "actual": "20%"
+        },
+        "enable_support": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "support_type": {
+          "expected": "tree(auto)",
+          "actual": "tree(auto)"
+        },
+        "xy_hole_compensation": {
+          "expected": "0.04",
+          "actual": "0.04"
+        },
+        "xy_contour_compensation": {
+          "expected": "0",
+          "actual": "0"
+        },
+        "elefant_foot_compensation": {
+          "expected": "0.15",
+          "actual": "0.15"
+        },
+        "precise_outer_wall": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "bridge_speed": {
+          "expected": [
+            "50",
+            "50"
+          ],
+          "actual": [
+            "50",
+            "50"
+          ]
+        },
+        "bridge_flow": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "seam_position": {
+          "expected": "aligned",
+          "actual": "aligned"
+        },
+        "support_threshold_angle": {
+          "expected": "30",
+          "actual": "30"
+        },
+        "top_shell_layers": {
+          "expected": "4",
+          "actual": "4"
+        },
+        "bottom_shell_layers": {
+          "expected": "4",
+          "actual": "4"
+        },
+        "sparse_infill_pattern": {
+          "expected": "gyroid",
+          "actual": "gyroid"
+        }
+      },
+      "critical_process_mismatches": {},
       "settings_pass": true,
+      "support_blocker_names_expected": [],
+      "support_blocker_names_in_3mf": [],
+      "support_blocker_manifest_pass": true,
       "slice_return_code": 0,
       "warnings": [
         ""
       ],
       "slice_pass": true,
       "gcode": {
-        "total_estimated_time": "7m 2s",
-        "filament_length_mm": 128.6,
+        "total_estimated_time": "7m 24s",
+        "filament_length_mm": 128.39,
         "filament_weight_g": 0.39
       },
-      "pass": true
+      "pass": true,
+      "support_blocker_count": 0,
+      "support_enforcer_count": 0,
+      "support_blocker_check": {
+        "blocker_count": 0,
+        "extrusion_midpoints": 21117,
+        "support_midpoints": 4894,
+        "support_test_midpoints": 4894,
+        "object_z_min_mm": 0.2,
+        "functional_test_midpoints": 4894,
+        "raft_z_shift_mm": 0.0,
+        "gcode_process": {
+          "ideal_layer_time_min_s": 0.01826,
+          "ideal_layer_time_max_s": 4.90571,
+          "ideal_layers_under_4s": 590,
+          "layer_count": 591,
+          "max_commanded_volumetric_flow_mm3_s": 10.82377,
+          "p95_commanded_volumetric_flow_mm3_s": 6.95274,
+          "hot_end_volumetric_limit_mm3_s": 21.0,
+          "sustained_window_min_distance_mm": 10.0,
+          "max_sustained_volumetric_flow_mm3_s": 6.95603,
+          "sustained_flow_debug": {
+            "flow_mm3_s": 6.956034951891959,
+            "run_id": 168,
+            "window_distance_mm": 10.17744475529566,
+            "window_seconds": 0.06784963170197106,
+            "end_line_number": 4740,
+            "end_line": "G3 X140.13 Y140.209 I2.25 J1.06 E.01641",
+            "feature": "Support"
+          },
+          "volumetric_flow_pass": true,
+          "instantaneous_flow_note": "instantaneous maxima include pressure-advance micro-segments and are diagnostics; the hard gate is the sustained >=10 mm continuous-extrusion window",
+          "max_flow_debug": {
+            "flow_mm3_s": 10.823768439269402,
+            "line_number": 4729,
+            "line": "G1 X140.892 Y141.079 E.00003",
+            "extrusion_mm": 3e-05,
+            "linear_distance_mm": 0.0010000000000047748,
+            "feed_mm_min": 9000.0,
+            "feature": "Support"
+          }
+        },
+        "arrangement": {
+          "bbox_xy_mm": [
+            136.10000610351562,
+            140.10000610351562
+          ],
+          "translation_xy_mm": [
+            128.00001,
+            128.00001
+          ],
+          "width_error_mm": 5e-06,
+          "depth_error_mm": 5e-06,
+          "extent_match_pass": true
+        },
+        "violations": [],
+        "violation_count": 0,
+        "functional_void_count": 0,
+        "functional_violations": [],
+        "functional_violation_count": 0,
+        "support_acceptance": {
+          "checks": [
+            {
+              "label": "antenna_coax_bore_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            }
+          ],
+          "pass": true,
+          "acceptance_model": "functional feature support intrusion; drill-through pilot support is reported separately"
+        },
+        "gcode_dimensions": {
+          "checks": [],
+          "pass": true
+        },
+        "pass": true
+      }
+    },
+    {
+      "part": "aida_diff_lower_chassis",
+      "source_stl_sha256": "5596f2ccee79fa17592651b16357f361089271e8cf87c8bced643950beef1114",
+      "3mf_sha256": "c599ed81795d6f2736d8d2daef50da5b4a7f608d4cd63472c7242a4788896f06",
+      "gcode_sha256": "27d1fad6b9d2c261814639fb96b23e070a60b1711108c8f32aa6cf265a50c317",
+      "source_faces": 13948,
+      "3mf_faces": 13948,
+      "max_vertex_error_mm": 2.4344450279452726e-06,
+      "bounds_max_error_mm": 1.7166138093216432e-06,
+      "volume_relative_error": 7.489995219451059e-09,
+      "geometry_pass": true,
+      "project_settings": {
+        "printer_model": "Bambu Lab P1S",
+        "printer_settings_id": "Bambu Lab P1S 0.4 nozzle",
+        "nozzle_diameter": [
+          "0.4"
+        ],
+        "filament_type": [
+          "PLA"
+        ],
+        "filament_settings_id": [
+          "AIDA Black PLA @BBL P1S 0.4 nozzle"
+        ],
+        "filament_colour": [
+          "#151515"
+        ]
+      },
+      "critical_process_settings": {
+        "layer_height": {
+          "expected": "0.2",
+          "actual": "0.2"
+        },
+        "wall_loops": {
+          "expected": "4",
+          "actual": "4"
+        },
+        "sparse_infill_density": {
+          "expected": "25%",
+          "actual": "25%"
+        },
+        "enable_support": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "support_type": {
+          "expected": "tree(auto)",
+          "actual": "tree(auto)"
+        },
+        "xy_hole_compensation": {
+          "expected": "0.04",
+          "actual": "0.04"
+        },
+        "xy_contour_compensation": {
+          "expected": "0",
+          "actual": "0"
+        },
+        "elefant_foot_compensation": {
+          "expected": "0.15",
+          "actual": "0.15"
+        },
+        "precise_outer_wall": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "bridge_speed": {
+          "expected": [
+            "50",
+            "50"
+          ],
+          "actual": [
+            "50",
+            "50"
+          ]
+        },
+        "bridge_flow": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "seam_position": {
+          "expected": "aligned",
+          "actual": "aligned"
+        },
+        "support_threshold_angle": {
+          "expected": "30",
+          "actual": "30"
+        },
+        "top_shell_layers": {
+          "expected": "5",
+          "actual": "5"
+        },
+        "bottom_shell_layers": {
+          "expected": "4",
+          "actual": "4"
+        },
+        "sparse_infill_pattern": {
+          "expected": "gyroid",
+          "actual": "gyroid"
+        }
+      },
+      "critical_process_mismatches": {},
+      "settings_pass": true,
+      "support_blocker_names_expected": [
+        "blk_hole_1",
+        "blk_hole_2",
+        "blk_m3_1",
+        "blk_m3_2",
+        "blk_m3_3",
+        "blk_m3_4",
+        "blk_pilot_16"
+      ],
+      "support_blocker_names_in_3mf": [
+        "blk_hole_1",
+        "blk_hole_2",
+        "blk_m3_1",
+        "blk_m3_2",
+        "blk_m3_3",
+        "blk_m3_4",
+        "blk_pilot_16"
+      ],
+      "support_blocker_manifest_pass": true,
+      "slice_return_code": 0,
+      "warnings": [
+        ""
+      ],
+      "slice_pass": true,
+      "gcode": {
+        "total_estimated_time": "2h 44m 27s",
+        "filament_length_mm": 19461.31,
+        "filament_weight_g": 58.98
+      },
+      "pass": true,
+      "support_blocker_count": 7,
+      "support_enforcer_count": 0,
+      "support_blocker_check": {
+        "blocker_count": 7,
+        "extrusion_midpoints": 655355,
+        "support_midpoints": 462179,
+        "support_test_midpoints": 462179,
+        "object_z_min_mm": 0.2,
+        "functional_test_midpoints": 462179,
+        "raft_z_shift_mm": 0.0,
+        "gcode_process": {
+          "ideal_layer_time_min_s": 0.12884,
+          "ideal_layer_time_max_s": 298.61823,
+          "ideal_layers_under_4s": 31,
+          "layer_count": 255,
+          "max_commanded_volumetric_flow_mm3_s": 25.50525,
+          "p95_commanded_volumetric_flow_mm3_s": 20.59823,
+          "hot_end_volumetric_limit_mm3_s": 21.0,
+          "sustained_window_min_distance_mm": 10.0,
+          "max_sustained_volumetric_flow_mm3_s": 20.58863,
+          "sustained_flow_debug": {
+            "flow_mm3_s": 20.588627922792092,
+            "run_id": 1285,
+            "window_distance_mm": 10.615402685639536,
+            "window_seconds": 0.041155374813954745,
+            "end_line_number": 51707,
+            "end_line": "G2 X112.477 Y144.869 I-.564 J-.066 E.01986",
+            "feature": "Sparse infill"
+          },
+          "volumetric_flow_pass": true,
+          "instantaneous_flow_note": "instantaneous maxima include pressure-advance micro-segments and are diagnostics; the hard gate is the sustained >=10 mm continuous-extrusion window",
+          "max_flow_debug": {
+            "flow_mm3_s": 25.5052491271537,
+            "line_number": 220775,
+            "line": "G1 X154.415 Y101.097 E.00013",
+            "extrusion_mm": 0.00013,
+            "linear_distance_mm": 0.003162277660169997,
+            "feed_mm_min": 15476.455,
+            "feature": "Inner wall"
+          }
+        },
+        "arrangement": {
+          "bbox_xy_mm": [
+            82.0999984741211,
+            93.50419616699219
+          ],
+          "translation_xy_mm": [
+            128.0,
+            128.0
+          ],
+          "width_error_mm": 0.0,
+          "depth_error_mm": 8e-06,
+          "extent_match_pass": true
+        },
+        "violations": [
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              26.1007,
+              -15.7844,
+              37.6
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              26.0515,
+              -15.5371,
+              37.6
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              25.9345,
+              -15.3136,
+              37.6
+            ]
+          },
+          {
+            "blocker": "blk_hole_2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              52.7453,
+              -17.9127,
+              37.6
+            ]
+          },
+          {
+            "blocker": "blk_hole_2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              52.511,
+              -17.7887,
+              37.6
+            ]
+          },
+          {
+            "blocker": "blk_hole_2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              52.2529,
+              -17.7279,
+              37.6
+            ]
+          },
+          {
+            "blocker": "blk_hole_2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              51.9879,
+              -17.7342,
+              37.6
+            ]
+          },
+          {
+            "blocker": "blk_hole_2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              52.8451,
+              -17.9675,
+              37.8
+            ]
+          },
+          {
+            "blocker": "blk_hole_2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              52.6162,
+              -17.8457,
+              37.8
+            ]
+          },
+          {
+            "blocker": "blk_hole_2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              52.3639,
+              -17.7861,
+              37.8
+            ]
+          },
+          {
+            "blocker": "blk_hole_2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              52.1047,
+              -17.7924,
+              37.8
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              26.0741,
+              -15.9426,
+              37.8
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              26.0959,
+              -15.6977,
+              37.8
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              26.0473,
+              -15.4567,
+              37.8
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              25.9323,
+              -15.2394,
+              37.8
+            ]
+          },
+          {
+            "blocker": "blk_hole_2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              52.7143,
+              -17.9291,
+              38.0
+            ]
+          },
+          {
+            "blocker": "blk_hole_2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              52.4455,
+              -17.8673,
+              38.0
+            ]
+          },
+          {
+            "blocker": "blk_hole_2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              52.1699,
+              -17.8765,
+              38.0
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              26.0747,
+              -15.8582,
+              38.0
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              26.0968,
+              -15.619,
+              38.0
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              26.0495,
+              -15.3834,
+              38.0
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              25.9368,
+              -15.1713,
+              38.0
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              26.9435,
+              -11.7699,
+              38.0
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              27.1034,
+              -11.5986,
+              38.0
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              26.0594,
+              -15.6451,
+              38.2
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              26.0389,
+              -15.4097,
+              38.2
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              25.9554,
+              -15.1887,
+              38.2
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              32.0218,
+              -17.8128,
+              38.2
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              26.9386,
+              -11.8122,
+              38.2
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              27.1045,
+              -11.6413,
+              38.2
+            ]
+          },
+          {
+            "blocker": "blk_hole_2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              52.6725,
+              -17.9416,
+              38.2
+            ]
+          },
+          {
+            "blocker": "blk_hole_2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              52.4036,
+              -17.9203,
+              38.2
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              32.0966,
+              -17.7605,
+              38.4
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              26.8228,
+              -11.8866,
+              38.4
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              27.0138,
+              -11.759,
+              38.4
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              27.1645,
+              -11.5856,
+              38.4
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              26.0605,
+              -15.6104,
+              38.4
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              26.0333,
+              -15.3314,
+              38.4
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              25.8994,
+              -15.051,
+              38.4
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              26.9135,
+              -11.7764,
+              38.6
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              27.098,
+              -11.5981,
+              38.6
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              26.0392,
+              -15.6218,
+              38.6
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              26.0282,
+              -15.3945,
+              38.6
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              25.9433,
+              -15.1833,
+              38.6
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              25.8514,
+              -14.9825,
+              38.6
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              25.9311,
+              -15.4234,
+              38.8
+            ]
+          },
+          {
+            "blocker": "blk_hole_1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              25.8774,
+              -15.2543,
+              38.8
+            ]
+          }
+        ],
+        "violation_count": 47,
+        "functional_void_count": 7,
+        "functional_violations": [],
+        "functional_violation_count": 0,
+        "support_acceptance": {
+          "checks": [
+            {
+              "label": "M3_hole_1_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            },
+            {
+              "label": "M3_hole_2_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            },
+            {
+              "label": "M3_hole_3_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            },
+            {
+              "label": "M3_hole_4_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            },
+            {
+              "label": "pilot_1p6_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            },
+            {
+              "label": "hole_3p51_1_interior_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            },
+            {
+              "label": "hole_3p51_2_interior_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            }
+          ],
+          "pass": true,
+          "acceptance_model": "functional feature support intrusion; drill-through pilot support is reported separately"
+        },
+        "gcode_dimensions": {
+          "checks": [
+            {
+              "label": "M3_clearance_x-13_y-12",
+              "requirement": {
+                "min_diameter_mm": 3.25,
+                "max_diameter_mm": 3.6,
+                "max_spread_p95_p05_mm": 0.06
+              },
+              "pass": true,
+              "sample_count": 95,
+              "median_diameter_mm": 3.43367,
+              "p05_diameter_mm": 3.43274,
+              "p95_diameter_mm": 3.46013,
+              "spread_p95_p05_mm": 0.02739
+            },
+            {
+              "label": "M3_clearance_x-13_y+12",
+              "requirement": {
+                "min_diameter_mm": 3.25,
+                "max_diameter_mm": 3.6,
+                "max_spread_p95_p05_mm": 0.06
+              },
+              "pass": true,
+              "sample_count": 92,
+              "median_diameter_mm": 3.43352,
+              "p05_diameter_mm": 3.43272,
+              "p95_diameter_mm": 3.4537,
+              "spread_p95_p05_mm": 0.02098
+            },
+            {
+              "label": "M3_clearance_x+13_y-12",
+              "requirement": {
+                "min_diameter_mm": 3.25,
+                "max_diameter_mm": 3.6,
+                "max_spread_p95_p05_mm": 0.06
+              },
+              "pass": true,
+              "sample_count": 90,
+              "median_diameter_mm": 3.43346,
+              "p05_diameter_mm": 3.4326,
+              "p95_diameter_mm": 3.45309,
+              "spread_p95_p05_mm": 0.02049
+            },
+            {
+              "label": "M3_clearance_x+13_y+12",
+              "requirement": {
+                "min_diameter_mm": 3.25,
+                "max_diameter_mm": 3.6,
+                "max_spread_p95_p05_mm": 0.06
+              },
+              "pass": true,
+              "sample_count": 91,
+              "median_diameter_mm": 3.43344,
+              "p05_diameter_mm": 3.4327,
+              "p95_diameter_mm": 3.45388,
+              "spread_p95_p05_mm": 0.02117
+            }
+          ],
+          "pass": true
+        },
+        "pass": true
+      }
+    },
+    {
+      "part": "aida_diff_upper_frame",
+      "source_stl_sha256": "34ef3e39e01e612576582690cfc530f3b6ff559ed720c021471f8e6b218bb023",
+      "3mf_sha256": "cb20d52c9e1566a0f6e1ebd336e4bcd77aef11ae778578e4c6e993ed456cb5eb",
+      "gcode_sha256": "0e406981be86251b3363f93d5be8718af0beba5096e584e9cd8fcd9d3eef517c",
+      "source_faces": 6248,
+      "3mf_faces": 6248,
+      "max_vertex_error_mm": 1.6475840825985503e-06,
+      "bounds_max_error_mm": 1.9073486612342094e-07,
+      "volume_relative_error": 1.4483529910370441e-08,
+      "geometry_pass": true,
+      "project_settings": {
+        "printer_model": "Bambu Lab P1S",
+        "printer_settings_id": "Bambu Lab P1S 0.4 nozzle",
+        "nozzle_diameter": [
+          "0.4"
+        ],
+        "filament_type": [
+          "PLA"
+        ],
+        "filament_settings_id": [
+          "AIDA Black PLA @BBL P1S 0.4 nozzle"
+        ],
+        "filament_colour": [
+          "#151515"
+        ]
+      },
+      "critical_process_settings": {
+        "layer_height": {
+          "expected": "0.2",
+          "actual": "0.2"
+        },
+        "wall_loops": {
+          "expected": "4",
+          "actual": "4"
+        },
+        "sparse_infill_density": {
+          "expected": "30%",
+          "actual": "30%"
+        },
+        "enable_support": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "support_type": {
+          "expected": "normal(manual)",
+          "actual": "normal(manual)"
+        },
+        "xy_hole_compensation": {
+          "expected": "0.08",
+          "actual": "0.08"
+        },
+        "xy_contour_compensation": {
+          "expected": "0",
+          "actual": "0"
+        },
+        "elefant_foot_compensation": {
+          "expected": "0.15",
+          "actual": "0.15"
+        },
+        "precise_outer_wall": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "bridge_speed": {
+          "expected": [
+            "50",
+            "50"
+          ],
+          "actual": [
+            "50",
+            "50"
+          ]
+        },
+        "bridge_flow": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "seam_position": {
+          "expected": "aligned",
+          "actual": "aligned"
+        },
+        "support_threshold_angle": {
+          "expected": "30",
+          "actual": "30"
+        },
+        "top_shell_layers": {
+          "expected": "5",
+          "actual": "5"
+        },
+        "bottom_shell_layers": {
+          "expected": "4",
+          "actual": "4"
+        },
+        "sparse_infill_pattern": {
+          "expected": "gyroid",
+          "actual": "gyroid"
+        }
+      },
+      "critical_process_mismatches": {},
+      "settings_pass": true,
+      "support_blocker_names_expected": [
+        "blk_bore",
+        "blk_m2_1",
+        "blk_m2_2",
+        "blk_m2_3",
+        "blk_m2_4",
+        "blk_m3_1",
+        "blk_m3_2",
+        "blk_m3_3",
+        "blk_m3_4",
+        "enf_middeck_lower",
+        "enf_middeck_upper",
+        "enf_tower_underside"
+      ],
+      "support_blocker_names_in_3mf": [
+        "blk_bore",
+        "blk_m2_1",
+        "blk_m2_2",
+        "blk_m2_3",
+        "blk_m2_4",
+        "blk_m3_1",
+        "blk_m3_2",
+        "blk_m3_3",
+        "blk_m3_4",
+        "enf_middeck_lower",
+        "enf_middeck_upper",
+        "enf_tower_underside"
+      ],
+      "support_blocker_manifest_pass": true,
+      "slice_return_code": 0,
+      "warnings": [
+        ""
+      ],
+      "slice_pass": true,
+      "gcode": {
+        "total_estimated_time": "1h 13m 45s",
+        "filament_length_mm": 9731.19,
+        "filament_weight_g": 29.49
+      },
+      "pass": true,
+      "support_blocker_count": 9,
+      "support_enforcer_count": 3,
+      "support_blocker_check": {
+        "blocker_count": 9,
+        "extrusion_midpoints": 183968,
+        "support_midpoints": 8664,
+        "support_test_midpoints": 8664,
+        "object_z_min_mm": 0.2,
+        "functional_test_midpoints": 8664,
+        "raft_z_shift_mm": 0.0,
+        "gcode_process": {
+          "ideal_layer_time_min_s": 0.00235,
+          "ideal_layer_time_max_s": 98.67668,
+          "ideal_layers_under_4s": 379,
+          "layer_count": 596,
+          "max_commanded_volumetric_flow_mm3_s": 31.02103,
+          "p95_commanded_volumetric_flow_mm3_s": 20.60918,
+          "hot_end_volumetric_limit_mm3_s": 21.0,
+          "sustained_window_min_distance_mm": 10.0,
+          "max_sustained_volumetric_flow_mm3_s": 20.59211,
+          "sustained_flow_debug": {
+            "flow_mm3_s": 20.59210805148978,
+            "run_id": 7758,
+            "window_distance_mm": 10.027612601090768,
+            "window_seconds": 0.03887654263415849,
+            "end_line_number": 125363,
+            "end_line": "G1 X120.284 Y139.15 E.00387",
+            "feature": "Sparse infill"
+          },
+          "volumetric_flow_pass": true,
+          "instantaneous_flow_note": "instantaneous maxima include pressure-advance micro-segments and are diagnostics; the hard gate is the sustained >=10 mm continuous-extrusion window",
+          "max_flow_debug": {
+            "flow_mm3_s": 31.021030589032062,
+            "line_number": 215646,
+            "line": "G1 X137.808 Y122.113 E.00005",
+            "extrusion_mm": 5e-05,
+            "linear_distance_mm": 0.0010000000000047748,
+            "feed_mm_min": 15476.455,
+            "feature": "Inner wall"
+          }
+        },
+        "arrangement": {
+          "bbox_xy_mm": [
+            106.0,
+            101.0
+          ],
+          "translation_xy_mm": [
+            128.0,
+            128.0
+          ],
+          "width_error_mm": 2e-06,
+          "depth_error_mm": 0.0,
+          "extent_match_pass": true
+        },
+        "violations": [
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.454,
+              2.877,
+              17.5
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.577,
+              1.4385,
+              17.5
+            ]
+          },
+          {
+            "blocker": "blk_m2_4",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.454,
+              -2.877,
+              17.5
+            ]
+          },
+          {
+            "blocker": "blk_m2_4",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.577,
+              -4.169,
+              17.5
+            ]
+          },
+          {
+            "blocker": "blk_m2_4",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              9.0155,
+              -5.461,
+              17.5
+            ]
+          },
+          {
+            "blocker": "blk_m2_4",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.454,
+              -4.32,
+              17.5
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.577,
+              4.2635,
+              17.5
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              9.0155,
+              5.461,
+              17.5
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.454,
+              4.32,
+              17.5
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.454,
+              2.877,
+              17.8
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.577,
+              1.4385,
+              17.8
+            ]
+          },
+          {
+            "blocker": "blk_m2_4",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.454,
+              -2.877,
+              17.8
+            ]
+          },
+          {
+            "blocker": "blk_m2_4",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.577,
+              -4.169,
+              17.8
+            ]
+          },
+          {
+            "blocker": "blk_m2_4",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              9.0155,
+              -5.461,
+              17.8
+            ]
+          },
+          {
+            "blocker": "blk_m2_4",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.454,
+              -4.32,
+              17.8
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.577,
+              4.2635,
+              17.8
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              9.0155,
+              5.461,
+              17.8
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.454,
+              4.32,
+              17.8
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.454,
+              2.877,
+              18.1
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.577,
+              1.4385,
+              18.1
+            ]
+          },
+          {
+            "blocker": "blk_m2_4",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.454,
+              -2.877,
+              18.1
+            ]
+          },
+          {
+            "blocker": "blk_m2_4",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.577,
+              -4.169,
+              18.1
+            ]
+          },
+          {
+            "blocker": "blk_m2_4",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              9.0155,
+              -5.461,
+              18.1
+            ]
+          },
+          {
+            "blocker": "blk_m2_4",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.454,
+              -4.32,
+              18.1
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.577,
+              4.2635,
+              18.1
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              9.0155,
+              5.461,
+              18.1
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.454,
+              4.32,
+              18.1
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.454,
+              2.877,
+              18.4
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.577,
+              1.4385,
+              18.4
+            ]
+          },
+          {
+            "blocker": "blk_m2_4",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.454,
+              -2.877,
+              18.4
+            ]
+          },
+          {
+            "blocker": "blk_m2_4",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.577,
+              -4.169,
+              18.4
+            ]
+          },
+          {
+            "blocker": "blk_m2_4",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              9.0155,
+              -5.461,
+              18.4
+            ]
+          },
+          {
+            "blocker": "blk_m2_4",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.454,
+              -4.32,
+              18.4
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.577,
+              4.2635,
+              18.4
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              9.0155,
+              5.461,
+              18.4
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.454,
+              4.32,
+              18.4
+            ]
+          },
+          {
+            "blocker": "blk_m2_4",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.454,
+              -4.32,
+              18.7
+            ]
+          },
+          {
+            "blocker": "blk_m2_4",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              9.0155,
+              -5.461,
+              18.7
+            ]
+          },
+          {
+            "blocker": "blk_m2_4",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.577,
+              -4.169,
+              18.7
+            ]
+          },
+          {
+            "blocker": "blk_m2_4",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.454,
+              -2.877,
+              18.7
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.577,
+              1.4385,
+              18.7
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.454,
+              2.877,
+              18.7
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              10.454,
+              4.32,
+              18.7
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              9.0155,
+              5.461,
+              18.7
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.577,
+              4.2635,
+              18.7
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.4127,
+              3.159,
+              19.0
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.337,
+              3.3353,
+              19.0
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.212,
+              3.4809,
+              19.0
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.0492,
+              3.5824,
+              19.0
+            ]
+          },
+          {
+            "blocker": "blk_m2_3",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.8635,
+              3.6306,
+              19.0
+            ]
+          }
+        ],
+        "violation_count": 327,
+        "functional_void_count": 9,
+        "functional_violations": [
+          {
+            "void": "M2_servo_R2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.594,
+              2.538,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.717,
+              2.3735,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.9275,
+              2.382,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.1237,
+              2.4589,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.2839,
+              2.5956,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.3907,
+              2.7773,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.003,
+              2.877,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.577,
+              3.239,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.6792,
+              3.6202,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.8843,
+              3.6254,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.0808,
+              3.5659,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.1963,
+              3.5024,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.2392,
+              3.4654,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.278,
+              3.426,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.3432,
+              3.3257,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.4141,
+              3.1552,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.3114,
+              -2.6263,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.1838,
+              -2.4971,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.0251,
+              -2.409,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.848,
+              -2.369,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.6668,
+              -2.3804,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.577,
+              -2.638,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.003,
+              -2.877,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.4313,
+              -2.9866,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.3989,
+              -3.2002,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.2963,
+              -3.3904,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.1357,
+              -3.5348,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.9358,
+              -3.6167,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.7199,
+              -3.6264,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.594,
+              -3.3395,
+              19.3
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.577,
+              -3.3335,
+              19.6
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.618,
+              -3.613,
+              19.6
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.7641,
+              -3.6303,
+              19.6
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.9705,
+              -3.6066,
+              19.6
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.1582,
+              -3.5177,
+              19.6
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.3071,
+              -3.373,
+              19.6
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.4014,
+              -3.1879,
+              19.6
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.4309,
+              -2.9823,
+              19.6
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.003,
+              -2.877,
+              19.6
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.577,
+              -2.638,
+              19.6
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.5993,
+              -2.3917,
+              19.6
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.6443,
+              -2.3786,
+              19.6
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.686,
+              -2.3695,
+              19.6
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.753,
+              -2.3627,
+              19.6
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.849,
+              -2.3628,
+              19.6
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              7.9655,
+              -2.3845,
+              19.6
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.1298,
+              -2.4629,
+              19.6
+            ]
+          },
+          {
+            "void": "M2_servo_R1",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.2959,
+              -2.6114,
+              19.6
+            ]
+          },
+          {
+            "void": "M2_servo_R2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.4127,
+              3.159,
+              19.6
+            ]
+          },
+          {
+            "void": "M2_servo_R2",
+            "feature": "Support",
+            "oriented_xyz_mm": [
+              8.337,
+              3.3353,
+              19.6
+            ]
+          }
+        ],
+        "functional_violation_count": 147,
+        "support_acceptance": {
+          "checks": [
+            {
+              "label": "bearing_bore_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            },
+            {
+              "label": "M3_frame_hole_1_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            },
+            {
+              "label": "M3_frame_hole_2_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            },
+            {
+              "label": "M3_frame_hole_3_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            },
+            {
+              "label": "M3_frame_hole_4_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            },
+            {
+              "label": "M2_servo_pilot_1_support",
+              "count": 0,
+              "maximum": null,
+              "minimum": null,
+              "pass": true,
+              "note": "drill-through pilot; count is a removability metric, not a hard failure"
+            },
+            {
+              "label": "M2_servo_pilot_2_support",
+              "count": 0,
+              "maximum": null,
+              "minimum": null,
+              "pass": true,
+              "note": "drill-through pilot; count is a removability metric, not a hard failure"
+            },
+            {
+              "label": "M2_servo_pilot_3_support",
+              "count": 104,
+              "maximum": null,
+              "minimum": null,
+              "pass": true,
+              "note": "drill-through pilot; count is a removability metric, not a hard failure"
+            },
+            {
+              "label": "M2_servo_pilot_4_support",
+              "count": 103,
+              "maximum": null,
+              "minimum": null,
+              "pass": true,
+              "note": "drill-through pilot; count is a removability metric, not a hard failure"
+            }
+          ],
+          "pass": true,
+          "acceptance_model": "functional feature support intrusion; drill-through pilot support is reported separately"
+        },
+        "gcode_dimensions": {
+          "checks": [
+            {
+              "label": "bearing_bore_lower",
+              "requirement": {
+                "min_diameter_mm": 18.99,
+                "max_diameter_mm": 19.07,
+                "max_spread_p95_p05_mm": 0.08
+              },
+              "pass": true,
+              "sample_count": 2298,
+              "median_diameter_mm": 19.03486,
+              "p05_diameter_mm": 19.0201,
+              "p95_diameter_mm": 19.04659,
+              "spread_p95_p05_mm": 0.02649
+            },
+            {
+              "label": "bearing_bore_upper",
+              "requirement": {
+                "min_diameter_mm": 18.99,
+                "max_diameter_mm": 19.07,
+                "max_spread_p95_p05_mm": 0.08
+              },
+              "pass": true,
+              "sample_count": 1565,
+              "median_diameter_mm": 19.03476,
+              "p05_diameter_mm": 19.01929,
+              "p95_diameter_mm": 19.04606,
+              "spread_p95_p05_mm": 0.02677
+            },
+            {
+              "label": "M3_frame_hole_x-13_y-12",
+              "requirement": {
+                "min_diameter_mm": 3.25,
+                "max_diameter_mm": 3.62,
+                "max_spread_p95_p05_mm": 0.06
+              },
+              "pass": true,
+              "sample_count": 191,
+              "median_diameter_mm": 3.53287,
+              "p05_diameter_mm": 3.51295,
+              "p95_diameter_mm": 3.5367,
+              "spread_p95_p05_mm": 0.02375
+            },
+            {
+              "label": "M3_frame_hole_x-13_y+12",
+              "requirement": {
+                "min_diameter_mm": 3.25,
+                "max_diameter_mm": 3.62,
+                "max_spread_p95_p05_mm": 0.06
+              },
+              "pass": true,
+              "sample_count": 190,
+              "median_diameter_mm": 3.53287,
+              "p05_diameter_mm": 3.51768,
+              "p95_diameter_mm": 3.53504,
+              "spread_p95_p05_mm": 0.01736
+            },
+            {
+              "label": "M3_frame_hole_x+13_y-12",
+              "requirement": {
+                "min_diameter_mm": 3.25,
+                "max_diameter_mm": 3.62,
+                "max_spread_p95_p05_mm": 0.06
+              },
+              "pass": true,
+              "sample_count": 196,
+              "median_diameter_mm": 3.5328,
+              "p05_diameter_mm": 3.51242,
+              "p95_diameter_mm": 3.54102,
+              "spread_p95_p05_mm": 0.0286
+            },
+            {
+              "label": "M3_frame_hole_x+13_y+12",
+              "requirement": {
+                "min_diameter_mm": 3.25,
+                "max_diameter_mm": 3.62,
+                "max_spread_p95_p05_mm": 0.06
+              },
+              "pass": true,
+              "sample_count": 193,
+              "median_diameter_mm": 3.5328,
+              "p05_diameter_mm": 3.5132,
+              "p95_diameter_mm": 3.53773,
+              "spread_p95_p05_mm": 0.02454
+            }
+          ],
+          "pass": true
+        },
+        "pass": true
+      }
+    },
+    {
+      "part": "aida_diff_mast_cap_m15x3",
+      "source_stl_sha256": "839c8d4fc133abe2123703136c7d2626a50f8fea41ff52c8c0700878b6e1407d",
+      "3mf_sha256": "6a277a8fa9b40e592decc1459986e3a44dd6f1f33b6b0b0ecf92928ab687a046",
+      "gcode_sha256": "f3fa0ac337a63a36097d05b7c0614832ea5153184bce142b68dac6332487d4b8",
+      "source_faces": 2932,
+      "3mf_faces": 2932,
+      "max_vertex_error_mm": 7.883079377932672e-07,
+      "bounds_max_error_mm": 2.197265995818043e-07,
+      "volume_relative_error": 1.7396196357247632e-08,
+      "geometry_pass": true,
+      "project_settings": {
+        "printer_model": "Bambu Lab P1S",
+        "printer_settings_id": "Bambu Lab P1S 0.4 nozzle",
+        "nozzle_diameter": [
+          "0.4"
+        ],
+        "filament_type": [
+          "PLA"
+        ],
+        "filament_settings_id": [
+          "AIDA Black PLA @BBL P1S 0.4 nozzle"
+        ],
+        "filament_colour": [
+          "#151515"
+        ]
+      },
+      "critical_process_settings": {
+        "layer_height": {
+          "expected": "0.16",
+          "actual": "0.16"
+        },
+        "wall_loops": {
+          "expected": "4",
+          "actual": "4"
+        },
+        "sparse_infill_density": {
+          "expected": "30%",
+          "actual": "30%"
+        },
+        "enable_support": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "support_type": {
+          "expected": "normal(manual)",
+          "actual": "normal(manual)"
+        },
+        "xy_hole_compensation": {
+          "expected": "0",
+          "actual": "0"
+        },
+        "xy_contour_compensation": {
+          "expected": "0",
+          "actual": "0"
+        },
+        "elefant_foot_compensation": {
+          "expected": "0.15",
+          "actual": "0.15"
+        },
+        "precise_outer_wall": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "bridge_speed": {
+          "expected": [
+            "50",
+            "50"
+          ],
+          "actual": [
+            "50",
+            "50"
+          ]
+        },
+        "bridge_flow": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "seam_position": {
+          "expected": "aligned",
+          "actual": "aligned"
+        },
+        "support_threshold_angle": {
+          "expected": "30",
+          "actual": "30"
+        },
+        "top_shell_layers": {
+          "expected": "5",
+          "actual": "5"
+        },
+        "bottom_shell_layers": {
+          "expected": "5",
+          "actual": "5"
+        },
+        "sparse_infill_pattern": {
+          "expected": "gyroid",
+          "actual": "gyroid"
+        }
+      },
+      "critical_process_mismatches": {},
+      "settings_pass": true,
+      "support_blocker_names_expected": [
+        "blk_m3_cross",
+        "blk_shaft_bore",
+        "enf_wing_underside_L",
+        "enf_wing_underside_R"
+      ],
+      "support_blocker_names_in_3mf": [
+        "blk_m3_cross",
+        "blk_shaft_bore",
+        "enf_wing_underside_L",
+        "enf_wing_underside_R"
+      ],
+      "support_blocker_manifest_pass": true,
+      "slice_return_code": 0,
+      "warnings": [
+        ""
+      ],
+      "slice_pass": true,
+      "gcode": {
+        "total_estimated_time": "18m 48s",
+        "filament_length_mm": 1914.15,
+        "filament_weight_g": 5.8
+      },
+      "pass": true,
+      "support_blocker_count": 2,
+      "support_enforcer_count": 2,
+      "support_blocker_check": {
+        "blocker_count": 2,
+        "extrusion_midpoints": 64611,
+        "support_midpoints": 1243,
+        "support_test_midpoints": 1002,
+        "object_z_min_mm": 0.2,
+        "functional_test_midpoints": 1002,
+        "raft_z_shift_mm": 0.56,
+        "gcode_process": {
+          "ideal_layer_time_min_s": 0.0016,
+          "ideal_layer_time_max_s": 53.40838,
+          "ideal_layers_under_4s": 378,
+          "layer_count": 393,
+          "max_commanded_volumetric_flow_mm3_s": 21.01388,
+          "p95_commanded_volumetric_flow_mm3_s": 15.22133,
+          "hot_end_volumetric_limit_mm3_s": 21.0,
+          "sustained_window_min_distance_mm": 10.0,
+          "max_sustained_volumetric_flow_mm3_s": 20.57962,
+          "sustained_flow_debug": {
+            "flow_mm3_s": 20.579621108676115,
+            "run_id": 408,
+            "window_distance_mm": 34.20711922808337,
+            "window_seconds": 0.1558611612919175,
+            "end_line_number": 8901,
+            "end_line": "G3 X122.172 Y126.009 I5.34 J2.328 E1.33355",
+            "feature": "Gap infill"
+          },
+          "volumetric_flow_pass": true,
+          "instantaneous_flow_note": "instantaneous maxima include pressure-advance micro-segments and are diagnostics; the hard gate is the sustained >=10 mm continuous-extrusion window",
+          "max_flow_debug": {
+            "flow_mm3_s": 21.01388380905586,
+            "line_number": 8719,
+            "line": "G1 X122.156 Y126 E.00092",
+            "extrusion_mm": 0.00092,
+            "linear_distance_mm": 0.02200000000000557,
+            "feed_mm_min": 12535.061,
+            "feature": "Gap infill"
+          }
+        },
+        "arrangement": {
+          "bbox_xy_mm": [
+            110.75,
+            119.0
+          ],
+          "translation_xy_mm": [
+            128.0,
+            128.0
+          ],
+          "width_error_mm": 0.0,
+          "depth_error_mm": 0.0,
+          "extent_match_pass": true
+        },
+        "violations": [],
+        "violation_count": 0,
+        "functional_void_count": 3,
+        "functional_violations": [],
+        "functional_violation_count": 0,
+        "support_acceptance": {
+          "checks": [
+            {
+              "label": "M3_crosspin_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            },
+            {
+              "label": "shaft_bore_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            },
+            {
+              "label": "magnet_pocket_support",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            },
+            {
+              "label": "wing_underside_support_present",
+              "count": 170,
+              "maximum": null,
+              "minimum": 50,
+              "pass": true,
+              "note": ""
+            },
+            {
+              "label": "socket_roof_bridge_segments",
+              "count": 239,
+              "maximum": null,
+              "minimum": 50,
+              "pass": true,
+              "note": ""
+            }
+          ],
+          "pass": true,
+          "acceptance_model": "functional feature support intrusion; drill-through pilot support is reported separately"
+        },
+        "gcode_dimensions": {
+          "checks": [
+            {
+              "label": "mast_socket_bore",
+              "requirement": {
+                "min_diameter_mm": 10.02,
+                "max_diameter_mm": 10.25,
+                "max_spread_p95_p05_mm": 0.09
+              },
+              "pass": true,
+              "sample_count": 1960,
+              "median_diameter_mm": 10.1776,
+              "p05_diameter_mm": 10.16136,
+              "p95_diameter_mm": 10.1946,
+              "spread_p95_p05_mm": 0.03324
+            }
+          ],
+          "pass": true
+        },
+        "pass": true
+      }
+    },
+    {
+      "part": "aida_diff_mast_servo_shaft",
+      "source_stl_sha256": "dc08ae31fe83e1b42827c6664c8c1dbf8d74c5796e82d74e24bf4245c8a32bd7",
+      "3mf_sha256": "43a26a937e80bd9f1eb6fa4c8ec0bd5a3e2281357a4d9896142019c1ee478b93",
+      "gcode_sha256": "d265b165da375f3f9e8ec83d4d5f2f0df6e7277d911731144e0f7afb82398afb",
+      "source_faces": 1236,
+      "3mf_faces": 1236,
+      "max_vertex_error_mm": 1.8131915755897474e-06,
+      "bounds_max_error_mm": 1.7166138093216432e-06,
+      "volume_relative_error": 4.742277146326972e-08,
+      "geometry_pass": true,
+      "project_settings": {
+        "printer_model": "Bambu Lab P1S",
+        "printer_settings_id": "Bambu Lab P1S 0.4 nozzle",
+        "nozzle_diameter": [
+          "0.4"
+        ],
+        "filament_type": [
+          "PLA"
+        ],
+        "filament_settings_id": [
+          "AIDA Black PLA @BBL P1S 0.4 nozzle"
+        ],
+        "filament_colour": [
+          "#151515"
+        ]
+      },
+      "critical_process_settings": {
+        "layer_height": {
+          "expected": "0.16",
+          "actual": "0.16"
+        },
+        "wall_loops": {
+          "expected": "4",
+          "actual": "4"
+        },
+        "sparse_infill_density": {
+          "expected": "30%",
+          "actual": "30%"
+        },
+        "enable_support": {
+          "expected": "0",
+          "actual": "0"
+        },
+        "support_type": {
+          "expected": "tree(auto)",
+          "actual": "tree(auto)"
+        },
+        "xy_hole_compensation": {
+          "expected": "0",
+          "actual": "0"
+        },
+        "xy_contour_compensation": {
+          "expected": "0",
+          "actual": "0"
+        },
+        "elefant_foot_compensation": {
+          "expected": "0.15",
+          "actual": "0.15"
+        },
+        "precise_outer_wall": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "bridge_speed": {
+          "expected": [
+            "50",
+            "50"
+          ],
+          "actual": [
+            "50",
+            "50"
+          ]
+        },
+        "bridge_flow": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "seam_position": {
+          "expected": "aligned",
+          "actual": "aligned"
+        },
+        "support_threshold_angle": {
+          "expected": "30",
+          "actual": "30"
+        },
+        "top_shell_layers": {
+          "expected": "5",
+          "actual": "5"
+        },
+        "bottom_shell_layers": {
+          "expected": "5",
+          "actual": "5"
+        },
+        "sparse_infill_pattern": {
+          "expected": "gyroid",
+          "actual": "gyroid"
+        }
+      },
+      "critical_process_mismatches": {},
+      "settings_pass": true,
+      "support_blocker_names_expected": [],
+      "support_blocker_names_in_3mf": [],
+      "support_blocker_manifest_pass": true,
+      "slice_return_code": 0,
+      "warnings": [
+        ""
+      ],
+      "slice_pass": true,
+      "gcode": {
+        "total_estimated_time": "16m 7s",
+        "filament_length_mm": 807.74,
+        "filament_weight_g": 2.45
+      },
+      "pass": true,
+      "support_blocker_count": 0,
+      "support_enforcer_count": 0,
+      "support_blocker_check": {
+        "blocker_count": 0,
+        "extrusion_midpoints": 53300,
+        "support_midpoints": 0,
+        "support_test_midpoints": 0,
+        "object_z_min_mm": 0.2,
+        "functional_test_midpoints": 0,
+        "raft_z_shift_mm": 0.0,
+        "gcode_process": {
+          "ideal_layer_time_min_s": 0.02398,
+          "ideal_layer_time_max_s": 11.86059,
+          "ideal_layers_under_4s": 432,
+          "layer_count": 433,
+          "max_commanded_volumetric_flow_mm3_s": 9.42079,
+          "p95_commanded_volumetric_flow_mm3_s": 4.48025,
+          "hot_end_volumetric_limit_mm3_s": 21.0,
+          "sustained_window_min_distance_mm": 10.0,
+          "max_sustained_volumetric_flow_mm3_s": 9.41129,
+          "sustained_flow_debug": {
+            "flow_mm3_s": 9.41129295097138,
+            "run_id": 15,
+            "window_distance_mm": 10.099454245560137,
+            "window_seconds": 0.09618527852914416,
+            "end_line_number": 1568,
+            "end_line": "G1 X127.29 Y123.35 E.17693",
+            "feature": "Bottom surface"
+          },
+          "volumetric_flow_pass": true,
+          "instantaneous_flow_note": "instantaneous maxima include pressure-advance micro-segments and are diagnostics; the hard gate is the sustained >=10 mm continuous-extrusion window",
+          "max_flow_debug": {
+            "flow_mm3_s": 9.420793091659593,
+            "line_number": 1577,
+            "line": "G2 X125.524 Y124.817 I1.874 J1.411 E.01757",
+            "extrusion_mm": 0.01757,
+            "linear_distance_mm": 0.4710202447571886,
+            "feed_mm_min": 6300.0,
+            "feature": "Bottom surface"
+          }
+        },
+        "arrangement": {
+          "bbox_xy_mm": [
+            123.05000305175781,
+            123.05000305175781
+          ],
+          "translation_xy_mm": [
+            128.0,
+            128.0
+          ],
+          "width_error_mm": 3e-06,
+          "depth_error_mm": 3e-06,
+          "extent_match_pass": true
+        },
+        "violations": [],
+        "violation_count": 0,
+        "functional_void_count": 0,
+        "functional_violations": [],
+        "functional_violation_count": 0,
+        "support_acceptance": {
+          "checks": [
+            {
+              "label": "support_free_process",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            }
+          ],
+          "pass": true,
+          "acceptance_model": "functional feature support intrusion; drill-through pilot support is reported separately"
+        },
+        "gcode_dimensions": {
+          "checks": [
+            {
+              "label": "shaft_outer_diameter",
+              "requirement": {
+                "min_diameter_mm": 9.84,
+                "max_diameter_mm": 9.93,
+                "max_spread_p95_p05_mm": 0.05
+              },
+              "pass": true,
+              "sample_count": 10199,
+              "median_diameter_mm": 9.87602,
+              "p05_diameter_mm": 9.86051,
+              "p95_diameter_mm": 9.89442,
+              "spread_p95_p05_mm": 0.03392
+            }
+          ],
+          "pass": true
+        },
+        "pass": true
+      }
+    },
+    {
+      "part": "aida_diff_mast_horn_coupler",
+      "source_stl_sha256": "64a5e60bca720f62c8364bdadb911f5ce87e454962b348f28ebcd9df7ba6bf90",
+      "3mf_sha256": "fb875b1d02d6f66df26c489d5a95a81bfbdfdce438e1e4e45c349f2fe607f03b",
+      "gcode_sha256": "72b10c616a0610d20e955b610612ed1be42bf66d5d8295d9ec49309f2b4c66a7",
+      "source_faces": 1810,
+      "3mf_faces": 1810,
+      "max_vertex_error_mm": 8.459121676997859e-07,
+      "bounds_max_error_mm": 3.8497924848002185e-07,
+      "volume_relative_error": 8.711092346932104e-08,
+      "geometry_pass": true,
+      "project_settings": {
+        "printer_model": "Bambu Lab P1S",
+        "printer_settings_id": "Bambu Lab P1S 0.4 nozzle",
+        "nozzle_diameter": [
+          "0.4"
+        ],
+        "filament_type": [
+          "PLA"
+        ],
+        "filament_settings_id": [
+          "AIDA Black PLA @BBL P1S 0.4 nozzle"
+        ],
+        "filament_colour": [
+          "#151515"
+        ]
+      },
+      "critical_process_settings": {
+        "layer_height": {
+          "expected": "0.16",
+          "actual": "0.16"
+        },
+        "wall_loops": {
+          "expected": "4",
+          "actual": "4"
+        },
+        "sparse_infill_density": {
+          "expected": "40%",
+          "actual": "40%"
+        },
+        "enable_support": {
+          "expected": "0",
+          "actual": "0"
+        },
+        "support_type": {
+          "expected": "tree(auto)",
+          "actual": "tree(auto)"
+        },
+        "xy_hole_compensation": {
+          "expected": "0",
+          "actual": "0"
+        },
+        "xy_contour_compensation": {
+          "expected": "0",
+          "actual": "0"
+        },
+        "elefant_foot_compensation": {
+          "expected": "0.15",
+          "actual": "0.15"
+        },
+        "precise_outer_wall": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "bridge_speed": {
+          "expected": [
+            "50",
+            "50"
+          ],
+          "actual": [
+            "50",
+            "50"
+          ]
+        },
+        "bridge_flow": {
+          "expected": "1",
+          "actual": "1"
+        },
+        "seam_position": {
+          "expected": "aligned",
+          "actual": "aligned"
+        },
+        "support_threshold_angle": {
+          "expected": "30",
+          "actual": "30"
+        },
+        "top_shell_layers": {
+          "expected": "5",
+          "actual": "5"
+        },
+        "bottom_shell_layers": {
+          "expected": "5",
+          "actual": "5"
+        },
+        "sparse_infill_pattern": {
+          "expected": "gyroid",
+          "actual": "gyroid"
+        }
+      },
+      "critical_process_mismatches": {},
+      "settings_pass": true,
+      "support_blocker_names_expected": [
+        "blk_pin_x"
+      ],
+      "support_blocker_names_in_3mf": [
+        "blk_pin_x"
+      ],
+      "support_blocker_manifest_pass": true,
+      "slice_return_code": 0,
+      "warnings": [
+        ""
+      ],
+      "slice_pass": true,
+      "gcode": {
+        "total_estimated_time": "7m 12s",
+        "filament_length_mm": 774.71,
+        "filament_weight_g": 2.35
+      },
+      "pass": true,
+      "support_blocker_count": 1,
+      "support_enforcer_count": 0,
+      "support_blocker_check": {
+        "blocker_count": 1,
+        "extrusion_midpoints": 29550,
+        "support_midpoints": 0,
+        "support_test_midpoints": 0,
+        "object_z_min_mm": 0.2,
+        "functional_test_midpoints": 0,
+        "raft_z_shift_mm": 0.0,
+        "gcode_process": {
+          "ideal_layer_time_min_s": 0.02755,
+          "ideal_layer_time_max_s": 17.07002,
+          "ideal_layers_under_4s": 105,
+          "layer_count": 127,
+          "max_commanded_volumetric_flow_mm3_s": 20.89104,
+          "p95_commanded_volumetric_flow_mm3_s": 19.5561,
+          "hot_end_volumetric_limit_mm3_s": 21.0,
+          "sustained_window_min_distance_mm": 10.0,
+          "max_sustained_volumetric_flow_mm3_s": 20.58156,
+          "sustained_flow_debug": {
+            "flow_mm3_s": 20.58156167223077,
+            "run_id": 148,
+            "window_distance_mm": 11.9527134733009,
+            "window_seconds": 0.0497626512349614,
+            "end_line_number": 6208,
+            "end_line": "G2 X121.796 Y121.058 I3.475 J4.025 E.04216",
+            "feature": "Internal solid infill"
+          },
+          "volumetric_flow_pass": true,
+          "instantaneous_flow_note": "instantaneous maxima include pressure-advance micro-segments and are diagnostics; the hard gate is the sustained >=10 mm continuous-extrusion window",
+          "max_flow_debug": {
+            "flow_mm3_s": 20.891037988419505,
+            "line_number": 9580,
+            "line": "G1 X133.114 Y121.273 E.00008",
+            "extrusion_mm": 8e-05,
+            "linear_distance_mm": 0.0022360679775104667,
+            "feed_mm_min": 14566.0,
+            "feature": "Sparse infill"
+          }
+        },
+        "arrangement": {
+          "bbox_xy_mm": [
+            116.50785827636719,
+            117.19999694824219
+          ],
+          "translation_xy_mm": [
+            128.0,
+            128.0
+          ],
+          "width_error_mm": 1e-06,
+          "depth_error_mm": 2e-06,
+          "extent_match_pass": true
+        },
+        "violations": [],
+        "violation_count": 0,
+        "functional_void_count": 2,
+        "functional_violations": [],
+        "functional_violation_count": 0,
+        "support_acceptance": {
+          "checks": [
+            {
+              "label": "support_free_process",
+              "count": 0,
+              "maximum": 0,
+              "minimum": null,
+              "pass": true,
+              "note": ""
+            }
+          ],
+          "pass": true,
+          "acceptance_model": "functional feature support intrusion; drill-through pilot support is reported separately"
+        },
+        "gcode_dimensions": {
+          "checks": [
+            {
+              "label": "mast_socket_bore",
+              "requirement": {
+                "min_diameter_mm": 10.02,
+                "max_diameter_mm": 10.18,
+                "max_spread_p95_p05_mm": 0.06
+              },
+              "pass": true,
+              "sample_count": 753,
+              "median_diameter_mm": 10.07695,
+              "p05_diameter_mm": 10.07076,
+              "p95_diameter_mm": 10.09209,
+              "spread_p95_p05_mm": 0.02133
+            },
+            {
+              "label": "servo_horn_pocket",
+              "requirement": {
+                "min_diameter_mm": 18.45,
+                "max_diameter_mm": 18.68,
+                "max_spread_p95_p05_mm": 0.05
+              },
+              "pass": true,
+              "sample_count": 1577,
+              "median_diameter_mm": 18.57159,
+              "p05_diameter_mm": 18.55813,
+              "p95_diameter_mm": 18.59009,
+              "spread_p95_p05_mm": 0.03195
+            }
+          ],
+          "pass": true
+        },
+        "pass": true
+      }
     }
   ],
   "all_pass": true

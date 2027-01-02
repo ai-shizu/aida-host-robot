@@ -6,3 +6,10 @@ matplotlib==3.10.9
 numpy==2.2.6
 gmsh==4.15.2
 pyrender==0.1.45
+scipy==1.15.3
+scikit-fem==12.0.2
+pyamg==5.4.1
+magpylib==5.1.1
+magpylib-force==0.3.1
+shapely==2.1.2
+rtree==1.4.1

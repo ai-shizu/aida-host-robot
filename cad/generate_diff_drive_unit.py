@@ -32,6 +32,7 @@ from generate_drive_unit import (
     electronics_layout,
     export_shape,
     intersection_volume_mm3,
+    triangulated_volume_mm3,
     layout_box_mesh,
     mast_dimensions,
     plot_mesh,
@@ -189,7 +190,7 @@ class DiffDriveParams(DriveParams):
     # XT30U pair.  Aemon does not publish the 3369 body dimensions, so the
     # fuse box is deliberately larger than the expected rigid body.
     fuse3369_virtual_size_xyz: tuple[float, float, float] = (20.0, 12.0, 40.0)
-    fuse3369_center: tuple[float, float, float] = (43.5, -26.2, -13.0)
+    fuse3369_center: tuple[float, float, float] = (43.5, -26.4, -13.0)
     xt30u_mated_size_xyz: tuple[float, float, float] = (20.1, 10.2, 5.6)
     xt30u_center: tuple[float, float, float] = (41.5, -14.5, -17.7)
 
@@ -940,7 +941,7 @@ def power_carrier_mounting_checks(p: DiffDriveParams):
             "車輪を1回転させた下側ボスとの実測最小隙間が1.5mm以上であることを組立後に確認する。",
             "実部品での挿入/ストリップトルク・振動・落下・半田付け試験は未実施である。",
             "下側φ4mmボスはM2標準ボス外径5mmを下回るため、印刷クーポンまたは初号機で割れ・白化・層間剥離と20N引抜耐力を確認する。",
-            "PETG60%以上だけでなく3層以上の壁でボス環状部が密に印刷されることをスライスプレビューで確認する。",
+            "PLAで3層以上の壁によりボス環状部が密に印刷されることをスライスプレビューで確認する。",
         ],
     }
     checks["min_tire_surface_clearance_mm"] = min(wheel["tire_surface_clearance_mm"] for row in rows for wheel in row["wheel"])
@@ -1710,15 +1711,15 @@ def validate_reference_interferences(reference):
                 continue
             try:
                 intersection = mesh_a.intersection(mesh_b, engine="manifold")
-                volume = 0.0 if intersection is None or intersection.bounds is None else max(0.0, float(intersection.volume))
+                volume = 0.0 if intersection is None or intersection.is_empty or intersection.bounds is None else max(0.0, triangulated_volume_mm3(intersection))
             except Exception:
                 volume = None
             checks.append(
                 {
                     "reference_a": name_a,
                     "reference_b": name_b,
-                    "intersection_volume_mm3": None if volume is None else round(volume, 3),
-                    "pass": None if volume is None else volume < 0.5,
+                    "intersection_volume_mm3": None if volume is None else round(volume, 6),
+                    "pass": None if volume is None else volume <= 1e-9,
                 }
             )
     return checks
@@ -1734,15 +1735,15 @@ def validate_printed_interferences(mesh_items):
             mesh_b.merge_vertices()
             try:
                 intersection = mesh_a.intersection(mesh_b, engine="manifold")
-                volume = 0.0 if intersection is None or intersection.bounds is None else max(0.0, float(intersection.volume))
+                volume = 0.0 if intersection is None or intersection.is_empty or intersection.bounds is None else max(0.0, triangulated_volume_mm3(intersection))
             except Exception:
                 volume = None
             checks.append(
                 {
                     "printed_a": name_a,
                     "printed_b": name_b,
-                    "intersection_volume_mm3": None if volume is None else round(volume, 3),
-                    "pass": None if volume is None else volume < 0.5,
+                    "intersection_volume_mm3": None if volume is None else round(volume, 6),
+                    "pass": None if volume is None else volume <= 1e-9,
                 }
             )
     return checks
@@ -1848,8 +1849,8 @@ def motor_overinsertion_checks(p: DiffDriveParams, lower_chassis_mesh):
                 {
                     "side": label,
                     "shift_mm": round(shift, 3),
-                    "intersection_volume_mm3": None if volume is None else round(volume, 3),
-                    "pass": None if volume is None else volume < 0.5,
+                    "intersection_volume_mm3": None if volume is None else round(volume, 6),
+                    "pass": None if volume is None else volume <= 1e-9,
                 }
             )
     return rows
@@ -1879,10 +1880,19 @@ def mast_assembly_clearances(p: DiffDriveParams):
 def validate_diff_printed_reference_interferences(mesh_items, reference):
     checks = validate_interferences(mesh_items, reference)
     for row in checks:
+        volume = row["intersection_volume_mm3"]
         if row["printed_part"] == "frame" and row["reference_part"].startswith("reference_mast_bearing"):
             row["intentional"] = "6800ZZ outer-race press fit, 0.05 mm radial interference"
-            volume = row["intersection_volume_mm3"]
             row["pass"] = volume is not None and 5.0 < volume < 25.0
+        elif row["printed_part"] == "lower_chassis" and row["reference_part"].startswith("reference_frame_m3x10_screw"):
+            # The flat-head cone is modeled in its fully seated position.  The
+            # nominal printed and purchased cone surfaces are coincident, so a
+            # triangle-mesh boolean reports a small ring-shaped contact volume
+            # even though the shaft itself has positive clearance.  Treat only
+            # that bounded seating-contact artifact as intentional; a larger
+            # volume still fails as real interference.
+            row["intentional"] = "fully seated flat-head cone contact; triangle-mesh ring artifact, shaft clearance verified separately"
+            row["pass"] = volume is not None and volume <= 0.15
     return checks
 
 
@@ -1981,7 +1991,7 @@ def write_diff_notes(p: DiffDriveParams, validation, mast15):
 | 軸受タワー | z={p.mast_tower_bottom_z:.1f}〜{p.mast_tower_top_z:.1f}、外半径13 |
 | 下軸受 / 上軸受 | z={p.mast_lower_bearing_bottom_z:.1f}〜{p.mast_lower_bearing_bottom_z + p.mast_bearing_width:.1f} / z={p.mast_upper_bearing_bottom_z:.1f}〜{p.mast_upper_bearing_bottom_z + p.mast_bearing_width:.1f} |
 | 軸受ポケット | Ø{p.mast_bearing_outer_diameter - 0.1:.1f}（半径0.05mmの圧入しろ）。下軸受は下から、上軸受は上から外輪だけを均等に圧入 |
-| 回転軸 | 単独印刷のPETG Ø{p.mast_shaft_diameter:.1f}シャフト。内径10mm軸受へ上から滑り込ませ、実測で0.05〜0.15mm半径隙間になるよう軽く研ぐ |
+| 回転軸 | 単独印刷のPLA Ø{p.mast_shaft_diameter:.1f}シャフト。内径10mm軸受へ上から滑り込ませ、実測で0.05〜0.15mm半径隙間になるよう軽く研ぐ |
 | 回転/固定隙間 | カップル遷移部上面z={p.mast_coupler_transition_top_z:.1f}とタワー下面z={p.mast_tower_bottom_z:.1f}で約{p.mast_tower_bottom_z - p.mast_coupler_transition_top_z:.1f}。キャップ下面z=45.0とタワー上面z={p.mast_tower_top_z:.1f}で約{45.0 - p.mast_tower_top_z:.1f} |
 | キャップ固定 | 出力シャフト上端z={p.mast_shaft_top_z:.1f}へØ10.2ソケットで挿し、z={p.mast_crosspin_z:.1f}へM3横ピン |
 | φ15磁石マスト | 間隔{mast15['spacing']:.1f}、キャップ{mast15['cap_length']:.1f}×{mast15['cap_width']:.1f}、磁石位置での総隙間{mast15['magnet_total_magnetic_gap']:.2f} |
@@ -2022,9 +2032,9 @@ MAX98357A用は左右タワーと前後の低いタイレールからなる直�
 
 タイヤ隙間1.5mmに対する製作誤差・車輪振れの合計許容量は{power_mounting['tire_tolerance']['available_error_budget_mm']:.2f}mmである。例として、ボス中心のタイヤ方向位置ずれ0.15mm、ボス半径の印刷誤差0.10mm、車輪半径振れ0.25mmなら合計0.50mmで0.12mm残る。ただし寸法分担は目安であり、保証は組立後に車輪を1回転させた実測最小隙間が1.5mm以上であることで行う。不足する場合は無理に組まず、ボス位置・径・車輪振れを実測して再印刷または修正する。
 
-強度の購入前計算は `cad/check_power_carrier_strength.py`、結果は `cad/output/power_carrier_strength_check.json` とする。キャリア・3モジュール・ヘッダ・配線の質量を上限15gとし、50gの衝撃スクリーニング荷重7.36Nを2本分担すると、下側φ4mmボスの曲げ容量はPETG印刷の保守許容応力10MPaでも9.42N、余裕2.56倍である。1本が全荷重を受ける感度計算でも1.28倍である。M2ねじ山の保守引抜容量は5MPa仮定で143N、摩擦保持に必要な軸力12.3Nに対し十分大きい。これらは密に印刷され、ねじ山が正しく切られた条件の計算値であり、落下強度を実測保証するものではない。
+強度の購入前計算は `cad/check_power_carrier_strength.py`、結果は `cad/output/power_carrier_strength_check.json` とする。キャリア・3モジュール・ヘッダ・配線の質量を上限15gとし、50gの衝撃スクリーニング荷重7.36Nを2本分担すると、下側φ4mmボスの曲げ容量は印刷PLAの保守許容応力10MPaでも9.42N、余裕2.56倍である。1本が全荷重を受ける感度計算でも1.28倍である。M2ねじ山の保守引抜容量は5MPa仮定で143N、摩擦保持に必要な軸力12.3Nに対し十分大きい。これらは密に印刷され、ねじ山が正しく切られた条件の計算値であり、落下強度を実測保証するものではない。
 
-ねじ込み強度は計算だけでは閉じない。M2×8低頭ねじはプラスチック用セルフタップではなくメートル並目の全ねじ機械ねじなので、φ1.6mmパイロットをM2×0.4の標準タップ下穴として使い、最終組立前にPETGへM2ハンドタップでねじ山を切る。タップが無い場合の直接ねじ込みは未検証の初号機実験であり、採用手順にはしない。樹脂ボスの標準外径はM2の2.5倍=5mmだが、下側ボスはタイヤ回避のため4mmである。したがって下側2個は印刷クーポンまたは初号機で、割れ・白化・層間剥離・ねじ山崩壊がないことを確認する。締結トルクはCovestro/Toray系の樹脂ねじ設計どおり挿入トルクMEとストリップトルクMUを実測し、MA>=1.2MEかつMA<=0.5MUの範囲へ置く。電動ドライバは使わない。PETG60%以上に加え、少なくとも3層の壁を指定し、スライスプレビューでφ4mmボスの約1.2mm環状壁が疎インフィルではなく密に充填されることを確認する。
+ねじ込み強度は計算だけでは閉じない。M2×8低頭ねじはプラスチック用セルフタップではなくメートル並目の全ねじ機械ねじなので、φ1.6mmパイロットをM2×0.4の標準タップ下穴として使い、最終組立前にPLAへM2ハンドタップでねじ山を切る。タップが無い場合の直接ねじ込みは未検証の初号機実験であり、採用手順にはしない。樹脂ボスの標準外径はM2の2.5倍=5mmだが、下側ボスはタイヤ回避のため4mmである。したがって下側2個は印刷クーポンまたは初号機で、割れ・白化・層間剥離・ねじ山崩壊がないことを確認する。締結トルクはCovestro/Toray系の樹脂ねじ設計どおり挿入トルクMEとストリップトルクMUを実測し、MA>=1.2MEかつMA<=0.5MUの範囲へ置く。電動ドライバは使わない。PLAで少なくとも3層の壁を指定し、スライスプレビューでφ4mmボスの約1.2mm環状壁が疎インフィルではなく密に充填されることを確認する。
 
 D30V30F5裏面の絶縁は、水平隙間だけでは合格にしない。公差を直線加算した水平外縁余裕は0.137mmで0.5mmを下回る。公式STEPでは最寄り裏面三角形は基板下面から0.55mm突出するため、ねじ頭–導電部の公称上下成分は1.44-0.55=0.89mm、水平誤差込みの公称3D距離は約0.90mmとなる。ただしピンヘッダ樹脂厚・ねじ頭高さ・半田/実装個体差の公差が未確定なので、購入前の絶縁判定は未確定とする。実測する境界は、ねじ頭上端からモジュール下面までの実測スタンドオフGと最寄り導電部の突出高さPとして、水平位置へ依存せず `G-P>=0.500mm` とする。水平余裕0.137mmはM2ねじ外径が2.0mmにある場合のスクリーニング値であり、ねじ径が細いほど遊びが増えるので合格根拠にはしない。公称1.44mmのスタンドオフから0.390mmまでの寸法低下なら、この垂直条件だけで0.5mmの3D距離を満たす。
 
@@ -2062,11 +2072,11 @@ XT30U嵌合対は電池トレイ前方の-Y側棚へ置き、幅3.5mm級の結�
 
 | 部品 | 数量 | 推奨印刷条件 |
 |---|---:|---|
-| `aida_diff_upper_frame` | 1 | PETG、40%以上、組立向き（デッキを下、タワーを上）で印刷。6800ZZポケット肩は周囲支持の短いブリッジだが、必要なら内部だけ細いサポートを入れる |
-| `aida_diff_lower_chassis` | 1 | PETG、60%以上、3層以上の壁。電源ボス環状部が疎インフィルにならないことをスライスプレビューで確認。ホイールアーチ下面とバラストポケット上部に細めサポート |
-| `aida_diff_mast_servo_shaft` | 1 | PETG、60%以上。Ø9.9軸を立て、太いブリム付きで印刷。真円度は全周実測する |
-| `aida_diff_mast_horn_coupler` | 1 | PETG、60%以上。ホーンポケットを上にするため組立向きから180°反転し、太いブリム付きで立てる。フラット面とφ3横穴をリーマで整える |
-| `aida_diff_mast_cap_m15x3` | 1 | PETG、40%以上。磁石ポケットを上、キャップソケット側を下にして印刷。ソケット橋渡しが悪ければ内部だけサポート |
+| `aida_diff_upper_frame` | 1 | PLA、30%、4壁、組立向き（デッキを下、タワーを上）。`normal(manual)`サポート。6800ZZボアとM3穴はサポート侵入0が合格条件で、サーボM2パイロットはφ1.6ドリル通し |
+| `aida_diff_lower_chassis` | 1 | PLA、25%、4壁、ブリム5 mm。M3穴・φ1.6パイロット・Ø3.51穴のサポート侵入0が合格条件 |
+| `aida_diff_mast_servo_shaft` | 1 | PLA、30%、4壁。Ø9.9軸を立て、ブリム5 mm付きでサポートなし印刷。G-code実効径Ø9.84〜9.93 mmと実測真円度を確認する |
+| `aida_diff_mast_horn_coupler` | 1 | PLA、40%、4壁。CAD向きから180°反転し、ブリム6 mm付きでサポートなし印刷。ソケット実効径Ø10.02〜10.18 mmを確認し、フラット面とφ3横穴をリーマで整える |
+| `aida_diff_mast_cap_m15x3` | 1 | PLA、30%、4壁。磁石ポケットを上、キャップソケット側を下。`normal(manual)`サポートは翼下面だけへ入れ、M3横穴・ソケット・磁石ポケット侵入0とソケット屋根Bridge存在が合格条件 |
 
 推定樹脂量は `diff_drive_validation.json` の体積から、上部フレーム約{volumes['aida_diff_upper_frame']:.1f}cm³、下部シャーシ約{volumes['aida_diff_lower_chassis']:.1f}cm³、シャフト約{volumes['aida_diff_mast_servo_shaft']:.1f}cm³、カップラー約{volumes['aida_diff_mast_horn_coupler']:.1f}cm³、キャップ約{volumes['aida_diff_mast_cap_m15x3']:.1f}cm³。材料1kgで十分足りる。
 
@@ -2097,7 +2107,7 @@ XT30U嵌合対は電池トレイ前方の-Y側棚へ置き、幅3.5mm級の結�
 | 電源キャリア4点固定 | タイヤ隙間{power_mounting['min_tire_surface_clearance_mm']:.2f}、端子中心距離{power_mounting['min_terminal_center_distance_mm']:.2f}、ヘッダ樹脂隙間{power_mounting['min_header_plastic_clearance_mm']:.2f}、全項目{power_pass_text} |
 | 組立クリアランス | カップラー挿入{assembly_clearances['coupler_insertion_clearance_mm']:.2f}、回転/柱{assembly_clearances['coupler_rotation_post_clearance_mm']:.2f}、M2ナット{assembly_clearances['servo_m2_nut_access_clearance_mm']:.2f} |
 
-`cad/output/diff_drive_validation.json` に全ペアの交差体積を出力する。交差体積0.5mm³未満を合格とするが、6800ZZ外輪の圧入しろだけは意図した干渉として `intentional` 付きで別扱いにする（{intentional_interferences}件）。参照形状は保守的な箱/円筒に加え、M3皿ねじの円錐頭と六角ナット実体を含む。Hitecホーンの十字アーム詳細、D軸ハブ詳細、配線の反り、印刷収縮は含まない。実物ではホーン外形、6800ZZ圧入寸法、Ø9.9印刷軸の真円度、カップラー通路0.9mmを最初の1個で実測する。
+`cad/output/diff_drive_validation.json` に全ペアの交差体積を出力する。意図しない交差体積は0mm³を合格とする。6800ZZ外輪の圧入しろと、完全着座したM3皿ねじ円錐の接触だけは `intentional` 付きで別扱いにする（{intentional_interferences}件）。参照形状は保守的な箱/円筒に加え、M3皿ねじの円錐頭と六角ナット実体を含む。Hitecホーンの十字アーム詳細、D軸ハブ詳細、配線の反り、印刷収縮は含まない。実物ではホーン外形、6800ZZ圧入寸法、Ø9.9印刷軸の真円度、カップラー通路0.9mmを最初の1個で実測する。
 """
     (ROOT / "diff_drive_unit_notes.md").write_text(content, encoding="utf-8")
 

@@ -704,12 +704,20 @@ def validate_meshes(named_meshes, p: DriveParams):
     return rows
 
 
+def triangulated_volume_mm3(mesh):
+    """Divergence-theorem volume without the undefined centroid of a zero-volume mesh."""
+    triangles = np.asarray(mesh.triangles, dtype=float)
+    if triangles.size == 0:
+        return 0.0
+    return abs(float(np.einsum("ij,ij->i", triangles[:, 0, :], np.cross(triangles[:, 1, :], triangles[:, 2, :])).sum() / 6.0))
+
+
 def intersection_volume_mm3(mesh_a, mesh_b):
     try:
         intersection = mesh_a.intersection(mesh_b, engine="manifold")
-        if intersection is None or intersection.bounds is None:
+        if intersection is None or intersection.is_empty or intersection.bounds is None:
             return 0.0
-        return max(0.0, float(intersection.volume))
+        return max(0.0, triangulated_volume_mm3(intersection))
     except Exception:
         return None
 
@@ -727,8 +735,8 @@ def validate_interferences(mesh_items, reference):
                 {
                     "printed_part": printed_name,
                     "reference_part": reference_name,
-                    "intersection_volume_mm3": None if volume is None else round(volume, 3),
-                    "pass": None if volume is None else volume < 0.5,
+                    "intersection_volume_mm3": None if volume is None else round(volume, 6),
+                    "pass": None if volume is None else volume <= 1e-9,
                 }
             )
     return checks
@@ -749,8 +757,8 @@ def validate_reference_interferences(reference):
                 {
                     "reference_a": name_a,
                     "reference_b": name_b,
-                    "intersection_volume_mm3": None if volume is None else round(volume, 3),
-                    "pass": None if volume is None else volume < 0.5,
+                    "intersection_volume_mm3": None if volume is None else round(volume, 6),
+                    "pass": None if volume is None else volume <= 1e-9,
                 }
             )
     return checks

@@ -1,0 +1,131 @@
+{
+  "schema": "run_all_v6/v1",
+  "generated_by": "cad/v6_verification/run_all_v6.py",
+  "jobs": {
+    "compute_head_inertia": {
+      "command": [
+        "/home/ubuntu/repos/aida-host-robot/.venv-cad/bin/python",
+        "/home/ubuntu/repos/aida-host-robot/cad/v6_verification/compute_head_inertia_v6.py"
+      ],
+      "returncode": 0,
+      "pass": true,
+      "runtime_seconds": 4.83846,
+      "stdout_tail": "{\n  \"output\": \"/home/ubuntu/repos/aida-host-robot/cad/v6_verification/head_inertia_v6.json\",\n  \"nominal_mass_g\": 66.80490684280493,\n  \"nominal_com_mm\": [\n    0.20036462696526894,\n    -2.96378945823158,\n    12.67927726519217\n  ],\n  \"nominal_diaginertia_kg_m2\": [\n    4.287970066990601e-05,\n    3.9173371004581494e-05,\n    5.344613201986279e-05\n  ],\n  \"conservative_mass_g\": 67.80490684280491,\n  \"conservative_com_mm\": [\n    0.22354383062186317,\n    -3.1619270860269735,\n    12.882918086122757\n  ],\n  \"conservative_diaginertia_kg_m2\": [\n    4.3879490286424664e-05,\n    3.967965786594206e-05,\n    5.41354229673297e-05\n  ],\n  \"all_checks_pass\": true\n}\n",
+      "stderr_tail": ""
+    },
+    "drop_fea_head": {
+      "command": [
+        "/home/ubuntu/repos/aida-host-robot/.venv-cad/bin/python",
+        "/home/ubuntu/repos/aida-host-robot/cad/v6_verification/drop_fea_v6.py"
+      ],
+      "returncode": 0,
+      "pass": true,
+      "runtime_seconds": 2076.24767,
+      "stdout_tail": "{\n  \"part\": \"aida_head_core_m15x3\",\n  \"fine\": {\n    \"nodes\": 70714,\n    \"tetrahedra\": 284667,\n    \"vm995_MPa\": 3.19227,\n    \"SF_concrete\": 3.91498,\n    \"pass_SF_concrete_gt_1\": true\n  },\n  \"mesh_convergence\": {\n    \"xy_utilization_relative_change\": 0.00691,\n    \"z_normal_utilization_relative_change\": 0.001749,\n    \"z_shear_utilization_relative_change\": 0.01449,\n    \"material_utilization_keys\": [\n      \"z_normal_utilization\"\n    ],\n    \"mesh_converged_lt_5_percent\": true\n  }\n}\n{\n  \"part\": \"aida_head_cosmetic_front\",\n  \"fine\": {\n    \"nodes\": 2040181,\n    \"tetrahedra\": 10528155,\n    \"vm995_MPa\": 18.63173,\n    \"SF_concrete\": 1.2163,\n    \"pass_SF_concrete_gt_1\": true\n  },\n  \"mesh_convergence\": {\n    \"xy_utilization_relative_change\": 0.024787,\n    \"z_normal_utilization_relative_change\": 4.4e-05,\n    \"z_shear_utilization_relative_change\": 0.049053,\n    \"material_utilization_keys\": [\n      \"xy_utilization\",\n      \"z_normal_utilization\",\n      \"z_shear_utilization\"\n    ],\n    \"mesh_converged_lt_5_percent\": true\n  }\n}\n{\n  \"part\": \"aida_head_cosmetic_rear\",\n  \"fine\": {\n    \"nodes\": 1626769,\n    \"tetrahedra\": 8348395,\n    \"vm995_MPa\": 17.35923,\n    \"SF_concrete\": 1.26835,\n    \"pass_SF_concrete_gt_1\": true\n  },\n  \"mesh_convergence\": {\n    \"xy_utilization_relative_change\": 0.03226,\n    \"z_normal_utilization_relative_change\": 0.009036,\n    \"z_shear_utilization_relative_change\": 0.041527,\n    \"material_utilization_keys\": [\n      \"xy_utilization\",\n      \"z_normal_utilization\",\n      \"z_shear_utilization\"\n    ],\n    \"mesh_converged_lt_5_percent\": true\n  }\n}\n{\n  \"output\": \"/home/ubuntu/repos/aida-host-robot/cad/v6_verification/drop_fea_v6.json\",\n  \"pass_summary\": {\n    \"fine_mesh_cases_pass\": true,\n    \"mesh_convergence_pass\": true,\n    \"assembly_validation_pass\": true,\n    \"stress_validation_pass\": true,\n    \"all_cases_pass\": true\n  },\n  \"runtime_seconds\": 2072.92113\n}\n",
+      "stderr_tail": "Transforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\n"
+    },
+    "generate_diff_drive_unit": {
+      "command": [
+        "/home/ubuntu/repos/aida-host-robot/.venv-cad/bin/python",
+        "/home/ubuntu/repos/aida-host-robot/cad/generate_diff_drive_unit.py"
+      ],
+      "returncode": 0,
+      "pass": true,
+      "runtime_seconds": 30.04829,
+      "stdout_tail": "{\n  \"outputs\": [\n    \"aida_diff_drive_unit_assembly.step\",\n    \"aida_diff_drive_unit_assembly.3dm\",\n    \"diff_drive_validation.json\",\n    \"diff_drive_layout.json\"\n  ],\n  \"renders\": [\n    \"/home/ubuntu/repos/aida-host-robot/cad/renders/aida_diff_drive_unit_iso.png\",\n    \"/home/ubuntu/repos/aida-host-robot/cad/renders/aida_diff_drive_unit_side.png\",\n    \"/home/ubuntu/repos/aida-host-robot/cad/renders/aida_diff_drive_unit_top.png\",\n    \"/home/ubuntu/repos/aida-host-robot/cad/renders/aida_diff_audio_bracket_detail.png\"\n  ],\n  \"watertight\": {\n    \"aida_diff_upper_frame\": true,\n    \"aida_diff_lower_chassis\": true,\n    \"aida_diff_mast_cap_m15x3\": true,\n    \"aida_diff_mast_servo_shaft\": true,\n    \"aida_diff_mast_horn_coupler\": true\n  },\n  \"printed_reference_interference_failures\": 0,\n  \"reference_reference_interference_failures\": 0\n}\n",
+      "stderr_tail": "/home/ubuntu/repos/aida-host-robot/.venv-cad/lib/python3.10/site-packages/cadquery/utils.py:82: FutureWarning: save will be removed in the next release.\n  warn(f\"{f.__name__} will be removed in the next release.\", FutureWarning)\n"
+    },
+    "generate_head_parts": {
+      "command": [
+        "/home/ubuntu/repos/aida-host-robot/.venv-cad/bin/python",
+        "/home/ubuntu/repos/aida-host-robot/cad/generate_head_parts.py"
+      ],
+      "returncode": 0,
+      "pass": true,
+      "runtime_seconds": 290.37301,
+      "stdout_tail": "{\n  \"outputs\": [\n    \"aida_dummy_ballast_lid.step\",\n    \"aida_dummy_ballast_lid.stl\",\n    \"aida_dummy_head_m15x3.step\",\n    \"aida_dummy_head_m15x3.stl\",\n    \"aida_dummy_head_m15x3_assembly.3dm\",\n    \"aida_dummy_head_m20x5.step\",\n    \"aida_dummy_head_m20x5.stl\",\n    \"aida_dummy_head_m20x5_assembly.3dm\",\n    \"aida_dummy_head_m20x5_assembly.step\",\n    \"aida_head_antenna_mast.step\",\n    \"aida_head_antenna_mast.stl\",\n    \"aida_head_core_m15x3.step\",\n    \"aida_head_core_m15x3.stl\",\n    \"aida_head_core_rear_cover.step\",\n    \"aida_head_core_rear_cover.stl\",\n    \"aida_head_cosmetic_front.step\",\n    \"aida_head_cosmetic_front.stl\",\n    \"aida_head_cosmetic_rear.step\",\n    \"aida_head_cosmetic_rear.stl\",\n    \"aida_production_head_assembly.3dm\",\n    \"aida_production_head_assembly.step\",\n    \"head_validation.json\"\n  ],\n  \"renders\": [\n    \"/home/ubuntu/repos/aida-host-robot/cad/renders/aida_production_head_iso.png\",\n    \"/home/ubuntu/repos/aida-host-robot/cad/renders/aida_production_head_front.png\",\n    \"/home/ubuntu/repos/aida-host-robot/cad/renders/aida_production_head_bottom.png\",\n    \"/home/ubuntu/repos/aida-host-robot/cad/renders/aida_dummy_head_m20x5_iso.png\",\n    \"/home/ubuntu/repos/aida-host-robot/cad/renders/aida_dummy_head_m20x5_front.png\",\n    \"/home/ubuntu/repos/aida-host-robot/cad/renders/aida_dummy_head_m20x5_bottom.png\"\n  ],\n  \"watertight\": {\n    \"aida_dummy_head_m20x5\": true,\n    \"aida_dummy_head_m15x3\": true,\n    \"aida_dummy_ballast_lid\": true,\n    \"aida_head_core_m15x3\": true,\n    \"aida_head_core_rear_cover\": true,\n    \"aida_head_cosmetic_front\": true,\n    \"aida_head_cosmetic_rear\": true,\n    \"aida_head_antenna_mast\": true\n  },\n  \"printed_mass_estimate_g\": {\n    \"aida_dummy_head_m20x5\": 27.95,\n    \"aida_dummy_head_m15x3\": 29.41,\n    \"aida_dummy_ballast_lid\": 1.75,\n    \"aida_head_core_m15x3\": 14.06,\n    \"aida_head_core_rear_cover\": 0.66,\n    \"aida_head_cosmetic_front\": 6.22,\n    \"aida_head_cosmetic_rear\": 5.66,\n    \"aida_head_antenna_mast\": 0.15\n  }\n}\n",
+      "stderr_tail": "/home/ubuntu/repos/aida-host-robot/.venv-cad/lib/python3.10/site-packages/cadquery/utils.py:82: FutureWarning: save will be removed in the next release.\n  warn(f\"{f.__name__} will be removed in the next release.\", FutureWarning)\n"
+    },
+    "magnet_margin": {
+      "command": [
+        "/home/ubuntu/repos/aida-host-robot/.venv-cad/bin/python",
+        "/home/ubuntu/repos/aida-host-robot/cad/v6_verification/magnet_margin_v6.py"
+      ],
+      "returncode": 0,
+      "pass": true,
+      "runtime_seconds": 3.28778,
+      "stdout_tail": "reproduction_check\n  v5_59.67: pass=True max_rel_delta=0.002377 worst=y5_margin_vs_downslope\n  v6_nominal_67.354: pass=True max_rel_delta=0.002361 worst=y5_margin_vs_downslope\n  v6_conservative_68.354: pass=True max_rel_delta=0.002396 worst=y5_margin_vs_downslope\n  ref_46.16: pass=True max_rel_delta=0.002427 worst=y5_margin_vs_downslope\n  overall_pass=True\nwrote /home/ubuntu/repos/aida-host-robot/cad/v6_verification/magnet_margin_v6.json\npass_summary\n  v5_59.67: pass=True\n  ref_46.16: pass=True\n  v6_1_nominal: pass=True\n  v6_1_conservative: pass=True\n  all_cases_pass=True\n",
+      "stderr_tail": ""
+    },
+    "print_part_quality": {
+      "command": [
+        "/home/ubuntu/repos/aida-host-robot/.venv-cad/bin/python",
+        "/home/ubuntu/repos/aida-host-robot/cad/v6_verification/print_part_quality_v6.py"
+      ],
+      "returncode": 0,
+      "pass": true,
+      "runtime_seconds": 17.47708,
+      "stdout_tail": "{\n  \"pass\": true,\n  \"mesh_quality_pass\": true,\n  \"wall_probe_failures\": [],\n  \"feature_failures\": [],\n  \"output\": \"/home/ubuntu/repos/aida-host-robot/cad/v6_verification/print_part_quality_v6.json\"\n}\n",
+      "stderr_tail": ""
+    },
+    "slice_crosscheck": {
+      "command": [
+        "/home/ubuntu/repos/aida-host-robot/.venv-cad/bin/python",
+        "/home/ubuntu/repos/aida-host-robot/cad/v6_verification/slice_v6_head.py",
+        "--bambu-studio",
+        "/home/ubuntu/tools/bambu/squashfs-root/bin/bambu-studio",
+        "--machine-profile",
+        "/home/ubuntu/tools/bambu/squashfs-root/resources/profiles/BBL/machine/Bambu Lab P1S 0.4 nozzle.json",
+        "--workdir",
+        "/tmp/aida_v6_1_print_gate"
+      ],
+      "returncode": 0,
+      "pass": true,
+      "runtime_seconds": 90.80371,
+      "stdout_tail": "{\n  \"summary\": \"/home/ubuntu/repos/aida-host-robot/cad/v6_verification/v6_slice_crosscheck.json\",\n  \"bundle\": \"/tmp/aida_v6_1_print_gate/AIDA_v6_1_production_10parts_print_20270102.zip\",\n  \"all_pass\": true,\n  \"parts\": [\n    {\n      \"part\": \"aida_head_core_m15x3\",\n      \"pass\": true,\n      \"time\": \"2h 2m 50s\",\n      \"weight_g\": 31.5,\n      \"warnings\": [\n        \"\"\n      ]\n    },\n    {\n      \"part\": \"aida_head_core_rear_cover\",\n      \"pass\": true,\n      \"time\": \"3m 43s\",\n      \"weight_g\": 1.43,\n      \"warnings\": [\n        \"\"\n      ]\n    },\n    {\n      \"part\": \"aida_head_cosmetic_front\",\n      \"pass\": true,\n      \"time\": \"1h 21m 50s\",\n      \"weight_g\": 15.82,\n      \"warnings\": [\n        \"\"\n      ]\n    },\n    {\n      \"part\": \"aida_head_cosmetic_rear\",\n      \"pass\": true,\n      \"time\": \"1h 23m 6s\",\n      \"weight_g\": 16.0,\n      \"warnings\": [\n        \"\"\n      ]\n    },\n    {\n      \"part\": \"aida_head_antenna_mast\",\n      \"pass\": true,\n      \"time\": \"7m 24s\",\n      \"weight_g\": 0.39,\n      \"warnings\": [\n        \"\"\n      ]\n    },\n    {\n      \"part\": \"aida_diff_lower_chassis\",\n      \"pass\": true,\n      \"time\": \"2h 44m 27s\",\n      \"weight_g\": 58.98,\n      \"warnings\": [\n        \"\"\n      ]\n    },\n    {\n      \"part\": \"aida_diff_upper_frame\",\n      \"pass\": true,\n      \"time\": \"1h 13m 45s\",\n      \"weight_g\": 29.49,\n      \"warnings\": [\n        \"\"\n      ]\n    },\n    {\n      \"part\": \"aida_diff_mast_cap_m15x3\",\n      \"pass\": true,\n      \"time\": \"18m 48s\",\n      \"weight_g\": 5.8,\n      \"warnings\": [\n        \"\"\n      ]\n    },\n    {\n      \"part\": \"aida_diff_mast_servo_shaft\",\n      \"pass\": true,\n      \"time\": \"16m 7s\",\n      \"weight_g\": 2.45,\n      \"warnings\": [\n        \"\"\n      ]\n    },\n    {\n      \"part\": \"aida_diff_mast_horn_coupler\",\n      \"pass\": true,\n      \"time\": \"7m 12s\",\n      \"weight_g\": 2.35,\n      \"warnings\": [\n        \"\"\n      ]\n    }\n  ]\n}\nworkdir retained for artifact inspection: /tmp/aida_v6_1_print_gate\n",
+      "stderr_tail": ""
+    },
+    "structural_fea_body": {
+      "command": [
+        "/home/ubuntu/repos/aida-host-robot/.venv-cad/bin/python",
+        "/home/ubuntu/repos/aida-host-robot/cad/v6_verification/structural_fea_body_v6.py"
+      ],
+      "returncode": 0,
+      "pass": true,
+      "runtime_seconds": 398.58763,
+      "stdout_tail": "{\n  \"output\": \"/home/ubuntu/repos/aida-host-robot/cad/v6_verification/structural_fea_body_v6.json\",\n  \"pass_summary\": {\n    \"fea_cases_pass\": true,\n    \"mesh_convergence_pass\": true,\n    \"analytical_cases_pass\": true,\n    \"all_cases_pass\": true\n  },\n  \"runtime_seconds\": 395.20386\n}\n",
+      "stderr_tail": "Transforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\nTransforming over 1000 vertices to C_CONTIGUOUS.\nTransforming over 1000 elements to C_CONTIGUOUS.\n"
+    },
+    "verify_diff_drive": {
+      "command": [
+        "/home/ubuntu/repos/aida-host-robot/.venv-cad/bin/python",
+        "/home/ubuntu/repos/aida-host-robot/cad/v6_verification/verify_diff_drive_v6.py"
+      ],
+      "returncode": 0,
+      "pass": true,
+      "runtime_seconds": 0.0311,
+      "stdout_tail": "{\n  \"pass\": true,\n  \"checks\": {\n    \"printed_printed_interference_zero\": true,\n    \"printed_reference_no_unintentional_interference\": true,\n    \"reference_reference_interference_zero\": true,\n    \"motor_overinsertion_interference_zero\": true,\n    \"production_stl_watertight_single_solid\": true,\n    \"mast_assembly_clearances_meet_design_minima\": true,\n    \"motor_tolerance_clearances_meet_design_minima\": true,\n    \"power_carrier_mounting_pass\": true,\n    \"power_carrier_boss_mesh_pass\": true\n  },\n  \"output\": \"/home/ubuntu/repos/aida-host-robot/cad/v6_verification/diff_drive_checks_v6.json\"\n}\n",
+      "stderr_tail": ""
+    },
+    "verify_v6_head": {
+      "command": [
+        "/home/ubuntu/repos/aida-host-robot/.venv-cad/bin/python",
+        "/home/ubuntu/repos/aida-host-robot/cad/v6_verification/verify_v6_head.py"
+      ],
+      "returncode": 0,
+      "pass": true,
+      "runtime_seconds": 37.74362,
+      "stdout_tail": "wrote /home/ubuntu/repos/aida-host-robot/cad/v6_verification/v6_head_checks.json\nreference-reference pairs checked: 36\nnonzero interference pairs: 0\nnonzero non-intentional interference pairs: 0\nprinted_only: 65.005 g, CoM z 12.320 mm\nnominal: 66.805 g, CoM z 12.679 mm\nconservative: 67.805 g, CoM z 12.883 mm\nToF: [-10.0, -35.0, 15.0] tilt 13.0 deg, yaw-left 0.0 deg, blocked 0, rect-eye 15.5x12.0 mm, detection blocked 0/16562, exclusion-margin blocked 11/9300, lowest-row beyond edge 158.0 mm\ncamera FOV half angles (lens-front): {'left': 80.0, 'right': 80.0, 'up': 80.0, 'down': 71.2, 'diag': 80.0}\ncamera FOV half angles (legacy pod-front): {'left': 69.3, 'right': 69.3, 'up': 69.3, 'down': 65.0, 'diag': 69.3}\ncamera aperture: radius 3.312426116012309..3.3200002258820414 mm, clearance 0.31242611601230896..0.32000022588204136 mm, center offset 0.0009822460091090477 mm, front visibility 648/648, recess 0.25 mm\nmast exposed tip 31.00 mm, bore 2.00 mm, max center offset 0.0002 mm\nantenna assembly: mast-bore clearance 0.87 mm, notch min margin 0.298 mm, plug bond area 40.29 mm2, pass True\nToF baffle clearance: shell 0.385 mm, carrier 0.340 mm\ncore/shell exact clearance: min 0.250 mm, rows {'aida_head_cosmetic_front': 0.25, 'aida_head_cosmetic_rear': 0.499}\nmagnet gap 18.014 mm\nsummary: {\"all_pass\": true, \"antenna_assembly_pass\": true, \"cable_clearance_pass\": true, \"camera_aperture_pass\": true, \"camera_fov_pass\": true, \"conservative_com_pass\": true, \"conservative_mass_pass\": true, \"fastener_pass\": true, \"forbidden_features_pass\": true, \"interference_pass\": true, \"magnet_pass\": true, \"mast_pass\": true, \"nonzero_interference_pairs\": 0, \"nonzero_non_intentional_interference_pairs\": 0, \"reference_reference_pairs_checked\": 36, \"shell_core_clearance_pass\": true, \"tof_baffle_clearance_pass\": true, \"tof_pass\": true, \"unknown_interference_pairs\": 0}\n",
+      "stderr_tail": ""
+    }
+  },
+  "pass": true,
+  "runtime_seconds": 2409.20502,
+  "parallelism": {
+    "generation_jobs": 2,
+    "independent_jobs": 5,
+    "head_check_dependent_jobs": 1,
+    "dependent_jobs": 2,
+    "note": "subprocess parallelism uses independent CPU cores; each verifier remains a complete uncached execution"
+  }
+}

@@ -6,7 +6,7 @@
     "pad_land_clearance": 0.65,
     "ptfe_pad_thickness": 0.8,
     "ptfe_pad_diameter": 6.5,
-    "base_radius": 30.5,
+    "base_radius": 30.15,
     "base_bottom_z": -4.0,
     "base_top_z": 4.0,
     "base_taper_start_z": 1.0,
@@ -83,6 +83,14 @@
     "cosmetic_dome_base_z": 6.0,
     "core_cosmetic_clearance": 0.5,
     "cosmetic_split_y": 2.0,
+    "cosmetic_lower_reinforcement_thickness_mm": 0.75,
+    "cosmetic_lower_reinforcement_top_z": 10.0,
+    "cosmetic_transition_fillet_radius_mm": 2.0,
+    "tof_eye_reinforcement_thickness_mm": 1.0,
+    "tof_eye_reinforcement_margin_width_camera_mm": 3.0,
+    "tof_eye_reinforcement_margin_width_outer_mm": 1.0,
+    "tof_eye_reinforcement_margin_upper_mm": 1.0,
+    "tof_eye_reinforcement_margin_lower_mm": 4.0,
     "camera_bezel_outer_radius": 16.5,
     "camera_bezel_inner_radius": 4.8,
     "camera_aperture_rear_radius": 3.7,
@@ -93,14 +101,17 @@
     "camera_boss_outer_radius_mm": 9.0,
     "camera_boss_front_y": -41.6,
     "camera_boss_rear_y": -33.75,
-    "camera_boss_front_plate_mm": 1.2,
+    "camera_boss_front_plate_mm": 1.0,
     "camera_shell_aperture_clearance": 0.25,
     "camera_bezel_depth": 11.0,
     "screw_clearance_m2": 2.2,
     "screw_pilot_m2": 1.6,
     "screw_head_diameter_m2": 3.5,
-    "shell_screw_z": -1.0,
+    "shell_screw_z": -1.75,
     "screw_head_insertion_clearance": 0.75,
+    "shell_screw_shaft_diameter_mm": 2.0,
+    "shell_screw_length_mm": 6.0,
+    "shell_screw_min_engagement_mm": 3.5,
     "screw_pilot_m3": 2.5,
     "petg_density_g_cm3": 1.24,
     "effective_print_fill": 0.44,
@@ -129,15 +140,16 @@
     ],
     "tof_eye_center_xz_mm": [
       -8.7,
-      13.6
+      13.0
     ],
-    "tof_eye_width_mm": 13.0,
-    "tof_eye_height_mm": 9.0,
+    "tof_eye_width_mm": 15.5,
+    "tof_eye_height_mm": 12.0,
     "tof_eye_corner_radius_mm": 1.8,
-    "tof_eye_inward_depth_mm": 2.5,
+    "tof_eye_inward_depth_mm": 3.0,
     "tof_pocket_clearance_mm": 0.2,
     "tof_retention_wall_mm": 1.3,
-    "tof_baffle_front_n_mm": 3.8,
+    "tof_root_radius_mm": 1.7,
+    "tof_baffle_front_n_mm": 3.04,
     "tof_baffle_thickness_mm": 1.2,
     "tof_baffle_long_mm": 20.8,
     "tof_baffle_short_mm": 18.0,
@@ -166,7 +178,7 @@
       1.75
     ],
     "ballast_radius_mm": 6.32,
-    "ballast_height_mm": 4.0,
+    "ballast_height_mm": 0.0,
     "ballast_density_g_cm3": 11.34
   },
   "magnetic": {
@@ -314,15 +326,15 @@
     "aida_head_core_m15x3": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 25496.1,
+      "volume_mm3": 25763.0,
       "bounds_mm": {
         "x": [
-          -30.5,
-          30.5
+          -30.15,
+          30.15
         ],
         "y": [
-          -40.65,
-          30.5
+          -40.35,
+          30.15
         ],
         "z": [
           -4.73,
@@ -352,7 +364,7 @@
     "aida_head_cosmetic_front": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 8226.1,
+      "volume_mm3": 10360.6,
       "bounds_mm": {
         "x": [
           -45.5,
@@ -371,7 +383,7 @@
     "aida_head_cosmetic_rear": {
       "watertight": true,
       "solid_count": 1,
-      "volume_mm3": 7400.0,
+      "volume_mm3": 9428.7,
       "bounds_mm": {
         "x": [
           -45.46,
@@ -411,15 +423,15 @@
     "aida_dummy_head_m20x5": 27.95,
     "aida_dummy_head_m15x3": 29.41,
     "aida_dummy_ballast_lid": 1.75,
-    "aida_head_core_m15x3": 13.91,
+    "aida_head_core_m15x3": 14.06,
     "aida_head_core_rear_cover": 0.66,
-    "aida_head_cosmetic_front": 4.94,
-    "aida_head_cosmetic_rear": 4.44,
+    "aida_head_cosmetic_front": 6.22,
+    "aida_head_cosmetic_rear": 5.66,
     "aida_head_antenna_mast": 0.15
   },
-  "production_printed_mass_estimate_g": 23.95,
+  "production_printed_mass_estimate_g": 26.59,
   "fixed_component_mass_estimate_g": 23.6,
-  "total_mass_estimate_g": 47.55,
+  "total_mass_estimate_g": 50.19,
   "component_interference": [
     {
       "printed_part": "core",
@@ -472,13 +484,6 @@
     },
     {
       "printed_part": "core",
-      "reference_part": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "printed_part": "core",
       "reference_part": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true,
@@ -542,13 +547,6 @@
     },
     {
       "printed_part": "rear_cover",
-      "reference_part": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "printed_part": "rear_cover",
       "reference_part": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true,
@@ -612,13 +610,6 @@
     },
     {
       "printed_part": "cosmetic_front",
-      "reference_part": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "printed_part": "cosmetic_front",
       "reference_part": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true,
@@ -682,13 +673,6 @@
     },
     {
       "printed_part": "cosmetic_rear",
-      "reference_part": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "printed_part": "cosmetic_rear",
       "reference_part": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true,
@@ -746,13 +730,6 @@
     {
       "printed_part": "antenna_mast",
       "reference_part": "reference_vl53l5cx_i2c_harness",
-      "intersection_volume_mm3": 0.0,
-      "pass": true,
-      "intentional_contact": false
-    },
-    {
-      "printed_part": "antenna_mast",
-      "reference_part": "reference_head_ballast",
       "intersection_volume_mm3": 0.0,
       "pass": true,
       "intentional_contact": false
@@ -873,12 +850,6 @@
     },
     {
       "part_a": "reference_camera_module",
-      "part_b": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "part_a": "reference_camera_module",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -915,12 +886,6 @@
     },
     {
       "part_a": "reference_dtp502035_lipo",
-      "part_b": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "part_a": "reference_dtp502035_lipo",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -951,12 +916,6 @@
     },
     {
       "part_a": "reference_xiao_sense_stack",
-      "part_b": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "part_a": "reference_xiao_sense_stack",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -981,12 +940,6 @@
     },
     {
       "part_a": "reference_head_battery_breakout",
-      "part_b": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "part_a": "reference_head_battery_breakout",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1005,12 +958,6 @@
     },
     {
       "part_a": "reference_head_battery_plug_wire",
-      "part_b": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "part_a": "reference_head_battery_plug_wire",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1023,30 +970,12 @@
     },
     {
       "part_a": "reference_vl53l5cx_pololu3417",
-      "part_b": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "part_a": "reference_vl53l5cx_pololu3417",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true
     },
     {
       "part_a": "reference_vl53l5cx_i2c_harness",
-      "part_b": "reference_head_ballast",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "part_a": "reference_vl53l5cx_i2c_harness",
-      "part_b": "reference_ufl_113mm_wire_antenna",
-      "intersection_volume_mm3": 0.0,
-      "pass": true
-    },
-    {
-      "part_a": "reference_head_ballast",
       "part_b": "reference_ufl_113mm_wire_antenna",
       "intersection_volume_mm3": 0.0,
       "pass": true
@@ -1059,9 +988,20 @@
   },
   "m2_screw_head_insertion": {
     "part": "m2_screw_head_insertion",
-    "clearance_below_flare_mm": 0.0,
+    "clearance_below_flare_mm": 0.75,
     "required_clearance_mm": 0.75,
-    "pass": false
+    "pass": true
+  },
+  "m2x6_shell_screw_radial_stack": {
+    "part": "m2x6_shell_screw_radial_stack",
+    "shell_clearance_diametral_mm": 0.2,
+    "shell_neck_radial_thickness_mm": 1.75,
+    "lower_reinforcement_thickness_mm": 0.75,
+    "core_shell_radial_gap_mm": 0.55,
+    "pilot_depth_mm": 4.5,
+    "screw_engagement_in_pilot_mm": 3.7,
+    "required_engagement_mm": 3.5,
+    "pass": true
   },
   "microphone_bore": {
     "part": "microphone_acoustic_bore",

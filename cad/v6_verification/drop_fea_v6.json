@@ -1,11 +1,15 @@
 {
-  "schema": "drop_fea_v6/v2",
+  "schema": "drop_fea_v6/v4",
   "generated_by": "cad/v6_verification/drop_fea_v6.py",
   "method": {
-    "source": "v4 high-precision LC3 voxel-hex linear elasticity helper, current v6 STL geometry",
+    "mesh": "gmsh tetrahedral mesh of hollow B-rep STEP geometry; no voxel filling",
+    "solver": "vector TetP1 linear elasticity assembled by a validated exact vectorized constant-strain kernel; rigid modes removed by six independent point DOFs whose reactions are verified numerically zero; smoothed-aggregation AMG preconditioned CG; independent mesh/solve jobs parallelized across processes",
+    "load": "downward physical-CAD d'Alembert inertial body force distributed in exact proportion to tetrahedron volume; stresses are rotated into each part's verified print frame before applying anisotropic PLA allowables, plus conservative screw-transferred core-supported impact force distributed over fixed-size neck patches on the cosmetic shells",
+    "contact_patch": "nonnegative smooth quadratic-projected pressure with quadratic edge falloff over outward/downward physical-bottom boundary triangles in the lowest 4.0 mm of the untransformed CAD vertical frame; resultant force is exactly collinear with the part volume centroid in x/y",
     "drop_height_m": 0.75,
     "wood_stop_m": 0.002,
     "concrete_stop_m": 0.001,
+    "force_model": "triangular peak force 2*mass*g*height/stopping_distance scaled by the physically supported mass fraction of each part",
     "material": {
       "E_bulk_MPa": 3500.0,
       "nu": 0.35,
@@ -18,82 +22,3057 @@
       "cosmetic_shell": 0.9
     },
     "stress_percentile": 99.5,
-    "pass_criterion": "SF_concrete > 1.0, matching the reference boundary stated in the v6 audit"
+    "pass_criterion": "fine-mesh SF_concrete > 1.0, final-refinement material failure-mode utilization change <5%, nonnegative contact pressure (zero boundary pressure allowed), converged CG residual, rigid-mode point reaction <1e-8 of impact force, and free residual <1e-7 of impact force",
+    "limitations": [
+      "Linear elasticity is comparative screening, not nonlinear dynamic impact/contact certification. Rigid-mode point constraints are admissible here only because the balanced load makes their measured reactions numerically zero; they are not a general fixed-support impact model.",
+      "The cosmetic shell screw-transfer model is a conservative linear screening approximation: screw bearing is lumped into fixed-size neck patches, while nonlinear seam, boss, and core contact compliance is still not represented.",
+      "The 1/2/4 mm patch sensitivity rows are reported because contact-patch size is a modeling input, not a measured impact result."
+    ]
   },
   "inputs": {
     "head_inertia_json": "/home/ubuntu/repos/aida-host-robot/cad/v6_verification/head_inertia_v6.json",
-    "parts": [
-      "aida_head_core_m15x3",
-      "aida_head_cosmetic_front"
-    ],
-    "mass_cases_g": {
-      "v6_1_nominal": 67.00345595786996,
-      "v6_1_conservative": 68.00345595786995
+    "mass_case": "conservative",
+    "mass_g": 67.80490684280491,
+    "parts": {
+      "aida_head_core_m15x3": {
+        "step": "/home/ubuntu/repos/aida-host-robot/cad/output/aida_head_core_m15x3.step",
+        "rotate_x_deg": 0.0,
+        "print_rotate_x_deg": 0.0,
+        "force_fraction": 0.638097218114866,
+        "mesh_pairs": [
+          [
+            0.6,
+            1.2
+          ],
+          [
+            0.45,
+            1.0
+          ],
+          [
+            0.34,
+            0.9
+          ]
+        ],
+        "load_model": "inertia of the core-supported head mass (all except the two cosmetic shells) distributed through the structural core volume"
+      },
+      "aida_head_cosmetic_front": {
+        "step": "/home/ubuntu/repos/aida-host-robot/cad/output/aida_head_cosmetic_front.step",
+        "rotate_x_deg": 0.0,
+        "print_rotate_x_deg": -90.0,
+        "force_fraction": 0.18947213720508183,
+        "mesh_pairs": [
+          [
+            0.4,
+            1.0
+          ],
+          [
+            0.3,
+            0.7
+          ],
+          [
+            0.22,
+            0.5
+          ],
+          [
+            0.16,
+            0.4
+          ],
+          [
+            0.12,
+            0.28
+          ]
+        ],
+        "load_model": "front shell self inertia plus a conservative screw-transferred share of the core-supported mass; seam/core contact compliance remains unmodeled"
+      },
+      "aida_head_cosmetic_rear": {
+        "step": "/home/ubuntu/repos/aida-host-robot/cad/output/aida_head_cosmetic_rear.step",
+        "rotate_x_deg": 0.0,
+        "print_rotate_x_deg": 90.0,
+        "force_fraction": 0.17243064468005218,
+        "mesh_pairs": [
+          [
+            0.4,
+            1.0
+          ],
+          [
+            0.3,
+            0.7
+          ],
+          [
+            0.22,
+            0.5
+          ],
+          [
+            0.16,
+            0.4
+          ],
+          [
+            0.12,
+            0.28
+          ]
+        ],
+        "load_model": "rear shell self inertia plus a conservative screw-transferred share of the core-supported mass; seam/core contact compliance remains unmodeled"
+      }
+    },
+    "adaptive_refinement": {
+      "candidates": {
+        "aida_head_cosmetic_front": [
+          0.12,
+          0.28
+        ],
+        "aida_head_cosmetic_rear": [
+          0.12,
+          0.28
+        ]
+      },
+      "submitted": [
+        "aida_head_cosmetic_front",
+        "aida_head_cosmetic_rear"
+      ],
+      "not_needed": []
     }
+  },
+  "assembly_validation": {
+    "pass": true,
+    "max_abs_difference": 0.0,
+    "constraint_max_abs_difference": 0.0,
+    "constraint_row_max_abs_difference": 0.0,
+    "basis_dofs": 12
+  },
+  "stress_validation": {
+    "pass": true,
+    "max_abs_difference": 4.547473508864641e-13,
+    "print_frame_rotation_max_abs_difference": 6.123233995736766e-17
   },
   "rows": [
     {
       "part": "aida_head_core_m15x3",
-      "mass_g": 67.00345595786996,
-      "hexes": 6155,
-      "F_wood_N": 350.0,
-      "vm995_MPa": 12.06,
-      "sz995_MPa": 7.93,
-      "tz995_MPa": 5.61,
-      "SF_wood": 3.152,
-      "SF_concrete": 1.576,
-      "pass_SF_concrete_gt_1": true,
-      "z_extent_mm": 56.0,
-      "case": "v6_1_nominal"
-    },
-    {
-      "part": "aida_head_cosmetic_front",
-      "mass_g": 67.00345595786996,
-      "hexes": 5226,
-      "F_wood_N": 493.0,
-      "vm995_MPa": 6.14,
-      "sz995_MPa": 4.23,
-      "tz995_MPa": 2.59,
-      "SF_wood": 5.907,
-      "SF_concrete": 2.953,
-      "pass_SF_concrete_gt_1": true,
-      "z_extent_mm": 48.6,
-      "case": "v6_1_nominal"
+      "mesh_hmin_mm": 0.6,
+      "mesh_hmax_mm": 1.2,
+      "nodes": 30649,
+      "tetrahedra": 111229,
+      "degrees_of_freedom": 91947,
+      "solid_mesh_volume_mm3": 25746.33322,
+      "mesh_seconds": 3.71046,
+      "assembly_seconds": 2.12123,
+      "setup_seconds": 3.24096,
+      "solve_seconds": 8.03608,
+      "stress_seconds": 0.31375,
+      "solver_iterations": 36,
+      "solver_rtol": 1e-06,
+      "solver_relative_residual": 8.330634510840157e-07,
+      "rigid_selection_condition": 3.67323,
+      "solver": "smoothed-aggregation AMG preconditioned CG; preconditioner reused for repeated contact-patch load cases on the same mesh",
+      "patch_height_mm": 4.0,
+      "contact_triangles": 3617,
+      "contact_area_mm2": 1991.34813,
+      "contact_pressure_nonnegative": true,
+      "contact_pressure_min_n": 1.2806706812264964e-07,
+      "contact_pressure_min_max_ratio": 0.0,
+      "contact_centroid_error_xy_mm": [
+        0.0,
+        -0.0
+      ],
+      "constraint_nodes": 6,
+      "force_wood_n": 318.3305,
+      "self_force_wood_n": 318.3305,
+      "screw_transfer_force_wood_n": 0.0,
+      "screw_transfer_fraction": 0.0,
+      "screw_transfer_nodes": 0,
+      "vm995_MPa": 3.08593,
+      "sz995_MPa": 3.15376,
+      "tz995_MPa": 1.08601,
+      "xy_utilization": 0.0617186,
+      "z_normal_utilization": 0.1261505,
+      "z_shear_utilization": 0.0603338,
+      "z_interlayer_utilization": 0.1261505,
+      "max_displacement_mm": 0.21259,
+      "SF_wood": 7.92704,
+      "SF_concrete": 3.96352,
+      "force_balance_error_n": 0.0,
+      "constraint_reaction_max_n": 1.2237960156369354e-07,
+      "free_residual_inf_n": 4.0954739656019756e-07,
+      "stress_hotspots": [
+        {
+          "element": 100150,
+          "centroid_mm": [
+            -8.8654,
+            -23.2464,
+            9.7076
+          ],
+          "volume_mm3": 0.180501,
+          "vm_MPa": 11.70915,
+          "szz_print_MPa": 0.21785,
+          "szx_print_MPa": -0.36134,
+          "syz_print_MPa": -0.0819
+        },
+        {
+          "element": 96346,
+          "centroid_mm": [
+            -9.9449,
+            -25.0066,
+            7.2206
+          ],
+          "volume_mm3": 0.139323,
+          "vm_MPa": 11.11056,
+          "szz_print_MPa": 0.00557,
+          "szx_print_MPa": 0.20465,
+          "syz_print_MPa": 0.13212
+        },
+        {
+          "element": 28076,
+          "centroid_mm": [
+            -9.5952,
+            -24.8096,
+            7.0042
+          ],
+          "volume_mm3": 0.124037,
+          "vm_MPa": 11.08202,
+          "szz_print_MPa": -0.76341,
+          "szx_print_MPa": 0.47261,
+          "syz_print_MPa": 0.49709
+        },
+        {
+          "element": 877,
+          "centroid_mm": [
+            -9.3498,
+            -22.7873,
+            7.0113
+          ],
+          "volume_mm3": 0.217296,
+          "vm_MPa": 11.0201,
+          "szz_print_MPa": -7.04892,
+          "szx_print_MPa": 0.11664,
+          "syz_print_MPa": 3.00561
+        },
+        {
+          "element": 100154,
+          "centroid_mm": [
+            -8.4651,
+            -23.0045,
+            9.5624
+          ],
+          "volume_mm3": 0.215789,
+          "vm_MPa": 10.68583,
+          "szz_print_MPa": 0.99816,
+          "szx_print_MPa": -1.13903,
+          "syz_print_MPa": 0.428
+        },
+        {
+          "element": 100151,
+          "centroid_mm": [
+            -8.9226,
+            -23.7302,
+            9.7137
+          ],
+          "volume_mm3": 0.165458,
+          "vm_MPa": 10.51662,
+          "szz_print_MPa": -0.75559,
+          "szx_print_MPa": -0.19835,
+          "syz_print_MPa": 1.33406
+        },
+        {
+          "element": 204,
+          "centroid_mm": [
+            -9.7649,
+            -23.0367,
+            7.1767
+          ],
+          "volume_mm3": 0.240291,
+          "vm_MPa": 10.48315,
+          "szz_print_MPa": -4.98102,
+          "szx_print_MPa": -0.29271,
+          "syz_print_MPa": 2.46305
+        },
+        {
+          "element": 96343,
+          "centroid_mm": [
+            -9.9519,
+            -25.3465,
+            7.2265
+          ],
+          "volume_mm3": 0.098122,
+          "vm_MPa": 10.44045,
+          "szz_print_MPa": 0.95362,
+          "szx_print_MPa": 0.05163,
+          "syz_print_MPa": 1.46791
+        },
+        {
+          "element": 21194,
+          "centroid_mm": [
+            -9.2966,
+            -25.0643,
+            6.9096
+          ],
+          "volume_mm3": 0.111549,
+          "vm_MPa": 10.37612,
+          "szz_print_MPa": 0.16131,
+          "szx_print_MPa": 0.43094,
+          "syz_print_MPa": 0.77818
+        },
+        {
+          "element": 32345,
+          "centroid_mm": [
+            -8.163,
+            -23.2046,
+            9.3423
+          ],
+          "volume_mm3": 0.152498,
+          "vm_MPa": 10.3009,
+          "szz_print_MPa": -0.2413,
+          "szx_print_MPa": -0.67095,
+          "syz_print_MPa": 0.13148
+        },
+        {
+          "element": 29091,
+          "centroid_mm": [
+            -8.9383,
+            -23.0454,
+            7.0038
+          ],
+          "volume_mm3": 0.246757,
+          "vm_MPa": 10.24966,
+          "szz_print_MPa": -4.23947,
+          "szx_print_MPa": 0.51895,
+          "syz_print_MPa": 2.6069
+        },
+        {
+          "element": 37370,
+          "centroid_mm": [
+            -8.9161,
+            -24.966,
+            6.9309
+          ],
+          "volume_mm3": 0.142806,
+          "vm_MPa": 10.15731,
+          "szz_print_MPa": 0.15693,
+          "szx_print_MPa": 0.77344,
+          "syz_print_MPa": 0.98608
+        }
+      ],
+      "pass_SF_concrete_gt_1": true
     },
     {
       "part": "aida_head_core_m15x3",
-      "mass_g": 68.00345595786995,
-      "hexes": 6155,
-      "F_wood_N": 355.2,
-      "vm995_MPa": 12.24,
-      "sz995_MPa": 8.05,
-      "tz995_MPa": 5.7,
-      "SF_wood": 3.106,
-      "SF_concrete": 1.553,
-      "pass_SF_concrete_gt_1": true,
-      "z_extent_mm": 56.0,
-      "case": "v6_1_conservative"
+      "mesh_hmin_mm": 0.45,
+      "mesh_hmax_mm": 1.0,
+      "nodes": 48570,
+      "tetrahedra": 185731,
+      "degrees_of_freedom": 145710,
+      "solid_mesh_volume_mm3": 25754.50133,
+      "mesh_seconds": 5.91859,
+      "assembly_seconds": 4.12419,
+      "setup_seconds": 9.09997,
+      "solve_seconds": 11.87234,
+      "stress_seconds": 0.41615,
+      "solver_iterations": 50,
+      "solver_rtol": 1e-06,
+      "solver_relative_residual": 8.419064622375434e-07,
+      "rigid_selection_condition": 3.73493,
+      "solver": "smoothed-aggregation AMG preconditioned CG; preconditioner reused for repeated contact-patch load cases on the same mesh",
+      "patch_height_mm": 4.0,
+      "contact_triangles": 5041,
+      "contact_area_mm2": 1994.10849,
+      "contact_pressure_nonnegative": true,
+      "contact_pressure_min_n": -1.5522650478789187e-10,
+      "contact_pressure_min_max_ratio": -0.0,
+      "contact_centroid_error_xy_mm": [
+        -0.0,
+        0.0
+      ],
+      "constraint_nodes": 6,
+      "force_wood_n": 318.3305,
+      "self_force_wood_n": 318.3305,
+      "screw_transfer_force_wood_n": 0.0,
+      "screw_transfer_fraction": 0.0,
+      "screw_transfer_nodes": 0,
+      "vm995_MPa": 3.1702,
+      "sz995_MPa": 3.18728,
+      "tz995_MPa": 1.1186,
+      "xy_utilization": 0.0634041,
+      "z_normal_utilization": 0.1274911,
+      "z_shear_utilization": 0.0621447,
+      "z_interlayer_utilization": 0.1274911,
+      "max_displacement_mm": 0.33279,
+      "SF_wood": 7.84369,
+      "SF_concrete": 3.92184,
+      "force_balance_error_n": 0.0,
+      "constraint_reaction_max_n": 1.1807566820186237e-07,
+      "free_residual_inf_n": 2.33823520545684e-07,
+      "stress_hotspots": [
+        {
+          "element": 126946,
+          "centroid_mm": [
+            -9.4348,
+            -23.1008,
+            6.9191
+          ],
+          "volume_mm3": 0.097724,
+          "vm_MPa": 13.48251,
+          "szz_print_MPa": -0.87336,
+          "szx_print_MPa": 1.08078,
+          "syz_print_MPa": 1.44119
+        },
+        {
+          "element": 30256,
+          "centroid_mm": [
+            -10.5993,
+            -30.2239,
+            8.8845
+          ],
+          "volume_mm3": 0.007998,
+          "vm_MPa": 12.83823,
+          "szz_print_MPa": -4.91589,
+          "szx_print_MPa": 0.83001,
+          "syz_print_MPa": 1.85517
+        },
+        {
+          "element": 126945,
+          "centroid_mm": [
+            -10.0572,
+            -23.1002,
+            7.2096
+          ],
+          "volume_mm3": 0.08473,
+          "vm_MPa": 12.71712,
+          "szz_print_MPa": -0.27299,
+          "szx_print_MPa": 0.22905,
+          "syz_print_MPa": 0.80551
+        },
+        {
+          "element": 40028,
+          "centroid_mm": [
+            -9.7611,
+            -22.9038,
+            7.0202
+          ],
+          "volume_mm3": 0.098497,
+          "vm_MPa": 12.54653,
+          "szz_print_MPa": -2.82286,
+          "szx_print_MPa": 1.38809,
+          "syz_print_MPa": 1.41952
+        },
+        {
+          "element": 49851,
+          "centroid_mm": [
+            -9.4505,
+            -23.4689,
+            6.9216
+          ],
+          "volume_mm3": 0.088459,
+          "vm_MPa": 12.36602,
+          "szz_print_MPa": 0.25844,
+          "szx_print_MPa": 1.12312,
+          "syz_print_MPa": 1.17592
+        },
+        {
+          "element": 40043,
+          "centroid_mm": [
+            -10.0388,
+            -23.4679,
+            7.1945
+          ],
+          "volume_mm3": 0.077048,
+          "vm_MPa": 12.14167,
+          "szz_print_MPa": 0.22404,
+          "szx_print_MPa": 0.17092,
+          "syz_print_MPa": 0.76368
+        },
+        {
+          "element": 49847,
+          "centroid_mm": [
+            -9.7584,
+            -23.6397,
+            7.0077
+          ],
+          "volume_mm3": 0.074502,
+          "vm_MPa": 11.97778,
+          "szz_print_MPa": -0.09839,
+          "szx_print_MPa": 0.35382,
+          "syz_print_MPa": 0.68824
+        },
+        {
+          "element": 30364,
+          "centroid_mm": [
+            -10.6398,
+            -30.2922,
+            8.7348
+          ],
+          "volume_mm3": 0.008484,
+          "vm_MPa": 11.58618,
+          "szz_print_MPa": -8.22997,
+          "szx_print_MPa": 0.14138,
+          "syz_print_MPa": 4.0404
+        },
+        {
+          "element": 40037,
+          "centroid_mm": [
+            -9.0478,
+            -23.7729,
+            9.7382
+          ],
+          "volume_mm3": 0.087175,
+          "vm_MPa": 11.33298,
+          "szz_print_MPa": 1.13,
+          "szx_print_MPa": 0.04297,
+          "syz_print_MPa": 1.00039
+        },
+        {
+          "element": 126952,
+          "centroid_mm": [
+            -9.7459,
+            -24.2204,
+            7.0066
+          ],
+          "volume_mm3": 0.061681,
+          "vm_MPa": 11.02345,
+          "szz_print_MPa": -1.75635,
+          "szx_print_MPa": 0.05772,
+          "syz_print_MPa": 0.12401
+        },
+        {
+          "element": 126948,
+          "centroid_mm": [
+            -9.9465,
+            -24.4056,
+            7.1022
+          ],
+          "volume_mm3": 0.053521,
+          "vm_MPa": 10.98859,
+          "szz_print_MPa": -1.03626,
+          "szx_print_MPa": 0.53896,
+          "syz_print_MPa": 0.5105
+        },
+        {
+          "element": 49894,
+          "centroid_mm": [
+            -8.8955,
+            -23.8728,
+            6.9072
+          ],
+          "volume_mm3": 0.082234,
+          "vm_MPa": 10.94709,
+          "szz_print_MPa": -1.12515,
+          "szx_print_MPa": -0.38807,
+          "syz_print_MPa": 0.14259
+        }
+      ],
+      "pass_SF_concrete_gt_1": true
+    },
+    {
+      "part": "aida_head_core_m15x3",
+      "mesh_hmin_mm": 0.34,
+      "mesh_hmax_mm": 0.9,
+      "nodes": 70714,
+      "tetrahedra": 284667,
+      "degrees_of_freedom": 212142,
+      "solid_mesh_volume_mm3": 25758.61545,
+      "mesh_seconds": 9.21813,
+      "assembly_seconds": 9.41568,
+      "setup_seconds": 16.95096,
+      "solve_seconds": 24.38313,
+      "stress_seconds": 1.01591,
+      "solver_iterations": 64,
+      "solver_rtol": 1e-06,
+      "solver_relative_residual": 5.99277509369337e-07,
+      "rigid_selection_condition": 3.86757,
+      "solver": "smoothed-aggregation AMG preconditioned CG; preconditioner reused for repeated contact-patch load cases on the same mesh",
+      "patch_height_mm": 4.0,
+      "contact_triangles": 6006,
+      "contact_area_mm2": 1991.54511,
+      "contact_pressure_nonnegative": true,
+      "contact_pressure_min_n": 4.868030551292914e-10,
+      "contact_pressure_min_max_ratio": 0.0,
+      "contact_centroid_error_xy_mm": [
+        -0.0,
+        -0.0
+      ],
+      "constraint_nodes": 6,
+      "force_wood_n": 318.3305,
+      "self_force_wood_n": 318.3305,
+      "screw_transfer_force_wood_n": 0.0,
+      "screw_transfer_fraction": 0.0,
+      "screw_transfer_nodes": 0,
+      "vm995_MPa": 3.19227,
+      "sz995_MPa": 3.19286,
+      "tz995_MPa": 1.13505,
+      "xy_utilization": 0.0638453,
+      "z_normal_utilization": 0.1277145,
+      "z_shear_utilization": 0.0630584,
+      "z_interlayer_utilization": 0.1277145,
+      "max_displacement_mm": 0.22833,
+      "SF_wood": 7.82997,
+      "SF_concrete": 3.91498,
+      "force_balance_error_n": 0.0,
+      "constraint_reaction_max_n": 3.4086163225310884e-08,
+      "free_residual_inf_n": 2.611962397480738e-07,
+      "stress_hotspots": [
+        {
+          "element": 70760,
+          "centroid_mm": [
+            -10.6545,
+            -30.3059,
+            8.7695
+          ],
+          "volume_mm3": 0.004858,
+          "vm_MPa": 15.23436,
+          "szz_print_MPa": -9.84722,
+          "szx_print_MPa": 0.35817,
+          "syz_print_MPa": 5.94054
+        },
+        {
+          "element": 70764,
+          "centroid_mm": [
+            -10.6186,
+            -30.2567,
+            8.8916
+          ],
+          "volume_mm3": 0.004319,
+          "vm_MPa": 15.09774,
+          "szz_print_MPa": -7.31679,
+          "szx_print_MPa": 1.71273,
+          "syz_print_MPa": 1.55699
+        },
+        {
+          "element": 266370,
+          "centroid_mm": [
+            -9.2919,
+            -23.7614,
+            6.8209
+          ],
+          "volume_mm3": 0.047063,
+          "vm_MPa": 13.97257,
+          "szz_print_MPa": -1.1944,
+          "szx_print_MPa": 0.40372,
+          "syz_print_MPa": 0.12372
+        },
+        {
+          "element": 170790,
+          "centroid_mm": [
+            -9.6191,
+            -23.6073,
+            6.9215
+          ],
+          "volume_mm3": 0.061231,
+          "vm_MPa": 13.45992,
+          "szz_print_MPa": -0.77894,
+          "szx_print_MPa": 0.34361,
+          "syz_print_MPa": 0.69549
+        },
+        {
+          "element": 266371,
+          "centroid_mm": [
+            -9.2974,
+            -24.0869,
+            6.8221
+          ],
+          "volume_mm3": 0.043048,
+          "vm_MPa": 12.70009,
+          "szz_print_MPa": 0.18985,
+          "szx_print_MPa": 0.48914,
+          "syz_print_MPa": 1.00954
+        },
+        {
+          "element": 266372,
+          "centroid_mm": [
+            -9.5951,
+            -24.1544,
+            6.8993
+          ],
+          "volume_mm3": 0.045071,
+          "vm_MPa": 12.69509,
+          "szz_print_MPa": 0.53164,
+          "szx_print_MPa": 0.10558,
+          "syz_print_MPa": 1.02693
+        },
+        {
+          "element": 232202,
+          "centroid_mm": [
+            -9.8336,
+            -23.1022,
+            7.0887
+          ],
+          "volume_mm3": 0.104385,
+          "vm_MPa": 12.27556,
+          "szz_print_MPa": -1.39205,
+          "szx_print_MPa": 0.30382,
+          "syz_print_MPa": 1.53804
+        },
+        {
+          "element": 420,
+          "centroid_mm": [
+            -10.0326,
+            -23.8815,
+            7.1938
+          ],
+          "volume_mm3": 0.08892,
+          "vm_MPa": 12.10239,
+          "szz_print_MPa": 0.98148,
+          "szx_print_MPa": 0.98696,
+          "syz_print_MPa": 0.54566
+        },
+        {
+          "element": 4794,
+          "centroid_mm": [
+            -9.265,
+            -22.9464,
+            7.1842
+          ],
+          "volume_mm3": 0.095203,
+          "vm_MPa": 12.06083,
+          "szz_print_MPa": -4.02053,
+          "szx_print_MPa": -0.76471,
+          "syz_print_MPa": 3.0304
+        },
+        {
+          "element": 35162,
+          "centroid_mm": [
+            -9.0462,
+            -23.589,
+            6.8216
+          ],
+          "volume_mm3": 0.068389,
+          "vm_MPa": 11.8741,
+          "szz_print_MPa": -0.31245,
+          "szx_print_MPa": 0.34536,
+          "syz_print_MPa": 0.85211
+        },
+        {
+          "element": 266374,
+          "centroid_mm": [
+            -9.7828,
+            -23.8605,
+            6.9931
+          ],
+          "volume_mm3": 0.061424,
+          "vm_MPa": 11.85751,
+          "szz_print_MPa": 0.61711,
+          "szx_print_MPa": 0.41665,
+          "syz_print_MPa": 0.41354
+        },
+        {
+          "element": 232213,
+          "centroid_mm": [
+            -10.0577,
+            -24.6832,
+            7.1091
+          ],
+          "volume_mm3": 0.036557,
+          "vm_MPa": 11.66003,
+          "szz_print_MPa": -1.02223,
+          "szx_print_MPa": 0.37744,
+          "syz_print_MPa": 0.29135
+        }
+      ],
+      "pass_SF_concrete_gt_1": true
     },
     {
       "part": "aida_head_cosmetic_front",
-      "mass_g": 68.00345595786995,
-      "hexes": 5226,
-      "F_wood_N": 500.3,
-      "vm995_MPa": 6.23,
-      "sz995_MPa": 4.3,
-      "tz995_MPa": 2.63,
-      "SF_wood": 5.82,
-      "SF_concrete": 2.91,
-      "pass_SF_concrete_gt_1": true,
-      "z_extent_mm": 48.6,
-      "case": "v6_1_conservative"
+      "mesh_hmin_mm": 0.4,
+      "mesh_hmax_mm": 1.0,
+      "nodes": 86962,
+      "tetrahedra": 338086,
+      "degrees_of_freedom": 260886,
+      "solid_mesh_volume_mm3": 10357.13068,
+      "mesh_seconds": 19.11129,
+      "assembly_seconds": 10.21635,
+      "setup_seconds": 16.3108,
+      "solve_seconds": 16.84134,
+      "stress_seconds": 0.85951,
+      "solver_iterations": 44,
+      "solver_rtol": 1e-06,
+      "solver_relative_residual": 6.100584788192446e-07,
+      "rigid_selection_condition": 4.31697,
+      "solver": "smoothed-aggregation AMG preconditioned CG; preconditioner reused for repeated contact-patch load cases on the same mesh",
+      "patch_height_mm": 4.0,
+      "contact_triangles": 2567,
+      "contact_area_mm2": 182.28051,
+      "contact_pressure_nonnegative": true,
+      "contact_pressure_min_n": 0.02856978258511734,
+      "contact_pressure_min_max_ratio": 0.132518,
+      "contact_centroid_error_xy_mm": [
+        0.0,
+        -0.0
+      ],
+      "constraint_nodes": 6,
+      "force_wood_n": 333.27071,
+      "self_force_wood_n": 94.52284,
+      "screw_transfer_force_wood_n": 238.74787,
+      "screw_transfer_fraction": 0.75,
+      "screw_transfer_nodes": 1055,
+      "vm995_MPa": 16.05475,
+      "sz995_MPa": 9.0358,
+      "tz995_MPa": 5.48586,
+      "xy_utilization": 0.321095,
+      "z_normal_utilization": 0.3614319,
+      "z_shear_utilization": 0.3047701,
+      "z_interlayer_utilization": 0.3614319,
+      "max_displacement_mm": 1.46285,
+      "SF_wood": 2.76677,
+      "SF_concrete": 1.38339,
+      "force_balance_error_n": 0.0,
+      "constraint_reaction_max_n": 6.545275255120941e-08,
+      "free_residual_inf_n": 2.0876727546692564e-07,
+      "stress_hotspots": [
+        {
+          "element": 77691,
+          "centroid_mm": [
+            -14.1011,
+            -41.3017,
+            5.2565
+          ],
+          "volume_mm3": 0.000221,
+          "vm_MPa": 39.19791,
+          "szz_print_MPa": -10.06819,
+          "szx_print_MPa": 8.73566,
+          "syz_print_MPa": -13.00198
+        },
+        {
+          "element": 78067,
+          "centroid_mm": [
+            -14.0782,
+            -41.2788,
+            5.2199
+          ],
+          "volume_mm3": 0.000249,
+          "vm_MPa": 35.48641,
+          "szz_print_MPa": -18.47557,
+          "szx_print_MPa": 7.56882,
+          "syz_print_MPa": -15.54198
+        },
+        {
+          "element": 129238,
+          "centroid_mm": [
+            0.7505,
+            -43.3252,
+            11.8776
+          ],
+          "volume_mm3": 0.006266,
+          "vm_MPa": 34.83384,
+          "szz_print_MPa": -3.64531,
+          "szx_print_MPa": 1.94256,
+          "syz_print_MPa": 2.73065
+        },
+        {
+          "element": 96932,
+          "centroid_mm": [
+            0.6305,
+            -43.2122,
+            12.5724
+          ],
+          "volume_mm3": 0.005646,
+          "vm_MPa": 32.01597,
+          "szz_print_MPa": -2.40172,
+          "szx_print_MPa": 0.29789,
+          "syz_print_MPa": 4.88859
+        },
+        {
+          "element": 129222,
+          "centroid_mm": [
+            0.7086,
+            -43.2709,
+            12.2374
+          ],
+          "volume_mm3": 0.005226,
+          "vm_MPa": 31.55532,
+          "szz_print_MPa": -2.72259,
+          "szx_print_MPa": -1.23285,
+          "syz_print_MPa": 3.79913
+        },
+        {
+          "element": 135984,
+          "centroid_mm": [
+            0.4799,
+            -41.7474,
+            19.0147
+          ],
+          "volume_mm3": 0.006825,
+          "vm_MPa": 30.79831,
+          "szz_print_MPa": 0.04927,
+          "szx_print_MPa": -1.54723,
+          "syz_print_MPa": 2.84977
+        },
+        {
+          "element": 77724,
+          "centroid_mm": [
+            -13.0659,
+            -41.6377,
+            5.2292
+          ],
+          "volume_mm3": 0.000405,
+          "vm_MPa": 30.39765,
+          "szz_print_MPa": -9.33974,
+          "szx_print_MPa": 2.90936,
+          "syz_print_MPa": -7.78758
+        },
+        {
+          "element": 129225,
+          "centroid_mm": [
+            0.811,
+            -43.3706,
+            12.217
+          ],
+          "volume_mm3": 0.004886,
+          "vm_MPa": 29.37134,
+          "szz_print_MPa": -1.97983,
+          "szx_print_MPa": -1.1741,
+          "syz_print_MPa": 3.50364
+        },
+        {
+          "element": 311353,
+          "centroid_mm": [
+            0.7738,
+            -43.4188,
+            12.3356
+          ],
+          "volume_mm3": 0.007458,
+          "vm_MPa": 28.95618,
+          "szz_print_MPa": -0.75382,
+          "szx_print_MPa": -1.12102,
+          "syz_print_MPa": 1.98121
+        },
+        {
+          "element": 129204,
+          "centroid_mm": [
+            0.6715,
+            -43.3191,
+            12.3561
+          ],
+          "volume_mm3": 0.003685,
+          "vm_MPa": 28.82605,
+          "szz_print_MPa": 0.34483,
+          "szx_print_MPa": -1.28827,
+          "syz_print_MPa": 3.51906
+        },
+        {
+          "element": 311420,
+          "centroid_mm": [
+            0.7866,
+            -43.4736,
+            11.5393
+          ],
+          "volume_mm3": 0.004139,
+          "vm_MPa": 28.37102,
+          "szz_print_MPa": -2.26136,
+          "szx_print_MPa": -1.34133,
+          "syz_print_MPa": 0.36545
+        },
+        {
+          "element": 16807,
+          "centroid_mm": [
+            0.3085,
+            -41.7009,
+            19.1793
+          ],
+          "volume_mm3": 0.006469,
+          "vm_MPa": 27.97706,
+          "szz_print_MPa": 15.22306,
+          "szx_print_MPa": -4.62051,
+          "syz_print_MPa": 8.36751
+        }
+      ],
+      "pass_SF_concrete_gt_1": true
+    },
+    {
+      "part": "aida_head_cosmetic_front",
+      "mesh_hmin_mm": 0.3,
+      "mesh_hmax_mm": 0.7,
+      "nodes": 178600,
+      "tetrahedra": 745591,
+      "degrees_of_freedom": 535800,
+      "solid_mesh_volume_mm3": 10360.73366,
+      "mesh_seconds": 36.59268,
+      "assembly_seconds": 26.46784,
+      "setup_seconds": 50.95644,
+      "solve_seconds": 60.93571,
+      "stress_seconds": 2.842,
+      "solver_iterations": 53,
+      "solver_rtol": 1e-06,
+      "solver_relative_residual": 7.669574023849886e-07,
+      "rigid_selection_condition": 4.35676,
+      "solver": "smoothed-aggregation AMG preconditioned CG; preconditioner reused for repeated contact-patch load cases on the same mesh",
+      "patch_height_mm": 4.0,
+      "contact_triangles": 4875,
+      "contact_area_mm2": 182.28065,
+      "contact_pressure_nonnegative": true,
+      "contact_pressure_min_n": 0.017017269480600106,
+      "contact_pressure_min_max_ratio": 0.12532,
+      "contact_centroid_error_xy_mm": [
+        0.0,
+        -0.0
+      ],
+      "constraint_nodes": 6,
+      "force_wood_n": 333.27071,
+      "self_force_wood_n": 94.52284,
+      "screw_transfer_force_wood_n": 238.74787,
+      "screw_transfer_fraction": 0.75,
+      "screw_transfer_nodes": 2049,
+      "vm995_MPa": 16.56631,
+      "sz995_MPa": 9.5304,
+      "tz995_MPa": 5.92769,
+      "xy_utilization": 0.3313261,
+      "z_normal_utilization": 0.3812158,
+      "z_shear_utilization": 0.3293161,
+      "z_interlayer_utilization": 0.3812158,
+      "max_displacement_mm": 1.61885,
+      "SF_wood": 2.62319,
+      "SF_concrete": 1.31159,
+      "force_balance_error_n": 0.0,
+      "constraint_reaction_max_n": 3.535309641426905e-07,
+      "free_residual_inf_n": 1.3215196759119863e-07,
+      "stress_hotspots": [
+        {
+          "element": 4706,
+          "centroid_mm": [
+            0.4764,
+            -41.7102,
+            19.0705
+          ],
+          "volume_mm3": 0.002891,
+          "vm_MPa": 37.45322,
+          "szz_print_MPa": 3.91005,
+          "szx_print_MPa": -0.77702,
+          "syz_print_MPa": 4.20306
+        },
+        {
+          "element": 240744,
+          "centroid_mm": [
+            0.6761,
+            -43.2385,
+            12.3443
+          ],
+          "volume_mm3": 0.002642,
+          "vm_MPa": 35.3954,
+          "szz_print_MPa": -2.12433,
+          "szx_print_MPa": -0.01961,
+          "syz_print_MPa": 4.32076
+        },
+        {
+          "element": 240742,
+          "centroid_mm": [
+            0.5849,
+            -43.1933,
+            12.6047
+          ],
+          "volume_mm3": 0.002219,
+          "vm_MPa": 34.92915,
+          "szz_print_MPa": -1.29971,
+          "szx_print_MPa": -0.56312,
+          "syz_print_MPa": 5.14766
+        },
+        {
+          "element": 240814,
+          "centroid_mm": [
+            0.72,
+            -43.2791,
+            12.0607
+          ],
+          "volume_mm3": 0.0024,
+          "vm_MPa": 34.76162,
+          "szz_print_MPa": -4.59471,
+          "szx_print_MPa": 0.25089,
+          "syz_print_MPa": 3.07343
+        },
+        {
+          "element": 175701,
+          "centroid_mm": [
+            -16.697,
+            -40.4829,
+            9.8751
+          ],
+          "volume_mm3": 0.003056,
+          "vm_MPa": 34.33853,
+          "szz_print_MPa": -6.1649,
+          "szx_print_MPa": -1.82613,
+          "syz_print_MPa": 5.3454
+        },
+        {
+          "element": 240800,
+          "centroid_mm": [
+            0.7277,
+            -43.3177,
+            11.7724
+          ],
+          "volume_mm3": 0.002508,
+          "vm_MPa": 33.81737,
+          "szz_print_MPa": -2.63984,
+          "szx_print_MPa": 0.93326,
+          "syz_print_MPa": 2.39274
+        },
+        {
+          "element": 233188,
+          "centroid_mm": [
+            0.6229,
+            -43.3572,
+            12.4953
+          ],
+          "volume_mm3": 0.002271,
+          "vm_MPa": 33.80927,
+          "szz_print_MPa": -2.87797,
+          "szx_print_MPa": -1.88069,
+          "syz_print_MPa": 4.23294
+        },
+        {
+          "element": 31270,
+          "centroid_mm": [
+            0.4184,
+            -41.7437,
+            19.1681
+          ],
+          "volume_mm3": 0.002402,
+          "vm_MPa": 33.7801,
+          "szz_print_MPa": 19.68663,
+          "szx_print_MPa": -5.04706,
+          "syz_print_MPa": 9.5629
+        },
+        {
+          "element": 50739,
+          "centroid_mm": [
+            0.3506,
+            -41.6713,
+            19.1902
+          ],
+          "volume_mm3": 0.002503,
+          "vm_MPa": 33.47036,
+          "szz_print_MPa": 20.0842,
+          "szx_print_MPa": -5.08897,
+          "syz_print_MPa": 9.09991
+        },
+        {
+          "element": 485156,
+          "centroid_mm": [
+            0.5994,
+            -43.4608,
+            12.5198
+          ],
+          "volume_mm3": 0.002357,
+          "vm_MPa": 33.07752,
+          "szz_print_MPa": -5.45502,
+          "szx_print_MPa": -1.35978,
+          "syz_print_MPa": 4.19668
+        },
+        {
+          "element": 240805,
+          "centroid_mm": [
+            0.7148,
+            -43.3498,
+            11.9658
+          ],
+          "volume_mm3": 0.002276,
+          "vm_MPa": 31.61077,
+          "szz_print_MPa": -2.38345,
+          "szx_print_MPa": 0.62768,
+          "syz_print_MPa": 2.14778
+        },
+        {
+          "element": 240722,
+          "centroid_mm": [
+            0.7075,
+            -43.3124,
+            12.4507
+          ],
+          "volume_mm3": 0.003913,
+          "vm_MPa": 31.36473,
+          "szz_print_MPa": -1.78765,
+          "szx_print_MPa": -0.85602,
+          "syz_print_MPa": 3.73568
+        }
+      ],
+      "pass_SF_concrete_gt_1": true
+    },
+    {
+      "part": "aida_head_cosmetic_front",
+      "mesh_hmin_mm": 0.22,
+      "mesh_hmax_mm": 0.5,
+      "nodes": 404206,
+      "tetrahedra": 1834136,
+      "degrees_of_freedom": 1212618,
+      "solid_mesh_volume_mm3": 10362.35152,
+      "mesh_seconds": 315.89296,
+      "assembly_seconds": 41.62412,
+      "setup_seconds": 52.91438,
+      "solve_seconds": 72.50111,
+      "stress_seconds": 3.41541,
+      "solver_iterations": 63,
+      "solver_rtol": 1e-06,
+      "solver_relative_residual": 6.559326265066509e-07,
+      "rigid_selection_condition": 4.42795,
+      "solver": "smoothed-aggregation AMG preconditioned CG; preconditioner reused for repeated contact-patch load cases on the same mesh",
+      "patch_height_mm": 4.0,
+      "contact_triangles": 9003,
+      "contact_area_mm2": 182.28075,
+      "contact_pressure_nonnegative": true,
+      "contact_pressure_min_n": 0.009179718942299462,
+      "contact_pressure_min_max_ratio": 0.117582,
+      "contact_centroid_error_xy_mm": [
+        0.0,
+        0.0
+      ],
+      "constraint_nodes": 6,
+      "force_wood_n": 333.27071,
+      "self_force_wood_n": 94.52284,
+      "screw_transfer_force_wood_n": 238.74787,
+      "screw_transfer_fraction": 0.75,
+      "screw_transfer_nodes": 4462,
+      "vm995_MPa": 17.27806,
+      "sz995_MPa": 10.03269,
+      "tz995_MPa": 6.38051,
+      "xy_utilization": 0.3455612,
+      "z_normal_utilization": 0.4013077,
+      "z_shear_utilization": 0.3544725,
+      "z_interlayer_utilization": 0.4013077,
+      "max_displacement_mm": 1.98328,
+      "SF_wood": 2.49185,
+      "SF_concrete": 1.24593,
+      "force_balance_error_n": 0.0,
+      "constraint_reaction_max_n": 6.091279860143042e-08,
+      "free_residual_inf_n": 8.062960432653199e-08,
+      "stress_hotspots": [
+        {
+          "element": 444101,
+          "centroid_mm": [
+            0.4744,
+            -41.68,
+            19.1082
+          ],
+          "volume_mm3": 0.001131,
+          "vm_MPa": 48.50934,
+          "szz_print_MPa": 2.9777,
+          "szx_print_MPa": -2.89786,
+          "syz_print_MPa": 4.84334
+        },
+        {
+          "element": 319022,
+          "centroid_mm": [
+            -16.6957,
+            -40.4634,
+            9.9086
+          ],
+          "volume_mm3": 0.001251,
+          "vm_MPa": 47.85461,
+          "szz_print_MPa": -9.31026,
+          "szx_print_MPa": -1.75964,
+          "syz_print_MPa": 6.30608
+        },
+        {
+          "element": 319038,
+          "centroid_mm": [
+            -16.7624,
+            -40.473,
+            9.9536
+          ],
+          "volume_mm3": 0.000977,
+          "vm_MPa": 45.37963,
+          "szz_print_MPa": -5.47451,
+          "szx_print_MPa": -4.19796,
+          "syz_print_MPa": 7.11161
+        },
+        {
+          "element": 319037,
+          "centroid_mm": [
+            -16.8078,
+            -40.4032,
+            9.9536
+          ],
+          "volume_mm3": 0.001042,
+          "vm_MPa": 44.70177,
+          "szz_print_MPa": -5.12183,
+          "szx_print_MPa": -3.96041,
+          "syz_print_MPa": -1.156
+        },
+        {
+          "element": 444090,
+          "centroid_mm": [
+            0.3756,
+            -41.6587,
+            19.1987
+          ],
+          "volume_mm3": 0.00126,
+          "vm_MPa": 44.50587,
+          "szz_print_MPa": 24.25084,
+          "szx_print_MPa": -6.11515,
+          "syz_print_MPa": 11.83782
+        },
+        {
+          "element": 62143,
+          "centroid_mm": [
+            0.4298,
+            -41.7109,
+            19.1821
+          ],
+          "volume_mm3": 0.001105,
+          "vm_MPa": 43.78666,
+          "szz_print_MPa": 20.7343,
+          "szx_print_MPa": -7.53983,
+          "syz_print_MPa": 11.52165
+        },
+        {
+          "element": 439458,
+          "centroid_mm": [
+            0.6322,
+            -43.214,
+            12.4201
+          ],
+          "volume_mm3": 0.000907,
+          "vm_MPa": 40.08545,
+          "szz_print_MPa": -0.46738,
+          "szx_print_MPa": 0.06765,
+          "syz_print_MPa": 4.69717
+        },
+        {
+          "element": 439571,
+          "centroid_mm": [
+            0.7133,
+            -43.2665,
+            12.0159
+          ],
+          "volume_mm3": 0.000886,
+          "vm_MPa": 38.81669,
+          "szz_print_MPa": -2.41929,
+          "szx_print_MPa": -0.44004,
+          "syz_print_MPa": 4.20104
+        },
+        {
+          "element": 439566,
+          "centroid_mm": [
+            0.727,
+            -43.3089,
+            11.7723
+          ],
+          "volume_mm3": 0.001512,
+          "vm_MPa": 37.78802,
+          "szz_print_MPa": -3.54103,
+          "szx_print_MPa": 0.94992,
+          "syz_print_MPa": 2.41939
+        },
+        {
+          "element": 319028,
+          "centroid_mm": [
+            -16.7538,
+            -40.5424,
+            9.8973
+          ],
+          "volume_mm3": 0.001146,
+          "vm_MPa": 37.38584,
+          "szz_print_MPa": -2.37275,
+          "szx_print_MPa": -2.07275,
+          "syz_print_MPa": 3.93348
+        },
+        {
+          "element": 439578,
+          "centroid_mm": [
+            0.6872,
+            -43.2486,
+            12.2198
+          ],
+          "volume_mm3": 0.001197,
+          "vm_MPa": 37.29736,
+          "szz_print_MPa": -3.01705,
+          "szx_print_MPa": -0.14909,
+          "syz_print_MPa": 5.0763
+        },
+        {
+          "element": 317492,
+          "centroid_mm": [
+            -16.6096,
+            -40.3565,
+            10.0789
+          ],
+          "volume_mm3": 0.001064,
+          "vm_MPa": 37.29055,
+          "szz_print_MPa": -15.42894,
+          "szx_print_MPa": -2.54876,
+          "syz_print_MPa": 9.62559
+        }
+      ],
+      "pass_SF_concrete_gt_1": true
+    },
+    {
+      "part": "aida_head_cosmetic_front",
+      "mesh_hmin_mm": 0.16,
+      "mesh_hmax_mm": 0.4,
+      "nodes": 900321,
+      "tetrahedra": 4411482,
+      "degrees_of_freedom": 2700963,
+      "solid_mesh_volume_mm3": 10361.79345,
+      "mesh_seconds": 285.40019,
+      "assembly_seconds": 100.05414,
+      "setup_seconds": 132.53824,
+      "solve_seconds": 191.93359,
+      "stress_seconds": 7.24118,
+      "solver_iterations": 80,
+      "solver_rtol": 1e-06,
+      "solver_relative_residual": 6.647531676060335e-07,
+      "rigid_selection_condition": 4.69794,
+      "solver": "smoothed-aggregation AMG preconditioned CG; preconditioner reused for repeated contact-patch load cases on the same mesh",
+      "patch_height_mm": 4.0,
+      "contact_triangles": 16789,
+      "contact_area_mm2": 182.2808,
+      "contact_pressure_nonnegative": true,
+      "contact_pressure_min_n": 0.005176423450025093,
+      "contact_pressure_min_max_ratio": 0.124288,
+      "contact_centroid_error_xy_mm": [
+        0.0,
+        -0.0
+      ],
+      "constraint_nodes": 6,
+      "force_wood_n": 333.27071,
+      "self_force_wood_n": 94.52284,
+      "screw_transfer_force_wood_n": 238.74787,
+      "screw_transfer_fraction": 0.75,
+      "screw_transfer_nodes": 10541,
+      "vm995_MPa": 18.16991,
+      "sz995_MPa": 9.87986,
+      "tz995_MPa": 7.03652,
+      "xy_utilization": 0.3633983,
+      "z_normal_utilization": 0.3951944,
+      "z_shear_utilization": 0.3909177,
+      "z_interlayer_utilization": 0.3951944,
+      "max_displacement_mm": 2.68855,
+      "SF_wood": 2.5304,
+      "SF_concrete": 1.2652,
+      "force_balance_error_n": 0.0,
+      "constraint_reaction_max_n": 6.354389370244462e-08,
+      "free_residual_inf_n": 5.2212385526217986e-08,
+      "stress_hotspots": [
+        {
+          "element": 792323,
+          "centroid_mm": [
+            0.4746,
+            -41.6546,
+            19.1462
+          ],
+          "volume_mm3": 0.000363,
+          "vm_MPa": 67.77194,
+          "szz_print_MPa": 1.59287,
+          "szx_print_MPa": -4.34332,
+          "syz_print_MPa": 7.19962
+        },
+        {
+          "element": 792359,
+          "centroid_mm": [
+            0.4026,
+            -41.6379,
+            19.2138
+          ],
+          "volume_mm3": 0.000315,
+          "vm_MPa": 62.38492,
+          "szz_print_MPa": 36.1921,
+          "szx_print_MPa": -9.04097,
+          "syz_print_MPa": 16.86174
+        },
+        {
+          "element": 792365,
+          "centroid_mm": [
+            0.4414,
+            -41.6754,
+            19.2018
+          ],
+          "volume_mm3": 0.000369,
+          "vm_MPa": 60.86682,
+          "szz_print_MPa": 33.32759,
+          "szx_print_MPa": -9.57139,
+          "syz_print_MPa": 17.19112
+        },
+        {
+          "element": 570351,
+          "centroid_mm": [
+            -16.6919,
+            -40.4529,
+            9.9283
+          ],
+          "volume_mm3": 0.000565,
+          "vm_MPa": 59.83646,
+          "szz_print_MPa": -7.00425,
+          "szx_print_MPa": -2.71855,
+          "syz_print_MPa": 6.23247
+        },
+        {
+          "element": 570388,
+          "centroid_mm": [
+            -16.7793,
+            -40.4095,
+            9.9625
+          ],
+          "volume_mm3": 0.000545,
+          "vm_MPa": 55.21368,
+          "szz_print_MPa": -7.19727,
+          "szx_print_MPa": -4.54922,
+          "syz_print_MPa": -3.10868
+        },
+        {
+          "element": 570389,
+          "centroid_mm": [
+            -16.7466,
+            -40.4638,
+            9.9625
+          ],
+          "volume_mm3": 0.000538,
+          "vm_MPa": 51.51987,
+          "szz_print_MPa": -7.87302,
+          "szx_print_MPa": -6.16401,
+          "syz_print_MPa": 6.44615
+        },
+        {
+          "element": 570595,
+          "centroid_mm": [
+            -16.6846,
+            -40.4004,
+            10.0771
+          ],
+          "volume_mm3": 0.000441,
+          "vm_MPa": 47.4542,
+          "szz_print_MPa": -15.90874,
+          "szx_print_MPa": -2.32841,
+          "syz_print_MPa": 14.4929
+        },
+        {
+          "element": 792358,
+          "centroid_mm": [
+            0.4024,
+            -41.6312,
+            19.2688
+          ],
+          "volume_mm3": 0.000415,
+          "vm_MPa": 46.85467,
+          "szz_print_MPa": 19.0139,
+          "szx_print_MPa": -9.98909,
+          "syz_print_MPa": 23.94541
+        },
+        {
+          "element": 570453,
+          "centroid_mm": [
+            -16.6655,
+            -40.3457,
+            10.0537
+          ],
+          "volume_mm3": 0.000442,
+          "vm_MPa": 46.57494,
+          "szz_print_MPa": -17.33334,
+          "szx_print_MPa": -3.27448,
+          "syz_print_MPa": 15.81973
+        },
+        {
+          "element": 791462,
+          "centroid_mm": [
+            0.6857,
+            -43.2319,
+            12.2043
+          ],
+          "volume_mm3": 0.000423,
+          "vm_MPa": 44.45555,
+          "szz_print_MPa": -0.87151,
+          "szx_print_MPa": 0.3364,
+          "syz_print_MPa": 5.04632
+        },
+        {
+          "element": 791376,
+          "centroid_mm": [
+            0.712,
+            -43.2772,
+            11.895
+          ],
+          "volume_mm3": 0.000428,
+          "vm_MPa": 44.07015,
+          "szz_print_MPa": -1.53398,
+          "szx_print_MPa": 1.41847,
+          "syz_print_MPa": 4.31554
+        },
+        {
+          "element": 1843631,
+          "centroid_mm": [
+            0.3251,
+            -41.6694,
+            19.3294
+          ],
+          "volume_mm3": 0.000298,
+          "vm_MPa": 43.24901,
+          "szz_print_MPa": 7.71286,
+          "szx_print_MPa": -7.31265,
+          "syz_print_MPa": 22.41919
+        }
+      ],
+      "pass_SF_concrete_gt_1": true
+    },
+    {
+      "part": "aida_head_cosmetic_front",
+      "mesh_hmin_mm": 0.12,
+      "mesh_hmax_mm": 0.28,
+      "nodes": 2040181,
+      "tetrahedra": 10528155,
+      "degrees_of_freedom": 6120543,
+      "solid_mesh_volume_mm3": 10362.208,
+      "mesh_seconds": 322.25497,
+      "assembly_seconds": 186.50226,
+      "setup_seconds": 297.33584,
+      "solve_seconds": 460.18196,
+      "stress_seconds": 16.32941,
+      "solver_iterations": 79,
+      "solver_rtol": 1e-06,
+      "solver_relative_residual": 8.989717278660667e-07,
+      "rigid_selection_condition": 4.63415,
+      "solver": "smoothed-aggregation AMG preconditioned CG; preconditioner reused for repeated contact-patch load cases on the same mesh",
+      "patch_height_mm": 4.0,
+      "contact_triangles": 29646,
+      "contact_area_mm2": 182.28084,
+      "contact_pressure_nonnegative": true,
+      "contact_pressure_min_n": 0.002808334183531451,
+      "contact_pressure_min_max_ratio": 0.118202,
+      "contact_centroid_error_xy_mm": [
+        -0.0,
+        -0.0
+      ],
+      "constraint_nodes": 6,
+      "force_wood_n": 333.27071,
+      "self_force_wood_n": 94.52284,
+      "screw_transfer_force_wood_n": 238.74787,
+      "screw_transfer_fraction": 0.75,
+      "screw_transfer_nodes": 23005,
+      "vm995_MPa": 18.63173,
+      "sz995_MPa": 9.88029,
+      "tz995_MPa": 7.39949,
+      "xy_utilization": 0.3726347,
+      "z_normal_utilization": 0.3952116,
+      "z_shear_utilization": 0.4110827,
+      "z_interlayer_utilization": 0.4110827,
+      "max_displacement_mm": 3.12381,
+      "SF_wood": 2.4326,
+      "SF_concrete": 1.2163,
+      "force_balance_error_n": 0.0,
+      "constraint_reaction_max_n": 4.445877266334719e-08,
+      "free_residual_inf_n": 1.9555393748760252e-08,
+      "stress_hotspots": [
+        {
+          "element": 1039309,
+          "centroid_mm": [
+            -16.6901,
+            -40.4397,
+            9.9529
+          ],
+          "volume_mm3": 0.000194,
+          "vm_MPa": 83.78067,
+          "szz_print_MPa": -20.44274,
+          "szx_print_MPa": -2.16071,
+          "syz_print_MPa": 7.06546
+        },
+        {
+          "element": 1039363,
+          "centroid_mm": [
+            -16.7244,
+            -40.4446,
+            9.9783
+          ],
+          "volume_mm3": 0.000126,
+          "vm_MPa": 77.0222,
+          "szz_print_MPa": -13.27918,
+          "szx_print_MPa": -5.50067,
+          "syz_print_MPa": 7.62562
+        },
+        {
+          "element": 1039360,
+          "centroid_mm": [
+            -16.749,
+            -40.4053,
+            9.9783
+          ],
+          "volume_mm3": 0.000138,
+          "vm_MPa": 75.87167,
+          "szz_print_MPa": -17.47719,
+          "szx_print_MPa": -7.66296,
+          "syz_print_MPa": 1.42806
+        },
+        {
+          "element": 1441557,
+          "centroid_mm": [
+            0.4784,
+            -41.641,
+            19.1543
+          ],
+          "volume_mm3": 0.000144,
+          "vm_MPa": 73.701,
+          "szz_print_MPa": 0.49919,
+          "szx_print_MPa": -3.02523,
+          "syz_print_MPa": 9.38588
+        },
+        {
+          "element": 189537,
+          "centroid_mm": [
+            0.4555,
+            -41.6555,
+            19.1925
+          ],
+          "volume_mm3": 0.000139,
+          "vm_MPa": 71.67438,
+          "szz_print_MPa": 36.13319,
+          "szx_print_MPa": -11.17065,
+          "syz_print_MPa": 21.98863
+        },
+        {
+          "element": 6079,
+          "centroid_mm": [
+            0.424,
+            -41.6291,
+            19.204
+          ],
+          "volume_mm3": 0.00017,
+          "vm_MPa": 70.28744,
+          "szz_print_MPa": 41.26594,
+          "szx_print_MPa": -10.0117,
+          "syz_print_MPa": 19.89714
+        },
+        {
+          "element": 1019673,
+          "centroid_mm": [
+            -16.7272,
+            -40.4808,
+            9.9499
+          ],
+          "volume_mm3": 0.000157,
+          "vm_MPa": 63.25188,
+          "szz_print_MPa": -10.14777,
+          "szx_print_MPa": -1.65549,
+          "syz_print_MPa": 3.18494
+        },
+        {
+          "element": 1441519,
+          "centroid_mm": [
+            0.422,
+            -41.6224,
+            19.2498
+          ],
+          "volume_mm3": 0.000168,
+          "vm_MPa": 60.91348,
+          "szz_print_MPa": 28.8161,
+          "szx_print_MPa": -10.92348,
+          "syz_print_MPa": 31.37378
+        },
+        {
+          "element": 1031833,
+          "centroid_mm": [
+            -16.7408,
+            -40.5202,
+            9.9716
+          ],
+          "volume_mm3": 0.000153,
+          "vm_MPa": 59.30793,
+          "szz_print_MPa": -18.95924,
+          "szx_print_MPa": -1.43417,
+          "syz_print_MPa": -4.54851
+        },
+        {
+          "element": 1025013,
+          "centroid_mm": [
+            -16.6489,
+            -40.4724,
+            9.8476
+          ],
+          "volume_mm3": 0.000224,
+          "vm_MPa": 57.18531,
+          "szz_print_MPa": -10.54702,
+          "szx_print_MPa": 1.61008,
+          "syz_print_MPa": 3.95515
+        },
+        {
+          "element": 1026238,
+          "centroid_mm": [
+            -16.693,
+            -40.4759,
+            9.9245
+          ],
+          "volume_mm3": 0.00027,
+          "vm_MPa": 56.62465,
+          "szz_print_MPa": -3.35053,
+          "szx_print_MPa": 0.19582,
+          "syz_print_MPa": -0.76712
+        },
+        {
+          "element": 1032605,
+          "centroid_mm": [
+            -16.6888,
+            -40.4532,
+            9.8767
+          ],
+          "volume_mm3": 0.000236,
+          "vm_MPa": 56.47081,
+          "szz_print_MPa": 0.60666,
+          "szx_print_MPa": -0.10932,
+          "syz_print_MPa": 1.07823
+        }
+      ],
+      "pass_SF_concrete_gt_1": true
+    },
+    {
+      "part": "aida_head_cosmetic_rear",
+      "mesh_hmin_mm": 0.4,
+      "mesh_hmax_mm": 1.0,
+      "nodes": 69400,
+      "tetrahedra": 268247,
+      "degrees_of_freedom": 208200,
+      "solid_mesh_volume_mm3": 9424.61112,
+      "mesh_seconds": 11.10137,
+      "assembly_seconds": 6.54204,
+      "setup_seconds": 15.99887,
+      "solve_seconds": 17.83926,
+      "stress_seconds": 0.71988,
+      "solver_iterations": 45,
+      "solver_rtol": 1e-06,
+      "solver_relative_residual": 7.954830599622677e-07,
+      "rigid_selection_condition": 3.91973,
+      "solver": "smoothed-aggregation AMG preconditioned CG; preconditioner reused for repeated contact-patch load cases on the same mesh",
+      "patch_height_mm": 4.0,
+      "contact_triangles": 2387,
+      "contact_area_mm2": 168.1946,
+      "contact_pressure_nonnegative": true,
+      "contact_pressure_min_n": 0.040651792565378965,
+      "contact_pressure_min_max_ratio": 0.195113,
+      "contact_centroid_error_xy_mm": [
+        -0.0,
+        -0.0
+      ],
+      "constraint_nodes": 6,
+      "force_wood_n": 324.76914,
+      "self_force_wood_n": 86.02127,
+      "screw_transfer_force_wood_n": 238.74787,
+      "screw_transfer_fraction": 0.75,
+      "screw_transfer_nodes": 1056,
+      "vm995_MPa": 14.51083,
+      "sz995_MPa": 8.41186,
+      "tz995_MPa": 5.43691,
+      "xy_utilization": 0.2902166,
+      "z_normal_utilization": 0.3364745,
+      "z_shear_utilization": 0.3020504,
+      "z_interlayer_utilization": 0.3364745,
+      "max_displacement_mm": 1.3372,
+      "SF_wood": 2.97199,
+      "SF_concrete": 1.486,
+      "force_balance_error_n": 0.0,
+      "constraint_reaction_max_n": 7.283762123609303e-08,
+      "free_residual_inf_n": 3.282585083752565e-07,
+      "stress_hotspots": [
+        {
+          "element": 129386,
+          "centroid_mm": [
+            2.3753,
+            32.6507,
+            0.2934
+          ],
+          "volume_mm3": 0.007252,
+          "vm_MPa": 22.56206,
+          "szz_print_MPa": -14.29964,
+          "szx_print_MPa": -1.49427,
+          "syz_print_MPa": 10.22753
+        },
+        {
+          "element": 111227,
+          "centroid_mm": [
+            -0.1964,
+            32.7253,
+            0.466
+          ],
+          "volume_mm3": 0.008023,
+          "vm_MPa": 22.41604,
+          "szz_print_MPa": -10.06571,
+          "szx_print_MPa": -4.97392,
+          "syz_print_MPa": 9.27707
+        },
+        {
+          "element": 44213,
+          "centroid_mm": [
+            -2.2714,
+            32.5516,
+            0.0972
+          ],
+          "volume_mm3": 0.010531,
+          "vm_MPa": 22.34654,
+          "szz_print_MPa": -11.91758,
+          "szx_print_MPa": -0.57449,
+          "syz_print_MPa": 9.3376
+        },
+        {
+          "element": 1420,
+          "centroid_mm": [
+            -2.0974,
+            32.5603,
+            0.0913
+          ],
+          "volume_mm3": 0.009824,
+          "vm_MPa": 22.33065,
+          "szz_print_MPa": -11.64289,
+          "szx_print_MPa": 0.21584,
+          "syz_print_MPa": 9.39404
+        },
+        {
+          "element": 129678,
+          "centroid_mm": [
+            4.7036,
+            32.5664,
+            0.6085
+          ],
+          "volume_mm3": 0.00912,
+          "vm_MPa": 22.2456,
+          "szz_print_MPa": -15.5552,
+          "szx_print_MPa": -3.45803,
+          "syz_print_MPa": 10.06788
+        },
+        {
+          "element": 260978,
+          "centroid_mm": [
+            2.2185,
+            32.6537,
+            0.28
+          ],
+          "volume_mm3": 0.006476,
+          "vm_MPa": 22.18341,
+          "szz_print_MPa": -14.21817,
+          "szx_print_MPa": -0.7764,
+          "syz_print_MPa": 10.23265
+        },
+        {
+          "element": 158049,
+          "centroid_mm": [
+            -1.1951,
+            32.9678,
+            0.5934
+          ],
+          "volume_mm3": 0.00852,
+          "vm_MPa": 21.72483,
+          "szz_print_MPa": -16.70826,
+          "szx_print_MPa": 0.27711,
+          "syz_print_MPa": 11.17495
+        },
+        {
+          "element": 215452,
+          "centroid_mm": [
+            -0.5374,
+            32.9377,
+            0.5648
+          ],
+          "volume_mm3": 0.009333,
+          "vm_MPa": 21.60234,
+          "szz_print_MPa": -14.71951,
+          "szx_print_MPa": -0.18424,
+          "syz_print_MPa": 10.77768
+        },
+        {
+          "element": 158051,
+          "centroid_mm": [
+            -1.0211,
+            32.9703,
+            0.5895
+          ],
+          "volume_mm3": 0.008237,
+          "vm_MPa": 21.45255,
+          "szz_print_MPa": -17.03513,
+          "szx_print_MPa": 0.607,
+          "syz_print_MPa": 11.44446
+        },
+        {
+          "element": 28851,
+          "centroid_mm": [
+            -0.366,
+            32.938,
+            0.5624
+          ],
+          "volume_mm3": 0.009208,
+          "vm_MPa": 21.40677,
+          "szz_print_MPa": -15.8784,
+          "szx_print_MPa": -1.78475,
+          "syz_print_MPa": 10.61213
+        },
+        {
+          "element": 134875,
+          "centroid_mm": [
+            5.7697,
+            32.3669,
+            0.4681
+          ],
+          "volume_mm3": 0.008528,
+          "vm_MPa": 21.26236,
+          "szz_print_MPa": -11.79077,
+          "szx_print_MPa": -3.0578,
+          "syz_print_MPa": 10.48975
+        },
+        {
+          "element": 215639,
+          "centroid_mm": [
+            0.2852,
+            32.6791,
+            0.1847
+          ],
+          "volume_mm3": 0.008991,
+          "vm_MPa": 21.1892,
+          "szz_print_MPa": -6.56223,
+          "szx_print_MPa": 1.03076,
+          "syz_print_MPa": 9.81882
+        }
+      ],
+      "pass_SF_concrete_gt_1": true
+    },
+    {
+      "part": "aida_head_cosmetic_rear",
+      "mesh_hmin_mm": 0.3,
+      "mesh_hmax_mm": 0.7,
+      "nodes": 141065,
+      "tetrahedra": 583837,
+      "degrees_of_freedom": 423195,
+      "solid_mesh_volume_mm3": 9428.21528,
+      "mesh_seconds": 29.83523,
+      "assembly_seconds": 17.83807,
+      "setup_seconds": 41.1548,
+      "solve_seconds": 51.93538,
+      "stress_seconds": 3.16796,
+      "solver_iterations": 50,
+      "solver_rtol": 1e-06,
+      "solver_relative_residual": 5.689126151300774e-07,
+      "rigid_selection_condition": 4.40293,
+      "solver": "smoothed-aggregation AMG preconditioned CG; preconditioner reused for repeated contact-patch load cases on the same mesh",
+      "patch_height_mm": 4.0,
+      "contact_triangles": 4552,
+      "contact_area_mm2": 168.19472,
+      "contact_pressure_nonnegative": true,
+      "contact_pressure_min_n": 0.025755363280404137,
+      "contact_pressure_min_max_ratio": 0.185191,
+      "contact_centroid_error_xy_mm": [
+        -0.0,
+        -0.0
+      ],
+      "constraint_nodes": 6,
+      "force_wood_n": 324.76914,
+      "self_force_wood_n": 86.02127,
+      "screw_transfer_force_wood_n": 238.74787,
+      "screw_transfer_fraction": 0.75,
+      "screw_transfer_nodes": 2052,
+      "vm995_MPa": 15.19696,
+      "sz995_MPa": 9.09171,
+      "tz995_MPa": 5.83338,
+      "xy_utilization": 0.3039392,
+      "z_normal_utilization": 0.3636683,
+      "z_shear_utilization": 0.3240769,
+      "z_interlayer_utilization": 0.3636683,
+      "max_displacement_mm": 1.50817,
+      "SF_wood": 2.74976,
+      "SF_concrete": 1.37488,
+      "force_balance_error_n": 0.0,
+      "constraint_reaction_max_n": 5.7430426636528864e-08,
+      "free_residual_inf_n": 1.491869170422433e-07,
+      "stress_hotspots": [
+        {
+          "element": 436520,
+          "centroid_mm": [
+            -3.5546,
+            32.459,
+            0.2391
+          ],
+          "volume_mm3": 0.002436,
+          "vm_MPa": 25.22048,
+          "szz_print_MPa": -14.85724,
+          "szx_print_MPa": 0.428,
+          "syz_print_MPa": 11.48458
+        },
+        {
+          "element": 81297,
+          "centroid_mm": [
+            -0.2413,
+            32.5829,
+            0.0845
+          ],
+          "volume_mm3": 0.001821,
+          "vm_MPa": 25.11085,
+          "szz_print_MPa": -5.31792,
+          "szx_print_MPa": -0.43455,
+          "syz_print_MPa": 10.56227
+        },
+        {
+          "element": 537030,
+          "centroid_mm": [
+            2.3768,
+            32.6895,
+            0.2887
+          ],
+          "volume_mm3": 0.003354,
+          "vm_MPa": 24.69244,
+          "szz_print_MPa": -15.74862,
+          "szx_print_MPa": -1.55947,
+          "syz_print_MPa": 12.47722
+        },
+        {
+          "element": 537029,
+          "centroid_mm": [
+            2.2503,
+            32.6822,
+            0.2633
+          ],
+          "volume_mm3": 0.003371,
+          "vm_MPa": 24.56747,
+          "szz_print_MPa": -14.6657,
+          "szx_print_MPa": -0.31033,
+          "syz_print_MPa": 12.39163
+        },
+        {
+          "element": 29855,
+          "centroid_mm": [
+            0.9754,
+            33.2921,
+            0.8303
+          ],
+          "volume_mm3": 0.00281,
+          "vm_MPa": 24.5556,
+          "szz_print_MPa": -17.41311,
+          "szx_print_MPa": -0.7566,
+          "syz_print_MPa": 12.73895
+        },
+        {
+          "element": 392096,
+          "centroid_mm": [
+            -0.2696,
+            32.7719,
+            0.282
+          ],
+          "volume_mm3": 0.003371,
+          "vm_MPa": 24.44295,
+          "szz_print_MPa": -11.11929,
+          "szx_print_MPa": -1.0777,
+          "syz_print_MPa": 11.31915
+        },
+        {
+          "element": 437878,
+          "centroid_mm": [
+            -0.3971,
+            32.7566,
+            0.2611
+          ],
+          "volume_mm3": 0.003359,
+          "vm_MPa": 24.42619,
+          "szz_print_MPa": -9.35505,
+          "szx_print_MPa": 1.65184,
+          "syz_print_MPa": 11.05285
+        },
+        {
+          "element": 306928,
+          "centroid_mm": [
+            -3.9511,
+            32.5739,
+            0.3465
+          ],
+          "volume_mm3": 0.003489,
+          "vm_MPa": 24.3899,
+          "szz_print_MPa": -14.28978,
+          "szx_print_MPa": 1.18469,
+          "syz_print_MPa": 12.11624
+        },
+        {
+          "element": 437733,
+          "centroid_mm": [
+            -2.3264,
+            32.543,
+            -0.0067
+          ],
+          "volume_mm3": 0.002773,
+          "vm_MPa": 24.35299,
+          "szz_print_MPa": -7.29463,
+          "szx_print_MPa": -0.84733,
+          "syz_print_MPa": 9.78326
+        },
+        {
+          "element": 537035,
+          "centroid_mm": [
+            1.8157,
+            32.8313,
+            0.4578
+          ],
+          "volume_mm3": 0.004047,
+          "vm_MPa": 24.1195,
+          "szz_print_MPa": -13.04908,
+          "szx_print_MPa": -1.55015,
+          "syz_print_MPa": 12.12024
+        },
+        {
+          "element": 555993,
+          "centroid_mm": [
+            -4.0776,
+            32.5495,
+            0.3339
+          ],
+          "volume_mm3": 0.003454,
+          "vm_MPa": 24.04203,
+          "szz_print_MPa": -15.04346,
+          "szx_print_MPa": 1.64906,
+          "syz_print_MPa": 12.0101
+        },
+        {
+          "element": 306960,
+          "centroid_mm": [
+            -3.1221,
+            32.645,
+            0.3297
+          ],
+          "volume_mm3": 0.003715,
+          "vm_MPa": 24.02154,
+          "szz_print_MPa": -15.73983,
+          "szx_print_MPa": 0.60703,
+          "syz_print_MPa": 12.03038
+        }
+      ],
+      "pass_SF_concrete_gt_1": true
+    },
+    {
+      "part": "aida_head_cosmetic_rear",
+      "mesh_hmin_mm": 0.22,
+      "mesh_hmax_mm": 0.5,
+      "nodes": 318303,
+      "tetrahedra": 1436575,
+      "degrees_of_freedom": 954909,
+      "solid_mesh_volume_mm3": 9431.13125,
+      "mesh_seconds": 76.77898,
+      "assembly_seconds": 64.04012,
+      "setup_seconds": 98.23372,
+      "solve_seconds": 59.32321,
+      "stress_seconds": 3.65679,
+      "solver_iterations": 45,
+      "solver_rtol": 1e-06,
+      "solver_relative_residual": 5.907474264413581e-07,
+      "rigid_selection_condition": 4.49018,
+      "solver": "smoothed-aggregation AMG preconditioned CG; preconditioner reused for repeated contact-patch load cases on the same mesh",
+      "patch_height_mm": 4.0,
+      "contact_triangles": 8436,
+      "contact_area_mm2": 168.19494,
+      "contact_pressure_nonnegative": true,
+      "contact_pressure_min_n": 0.010660148854351162,
+      "contact_pressure_min_max_ratio": 0.146001,
+      "contact_centroid_error_xy_mm": [
+        0.0,
+        0.0
+      ],
+      "constraint_nodes": 6,
+      "force_wood_n": 324.76914,
+      "self_force_wood_n": 86.02127,
+      "screw_transfer_force_wood_n": 238.74787,
+      "screw_transfer_fraction": 0.75,
+      "screw_transfer_nodes": 4485,
+      "vm995_MPa": 15.98132,
+      "sz995_MPa": 9.5473,
+      "tz995_MPa": 6.25252,
+      "xy_utilization": 0.3196264,
+      "z_normal_utilization": 0.3818922,
+      "z_shear_utilization": 0.3473624,
+      "z_interlayer_utilization": 0.3818922,
+      "max_displacement_mm": 1.90337,
+      "SF_wood": 2.61854,
+      "SF_concrete": 1.30927,
+      "force_balance_error_n": 0.0,
+      "constraint_reaction_max_n": 6.025274501553213e-08,
+      "free_residual_inf_n": 7.524481087511914e-08,
+      "stress_hotspots": [
+        {
+          "element": 156961,
+          "centroid_mm": [
+            -2.8101,
+            32.6191,
+            0.1968
+          ],
+          "volume_mm3": 0.00125,
+          "vm_MPa": 26.80325,
+          "szz_print_MPa": -12.82635,
+          "szx_print_MPa": 0.60528,
+          "syz_print_MPa": 12.95407
+        },
+        {
+          "element": 817959,
+          "centroid_mm": [
+            1.2529,
+            32.9483,
+            0.527
+          ],
+          "volume_mm3": 0.001474,
+          "vm_MPa": 26.78887,
+          "szz_print_MPa": -18.43494,
+          "szx_print_MPa": -0.82869,
+          "syz_print_MPa": 13.73531
+        },
+        {
+          "element": 935911,
+          "centroid_mm": [
+            -2.414,
+            32.8635,
+            0.5907
+          ],
+          "volume_mm3": 0.001177,
+          "vm_MPa": 26.77866,
+          "szz_print_MPa": -14.9332,
+          "szx_print_MPa": 3.88569,
+          "syz_print_MPa": 12.79621
+        },
+        {
+          "element": 160859,
+          "centroid_mm": [
+            -2.7193,
+            32.6122,
+            0.1712
+          ],
+          "volume_mm3": 0.001283,
+          "vm_MPa": 26.72359,
+          "szz_print_MPa": -12.64058,
+          "szx_print_MPa": 0.4467,
+          "syz_print_MPa": 12.90992
+        },
+        {
+          "element": 818511,
+          "centroid_mm": [
+            1.3445,
+            32.9295,
+            0.51
+          ],
+          "volume_mm3": 0.001473,
+          "vm_MPa": 26.56522,
+          "szz_print_MPa": -17.30792,
+          "szx_print_MPa": -1.9937,
+          "syz_print_MPa": 13.50436
+        },
+        {
+          "element": 817984,
+          "centroid_mm": [
+            0.1441,
+            33.0067,
+            0.6395
+          ],
+          "volume_mm3": 0.001427,
+          "vm_MPa": 26.54129,
+          "szz_print_MPa": -14.27622,
+          "szx_print_MPa": 1.19602,
+          "syz_print_MPa": 13.53853
+        },
+        {
+          "element": 595046,
+          "centroid_mm": [
+            -3.2232,
+            32.5289,
+            0.0901
+          ],
+          "volume_mm3": 0.00111,
+          "vm_MPa": 26.53509,
+          "szz_print_MPa": -9.17013,
+          "szx_print_MPa": 0.87973,
+          "syz_print_MPa": 11.75349
+        },
+        {
+          "element": 932017,
+          "centroid_mm": [
+            -5.0542,
+            32.4761,
+            0.4982
+          ],
+          "volume_mm3": 0.000809,
+          "vm_MPa": 26.42962,
+          "szz_print_MPa": -10.51774,
+          "szx_print_MPa": 3.49579,
+          "syz_print_MPa": 11.47384
+        },
+        {
+          "element": 936124,
+          "centroid_mm": [
+            -0.9839,
+            32.8518,
+            0.3796
+          ],
+          "volume_mm3": 0.001139,
+          "vm_MPa": 26.18809,
+          "szz_print_MPa": -14.51762,
+          "szx_print_MPa": 0.27391,
+          "syz_print_MPa": 13.50325
+        },
+        {
+          "element": 936120,
+          "centroid_mm": [
+            -1.1701,
+            32.8448,
+            0.4671
+          ],
+          "volume_mm3": 0.001269,
+          "vm_MPa": 26.10942,
+          "szz_print_MPa": -14.43915,
+          "szx_print_MPa": -0.49044,
+          "syz_print_MPa": 13.35409
+        },
+        {
+          "element": 1432302,
+          "centroid_mm": [
+            0.1735,
+            33.1763,
+            0.7218
+          ],
+          "volume_mm3": 0.001397,
+          "vm_MPa": 26.03605,
+          "szz_print_MPa": -17.07862,
+          "szx_print_MPa": 0.44486,
+          "syz_print_MPa": 13.85303
+        },
+        {
+          "element": 816999,
+          "centroid_mm": [
+            0.8062,
+            33.111,
+            0.7787
+          ],
+          "volume_mm3": 0.00178,
+          "vm_MPa": 25.99745,
+          "szz_print_MPa": -19.72672,
+          "szx_print_MPa": 2.9058,
+          "syz_print_MPa": 12.15551
+        }
+      ],
+      "pass_SF_concrete_gt_1": true
+    },
+    {
+      "part": "aida_head_cosmetic_rear",
+      "mesh_hmin_mm": 0.16,
+      "mesh_hmax_mm": 0.4,
+      "nodes": 700885,
+      "tetrahedra": 3417450,
+      "degrees_of_freedom": 2102655,
+      "solid_mesh_volume_mm3": 9430.35758,
+      "mesh_seconds": 226.30173,
+      "assembly_seconds": 92.22336,
+      "setup_seconds": 101.01223,
+      "solve_seconds": 111.59859,
+      "stress_seconds": 5.75244,
+      "solver_iterations": 54,
+      "solver_rtol": 1e-06,
+      "solver_relative_residual": 8.870180050883899e-07,
+      "rigid_selection_condition": 4.82827,
+      "solver": "smoothed-aggregation AMG preconditioned CG; preconditioner reused for repeated contact-patch load cases on the same mesh",
+      "patch_height_mm": 4.0,
+      "contact_triangles": 15714,
+      "contact_area_mm2": 168.19508,
+      "contact_pressure_nonnegative": true,
+      "contact_pressure_min_n": 0.005589029639651662,
+      "contact_pressure_min_max_ratio": 0.136407,
+      "contact_centroid_error_xy_mm": [
+        0.0,
+        -0.0
+      ],
+      "constraint_nodes": 6,
+      "force_wood_n": 324.76914,
+      "self_force_wood_n": 86.02127,
+      "screw_transfer_force_wood_n": 238.74787,
+      "screw_transfer_fraction": 0.75,
+      "screw_transfer_nodes": 10575,
+      "vm995_MPa": 16.79922,
+      "sz995_MPa": 9.7663,
+      "tz995_MPa": 6.73506,
+      "xy_utilization": 0.3359843,
+      "z_normal_utilization": 0.3906522,
+      "z_shear_utilization": 0.3741698,
+      "z_interlayer_utilization": 0.3906522,
+      "max_displacement_mm": 2.46572,
+      "SF_wood": 2.55982,
+      "SF_concrete": 1.27991,
+      "force_balance_error_n": 0.0,
+      "constraint_reaction_max_n": 2.5311607032563188e-08,
+      "free_residual_inf_n": 4.1160582497923315e-08,
+      "stress_hotspots": [
+        {
+          "element": 2848373,
+          "centroid_mm": [
+            -0.592,
+            32.9218,
+            0.4517
+          ],
+          "volume_mm3": 0.000561,
+          "vm_MPa": 28.02305,
+          "szz_print_MPa": -16.1058,
+          "szx_print_MPa": -0.02039,
+          "syz_print_MPa": 14.54025
+        },
+        {
+          "element": 1535396,
+          "centroid_mm": [
+            0.3931,
+            32.6378,
+            -0.0168
+          ],
+          "volume_mm3": 0.000524,
+          "vm_MPa": 27.79185,
+          "szz_print_MPa": -10.95007,
+          "szx_print_MPa": -0.3443,
+          "syz_print_MPa": 10.98267
+        },
+        {
+          "element": 1535402,
+          "centroid_mm": [
+            0.324,
+            32.6376,
+            -0.019
+          ],
+          "volume_mm3": 0.000523,
+          "vm_MPa": 27.75263,
+          "szz_print_MPa": -10.76549,
+          "szx_print_MPa": -0.41372,
+          "syz_print_MPa": 11.07182
+        },
+        {
+          "element": 2848261,
+          "centroid_mm": [
+            -0.6616,
+            32.92,
+            0.4511
+          ],
+          "volume_mm3": 0.000552,
+          "vm_MPa": 27.72688,
+          "szz_print_MPa": -16.93658,
+          "szx_print_MPa": 0.4164,
+          "syz_print_MPa": 14.45948
+        },
+        {
+          "element": 2848264,
+          "centroid_mm": [
+            -0.8759,
+            32.9191,
+            0.4538
+          ],
+          "volume_mm3": 0.000522,
+          "vm_MPa": 27.71211,
+          "szz_print_MPa": -15.25922,
+          "szx_print_MPa": -0.05416,
+          "syz_print_MPa": 14.91008
+        },
+        {
+          "element": 2593130,
+          "centroid_mm": [
+            0.3975,
+            32.8883,
+            0.4061
+          ],
+          "volume_mm3": 0.000544,
+          "vm_MPa": 27.58281,
+          "szz_print_MPa": -15.95498,
+          "szx_print_MPa": -0.30451,
+          "syz_print_MPa": 14.03522
+        },
+        {
+          "element": 768795,
+          "centroid_mm": [
+            2.7668,
+            32.5578,
+            0.1339
+          ],
+          "volume_mm3": 0.000383,
+          "vm_MPa": 27.51211,
+          "szz_print_MPa": -10.13184,
+          "szx_print_MPa": -0.47468,
+          "syz_print_MPa": 12.87712
+        },
+        {
+          "element": 2593133,
+          "centroid_mm": [
+            0.3284,
+            32.8879,
+            0.4046
+          ],
+          "volume_mm3": 0.00055,
+          "vm_MPa": 27.47473,
+          "szz_print_MPa": -16.05986,
+          "szx_print_MPa": 0.294,
+          "syz_print_MPa": 14.1313
+        },
+        {
+          "element": 3397578,
+          "centroid_mm": [
+            -2.1748,
+            32.4327,
+            -0.2549
+          ],
+          "volume_mm3": 0.000336,
+          "vm_MPa": 27.3702,
+          "szz_print_MPa": -6.24339,
+          "szx_print_MPa": -0.44639,
+          "syz_print_MPa": 9.22149
+        },
+        {
+          "element": 1823063,
+          "centroid_mm": [
+            -0.9447,
+            32.9172,
+            0.4537
+          ],
+          "volume_mm3": 0.000521,
+          "vm_MPa": 27.36675,
+          "szz_print_MPa": -16.01842,
+          "szx_print_MPa": 0.64195,
+          "syz_print_MPa": 14.52082
+        },
+        {
+          "element": 255805,
+          "centroid_mm": [
+            -2.1006,
+            32.8213,
+            0.4036
+          ],
+          "volume_mm3": 0.00058,
+          "vm_MPa": 27.26806,
+          "szz_print_MPa": -14.57577,
+          "szx_print_MPa": 0.3102,
+          "syz_print_MPa": 14.02781
+        },
+        {
+          "element": 2593463,
+          "centroid_mm": [
+            0.0603,
+            32.6403,
+            -0.0287
+          ],
+          "volume_mm3": 0.000452,
+          "vm_MPa": 27.24739,
+          "szz_print_MPa": -5.99502,
+          "szx_print_MPa": 0.79239,
+          "syz_print_MPa": 10.69376
+        }
+      ],
+      "pass_SF_concrete_gt_1": true
+    },
+    {
+      "part": "aida_head_cosmetic_rear",
+      "mesh_hmin_mm": 0.12,
+      "mesh_hmax_mm": 0.28,
+      "nodes": 1626769,
+      "tetrahedra": 8348395,
+      "degrees_of_freedom": 4880307,
+      "solid_mesh_volume_mm3": 9431.00445,
+      "mesh_seconds": 251.71417,
+      "assembly_seconds": 148.47245,
+      "setup_seconds": 238.739,
+      "solve_seconds": 350.74784,
+      "stress_seconds": 13.99819,
+      "solver_iterations": 70,
+      "solver_rtol": 1e-06,
+      "solver_relative_residual": 8.890451094552782e-07,
+      "rigid_selection_condition": 4.7031,
+      "solver": "smoothed-aggregation AMG preconditioned CG; preconditioner reused for repeated contact-patch load cases on the same mesh",
+      "patch_height_mm": 4.0,
+      "contact_triangles": 27682,
+      "contact_area_mm2": 168.19512,
+      "contact_pressure_nonnegative": true,
+      "contact_pressure_min_n": 0.0038097855542395796,
+      "contact_pressure_min_max_ratio": 0.165103,
+      "contact_centroid_error_xy_mm": [
+        0.0,
+        -0.0
+      ],
+      "constraint_nodes": 6,
+      "force_wood_n": 324.76914,
+      "self_force_wood_n": 86.02127,
+      "screw_transfer_force_wood_n": 238.74787,
+      "screw_transfer_fraction": 0.75,
+      "screw_transfer_nodes": 22958,
+      "vm995_MPa": 17.35923,
+      "sz995_MPa": 9.85535,
+      "tz995_MPa": 7.02686,
+      "xy_utilization": 0.3471846,
+      "z_normal_utilization": 0.3942142,
+      "z_shear_utilization": 0.390381,
+      "z_interlayer_utilization": 0.3942142,
+      "max_displacement_mm": 2.88819,
+      "SF_wood": 2.53669,
+      "SF_concrete": 1.26835,
+      "force_balance_error_n": 0.0,
+      "constraint_reaction_max_n": 1.822159845232818e-08,
+      "free_residual_inf_n": 2.1676385392091057e-08,
+      "stress_hotspots": [
+        {
+          "element": 1143397,
+          "centroid_mm": [
+            23.4945,
+            22.42,
+            -0.9364
+          ],
+          "volume_mm3": 0.000107,
+          "vm_MPa": 29.36517,
+          "szz_print_MPa": 8.75042,
+          "szx_print_MPa": -6.8271,
+          "syz_print_MPa": -11.57625
+        },
+        {
+          "element": 5772328,
+          "centroid_mm": [
+            0.9194,
+            32.8299,
+            0.3223
+          ],
+          "volume_mm3": 0.000211,
+          "vm_MPa": 28.46142,
+          "szz_print_MPa": -11.60104,
+          "szx_print_MPa": 0.44613,
+          "syz_print_MPa": 14.52482
+        },
+        {
+          "element": 5772366,
+          "centroid_mm": [
+            0.9703,
+            32.8344,
+            0.3308
+          ],
+          "volume_mm3": 0.000211,
+          "vm_MPa": 28.33341,
+          "szz_print_MPa": -12.50684,
+          "szx_print_MPa": -0.31678,
+          "syz_print_MPa": 14.50351
+        },
+        {
+          "element": 5772782,
+          "centroid_mm": [
+            0.5992,
+            32.9844,
+            0.5133
+          ],
+          "volume_mm3": 0.000242,
+          "vm_MPa": 28.27751,
+          "szz_print_MPa": -16.96648,
+          "szx_print_MPa": -0.2672,
+          "syz_print_MPa": 14.95509
+        },
+        {
+          "element": 2065122,
+          "centroid_mm": [
+            -1.4067,
+            33.006,
+            0.5646
+          ],
+          "volume_mm3": 0.000251,
+          "vm_MPa": 28.22055,
+          "szz_print_MPa": -17.67333,
+          "szx_print_MPa": 0.60103,
+          "syz_print_MPa": 14.90473
+        },
+        {
+          "element": 703865,
+          "centroid_mm": [
+            -23.4429,
+            22.4717,
+            -0.869
+          ],
+          "volume_mm3": 0.000152,
+          "vm_MPa": 28.2123,
+          "szz_print_MPa": 10.28092,
+          "szx_print_MPa": 7.76839,
+          "syz_print_MPa": -10.96463
+        },
+        {
+          "element": 703863,
+          "centroid_mm": [
+            -23.5027,
+            22.4194,
+            -0.9405
+          ],
+          "volume_mm3": 9.6e-05,
+          "vm_MPa": 28.18076,
+          "szz_print_MPa": 9.15635,
+          "szx_print_MPa": 6.7686,
+          "syz_print_MPa": -10.76213
+        },
+        {
+          "element": 6459685,
+          "centroid_mm": [
+            -1.4667,
+            32.6284,
+            0.002
+          ],
+          "volume_mm3": 0.000192,
+          "vm_MPa": 28.08026,
+          "szz_print_MPa": -7.82068,
+          "szx_print_MPa": -0.30037,
+          "syz_print_MPa": 12.07941
+        },
+        {
+          "element": 1468806,
+          "centroid_mm": [
+            0.0657,
+            33.0394,
+            0.5652
+          ],
+          "volume_mm3": 0.000234,
+          "vm_MPa": 28.03676,
+          "szz_print_MPa": -16.87302,
+          "szx_print_MPa": -0.16944,
+          "syz_print_MPa": 14.9489
+        },
+        {
+          "element": 502941,
+          "centroid_mm": [
+            -1.4576,
+            32.9982,
+            0.5588
+          ],
+          "volume_mm3": 0.000251,
+          "vm_MPa": 28.01292,
+          "szz_print_MPa": -17.47769,
+          "szx_print_MPa": 1.20546,
+          "syz_print_MPa": 14.81867
+        },
+        {
+          "element": 3913473,
+          "centroid_mm": [
+            -1.3175,
+            32.5807,
+            -0.0165
+          ],
+          "volume_mm3": 0.000145,
+          "vm_MPa": 28.01184,
+          "szz_print_MPa": -7.18328,
+          "szx_print_MPa": -2.51378,
+          "syz_print_MPa": 11.17794
+        },
+        {
+          "element": 7781675,
+          "centroid_mm": [
+            0.3976,
+            33.007,
+            0.5958
+          ],
+          "volume_mm3": 0.000218,
+          "vm_MPa": 28.00906,
+          "szz_print_MPa": -15.87954,
+          "szx_print_MPa": 0.1311,
+          "syz_print_MPa": 14.66825
+        }
+      ],
+      "pass_SF_concrete_gt_1": true
     }
   ],
-  "pass_summary": {
-    "per_case": {
-      "v6_1_nominal": true,
-      "v6_1_conservative": true
+  "mesh_convergence": {
+    "aida_head_core_m15x3": {
+      "xy_utilization_relative_change": 0.00691,
+      "z_normal_utilization_relative_change": 0.001749,
+      "z_shear_utilization_relative_change": 0.01449,
+      "material_utilization_keys": [
+        "z_normal_utilization"
+      ],
+      "mesh_converged_lt_5_percent": true
     },
+    "aida_head_cosmetic_front": {
+      "xy_utilization_relative_change": 0.024787,
+      "z_normal_utilization_relative_change": 4.4e-05,
+      "z_shear_utilization_relative_change": 0.049053,
+      "material_utilization_keys": [
+        "xy_utilization",
+        "z_normal_utilization",
+        "z_shear_utilization"
+      ],
+      "mesh_converged_lt_5_percent": true
+    },
+    "aida_head_cosmetic_rear": {
+      "xy_utilization_relative_change": 0.03226,
+      "z_normal_utilization_relative_change": 0.009036,
+      "z_shear_utilization_relative_change": 0.041527,
+      "material_utilization_keys": [
+        "xy_utilization",
+        "z_normal_utilization",
+        "z_shear_utilization"
+      ],
+      "mesh_converged_lt_5_percent": true
+    }
+  },
+  "contact_patch_sensitivity": {
+    "aida_head_core_m15x3": [
+      {
+        "patch_height_mm": 1.0,
+        "screw_transfer_fraction": 0.0,
+        "vm995_MPa": 3.33808,
+        "SF_concrete": 3.76787,
+        "max_displacement_mm": 0.23693,
+        "contact_triangles": 961,
+        "screw_transfer_nodes": 0
+      },
+      {
+        "patch_height_mm": 2.0,
+        "screw_transfer_fraction": 0.0,
+        "vm995_MPa": 3.15831,
+        "SF_concrete": 3.81814,
+        "max_displacement_mm": 0.22286,
+        "contact_triangles": 1791,
+        "screw_transfer_nodes": 0
+      },
+      {
+        "patch_height_mm": 4.0,
+        "screw_transfer_fraction": 0.0,
+        "vm995_MPa": 3.08593,
+        "SF_concrete": 3.96352,
+        "max_displacement_mm": 0.21259,
+        "contact_triangles": 3617,
+        "screw_transfer_nodes": 0
+      }
+    ],
+    "aida_head_cosmetic_front": [
+      {
+        "patch_height_mm": 1.0,
+        "screw_transfer_fraction": 0.0,
+        "vm995_MPa": 8.31117,
+        "SF_concrete": 2.1305,
+        "max_displacement_mm": 1.24056,
+        "contact_triangles": 2567,
+        "screw_transfer_nodes": 0
+      },
+      {
+        "patch_height_mm": 1.0,
+        "screw_transfer_fraction": 0.6,
+        "vm995_MPa": 13.79036,
+        "SF_concrete": 1.55303,
+        "max_displacement_mm": 1.38583,
+        "contact_triangles": 2567,
+        "screw_transfer_nodes": 1055
+      },
+      {
+        "patch_height_mm": 1.0,
+        "screw_transfer_fraction": 0.75,
+        "vm995_MPa": 15.48319,
+        "SF_concrete": 1.38149,
+        "max_displacement_mm": 1.42215,
+        "contact_triangles": 2567,
+        "screw_transfer_nodes": 1055
+      },
+      {
+        "patch_height_mm": 2.0,
+        "screw_transfer_fraction": 0.0,
+        "vm995_MPa": 8.4257,
+        "SF_concrete": 2.11929,
+        "max_displacement_mm": 1.24875,
+        "contact_triangles": 2567,
+        "screw_transfer_nodes": 0
+      },
+      {
+        "patch_height_mm": 2.0,
+        "screw_transfer_fraction": 0.6,
+        "vm995_MPa": 14.17537,
+        "SF_concrete": 1.54426,
+        "max_displacement_mm": 1.41078,
+        "contact_triangles": 2567,
+        "screw_transfer_nodes": 1055
+      },
+      {
+        "patch_height_mm": 2.0,
+        "screw_transfer_fraction": 0.75,
+        "vm995_MPa": 15.85656,
+        "SF_concrete": 1.38198,
+        "max_displacement_mm": 1.45128,
+        "contact_triangles": 2567,
+        "screw_transfer_nodes": 1055
+      },
+      {
+        "patch_height_mm": 4.0,
+        "screw_transfer_fraction": 0.0,
+        "vm995_MPa": 8.47599,
+        "SF_concrete": 2.1149,
+        "max_displacement_mm": 1.252,
+        "contact_triangles": 2567,
+        "screw_transfer_nodes": 0
+      },
+      {
+        "patch_height_mm": 4.0,
+        "screw_transfer_fraction": 0.6,
+        "vm995_MPa": 14.3605,
+        "SF_concrete": 1.54221,
+        "max_displacement_mm": 1.42068,
+        "contact_triangles": 2567,
+        "screw_transfer_nodes": 1055
+      },
+      {
+        "patch_height_mm": 4.0,
+        "screw_transfer_fraction": 0.75,
+        "vm995_MPa": 16.05475,
+        "SF_concrete": 1.38339,
+        "max_displacement_mm": 1.46285,
+        "contact_triangles": 2567,
+        "screw_transfer_nodes": 1055
+      }
+    ],
+    "aida_head_cosmetic_rear": [
+      {
+        "patch_height_mm": 1.0,
+        "screw_transfer_fraction": 0.0,
+        "vm995_MPa": 7.31847,
+        "SF_concrete": 2.28703,
+        "max_displacement_mm": 1.12928,
+        "contact_triangles": 2387,
+        "screw_transfer_nodes": 0
+      },
+      {
+        "patch_height_mm": 1.0,
+        "screw_transfer_fraction": 0.6,
+        "vm995_MPa": 12.24666,
+        "SF_concrete": 1.70764,
+        "max_displacement_mm": 1.26471,
+        "contact_triangles": 2387,
+        "screw_transfer_nodes": 1056
+      },
+      {
+        "patch_height_mm": 1.0,
+        "screw_transfer_fraction": 0.75,
+        "vm995_MPa": 14.08091,
+        "SF_concrete": 1.48838,
+        "max_displacement_mm": 1.29857,
+        "contact_triangles": 2387,
+        "screw_transfer_nodes": 1056
+      },
+      {
+        "patch_height_mm": 2.0,
+        "screw_transfer_fraction": 0.0,
+        "vm995_MPa": 7.40996,
+        "SF_concrete": 2.27557,
+        "max_displacement_mm": 1.13605,
+        "contact_triangles": 2387,
+        "screw_transfer_nodes": 0
+      },
+      {
+        "patch_height_mm": 2.0,
+        "screw_transfer_fraction": 0.6,
+        "vm995_MPa": 12.57866,
+        "SF_concrete": 1.69932,
+        "max_displacement_mm": 1.28819,
+        "contact_triangles": 2387,
+        "screw_transfer_nodes": 1056
+      },
+      {
+        "patch_height_mm": 2.0,
+        "screw_transfer_fraction": 0.75,
+        "vm995_MPa": 14.35942,
+        "SF_concrete": 1.48683,
+        "max_displacement_mm": 1.32622,
+        "contact_triangles": 2387,
+        "screw_transfer_nodes": 1056
+      },
+      {
+        "patch_height_mm": 4.0,
+        "screw_transfer_fraction": 0.0,
+        "vm995_MPa": 7.44977,
+        "SF_concrete": 2.27244,
+        "max_displacement_mm": 1.13874,
+        "contact_triangles": 2387,
+        "screw_transfer_nodes": 0
+      },
+      {
+        "patch_height_mm": 4.0,
+        "screw_transfer_fraction": 0.6,
+        "vm995_MPa": 12.72944,
+        "SF_concrete": 1.69652,
+        "max_displacement_mm": 1.29751,
+        "contact_triangles": 2387,
+        "screw_transfer_nodes": 1056
+      },
+      {
+        "patch_height_mm": 4.0,
+        "screw_transfer_fraction": 0.75,
+        "vm995_MPa": 14.51083,
+        "SF_concrete": 1.486,
+        "max_displacement_mm": 1.3372,
+        "contact_triangles": 2387,
+        "screw_transfer_nodes": 1056
+      }
+    ]
+  },
+  "runtime_seconds": 2072.92113,
+  "pass_summary": {
+    "fine_mesh_cases_pass": true,
+    "mesh_convergence_pass": true,
+    "assembly_validation_pass": true,
+    "stress_validation_pass": true,
     "all_cases_pass": true
   }
 }
